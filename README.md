@@ -23,8 +23,17 @@ An offline, single-file solver that reads plain lines: equations, goals and limi
 - Copy: every message shortened and made impersonal.
 - Copy button no longer copies placeholder values for unconstrained names.
 
+## Spec items built in this pass
+- Tolerances: defaults are feasibility 1e-7 (scaled), whole 1e-6, audit 1e-6. A line `tolerance 1e-9` sets feasibility; whole and audit follow at ten times it. Accepted range 1e-12 to 1e-3, one such line per sheet, anything else is a line error. The exact path never tests feasibility tighter than 1e-9; the audit still applies the requested value.
+- Determinism: every clock cut-off in the engine is replaced by a work counter (`BUDGET` at the top of the script: `start`, `whole`, `tree`, `exact`). The clock is read only to report `ms`. The result carries `work`.
+- `PerfectCell.milp(L, ints, R, tol)` and `PerfectCell.simplex(A, ops, b, c, feas, W)` changed their trailing arguments.
+- Under automation the page logs `[toltest]` and `[determinism]` lines next to the existing `[coretest]` and `[selftest]` ones.
+
 ## Storage
 - `localStorage` only: `pc.sheet`, `pc.prev`, `pc.theme`, `pc.skin`.
 
 ## Not built yet
-- The items marked "next" inside the in-app Spec dialog.
+- The 14 items marked "next" inside the in-app Spec dialog.
+- Splitting `index.html` into modules.
+- Determinism has only been compared run against run in one browser, and no test sheet reaches a work budget yet.
+- Internal constants outside the three named tolerances (pivot epsilon, the "tight" label, range uniqueness, alternative-answer distance) are still fixed.
