@@ -228,6 +228,8 @@ const FN = { sqrt: Math.sqrt, abs: Math.abs, sin: Math.sin, cos: Math.cos, tan: 
 const CONST = { pi: Math.PI, e: Math.E };
 const IDENT = /^[A-Za-z_]\w*$/, RELRE = /(<=|>=|=<|=>|==|=|<|>)/;
 const NAMES = s => s.toLowerCase().split(/[\s,]+|\band\b/).filter(Boolean);
+const BUDGET = { start: 4e6, whole: 1.5e6, tree: 1.5e7, exact: 1.2e9 };
+const EXP = v => (+v.toPrecision(3)).toExponential().replace('-', '−');
 const dot = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
 const viol = c => { let m = 0; for (const h of c.h) m = Math.max(m, Math.abs(h)); for (const g of c.g) m = Math.max(m, g); return m; };
 
@@ -277,6 +279,7 @@ function compile(src, S) {
 function prep(raw) {
   let t = raw.replace(/(#|\/\/).*$/, '').trim(), m, vary = [];
   if (!t) return { k: 'none' };
+  if ((m = t.match(/^tolerance\s+(\S+)$/i))) return { k: 'tol', v: m[1] };
   t = t.replace(/[≤⩽]/g, '<=').replace(/[≥⩾]/g, '>=').replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-').replace(/[$€£]/g, '')
     .replace(/\b(?:is |are )?(?:greater than or equal to|at least|no less than|not less than)\b/gi, '>=')
     .replace(/\b(?:is |are )?(?:less than or equal to|at most|no more than|not more than|up to)\b/gi, '<=')
@@ -295,7 +298,7 @@ function prep(raw) {
 }
 
 function build(text) {
-  const lines = text.split('\n'), P = lines.map(prep), want = new Set(), ints = new Set(), guess = new Map(), defs = new Map(), cons = [], out = [];
+  const lines = text.split('\n'), P = lines.map(prep), want = new Set(), ints = new Set(), guess = new Map(), defs = new Map(), cons = [], out = [], tol = { feas: 1e-7, whole: 1e-6, audit: 1e-6, set: 0 };
   const S = { names: [], idx: new Map(), claimed: new Set(), slot(n, d) { let i = this.idx.get(n); if (i === undefined) { i = this.names.length; this.idx.set(n, i); this.names.push(d); } return i; } };
   let obj = null, strict = false, auto = null, ask = false;
   for (const p of P) {
@@ -331,6 +334,7 @@ function build(text) {
       else if (p.k === 'ask') { R = { k: 'unk', slot: S.slot(p.name, p.name) }; if (p.g) { const e = compile(p.g, S); if (e.ids.size) throw Error('starting guess must be a number'); guess.set(R.slot, e.f([])); } }
       else if (p.k === 'obj') { let b = p.t; const q = b.split(RELRE); if (q.length === 3) { rel(b, i); b = q[0]; } const e = compile(b, S); obj = { sign: p.dir, f: e.f, ids: e.ids, line: i, label: b.trim() }; R = { k: 'obj' }; }
       else if (p.k === 'rel') R = rel(p.t, i);
+      else if (p.k === 'tol') { const v = Number(p.v); if (tol.set) throw Error('tolerance already set'); if (!(v >= 1e-12 && v <= 1e-3)) throw Error('tolerance must be a number from 1e-12 to 1e-3'); tol.set = v; tol.feas = v; tol.whole = tol.audit = 10 * v; R = { k: 'decl', tag: '± ' + EXP(v) }; }
     } catch (e) { R = { k: 'err', err: e.message }; }
     out.push(R);
   });
@@ -346,7 +350,7 @@ function build(text) {
   const N = S.names.length;
   let unk = S.names.map((_, s) => s).filter(s => !defs.has(s));
   const run = x => { const E = new Float64Array(N); for (let i = 0; i < unk.length; i++) E[unk[i]] = x[i]; for (const d of order) E[d.slot] = d.f(E); return E; };
-  const holds = (c, E) => { const d = (c.l(E) - c.r(E)) * c.s; return c.op === '=' ? Math.abs(d) <= 1e-6 : (c.op === '<' ? d : -d) <= 1e-6; };
+  const holds = (c, E) => { const d = (c.l(E) - c.r(E)) * c.s; return c.op === '=' ? Math.abs(d) <= tol.audit : (c.op === '<' ? d : -d) <= tol.audit; };
   if (!unk.length && (obj || cons.length)) {
     const seen = new Set(), walk = s => { if (seen.has(s)) return; seen.add(s); const d = defs.get(s); d && d.ids.forEach(walk); };
     [...cons, ...(obj ? [obj] : [])].forEach(c => c.ids.forEach(walk));
@@ -359,7 +363,7 @@ function build(text) {
   const g0 = unk.map((s, i) => guess.has(s) ? guess.get(s) : 1 + .137 * i), E0 = run(g0);
   cons.forEach(c => { const m = Math.max(1, Math.abs(c.l(E0)), Math.abs(c.r(E0))); c.s = isFinite(m) ? 1 / m : 1; });
   let sf = 1; if (obj) { const v = Math.abs(obj.f(E0)); if (isFinite(v) && v > 1) sf = 1 / v; }
-  return { lines, out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, err: out.findIndex(r => r.k === 'err') };
+  return { lines, out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, err: out.findIndex(r => r.k === 'err') };
 }
 
 function linsolve(A, b) {
@@ -419,7 +423,7 @@ function bfgs(F, x, maxIt, lim) {
   return x;
 }
 
-function auglag(C, x0, nh, ng) {
+function auglag(C, x0, nh, ng, tol = 1e-9) {
   let x = x0.slice(), mu = 10, pv = Infinity, dx = 0;
   const lh = Array(nh).fill(0), lg = Array(ng).fill(0), lim = 1e7 * (1 + Math.max(...x0.map(Math.abs)));
   if (!C(x).ok) return null;
@@ -431,7 +435,7 @@ function auglag(C, x0, nh, ng) {
     const v = viol(c);
     for (let i = 0; i < nh; i++) lh[i] += mu * c.h[i];
     for (let i = 0; i < ng; i++) lg[i] = Math.max(0, lg[i] + mu * c.g[i]);
-    if (v < 1e-9 && dx < 1e-9 && o) break;
+    if (v < tol && dx < 1e-9 && o) break;
     if (v > .25 * pv) mu = Math.min(mu * 5, 1e10);
     pv = v;
   }
@@ -466,11 +470,11 @@ function linear(M) {
   return { A, ops, b, c };
 }
 
-function simplex(A, ops, b, c) {
+function simplex(A, ops, b, c, feas = 1e-7, W = { work: 0 }) {
   const m = A.length, n = c.length, EPS = 1e-9;
   let w = 2 * n;
   const sc = ops.map(o => o === '=' ? -1 : w++), a0 = w, T = [], B = [];
-  w += m;
+  w += m; W.work += m * w;
   for (let i = 0; i < m; i++) {
     const sg = b[i] < 0 || (b[i] === 0 && ops[i] === '>') ? -1 : 1, r = new Float64Array(w + 1);
     for (let j = 0; j < n; j++) { r[j] = sg * A[i][j]; r[n + j] = -r[j]; }
@@ -484,7 +488,7 @@ function simplex(A, ops, b, c) {
     for (let j = 0; j <= w; j++) r[j] /= p;
     for (let i = 0; i < m; i++) if (i !== l) { const f = T[i][e]; if (f) for (let j = 0; j <= w; j++) T[i][j] -= f * r[j]; }
     const f = z[e]; if (f) for (let j = 0; j <= w; j++) z[j] -= f * r[j];
-    B[l] = e;
+    B[l] = e; W.work += m * w;
   };
   const run = cost => {
     const z = new Float64Array(w + 1);
@@ -501,7 +505,7 @@ function simplex(A, ops, b, c) {
   };
   const p1 = run(new Float64Array(w).fill(1, a0));
   if (!isFinite(p1)) return null;
-  if (p1 > 1e-7 * (1 + Math.max(0, ...b.map(Math.abs)))) return { status: 'infeasible' };
+  if (p1 > Math.max(feas, 1e-9) * (1 + Math.max(0, ...b.map(Math.abs)))) return { status: 'infeasible' };
   const z0 = new Float64Array(w + 1);
   for (let i = 0; i < m; i++) if (B[i] >= a0) { let e = -1; for (let j = 0; j < a0; j++) if (Math.abs(T[i][j]) > EPS) { e = j; break; } if (e >= 0) pivot(i, e, z0); }
   const c2 = new Float64Array(w);
@@ -512,17 +516,18 @@ function simplex(A, ops, b, c) {
   return { status: f === -Infinity ? 'unbounded' : 'optimal', x, f };
 }
 
-function milp(L, ints, R, t0) {
+function milp(L, ints, R, tol = { feas: 1e-7, whole: 1e-6 }) {
   const n = L.c.length; let best = null, cut = false, frac = false, unb = null;
+  R.work = R.work || 0;
   const go = ex => {
-    if (R.nodes++ > 3000 || performance.now() - t0 > 1500) { cut = true; return; }
-    const r = simplex(L.A.concat(ex.map(e => e[0])), L.ops.concat(ex.map(e => e[1])), L.b.concat(ex.map(e => e[2])), L.c);
+    if (R.nodes++ > 3000 || R.work > BUDGET.exact) { cut = true; return; }
+    const r = simplex(L.A.concat(ex.map(e => e[0])), L.ops.concat(ex.map(e => e[1])), L.b.concat(ex.map(e => e[2])), L.c, tol.feas, R);
     if (!r) { cut = true; return; }
     if (r.status === 'unbounded') { unb = r; return; }
     if (r.status !== 'optimal') return;
     frac = true;
     if (best && r.f >= best.f - 1e-9) return;
-    const i = ints.find(j => Math.abs(r.x[j] - Math.round(r.x[j])) > 1e-6);
+    const i = ints.find(j => Math.abs(r.x[j] - Math.round(r.x[j])) > tol.whole);
     if (i === undefined) { ints.forEach(j => r.x[j] = Math.round(r.x[j])); best = r; return; }
     const fl = Math.floor(r.x[i]), u = Array(n).fill(0); u[i] = 1;
     const dn = ex.concat([[u, '<', fl]]), up = ex.concat([[u, '>', fl + 1]]);
@@ -535,14 +540,16 @@ function milp(L, ints, R, t0) {
 }
 
 function solve(M) {
-  const t0 = performance.now(), n = M.unk.length, R = { alts: [], notes: [], nodes: 0, runs: 0 };
+  const t0 = performance.now(), n = M.unk.length, R = { alts: [], notes: [], nodes: 0, runs: 0, work: 0 }, T = M.tol, sz = M.names.length + M.cons.length + 1;
+  if (T.set) R.notes.push('Tolerance set: rules within ' + EXP(T.feas) + ', whole numbers and audit within ' + EXP(T.audit) + '.');
   const audit = x => { const E = M.run(x); let v = 0; for (const c of M.cons) { const d = (c.l(E) - c.r(E)) * c.s; v = Math.max(v, c.op === '=' ? Math.abs(d) : c.op === '<' ? d : -d); } for (const i of M.ints) v = Math.max(v, Math.abs(x[i] - Math.round(x[i]))); return v; };
   const fin = (status, x) => { R.status = status; R.x = x; R.E = M.run(x); R.f = M.obj ? M.obj.f(R.E) : null; R.resid = audit(x); R.trust = R.trust || (status === 'solved' ? 'verified' : 'local'); R.ms = performance.now() - t0; return R; };
   if (!M.lines.some(l => l.trim())) return fin('empty', []);
   if (!n) { const E = M.run([]), bad = M.cons.some(c => !M.holds(c, E)); return fin(M.obj || (bad && M.ask) ? 'ask' : bad ? 'false' : 'calc', []); }
   if (!M.obj && !M.cons.length) return fin('free', M.g0);
-  const nh = M.cons.filter(c => c.op === '=').length, cap = M.ints.length ? 160 : 420;
+  const nh = M.cons.filter(c => c.op === '=').length, cap = M.ints.length ? BUDGET.whole : BUDGET.start;
   const mkC = (lo, hi) => x => {
+    R.work += sz;
     const E = M.run(x), h = [], g = [];
     for (const c of M.cons) { const v = (c.l(E) - c.r(E)) * c.s; c.op === '=' ? h.push(v) : g.push(c.op === '<' ? v : -v); }
     for (let i = 0; i < n; i++) { if (lo[i] > -Infinity) g.push(lo[i] - x[i]); if (hi[i] < Infinity) g.push(x[i] - hi[i]); }
@@ -556,17 +563,17 @@ function solve(M) {
   };
   const far = (a, b) => a.some((v, i) => Math.abs(v - b[i]) > 1e-5 * (1 + Math.abs(v)));
   const relax = (lo, hi, k, seed) => {
-    const C = mkC(lo, hi), ng = C(seed).g.length, tA = performance.now(), sols = [], r0 = R.runs; let near = null, j = 0;
+    const C = mkC(lo, hi), ng = C(seed).g.length, w0 = R.work, sols = [], r0 = R.runs; let near = null, j = 0;
     for (const s0 of starts(k, lo, hi, seed)) {
-      if (j++ && performance.now() - tA > cap) break;
+      if (j++ && R.work - w0 > cap) break;
       R.runs++;
       let x, drift = false;
-      if (M.obj) { const r = auglag(C, s0, nh, ng); if (!r) continue; x = polish(C, r.x); drift = r.drift; }
+      if (M.obj) { const r = auglag(C, s0, nh, ng, Math.min(1e-9, T.feas / 10)); if (!r) continue; x = polish(C, r.x); drift = r.drift; }
       else x = lm(z => { const c = C(z); return c.ok ? [...c.h, ...c.g.map(v => Math.max(0, v))] : [NaN]; }, s0);
       const c = x && C(x); if (!c || !c.ok) continue;
       const q = { x, f: c.f, v: viol(c), drift };
       if (!near || q.v < near.v) near = q;
-      if (q.v <= 1e-7) sols.push(q);
+      if (q.v <= T.feas) sols.push(q);
     }
     if (!sols.length) return { ...(near || { x: seed, f: 0, v: Infinity, drift: false }), ok: false, alts: [] };
     if (M.obj) sols.sort((a, b) => a.f - b.f);
@@ -576,12 +583,12 @@ function solve(M) {
   };
   const inf = v => Array(n).fill(v), L = linear(M);
   if (L) {
-    const r = M.ints.length ? milp(L, M.ints, R, t0) : simplex(L.A, L.ops, L.b, L.c);
-    if (r && r.status !== 'infeasible' && (r.status === 'unbounded' || audit(r.x) <= 1e-6)) {
+    const r = M.ints.length ? milp(L, M.ints, R, T) : simplex(L.A, L.ops, L.b, L.c, T.feas, R);
+    if (r && r.status !== 'infeasible' && (r.status === 'unbounded' || audit(r.x) <= T.audit)) {
       R.method = 'exact simplex' + (M.ints.length ? ' + branch & bound' : ''); R.trust = r.cut || (M.ints.length && r.status === 'unbounded') ? 'local' : 'proven'; R.runs = 1;
       if (M.ints.length && r.status === 'optimal') R.notes.push(r.cut ? 'Search stopped early after ' + R.nodes + ' sub-problems. A better whole-number answer may exist.' : 'Whole numbers proven by branch and bound across ' + R.nodes + ' sub-problems.');
       if (r.status === 'optimal' && !M.obj && !M.ints.length && n <= 8) {
-        R.ranges = M.unk.map((_, j) => [1, -1].map(d => { const c = Array(n).fill(0); c[j] = d; const q = simplex(L.A, L.ops, L.b, c); return q && q.status === 'optimal' ? q.x[j] : -d * Infinity; }));
+        R.ranges = M.unk.map((_, j) => [1, -1].map(d => { const c = Array(n).fill(0); c[j] = d; const q = simplex(L.A, L.ops, L.b, c, T.feas, R); return q && q.status === 'optimal' ? q.x[j] : -d * Infinity; }));
         R.unique = R.ranges.every(q => q[1] - q[0] <= 1e-7 * (1 + Math.abs(q[0])));
         R.notes.push(R.unique ? 'Unique answer.' : 'Many answers fit. Each name shows its full range.');
       }
@@ -596,11 +603,11 @@ function solve(M) {
   if (R.proof && !M.ints.length && root.ok) { R.proof = null; R.trust = null; }
   let res = root;
   if (M.ints.length && root.ok && !root.drift && !R.proof) {
-    let best = null;
+    let best = null; const wb = R.work;
     const bb = (lo, hi, r) => {
-      if (R.nodes++ > 80 || performance.now() - t0 > 1500) return;
+      if (R.nodes++ > 80 || R.work - wb > BUDGET.tree) return;
       if (!r.ok || (best && (!M.obj || r.f >= best.f - 1e-9))) return;
-      const i = M.ints.find(j => Math.abs(r.x[j] - Math.round(r.x[j])) > 1e-6);
+      const i = M.ints.find(j => Math.abs(r.x[j] - Math.round(r.x[j])) > T.whole);
       if (i === undefined) { M.ints.forEach(j => r.x[j] = Math.round(r.x[j])); best = r; return; }
       const fl = Math.floor(r.x[i]), dn = [lo, hi.slice()], up = [lo.slice(), hi];
       dn[1][i] = fl; up[0][i] = fl + 1;
@@ -643,12 +650,14 @@ const HEAD = {
 const TRUST = { proven: ['proven', 'Exact method.'], verified: ['verified', 'Rechecked at these values.'], local: ['unproven', 'Local search, not guaranteed.'] };
 const SPEC = [
   [1, 'Pipeline', 'prep, build, classify, solve, audit. The engine is DOM-free: PerfectCell.build(text) then PerfectCell.solve(model).'],
-  [1, 'Result contract', '{status, trust, x, E, f, resid, ranges, unique, alts, notes, method, ms}. status: empty, calc, false, ask, free, solved, optimal, infeasible, unbounded.'],
+  [1, 'Result contract', '{status, trust, x, E, f, resid, ranges, unique, alts, notes, method, work, ms}. status: empty, calc, false, ask, free, solved, optimal, infeasible, unbounded.'],
   [1, 'Trust on every answer', 'proven = exact method, certain. verified = every rule rechecked at the reported values. unproven = local search. No number ships without one.'],
   [1, 'Independent audit', 'Every answer is re-evaluated against the original lines by code the solvers do not share. An exact answer that fails audit falls back to the numeric path.'],
   [1, 'Exact linear path', 'Linear sheets go to two-phase simplex with Bland rule; whole numbers add branch and bound. Gives proven optimum, proven infeasible, proven unbounded.'],
   [1, 'Ranges', 'Linear sheet with no goal: min and max of every unknown, and a proof when the answer is unique.'],
   [1, 'Numeric path', 'Levenberg-Marquardt for equations, augmented Lagrangian with BFGS for goals, seeded multi-start, agreement count reported.'],
+  [1, 'Tolerances', 'One documented set: feasibility 1e-7 scaled, whole 1e-6, audit 1e-6. A line such as “tolerance 1e-9” sets feasibility; whole and audit follow at ten times it.'],
+  [1, 'Determinism', 'Same sheet gives the same answer bit for bit. Work budgets replace clock cut-offs. Seeded starts only.'],
   [0, 'AST and exact derivatives', 'Replace closures with an AST. Automatic differentiation, symbolic linear, quadratic and convex detection instead of numeric probing.'],
   [0, 'Exact arithmetic', 'BigInt rationals for linear sheets. 1/3 prints as 1/3. No rounding anywhere on the proven path.'],
   [0, 'Proven nonlinear roots', 'Interval Newton or Krawczyk: enclose each root, prove it exists, list all roots inside a stated box.'],
@@ -658,8 +667,6 @@ const SPEC = [
   [0, 'Sensitivity', 'Shadow price for each tight rule and how far each input can move before the answer changes.'],
   [0, 'Units', '5 kg, 3 m/s, 20%, currency. Convert automatically, refuse to add metres to seconds.'],
   [0, 'Language', 'if/then/else, lists with sum and avg, ranges 1..12, pasted spreadsheet tables, dates, x in {1,2,5}, strict inequalities with real meaning.'],
-  [0, 'Tolerances', 'One documented set: feasibility 1e-7 scaled, whole 1e-6, audit 1e-6. Overridable with a line such as: tolerance 1e-9.'],
-  [0, 'Determinism', 'Same sheet gives the same answer bit for bit. Iteration budgets replace clock cut-offs. Seeded starts only.'],
   [0, 'Errors', 'Every unreadable line gets a caret position and one suggested fix. Never reinterpret silently. Warn on a name used once.'],
   [0, 'Scale', '500 unknowns and 2000 rules under 200 ms: bounded revised simplex with LU, presolve, best-bound search, cuts.'],
   [0, 'Worker', 'Engine in a worker, cancellable, with progress and a budget. Main thread never blocks.'],
@@ -667,7 +674,7 @@ const SPEC = [
   [0, 'Sharing', 'Sheet in the URL hash, CSV and JSON export, print view, installable offline, undo history per sheet.'],
   [0, 'Accessibility', 'Full keyboard use, results announced per line, contrast AA in both themes.']
 ];
-const KW = /^(maximi[sz]e|minimi[sz]e|max|min|by|changing|varying|adjusting|between|and|is|are|at|least|most|integers?|whole|find|vary|change|adjust|solve|for|make|as|possible|large|small|no|more|less|than|not|up|to|what|unknowns?|equals?|plus|minus|times|divided|multiplied|squared|cubed|percent|of|above|below|under|greater|numbers?|big|high|low|little)$/i;
+const KW = /^(maximi[sz]e|minimi[sz]e|max|min|by|changing|varying|adjusting|between|and|is|are|at|least|most|integers?|whole|find|vary|change|adjust|solve|for|make|as|possible|large|small|no|more|less|than|not|up|to|what|unknowns?|equals?|plus|minus|times|divided|multiplied|squared|cubed|percent|of|above|below|under|greater|numbers?|big|high|low|little|tolerance)$/i;
 const $ = id => document.getElementById(id), ed = $('ed'), LH = 30;
 const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -825,6 +832,8 @@ $('spec').addEventListener('click', e => e.target === $('spec') && $('spec').clo
 window.PerfectCell = { build, solve, linear, simplex, milp, examples: EX, spec: SPEC };
 if (navigator.webdriver) [['lin unique', 'x + y = 10\nx - y = 2', 'x=6 y=4'], ['lin range', 'x + y = 10\nx >= 0\ny >= 0', 'ranges 0..10'], ['lin infeasible', 'x + y = 10\nx >= 7\ny >= 7', 'infeasible/proven'], ['lin unbounded', 'x >= 3\nmaximize x', 'unbounded/proven'], ['int infeasible', 'x is whole\n2x = 7', 'infeasible/proven']].forEach(t => { const m = build(t[1]), s = solve(m); console.log('[coretest] ' + t[0] + ' | want ' + t[2] + ' | got ' + s.status + '/' + s.trust + ' | ' + m.unk.map((u, i) => m.names[u] + '=' + fmt(s.x[i])).join(' ') + ' | ' + JSON.stringify(s.ranges || null) + ' | unique=' + s.unique); });
 if (navigator.webdriver) EX.forEach(e => { const m = build(e.t), s = solve(m); console.log('[selftest] ' + e.n + ' | ' + s.status + '/' + s.trust + ' | miss ' + s.resid.toExponential(1) + ' | ' + m.unk.map((u, i) => m.names[u] + '=' + fmt(s.x[i])).join(' ') + (s.f == null ? '' : ' | goal=' + fmt(s.f)) + ' | alts=' + s.alts.length + ' | ' + Math.round(s.ms) + 'ms'); });
+if (navigator.webdriver) [['tol tight', 'x^2 = 2\nx >= 0\ntolerance 1e-11', 'solved'], ['tol linear', 'x + y = 10\nx - y = 2\ntolerance 1e-9', 'solved/proven x=6 y=4'], ['tol default', 'x = ?\nx + 0 = 1\nx + 0 = 1.0005', 'infeasible'], ['tol loose', 'x = ?\nx + 0 = 1\nx + 0 = 1.0005\ntolerance 1e-3', 'solved'], ['tol bad', 'x = 2\ntolerance 5', 'err line 1'], ['tol twice', 'tolerance 1e-8\ntolerance 1e-9', 'err line 1'], ['tol name', 'tolerance = 5\ny = tolerance * 2', 'calc y=10']].forEach(t => { const m = build(t[1]), s = m.err < 0 ? solve(m) : null; console.log('[toltest] ' + t[0] + ' | want ' + t[2] + ' | got ' + (s ? s.status + '/' + s.trust + ' | miss ' + s.resid.toExponential(1) + ' | ' + m.names.map((u, i) => u + '=' + fmt(s.E[i])).join(' ') + ' | ' + JSON.stringify(m.tol) + ' | ' + s.notes[0] : 'err line ' + m.err + ': ' + m.out[m.err].err)); });
+if (navigator.webdriver) { const qs = 'abcdefghijklmn'.split('').map(c => 'q' + c), sum = f => qs.map((q, i) => f(i) + ' ' + q).join(' + '); [...EX.map(e => [e.n, e.t]), ['chain', 'minimize 100 (b - a^2)^2 + 100 (c - b^2)^2 + 100 (d - c^2)^2 + 100 (f - d^2)^2 + 100 (g - f^2)^2 + (a - 1)^2\na^2 + b^2 + c^2 + d^2 + f^2 + g^2 <= 4'], ['knapsack', qs.join(', ') + ' are whole\n' + qs.map(q => q + ' between 0 and 3').join('\n') + '\n' + sum(i => 31 + i * 17 % 23) + ' <= 397\nmaximize ' + sum(i => 53 + i * 29 % 37)], ['whole curve', 'x, y, z are whole\nx^2 + y^2 + z^2 <= 50\nx * y * z >= 20\nminimize x + 2 y + 3 z + (x - y)^2']].forEach(t => { const go = () => { const s = solve(build(t[1])); return [JSON.stringify([s.status, s.trust, s.x, s.f, s.resid, s.notes, s.nodes, s.runs, s.work]), s]; }, a = go(), b = go(); console.log('[determinism] ' + t[0] + ' | ' + (a[0] === b[0] ? 'same' : 'DIFFERENT') + ' | ' + a[1].status + '/' + a[1].trust + ' | work ' + a[1].work + ' | nodes ' + a[1].nodes + ' | runs ' + a[1].runs + ' | ' + a[1].ms.toFixed(1) + ' / ' + b[1].ms.toFixed(1) + ' ms'); }); }
 </script>
 </body>
 </html>
