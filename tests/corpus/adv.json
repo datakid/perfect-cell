@@ -63,7 +63,7 @@
     },
     "tol": 0.001,
     "severity": "warn",
-    "source": "hand: global min near -2"
+    "source": "hand: global min near -2. A goal that starts with a bracket is misread by the legacy parser as a free sheet"
   },
   {
     "id": "adv-005",

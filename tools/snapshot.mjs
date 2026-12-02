@@ -3,7 +3,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SHEETS = join(ROOT, 'tests', 'golden', 'sheets.txt');
 const TARGET = join(ROOT, 'tests', 'golden', 'phase0.json');
 
 const view = new DataView(new ArrayBuffer(8));
@@ -33,8 +32,8 @@ export function parseSheets(text) {
   return out.map(s => ({ id: s.id, text: s.lines.join('\n') }));
 }
 
-export function readSheets() {
-  return parseSheets(readFileSync(SHEETS, 'utf8'));
+export function readSheets(root = ROOT) {
+  return parseSheets(readFileSync(join(root, 'tests', 'golden', 'sheets.txt'), 'utf8'));
 }
 
 const hexList = a => Array.from(a, hex);

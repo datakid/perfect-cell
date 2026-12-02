@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 import { count, run } from '../tests/lib/t.mjs';
-import { extractLegacy, readLegacySource } from './extract-legacy.mjs';
+import { extractLegacy } from './extract-legacy.mjs';
 import { readSheets, snapshotSheet, hex } from './snapshot.mjs';
 import { value as hpValue } from '../tests/reference/hp.mjs';
 
@@ -11,7 +11,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const RANK = { exact: 4, enclosed: 3, verified: 2, unproven: 1 };
 const LEGACY_TRUST = { proven: 'exact', verified: 'verified', local: 'unproven' };
 const EXACT_FAMILIES = new Set(['lp', 'lpd', 'milp', 'qp', 'inf', 'sens']);
-const LOCKED_FIELDS = ['id', 'sheet', 'expect', 'trust', 'mustNot', 'values', 'valuesQ', 'valuesExpr', 'f', 'fExpr', 'tol', 'diagnostics', 'extra', 'phase'];
+const LOCKED_FIELDS = ['id', 'family', 'sheet', 'expect', 'valuesWhen', 'trust', 'mustNot', 'values', 'valuesQ', 'valuesExpr', 'f', 'fExpr', 'tol', 'diagnostics', 'noDiagnostics', 'extra', 'phase', 'severity'];
 const LOCKED_FILES = ['legacy/index.html', 'tests/oracle/legacy.js', 'tests/golden/phase0.json', 'tests/golden/allowed.json', 'tests/lib/t.mjs', 'tools/check.mjs', 'tools/lint.mjs', 'tools/mutate.mjs', 'tests/mutants.json'];
 const FAMILY_ORDER = ['lp', 'lpd', 'milp', 'root', 'nlp', 'qp', 'cvx', 'trap', 'adv', 'err', 'inf', 'sens', 'unit', 'lang', 'words'];
 
@@ -223,7 +223,7 @@ export function ratchetFailures(before, now) {
 
 export function goldenFailures(oracle, root = ROOT) {
   const data = JSON.parse(readFileSync(join(root, 'tests', 'golden', 'phase0.json'), 'utf8'));
-  const sheets = readSheets();
+  const sheets = readSheets(root);
   const bad = [];
   let ok = 0;
   const ids = new Set(sheets.map(s => s.id));
@@ -237,7 +237,7 @@ export function goldenFailures(oracle, root = ROOT) {
   return { ok, total: sheets.length, bad };
 }
 
-async function importTests(dir, prefix) {
+export async function importTests(dir, prefix) {
   const out = { files: 0, count: 0, bad: [] };
   if (!existsSync(dir)) return out;
   for (const f of readdirSync(dir).filter(n => n.endsWith('.test.mjs')).sort()) {
@@ -307,7 +307,7 @@ export async function check({ root = ROOT, phase = 0, flags = {} } = {}) {
   let golden = { ok: 0, total: 0, bad: [] };
   if (phase === 0) golden = goldenFailures(oracle, root);
   fail.push(...golden.bad);
-  const extractOk = readLegacySource !== undefined && existsSync(join(root, 'tests', 'oracle', 'legacy.js')) && readFileSync(join(root, 'tests', 'oracle', 'legacy.js'), 'utf8') === extractLegacy(readFileSync(join(root, 'legacy', 'index.html'), 'utf8'));
+  const extractOk = existsSync(join(root, 'tests', 'oracle', 'legacy.js')) && readFileSync(join(root, 'tests', 'oracle', 'legacy.js'), 'utf8') === extractLegacy(readFileSync(join(root, 'legacy', 'index.html'), 'utf8'));
   if (!extractOk) fail.push('ORACLE tests/oracle/legacy.js is not the extraction of legacy/index.html');
   const lockBad = verifyLock(root, cases);
   fail.push(...lockBad);
@@ -434,4 +434,4 @@ async function browser() {
   return got.res.fail || got.loaded.bad.length ? 1 : 0;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) process.exit(await main());
+if (process.argv[1] === fileURLToPath(import.meta.url)) main().then(code => process.exit(code));

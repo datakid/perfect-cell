@@ -125,12 +125,11 @@
     "family": "words",
     "sheet": "price is 200\ntax is 5% of price",
     "expect": "calc",
-    "trust": "verified",
     "values": {
       "price": 200,
       "tax": 10
     },
-    "source": "hand: 0.05*200"
+    "source": "hand: 0.05*200. No trust expectation: status calc carries no trust in the result contract"
   },
   {
     "id": "words-010",
