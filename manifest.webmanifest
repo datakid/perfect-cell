@@ -1,0 +1,15 @@
+{
+  "name": "Perfect Cell",
+  "short_name": "Perfect Cell",
+  "description": "An offline solver that reads plain lines: equations, goals and limits in, answers out.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a0d0d",
+  "theme_color": "#0a0d0d",
+  "icons": [
+    { "src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "./icons/maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
