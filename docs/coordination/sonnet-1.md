@@ -45,4 +45,36 @@ Unit tests here are written to the `tests/lib/t.mjs` API of `plan/TESTS.md` §2.
 
 ## Step log
 
-Nothing finished yet.
+All files below are on `sonnet-1`, none touches a sonnet-a file, and each module has tests that were mutation-checked by hand (every behavioural mutant of the module was killed, equivalent mutants were removed from the code instead of left alive).
+
+- p3.prep `tests/reference/vertex.mjs`: exact LP by vertex enumeration, own rational code, input shape is the `solveLP` shape of `plan/CONTRACTS.md` section 9.2 (`n`, `rows` of `{a, op, b}`, `lo`, `hi`, `c`, minimise). Cross-checked against the legacy simplex on 800 random LPs: 800 of 800 agree on status and value (that script is not committed).
+- p5.prep `src/engine/num/interval.js`: outward-rounded interval arithmetic, `plan/CONTRACTS.md` section 12.3. Intervals are `{lo, hi, d}`; `d` is the domain-doubt flag and propagates through every operation. Tests use 154 mpmath values at 45 digits (`tests/unit/interval-fixtures.mjs`) and exact BigInt rational containment for `+ - * /`.
+- p5.prep `src/engine/solvers/krawczyk.js`: from the draft's `classifyBox`, adapted to the interval module above. Returns `excluded`, `unique` or `unresolved`; overflow, non-finite input, a centre outside the box and any domain doubt give `unresolved`.
+- p5.prep `src/engine/solvers/ibb.js`: from the draft's `boundMinimum` in `search.mjs`. The draft's `irreducibleConflict` was left alone; it belongs to sonnet-a's phase 3.
+- p7.prep `src/ui/{share,history,export,a11y}.js`, `sw.js`, `manifest.webmanifest`, `icons/{icon,maskable}.svg`: from `sharing.mjs`, `accessibility.mjs`, `sw.js`, `manifest.webmanifest`, `icon.svg`.
+
+Gate with sonnet-a's tooling: sonnet-a's tree at `35ecc99` plus these files, run with `node tools/check.mjs --phase 0`:
+
+```
+CHECK phase=0 lint=ok unit=220/220 props=3/3 corpus=66/66 (warn 0, expected-fail 5) golden=74/74 parity=na lock=ok ratchet=61>=61 RESULT=PASS
+```
+
+Merging the two branches needs no relock: unit and property tests are discovered by file name.
+
+## What differs from the GPT draft, and why
+
+- `sw.js` reads its file list from `precache.json` (format `{"version": "<same string as VERSION in sw.js>", "files": ["./", ...]}`), refuses to install when the two versions differ, serves a cached file whatever the query string (the app uses `?selftest`), and drops older caches of its own scope only. The draft cached its own split files and ignored query strings.
+- `share.js` keeps the draft's 8192-character limit as a default argument. `plan/TESTS.md` P-hash needs 20 kB sheets to round-trip, so the codec takes the limit as a parameter and the property test passes `Infinity`. The real limit is a BUILD-PLAN decision.
+- `krawczyk.js` dropped a redundant finiteness check on the centre value (the check on the computed image already covers it) so that no check in the file is untestable.
+
+## Facts for the draft review by Opus (`draft/HANDOFF.md`, section "Review pass")
+
+- None of the files ported above were changed by that review. It lists `sheet.mjs`, `solve-quadratic.mjs`, `solve-sheet.mjs`, `exact.mjs`, `try.mjs` and the new `index.mjs`, and says nothing was executed.
+- `solve-quadratic.mjs` is a phase 5 port for this builder and changed in that review (unknowns that appear in no goal or rule are now left out of the QP). It is not ported yet. When it is, it gets tests against `tests/reference/kkt.mjs` first.
+- Known gap that phase 5 must cover: the draft needs dyadic root-box bounds, so `x between 0.1 and 2` is unsupported. The contract has no such limit; the root driver has to accept any decimal bound and compare the enclosure with the bound exactly.
+
+## Not started, and why
+
+- `tests/reference/kkt.mjs`: the QP input shape is not in the contracts; it is only the `qp-kkt` certificate (section 3.4).
+- `tests/oracle/check-cert.mjs`: the contracts do not say how an independent checker obtains the problem rows without trusting the engine's own row extraction. That is a design decision, see `docs/STATUS.md` on `sonnet-a`, "Needs human".
+- Everything in phases 5 to 8 that reads the AST, the model or the worker protocol waits for phase 1.
