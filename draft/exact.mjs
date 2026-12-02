@@ -35,6 +35,13 @@ export function cmp(x, y) {
   const d = x.n * y.d - y.n * x.d;
   return d < 0n ? -1 : d > 0n ? 1 : 0;
 }
+export function toNumber({ n, d }) {
+  if (n === 0n) return 0;
+  const a = n < 0n ? -n : n;
+  const shiftA = Math.max(0, a.toString(2).length - 53), shiftD = Math.max(0, d.toString(2).length - 53);
+  return (n < 0n ? -1 : 1) * (Number(a >> BigInt(shiftA)) / Number(d >> BigInt(shiftD))) * 2 ** (shiftA - shiftD);
+}
+export const exactText = v => v.d === 1n ? String(v.n) : `${v.n}/${v.d}`;
 export function qdot(a, b) {
   return a.reduce((acc, ai, i) => add(acc, mul(ai, b[i])), zero);
 }

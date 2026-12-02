@@ -13,7 +13,7 @@ const phrases = [
 ].map(([words, op]) => [words.split(' '), op]);
 const ask = /^(?:vary|change|adjust|find|solve(?:\s+for)?|what\s+(?:is|are)|unknowns?)\s+([A-Za-z_][\w\s,]*?)\s*\??\s*$/i;
 const whole = /^(?:(?:whole|integers?)\s+([A-Za-z_][\w\s,]*)|([A-Za-z_][\w\s,]*?)\s+(?:is|are)\s+(?:an?\s+)?(?:integers?|whole(?:\s+numbers?)?))\s*$/i;
-const varying = /\s+(?:by\s+(?:changing|varying|adjusting)|by|changing|varying|adjusting)\s+([A-Za-z_][\w\s,]*)\s*$/i;
+const varying = /\s+(?:by\s+)?(?:changing|varying|adjusting)\s+([A-Za-z_][\w\s,]*)\s*$/i;
 const namesOf = s => s.toLowerCase().split(/[\s,]+/).filter(s => s && s !== 'and');
 const mark = (kind, from, to = from) => ({ kind, raw: kind, start: from.start, end: to.end });
 function normalize(tokens, reserved) {
@@ -98,7 +98,7 @@ export function parseSheet(text) {
       else tolerance = value;
       continue;
     }
-    if ((match = /^(maximi[sz]e|minimi[sz]e|max|min)\s+(?!\s*\()(.+)$/i.exec(code))) {
+    if ((match = /^(maximi[sz]e|minimi[sz]e|max|min)\s+(?!\s*[(=<>])(.+)$/i.exec(code))) {
       row.kind = 'objective'; row.direction = /^max/i.test(match[1]) ? 'max' : 'min'; row.leading += match[0].length - match[2].length; code = match[2];
     } else if ((match = /^(make\s+)?(.+?)\s+as\s+(large|big|high|great|small|low|little)\s+as\s+possible$/i.exec(code))) {
       row.kind = 'objective'; row.direction = /^(small|low|little)$/i.test(match[3]) ? 'min' : 'max'; row.leading += match[1]?.length ?? 0; code = match[2];

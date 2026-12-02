@@ -1,6 +1,6 @@
 import { parseSheet } from './sheet.mjs';
 import { polynomial } from './polynomial.mjs';
-import { q, add, sub, neg, mul, cmp, qdot } from './exact.mjs';
+import { q, add, sub, neg, mul, cmp, qdot, toNumber as approximate, exactText } from './exact.mjs';
 import { solveStandard } from './two-phase.mjs';
 import { auditPoint } from './audit.mjs';
 import { solveQuadraticSheet } from './solve-quadratic.mjs';
@@ -8,13 +8,6 @@ import { solveRootSheet } from './solve-roots.mjs';
 
 const zero = q(0n), one = q(1n), minusOne = q(-1n);
 const constant = JSON.stringify([]);
-const exactText = v => v.d === 1n ? String(v.n) : `${v.n}/${v.d}`;
-function approximate({ n, d }) {
-  if (n === 0n) return 0;
-  const a = n < 0n ? -n : n;
-  const shiftA = Math.max(0, a.toString(2).length - 53), shiftD = Math.max(0, d.toString(2).length - 53);
-  return (n < 0n ? -1 : 1) * (Number(a >> BigInt(shiftA)) / Number(d >> BigInt(shiftD))) * 2 ** (shiftA - shiftD);
-}
 const floor = v => v.n / v.d - (v.n < 0n && v.n % v.d !== 0n ? 1n : 0n);
 const difference = (left, right) => {
   const result = new Map(left);
@@ -63,7 +56,7 @@ function integerSearch(LP, integerSlots, limits) {
     const r = solveStandard(A, b, c, { workLimit: remaining, maxBits: limits.maxBits });
     remaining -= Math.max(1, r.work); nodes++;
     if (r.kind === 'infeasible') continue;
-    if (r.kind !== 'optimal') return { kind: 'inconclusive', incumbent, nodes };
+    if (r.kind !== 'optimal') return { kind: 'inconclusive', incumbent, nodes, work: limits.workLimit - remaining };
     const value = qdot(c, r.x);
     if (incumbent && cmp(value, incumbent.value) <= 0) continue;
     const slot = integerSlots.find(j => sub(r.x[2 * j], r.x[2 * j + 1]).d !== 1n);
@@ -71,7 +64,7 @@ function integerSearch(LP, integerSlots, limits) {
     const f = floor(sub(r.x[2 * slot], r.x[2 * slot + 1]));
     stack.push([...bounds, { slot, sign: minusOne, value: q(-f - 1n) }], [...bounds, { slot, sign: one, value: q(f) }]);
   }
-  return { kind: stack.length ? 'inconclusive' : incumbent ? 'integer-candidate' : 'no-integer-candidate', incumbent, nodes };
+  return { kind: stack.length ? 'inconclusive' : incumbent ? 'integer-candidate' : 'no-integer-candidate', incumbent, nodes, work: limits.workLimit - remaining };
 }
 
 export function solveSheet(text, { workLimit = 1_000_000, nodeLimit = 128, maxBits = 2048 } = {}) {

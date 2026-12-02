@@ -44,7 +44,7 @@ form.addEventListener('submit', async event => {
     status.textContent = labels[value.kind] ?? value.kind;
     const list = document.createElement('dl');
     const pair = (label, answer) => list.append(element('dt', label), element('dd', answer));
-    for (const row of value.names ?? []) pair(row.name, row.value);
+    for (const row of value.names ?? []) pair(row.name, row.value ?? 'Not determined by the sheet');
     for (const row of value.definitions ?? []) pair(row.name, row.value ?? 'Not evaluated');
     for (const row of value.displays ?? []) pair(`Line ${row.line + 1}`, row.value ?? 'Not evaluated');
     if (value.goal !== null && value.goal !== undefined) pair('Goal', value.goal);
@@ -60,7 +60,7 @@ form.addEventListener('submit', async event => {
     }
     if (value.audit?.ok === false) results.append(element('p', 'The separate float audit did not confirm the reported point.'));
     if (fallbackReason !== null) results.append(element('p', 'The worker did not start; this result used the main-thread fallback.'));
-    for (const d of value.diagnostics) diagnostics.append(element('li', `${d.severity} · line ${d.line + 1}, column ${d.start + 1}: ${d.message}`));
+    for (const d of value.diagnostics ?? []) diagnostics.append(element('li', `${d.severity} · line ${d.line + 1}, column ${d.start + 1}: ${d.message}`));
   } catch (error) {
     if (id === request && error.name !== 'AbortError') status.textContent = `Could not solve: ${error.message}`;
   } finally {

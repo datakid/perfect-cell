@@ -26,6 +26,25 @@ x^2 = 2
 x between 1 and 2
 ```
 
+## Review pass (Opus) on top of the GPT draft
+
+A read-only code review, with focused fixes. Nothing was executed; your gates are still the only proof.
+
+- `sheet.mjs`: the free-input suffix regex took a bare `by`, so `y = a divided by b` silently made `b` free and dropped `by b` from the rule. Only `changing`/`varying`/`adjusting` (with optional `by`) now count. `max = 5` / `min <= 3` are no longer read as goals.
+- `solve-quadratic.mjs`: unknowns that appear in no goal or rule used to add a zero row and column to H, so the KKT block was singular and every such sheet came back inconclusive. They are now left out of the QP and reported with `value: null`. The QP result now carries the same independent float `audit` as the LP path.
+- `solve-sheet.mjs`: integer search now reports `work`. The rational-to-float and fraction-text helpers moved to `exact.mjs` as `toNumber` and `exactText`, so you have one copy.
+- `try.mjs`: guards a missing `diagnostics` array and shows unset values as "Not determined by the sheet".
+- New `index.mjs`: one namespaced barrel (`exact`, `interval`, `sheet`, …) so ports don't collide on `add`/`sub`/`neg`, which both `exact.mjs` and `interval.mjs` export.
+
+Checked and left alone: two-phase uses Bland's rule (smallest-index entering, smallest-basis-index tie on leaving), so it can't cycle. The lexicographic dual `y2 + k·y1` and the Farkas/ray certificates are correct for `max c·x, Ax=b, x≥0`, including row-sign remapping. Branch bounds `x ≤ ⌊v⌋` / `x ≥ ⌊v⌋+1` are encoded correctly with slack columns. Interval `nextUp` handles signed zero and negatives correctly. The Krawczyk test is sound but conservative.
+
+Known gaps you should cover with corpus cases first:
+
+- `x(y+1)` is read as a call to an unknown function.
+- A name that only appears on a display line becomes an LP unknown and shows `0`.
+- Root-box bounds must be dyadic, so `x between 0.1 and 2` is unsupported.
+- `sw.js` precaches the `extract.mjs` split outputs, not `draft/`.
+
 ## New integration code
 
 | File | Reusable work | Integration caveat |
