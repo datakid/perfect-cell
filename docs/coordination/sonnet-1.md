@@ -51,12 +51,14 @@ All files below are on `sonnet-1`, none touches a sonnet-a file, and each module
 - p5.prep `src/engine/num/interval.js`: outward-rounded interval arithmetic, `plan/CONTRACTS.md` section 12.3. Intervals are `{lo, hi, d}`; `d` is the domain-doubt flag and propagates through every operation. Tests use 154 mpmath values at 45 digits (`tests/unit/interval-fixtures.mjs`) and exact BigInt rational containment for `+ - * /`.
 - p5.prep `src/engine/solvers/krawczyk.js`: from the draft's `classifyBox`, adapted to the interval module above. Returns `excluded`, `unique` or `unresolved`; overflow, non-finite input, a centre outside the box and any domain doubt give `unresolved`.
 - p5.prep `src/engine/solvers/ibb.js`: from the draft's `boundMinimum` in `search.mjs`. The draft's `irreducibleConflict` was left alone; it belongs to sonnet-a's phase 3.
+- p5.prep `tests/reference/kkt.mjs`: exact KKT check of a QP answer, own rational code. Input `{n, H, g, rows: [{a, op, b}], lo, hi}` (minimise `1/2 x'Hx + g'x`) and a point. Reports `feasible`, `kkt` (multipliers found by exact enumeration), `psd` (full H), `psdReduced` (H on the null space of the equalities, the section 12.5 test) and `optimal` (= KKT and `psdReduced`, a global-optimum certificate).
+- p7.prep `tools/contrast.mjs`: WCAG contrast over the four theme and skin states, 14 pairs, exit 1 on any failure; `node tools/contrast.mjs [file]`. Measured on the current app: 9 of 56 fail (line numbers and placeholder in all four states, 2.1 to 2.9; muted text on the page in light soft, 4.15). Phase 7 has to fix those tokens.
 - p7.prep `src/ui/{share,history,export,a11y}.js`, `sw.js`, `manifest.webmanifest`, `icons/{icon,maskable}.svg`: from `sharing.mjs`, `accessibility.mjs`, `sw.js`, `manifest.webmanifest`, `icon.svg`.
 
 Gate with sonnet-a's tooling: sonnet-a's tree at `35ecc99` plus these files, run with `node tools/check.mjs --phase 0`:
 
 ```
-CHECK phase=0 lint=ok unit=220/220 props=3/3 corpus=66/66 (warn 0, expected-fail 5) golden=74/74 parity=na lock=ok ratchet=61>=61 RESULT=PASS
+CHECK phase=0 lint=ok unit=250/250 props=3/3 corpus=66/66 (warn 0, expected-fail 5) golden=74/74 parity=na lock=ok ratchet=61>=61 RESULT=PASS
 ```
 
 Merging the two branches needs no relock: unit and property tests are discovered by file name.
@@ -75,6 +77,5 @@ Merging the two branches needs no relock: unit and property tests are discovered
 
 ## Not started, and why
 
-- `tests/reference/kkt.mjs`: the QP input shape is not in the contracts; it is only the `qp-kkt` certificate (section 3.4).
 - `tests/oracle/check-cert.mjs`: the contracts do not say how an independent checker obtains the problem rows without trusting the engine's own row extraction. That is a design decision, see `docs/STATUS.md` on `sonnet-a`, "Needs human".
 - Everything in phases 5 to 8 that reads the AST, the model or the worker protocol waits for phase 1.
