@@ -71,7 +71,8 @@ export function bits(a, b, msg) {
 export async function run() {
   let pass = 0, failed = 0;
   const failures = [];
-  for (const { name, fn } of registry) {
+  const batch = registry.splice(0, registry.length);
+  for (const { name, fn } of batch) {
     try {
       await fn();
       pass++;

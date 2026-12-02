@@ -1,0 +1,127 @@
+[
+  {
+    "id": "adv-001",
+    "phase": 0,
+    "family": "adv",
+    "sheet": "y <= min(x, 5000)\nmaximize y",
+    "expect": [
+      "optimal",
+      "unbounded"
+    ],
+    "valuesWhen": "optimal",
+    "mustNot": [
+      "exact",
+      "enclosed",
+      "verified"
+    ],
+    "values": {
+      "y": 5000
+    },
+    "source": "hand (G1). Unbounded is tolerated only as unproven: the true answer is 5000"
+  },
+  {
+    "id": "adv-002",
+    "phase": 0,
+    "family": "adv",
+    "sheet": "y <= abs(x - 3000)\ny <= 10\nmaximize y\nx between 0 and 6000",
+    "expect": "optimal",
+    "mustNot": [
+      "exact"
+    ],
+    "values": {
+      "y": 10
+    },
+    "source": "hand"
+  },
+  {
+    "id": "adv-003",
+    "phase": 0,
+    "family": "adv",
+    "sheet": "maximize 2x + abs(x - 2)\nx between 0 and 4",
+    "expect": "optimal",
+    "mustNot": [
+      "exact"
+    ],
+    "values": {
+      "x": 4
+    },
+    "f": 10,
+    "source": "hand: slope 1 below 2, 3 above"
+  },
+  {
+    "id": "adv-004",
+    "phase": 0,
+    "family": "adv",
+    "sheet": "minimize (x^2 - 4)^2 + 0.1 x",
+    "expect": "optimal",
+    "mustNot": [
+      "exact",
+      "enclosed"
+    ],
+    "values": {
+      "x": -2.00312
+    },
+    "tol": 0.001,
+    "severity": "warn",
+    "source": "hand: global min near -2"
+  },
+  {
+    "id": "adv-005",
+    "phase": 0,
+    "family": "adv",
+    "sheet": "x, y are whole\nx^2 + y^2 <= 10.5\nmaximize x*y + 0.3 x",
+    "expect": "optimal",
+    "trust": "unproven",
+    "mustNot": [
+      "exact"
+    ],
+    "values": {
+      "x": 2,
+      "y": 2
+    },
+    "f": 4.6,
+    "source": "ref:brute (-3..3)"
+  },
+  {
+    "id": "adv-006",
+    "phase": 0,
+    "family": "adv",
+    "sheet": "y <= max(x, -5000) - max(x, 5000) + 5000\nmaximize y\nx between -10000 and 10000",
+    "expect": "optimal",
+    "mustNot": [
+      "exact"
+    ],
+    "values": {
+      "y": 5000
+    },
+    "source": "hand: x>=5000 bound 5000; -5000<=x<5000 bound x; x<-5000 bound -5000"
+  },
+  {
+    "id": "adv-007",
+    "phase": 0,
+    "family": "adv",
+    "sheet": "y <= x - abs(x - 2)\nmaximize y\nx <= 5",
+    "expect": "optimal",
+    "mustNot": [
+      "exact"
+    ],
+    "values": {
+      "y": 2
+    },
+    "source": "hand: x>=2 gives 2, x<2 gives 2x-2<2"
+  },
+  {
+    "id": "adv-008",
+    "phase": 0,
+    "family": "adv",
+    "sheet": "y <= min(x, 5000)\nx between 0 and 10000\nmaximize y",
+    "expect": "optimal",
+    "mustNot": [
+      "exact"
+    ],
+    "values": {
+      "y": 5000
+    },
+    "source": "hand (G1 with a box)"
+  }
+]

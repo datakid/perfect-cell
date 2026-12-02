@@ -1,0 +1,149 @@
+[
+  {
+    "id": "words-001",
+    "phase": 0,
+    "family": "words",
+    "sheet": "minimize x + y\nx is at least 2\ny is at least 3",
+    "expect": "optimal",
+    "trust": "verified",
+    "values": {
+      "x": 2,
+      "y": 3
+    },
+    "f": 5,
+    "source": "hand: both lower bounds bind"
+  },
+  {
+    "id": "words-002",
+    "phase": 0,
+    "family": "words",
+    "sheet": "maximize x + y\nx is at most 4\ny is at most 5",
+    "expect": "optimal",
+    "trust": "verified",
+    "values": {
+      "x": 4,
+      "y": 5
+    },
+    "f": 9,
+    "source": "hand: both upper bounds bind"
+  },
+  {
+    "id": "words-003",
+    "phase": 0,
+    "family": "words",
+    "sheet": "minimize x + y\nx is more than 1\ny is at least 2",
+    "expect": "optimal",
+    "trust": "verified",
+    "values": {
+      "x": 1,
+      "y": 2
+    },
+    "f": 3,
+    "diagnostics": [
+      {
+        "code": "I_STRICT_AS_NONSTRICT",
+        "line": 2
+      }
+    ],
+    "source": "hand: strict read as non-strict"
+  },
+  {
+    "id": "words-004",
+    "phase": 0,
+    "family": "words",
+    "sheet": "maximize x + y\nx is less than 4\ny is at most 5",
+    "expect": "optimal",
+    "trust": "verified",
+    "values": {
+      "x": 4,
+      "y": 5
+    },
+    "f": 9,
+    "diagnostics": [
+      {
+        "code": "I_STRICT_AS_NONSTRICT",
+        "line": 2
+      }
+    ],
+    "source": "hand: strict read as non-strict"
+  },
+  {
+    "id": "words-005",
+    "phase": 0,
+    "family": "words",
+    "sheet": "x plus y is 10\nx minus y is 2",
+    "expect": "solved",
+    "trust": "verified",
+    "values": {
+      "x": 6,
+      "y": 4
+    },
+    "source": "hand: x=(10+2)/2"
+  },
+  {
+    "id": "words-006",
+    "phase": 0,
+    "family": "words",
+    "sheet": "x is 3 times y\nx plus y is 8",
+    "expect": "solved",
+    "trust": "verified",
+    "values": {
+      "x": 6,
+      "y": 2
+    },
+    "source": "hand: 4y=8"
+  },
+  {
+    "id": "words-007",
+    "phase": 0,
+    "family": "words",
+    "sheet": "x divided by 2 is y\nx plus y is 9",
+    "expect": "solved",
+    "trust": "verified",
+    "values": {
+      "x": 6,
+      "y": 3
+    },
+    "source": "hand: x+x/2=9"
+  },
+  {
+    "id": "words-008",
+    "phase": 0,
+    "family": "words",
+    "sheet": "x squared is 16\nx is at least 0\ny is x plus 1",
+    "expect": "solved",
+    "trust": "verified",
+    "values": {
+      "x": 4,
+      "y": 5
+    },
+    "source": "hand: x=4"
+  },
+  {
+    "id": "words-009",
+    "phase": 0,
+    "family": "words",
+    "sheet": "price is 200\ntax is 5% of price",
+    "expect": "calc",
+    "trust": "verified",
+    "values": {
+      "price": 200,
+      "tax": 10
+    },
+    "source": "hand: 0.05*200"
+  },
+  {
+    "id": "words-010",
+    "phase": 0,
+    "family": "words",
+    "sheet": "profit is 3 x + 2 y\nx is at most 4\ny is at most 5\nx is at least 0\ny is at least 0\nmake profit as large as possible",
+    "expect": "optimal",
+    "trust": "verified",
+    "values": {
+      "x": 4,
+      "y": 5
+    },
+    "f": 22,
+    "source": "hand: 12+10"
+  }
+]

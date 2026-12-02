@@ -1,0 +1,136 @@
+[
+  {
+    "id": "root-001",
+    "phase": 0,
+    "family": "root",
+    "sheet": "x^2 = 2\nx >= 0",
+    "expect": "solved",
+    "trust": "verified",
+    "valuesExpr": {
+      "x": "sqrt(2)"
+    },
+    "tol": 1e-9,
+    "source": "ref:hp"
+  },
+  {
+    "id": "root-002",
+    "phase": 0,
+    "family": "root",
+    "sheet": "a + b = 10\na * b = 21",
+    "expect": "solved",
+    "trust": "verified",
+    "extra": {
+      "altsMin": 1,
+      "valueSet": {
+        "a": [
+          3,
+          7
+        ],
+        "b": [
+          3,
+          7
+        ]
+      }
+    },
+    "source": "hand: roots 3 and 7"
+  },
+  {
+    "id": "root-003",
+    "phase": 0,
+    "family": "root",
+    "sheet": "x^3 - x = 0\nx >= 0.5",
+    "expect": "solved",
+    "trust": "verified",
+    "values": {
+      "x": 1
+    },
+    "source": "hand"
+  },
+  {
+    "id": "root-004",
+    "phase": 0,
+    "family": "root",
+    "sheet": "exp(x) = 5",
+    "expect": "solved",
+    "trust": "verified",
+    "valuesExpr": {
+      "x": "ln(5)"
+    },
+    "source": "ref:hp"
+  },
+  {
+    "id": "root-005",
+    "phase": 0,
+    "family": "root",
+    "sheet": "x^2 + y^2 = 25\ny = x + 1\nx >= 0",
+    "expect": "solved",
+    "trust": "verified",
+    "values": {
+      "x": 3,
+      "y": 4
+    },
+    "source": "hand"
+  },
+  {
+    "id": "root-006",
+    "phase": 0,
+    "family": "root",
+    "sheet": "# How big a loan does 1500 a month cover?\nloan = 250000\nrate = 6.5% / 12\nmonths = 30 * 12\npayment = loan * rate / (1 - (1 + rate)^-months)\n\npayment = 1500 by changing loan",
+    "expect": "solved",
+    "trust": "verified",
+    "valuesExpr": {
+      "loan": "1500*(1-(1+0.065/12)^(-360))/(0.065/12)"
+    },
+    "tol": 1e-7,
+    "source": "ref:hp"
+  },
+  {
+    "id": "root-007",
+    "phase": 0,
+    "family": "root",
+    "sheet": "x^2 = -1",
+    "expect": "infeasible",
+    "trust": "unproven",
+    "mustNot": [
+      "exact",
+      "verified"
+    ],
+    "source": "hand: no real root; numeric failure is not a proof until P5"
+  },
+  {
+    "id": "root-008",
+    "phase": 0,
+    "family": "root",
+    "sheet": "sin(x) = 0.5\nx between 0 and 1.5",
+    "expect": "solved",
+    "trust": "verified",
+    "valuesExpr": {
+      "x": "asin(0.5)"
+    },
+    "source": "ref:hp"
+  },
+  {
+    "id": "root-009",
+    "phase": 0,
+    "family": "root",
+    "sheet": "x * x * x = 27",
+    "expect": "solved",
+    "trust": "verified",
+    "values": {
+      "x": 3
+    },
+    "source": "hand"
+  },
+  {
+    "id": "root-010",
+    "phase": 0,
+    "family": "root",
+    "sheet": "ln(x) = 1",
+    "expect": "solved",
+    "trust": "verified",
+    "valuesExpr": {
+      "x": "exp(1)"
+    },
+    "source": "ref:hp"
+  }
+]

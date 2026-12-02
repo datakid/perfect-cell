@@ -62,3 +62,14 @@ Accepted as written. sonnet-1 owns `src/engine/num/interval.js`, `tests/referenc
 ## Step log
 
 - p0.s1 (pushed): legacy copy, oracle extractor, test library, golden sheets, golden snapshot, allowed.json.
+
+## Draft branch `gpt-6.2-sol-draft`
+
+Pushed by the user. A flat `draft/` directory of about 1,700 lines, written without `CONTRACTS.md`, `TESTS.md` or `BUILD-PLAN.md`, so its names and shapes are its own. Its `HANDOFF.md` says it is untested and unintegrated. Rules for both builders:
+
+- Nothing is copied into `src/` before it has unit tests written against an independent reference, and before it is adapted to the contract shapes. A draft file that passes its own smoke run is not evidence.
+- The draft's `index.html`, `README.md`, `CLAUDE.md`, `PLAN.md` and `AGENTS.md` are never taken.
+- Draft files that port into sonnet-a phases: `expression.mjs`, `polynomial.mjs`, `differentiate.mjs`, `audit.mjs`, `extract.mjs` (phase 1); `worker-client.mjs`, `solve-worker.mjs` (phase 2); `exact.mjs`, `two-phase.mjs`, `sensitivity.mjs`, `search.mjs` (phase 3); `revised-lp.mjs` (phase 4).
+- Draft files that port into sonnet-1 phases: `interval.mjs`, `interval-system.mjs`, `roots.mjs`, `quadratic.mjs`, `solve-quadratic.mjs`, `solve-roots.mjs` (phase 5); `units.mjs` (phase 6); `sharing.mjs`, `accessibility.mjs`, `sw.js`, `manifest.webmanifest`, `icon.svg` (phase 7).
+- `solve-sheet.mjs`, `sheet.mjs`, `try.*` are integration glue for the draft's own shapes and are not ported.
+- Smoke run by sonnet-a: `solveSheet` gives exact `1/3` for `3x = 1`, solves `x + y = 10, x - y = 2`, reports infeasible and unbounded correctly, and answers `unsupported` for the G1 sheet `y <= min(x, 5000)` instead of claiming a proven answer.

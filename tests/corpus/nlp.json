@@ -1,0 +1,108 @@
+[
+  {
+    "id": "nlp-001",
+    "phase": 0,
+    "family": "nlp",
+    "sheet": "# What price makes the most money?\nprice = 12\ncost = 4.50\nunits = 1000 - 60 * price\nprofit = (price - cost) * units\n\nmaximize profit by changing price",
+    "expect": "optimal",
+    "trust": "unproven",
+    "values": {
+      "price": 10.5833333333
+    },
+    "f": 2220.4166667,
+    "tol": 0.000001,
+    "source": "hand: d/dp (p-4.5)(1000-60p)=1270-120p=0 => p=127/12; f=(73/12)*365"
+  },
+  {
+    "id": "nlp-002",
+    "phase": 0,
+    "family": "nlp",
+    "sheet": "# 120 m of fence, one side is a wall. Biggest pen?\nwidth = ?\ndepth = ?\nfence = width + 2 depth\narea = width * depth\n\nfence = 120\nwidth >= 0\ndepth >= 0\nmaximize area",
+    "expect": "optimal",
+    "trust": "unproven",
+    "values": {
+      "width": 60,
+      "depth": 30
+    },
+    "f": 1800,
+    "source": "hand: width=2*depth, 120=4*depth"
+  },
+  {
+    "id": "nlp-003",
+    "phase": 0,
+    "family": "nlp",
+    "sheet": "minimize (x - 3)^2 + (y + 1)^2",
+    "expect": "optimal",
+    "trust": "unproven",
+    "values": {
+      "x": 3,
+      "y": -1
+    },
+    "f": 0,
+    "source": "hand"
+  },
+  {
+    "id": "nlp-004",
+    "phase": 0,
+    "family": "nlp",
+    "sheet": "minimize x^2 + y^2\nx + y = 2",
+    "expect": "optimal",
+    "trust": "unproven",
+    "values": {
+      "x": 1,
+      "y": 1
+    },
+    "f": 2,
+    "source": "hand"
+  },
+  {
+    "id": "nlp-005",
+    "phase": 0,
+    "family": "nlp",
+    "sheet": "maximize x * y\nx + y <= 10\nx >= 0\ny >= 0",
+    "expect": "optimal",
+    "trust": "unproven",
+    "f": 25,
+    "source": "hand: x=y=5"
+  },
+  {
+    "id": "nlp-006",
+    "phase": 0,
+    "family": "nlp",
+    "sheet": "minimize (x-1)^2 + 100 (y - x^2)^2",
+    "expect": "optimal",
+    "trust": "unproven",
+    "values": {
+      "x": 1,
+      "y": 1
+    },
+    "tol": 0.00001,
+    "source": "hand (Rosenbrock)"
+  },
+  {
+    "id": "nlp-007",
+    "phase": 0,
+    "family": "nlp",
+    "sheet": "minimize exp(x) + exp(-x)",
+    "expect": "optimal",
+    "trust": "unproven",
+    "values": {
+      "x": 0
+    },
+    "f": 2,
+    "source": "hand"
+  },
+  {
+    "id": "nlp-008",
+    "phase": 0,
+    "family": "nlp",
+    "sheet": "maximize sqrt(x) - x / 4\nx >= 0",
+    "expect": "optimal",
+    "trust": "unproven",
+    "values": {
+      "x": 4
+    },
+    "f": 1,
+    "source": "hand: 1/(2 sqrt x)=1/4"
+  }
+]
