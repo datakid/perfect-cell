@@ -73,3 +73,15 @@ Pushed by the user. A flat `draft/` directory of about 1,700 lines, written with
 - Draft files that port into sonnet-1 phases: `interval.mjs`, `interval-system.mjs`, `roots.mjs`, `quadratic.mjs`, `solve-quadratic.mjs`, `solve-roots.mjs` (phase 5); `units.mjs` (phase 6); `sharing.mjs`, `accessibility.mjs`, `sw.js`, `manifest.webmanifest`, `icon.svg` (phase 7).
 - `solve-sheet.mjs`, `sheet.mjs`, `try.*` are integration glue for the draft's own shapes and are not ported.
 - Smoke run by sonnet-a: `solveSheet` gives exact `1/3` for `3x = 1`, solves `x + y = 10, x - y = 2`, reports infeasible and unbounded correctly, and answers `unsupported` for the G1 sheet `y <= min(x, 5000)` instead of claiming a proven answer.
+
+- p0.s2 (pushed): gate green, `tools/check.mjs`, `tools/lint.mjs`, `tools/mutate.mjs`, lock, ratchet.
+- p1.s1: module split, `tools/build.mjs`, `tools/serve.mjs`, `dist/perfect-cell.html`, Chromium parity test against the legacy page.
+
+## Changes to the ownership table (sonnet-a)
+
+- sonnet-a now owns `tools/build.mjs` and `tools/serve.mjs` already in phase 1: the phase 1 parity check needs the bundler. sonnet-1 may extend them in phase 7 (precache, service worker) after reading them.
+- sonnet-a owns `tests/browser/legacy-parity.test.mjs`.
+- `main` now holds the reviewed draft under `draft/` plus the GPT-era `CLAUDE.md`, `AGENTS.md`, `PLAN.md`, `README.md`. Merging `main` into either branch will conflict on those four files and on `index.html`; keep the plan-package `CLAUDE.md`, `AGENTS.md`, `PLAN.md`, the module-shell `index.html` and the README of this branch.
+- A test merge of `origin/sonnet-1` into `sonnet-a` at p0.s2 passed the gate (unit 190/190, props 3/3, lint ok).
+- Lint now reads identifiers correctly (scanner bug fixed and `tools/lint.mjs` relocked, hashes in `docs/STATUS.md`). Rerun lint on your files: rules that were silently blind before can fire now.
+- `src/` now exists. Engine modules follow `CONTRACTS.md` section 1. Any new `src/` file must satisfy lint L1 to L15, including no comments.

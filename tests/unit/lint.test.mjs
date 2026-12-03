@@ -1,4 +1,5 @@
 import { test, eq, ok } from '../lib/t.mjs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { scan, scanCss, lintSources } from '../../tools/lint.mjs';
 
 const rules = (files, opts) => lintSources(files, opts).map(l => l.split(' ')[0]);
@@ -168,4 +169,51 @@ test('violations carry the rule id, file and line', () => {
 
 test('a clean file passes every rule', () => {
   clean({ 'src/engine/a.js': "import { b } from './b.js';\nexport function f(x) { try { return b(x); } catch (e) { throw e; } }\n", 'tests/unit/a.test.mjs': "import { test } from '../lib/t.mjs';\ntest('a', () => {});\n" });
+});
+
+test('scan reads identifiers, so a division after a name is not a regex', () => {
+  const s = scan('const a = b.feas / 10; const c = d(e / 2, f / g); x = polish(C, r.x);\nconst z = i / 3 / j;\n');
+  ok(s.code.includes('polish'));
+  ok(s.code.includes('x = polish'));
+  ok(s.code.includes('i / 3 / j'));
+  eq(s.comments, []);
+  const after = scan('if (a) { return /x/.test(b); }\nconst k = v / w;\n');
+  ok(after.code.includes('v / w'));
+  ok(!after.code.includes('/x/'));
+  const kw = scan('const q = typeof /a/ === "x"; const r = n / 2; // tail\n');
+  eq(kw.comments.length, 1);
+  ok(kw.code.includes('n / 2'));
+});
+
+test('scan keeps unicode identifiers and dollar names', () => {
+  const s = scan('const $el = naïve / 2; const _x1 = $el / 3;\n');
+  ok(s.code.includes('naïve / 2'));
+  ok(s.code.includes('$el / 3'));
+});
+
+test('scan loses no declared names on real code', () => {
+  const files = ['tests/oracle/legacy.js', 'tools/check.mjs', 'tools/lint.mjs', 'tests/reference/hp.mjs'];
+  for (const f of files) {
+    const text = readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
+    const { code } = scan(text);
+    const declared = [...text.matchAll(/^(?:export )?(?:async )?(?:function|const|let) ([A-Za-z_$][\w$]*)/gm)].map(m => m[1]);
+    ok(declared.length > 5, f);
+    for (const name of declared) ok(code.includes(name), f + ' lost ' + name);
+    if (f !== 'tests/oracle/legacy.js' && f !== 'tests/reference/hp.mjs') continue;
+    const bodies = [...text.matchAll(/\b([A-Za-z_$][\w$]*)\(/g)].map(m => m[1]).filter(n => !['if', 'for', 'while', 'switch', 'catch', 'function', 'return'].includes(n));
+    let missing = 0;
+    for (const name of bodies) if (!code.includes(name + '(') && text.indexOf("'" + name + "(") < 0 && text.indexOf('"' + name + '(') < 0) missing++;
+    ok(missing < Math.max(3, bodies.length * 0.02), f + ' blanked ' + missing + ' of ' + bodies.length + ' calls');
+  }
+});
+
+test('scan blanks no more than strings, comments and regexes: whole src and tools stay mostly intact', () => {
+  for (const dir of ['src/engine', 'tools']) {
+    for (const f of readdirSync(new URL('../../' + dir, import.meta.url)).filter(n => /\.m?js$/.test(n))) {
+      const text = readFileSync(new URL('../../' + dir + '/' + f, import.meta.url), 'utf8');
+      const { code } = scan(text);
+      const kept = code.replace(/\s/g, '').length / Math.max(1, text.replace(/\s/g, '').length);
+      ok(kept > 0.55, dir + '/' + f + ' kept only ' + kept.toFixed(2));
+    }
+  }
 });

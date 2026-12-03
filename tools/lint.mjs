@@ -4,7 +4,7 @@ import { dirname, join, posix } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const REGEX_KEYWORDS = new Set(['return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'throw', 'new', 'else', 'do', 'instanceof', 'yield', 'await']);
-const ID_START = /[\p{ID_Start}$_]/uy;
+const ID_START = /[\p{ID_Start}$_]/u;
 const ID_PART = /[\p{ID_Continue}$\u200c\u200d]+/uy;
 const L6_EXEMPT = new Set(['src/engine/parse/phrases.js', 'src/engine/parse/statements.js', 'src/data/examples.js', 'src/data/spec.js', 'src/engine/diagnostics.js', 'src/engine/notes.js']);
 
@@ -102,11 +102,9 @@ export function scan(src) {
       i++;
       continue;
     }
-    ID_START.lastIndex = i;
-    if (ID_START.test(src.slice(i, i + 2)) && (/[A-Za-z_$]/.test(c) || c.charCodeAt(0) > 127)) {
-      ID_PART.lastIndex = 0;
-      const m = ID_PART.exec(src.slice(i));
-      const word = m[0];
+    if (ID_START.test(c)) {
+      ID_PART.lastIndex = i;
+      const word = ID_PART.exec(src)[0];
       prev = { t: 'i', v: word };
       i += word.length;
       continue;

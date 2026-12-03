@@ -1,0 +1,72 @@
+import { test, eq, ok, throws } from '../lib/t.mjs';
+import { readFileSync } from 'node:fs';
+import * as oracle from '../oracle/legacy.js';
+import * as engine from '../../src/engine/index.js';
+import { readSheets, snapshotSheet } from '../../tools/snapshot.mjs';
+import { loadCorpus, oracleAdapter, canonical } from '../../tools/check.mjs';
+import { bundle, engineFromDist, collect, parseModule, emit } from '../../tools/build.mjs';
+
+const ROOT = new URL('../../', import.meta.url).pathname;
+const dist = () => readFileSync(ROOT + 'dist/perfect-cell.html', 'utf8');
+
+test('the split engine gives the oracle snapshot on every golden sheet', () => {
+  const sheets = readSheets();
+  eq(sheets.length, 74);
+  for (const s of sheets) eq(canonical(snapshotSheet(engine, s.text)), canonical(snapshotSheet(oracle, s.text)), s.id);
+});
+
+test('the split engine gives the oracle answer on every corpus sheet', () => {
+  const a = oracleAdapter(oracle), b = oracleAdapter(engine);
+  const cases = loadCorpus();
+  ok(cases.length >= 66);
+  for (const c of cases) {
+    const x = a.run(c.sheet), y = b.run(c.sheet);
+    eq(canonical(y), canonical(x), c.id);
+  }
+});
+
+test('the engine section of dist, run in a vm, gives the oracle snapshot', () => {
+  const api = engineFromDist(dist());
+  eq(Object.keys(api).sort(), ['build', 'examples', 'linear', 'milp', 'simplex', 'solve', 'spec']);
+  for (const s of readSheets()) eq(canonical(snapshotSheet(api, s.text)), canonical(snapshotSheet(oracle, s.text)), s.id);
+});
+
+test('dist is exactly what the bundler produces and the page boots from it', () => {
+  eq(dist(), bundle(ROOT).html);
+  ok(dist().includes('/*ENGINE-BEGIN*/') && dist().includes('/*ENGINE-END*/'));
+  ok(!dist().includes('src/main.js'));
+});
+
+test('the module graph has no cycle and keeps the engine free of UI imports', () => {
+  const engineGraph = collect(ROOT, ['src/engine/index.js']);
+  for (const [path, mod] of engineGraph.modules) {
+    ok(path.startsWith('src/engine/') || path.startsWith('src/data/'), path + ' is outside the engine and data folders');
+    for (const im of mod.imports) ok(!im.from.startsWith('src/ui/'), path + ' imports the UI');
+  }
+  const app = collect(ROOT, ['src/main.js']);
+  ok(app.order[app.order.length - 1] === 'src/main.js');
+});
+
+test('parseModule reads imports with aliases and exports at column 0', () => {
+  const m = parseModule('src/a/b.js', "import { x, y as z } from '../c.js';\nexport const q = 1;\nexport function f() { return q; }\nconst hidden = 2;\n");
+  eq(m.imports, [{ from: 'src/c.js', names: [{ name: 'x', alias: 'x' }, { name: 'y', alias: 'z' }] }]);
+  eq(m.exports, ['q', 'f']);
+  eq(m.body, 'const q = 1;\nfunction f() { return q; }\nconst hidden = 2;');
+});
+
+test('parseModule and emit reject forms the bundler cannot handle', () => {
+  throws(() => parseModule('src/a.js', "import * as x from './b.js';\n"), /unsupported import/);
+  throws(() => parseModule('src/a.js', "import x from './b.js';\n"), /unsupported import/);
+  throws(() => parseModule('src/a.js', 'export default 1;\n'), /unsupported export/);
+  throws(() => parseModule('src/a.js', 'export { a };\n'), /unsupported export/);
+  const mods = new Map([['src/a.js', parseModule('src/a.js', "import { nope } from './b.js';\n")], ['src/b.js', parseModule('src/b.js', 'export const yes = 1;\n')]]);
+  throws(() => emit(mods.get('src/a.js'), mods), /does not export/);
+});
+
+test('emit wraps each module in a strict scope with aliased destructuring', () => {
+  const mods = new Map([['src/a.js', parseModule('src/a.js', "import { yes as no } from './b.js';\nexport const out = no;\n")], ['src/b.js', parseModule('src/b.js', 'export const yes = 1;\n')]]);
+  const text = emit(mods.get('src/a.js'), mods);
+  ok(text.startsWith('const __m_a = (() => {\n\'use strict\';'));
+  ok(text.includes('const { yes: no } = __m_b;'));
+  ok(text.endsWith('return { out };\n})();'));
+});

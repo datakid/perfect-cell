@@ -1,12 +1,23 @@
 # STATUS
 
-Branch: `sonnet-a`. Phase: 0 (gate passes, `PHASE` stays 0 until phase 1 can start, see "Needs human").
+Branch: `sonnet-a`. Phase: 0 gate passes. `PHASE` stays 0 while phase 1 is in progress, because the phase 1 gate also needs the golden comparison and bundle parity added to the locked `tools/check.mjs` (see "Needs human" 2). The phase 0 gate is run after every step.
 
 ## In progress
 
-Nothing. Phase 0 is complete. Phase 1 is blocked on `plan/BUILD-PLAN.md`.
+Phase 1, working from a step order derived from `PLAN.md` section 4 and `CONTRACTS.md` because `plan/BUILD-PLAN.md` is missing. Derived order:
+
+- [x] p1.s1 module split, bundler, dist, browser parity (done, below)
+- [ ] p1.s2 diagnostics shape, lexer, phrase table, statements (U-lex-legacy, U-stmt-legacy)
+- [ ] p1.s3 parser, AST, float back end (P-expr bit equality)
+- [ ] p1.s4 model build v2: shared definition graph, E_ and W_ diagnostics, `allowed.json` error and warning facts
+- [ ] p1.s5 classification and affine extraction, probe deleted (G1)
+- [ ] p1.s6 independent audit evaluator and residual, certify, result v2 (G2, G3)
+- [ ] p1.s7 exact derivatives in LM and BFGS (golden strength `close`)
+- [ ] p1.s8 phase 1 gate: relock `check.mjs`, golden for the new engine, parity, mutants, `PHASE` to 1
 
 ## Done
+
+- [x] p1.s1 (see "Phase 1 step 1" below)
 
 Step names are this builder's own, because `plan/BUILD-PLAN.md` is not in the delivered snapshot. Content comes from `plan/TESTS.md` sections 1 to 5.
 
@@ -26,10 +37,27 @@ Files touched: `package.json`, `PHASE`, `legacy/index.html`, `tools/{extract-leg
 
 Known legacy failures on the oracle (locked): `adv-001`, `adv-002`, `adv-004`, `words-003`, `words-004`. They are expected to fail now and are required to pass from phase 1.
 
+## Phase 1 step 1: split, bundle, parity
+
+`index.html` is now a thin shell (markup, the inline theme script, a stylesheet link, `src/main.js` as a module). The engine moved to `src/engine/` and `src/data/`; the UI to `src/ui/` and `src/main.js`. Code was moved from exact legacy lines by throw-away scripts; the only edits are listed here. `tools/build.mjs` bundles the modules (each in a strict scope) into `dist/perfect-cell.html`, with the engine between `/*ENGINE-BEGIN*/` and `/*ENGINE-END*/`; `tools/serve.mjs` serves the repo for the module entry.
+
+Evidence: the split engine gives the oracle snapshot on all 74 golden sheets and on all corpus sheets; the engine section of dist, run in a `node:vm` context, gives the same; `tests/browser/legacy-parity.test.mjs` drives the legacy page, the dist file and the module page through 28 interaction steps in Chromium and compares DOM state exactly and screenshots to within 64 pixels (rounded-corner anti-aliasing noise measured at up to 22 pixels); a one-unit colour change in a scratch copy fails it at 8003 pixels.
+
+Edits to moved code, all behaviour-neutral:
+- `R.trust = x` became `setTrust(R, x)` (`engine/result.js`, lint L1); the build-time error record is made by `diag()` (`engine/diagnostics.js`, lint L8).
+- `IDENT` and `RELRE` split into two declarations; every `innerHTML` assignment takes its value from a function named `...Html` (lint L12); chip definitions moved to `data/examples.js` as `CHIPS` (lint L6 allows example texts).
+- UI functions take `M`, `SOL`, `pv` as parameters instead of reading globals; `row`, `plot`, `verdict` and `paint` bodies are unchanged.
+- Removed: the `navigator.webdriver` console self-test blocks at the end of the legacy script (they printed `[coretest]`, `[selftest]`, `[toltest]`, `[determinism]` lines; `console.log` is banned in `src/` by L13 and the golden snapshot and corpus replace them), and the one CSS comment.
+- `ui/editor.js` imports `FN` from `engine/constants.js` for function-name highlighting until highlighting is driven by tokens.
+
+Lint relock: `tools/lint.mjs` had a scanner bug (identifier tokens were never recognised, so a `/` after a name was read as a regex start and blanked the rest of the line, hiding violations). Found by the differential test on real code. Fixed, regression tests added, relocked:
+- `tools/lint.mjs` old `b373c26ab3067daf100c2fa8266abb0af1d08fca53d6f741917ea0b4a7b77e43`
+- `tools/lint.mjs` new `edcf28a438bfdb0263a71b4c856ff989348527fb0ce90528bdbcd391cfbac748`
+
 ## Needs human
 
 1. `plan/BUILD-PLAN.md` and the original `docs/STATUS.md` are missing from the snapshot (the zip holds `CLAUDE.md`, `AGENTS.md`, `PLAN.md`, `plan/CONTRACTS.md`, `plan/TESTS.md`, `index.html`, `docs/README-short.md`). `CLAUDE.md` makes BUILD-PLAN the authority on step order, the 24 spec strings (section 9) and the decisions `PLAN.md` left open. Phase 1 does not start until it is supplied, or a human says to derive the steps from `PLAN.md` section 4 and `CONTRACTS.md`.
-2. `tools/check.mjs` is locked. Phase 1 needs it extended (golden comparison for the new engine with the bit, close and ulp strengths of `TESTS.md` 3.4, and bundle parity). That is a relock: `node tools/check.mjs --relock-tool tools/check.mjs`, with old and new hash pasted here.
+2. `tools/check.mjs` is locked. Phase 1 needs it extended: golden comparison for the new engine (bit, close and ulp strengths of `TESTS.md` 3.4), bundle parity (`tools/build.mjs` now provides `engineFromDist`), and loading Playwright with `createRequire` (ESM `import('playwright')` ignores the global module path, so `--browser` reports SKIPPED although Playwright is installed). That is a relock at p1.s8: `node tools/check.mjs --relock-tool tools/check.mjs`, old and new hash pasted here.
 3. Two seed sheets differ from `plan/TESTS.md` section 5. `nlp-003` and `nlp-006` begin `minimize (`; the legacy parser refuses a goal whose expression starts with a bracket (`(?!\()` in `prep`) and reads the line as a plain value, so the sheet comes back `free`. They are written `minimize 1 * (...)`, same mathematics and same hand answers. The original form is covered by `adv-004`, which fails on the oracle for this reason and must pass from phase 1. If the original text is wanted, the two cases must be edited and re-locked by a human.
 4. `words-009` (`5% of price`) has no trust expectation. Its status is `calc`, and `CONTRACTS.md` 3.3 rule 1 gives `calc` no trust, so `verified` could never hold in the new engine.
 
@@ -45,4 +73,4 @@ Known legacy failures on the oracle (locked): `adv-001`, `adv-002`, `adv-004`, `
 
 ## Next
 
-Phase 1 once item 1 is settled. The `gpt-6.2-sol-draft` branch has drafts for `expression`, `polynomial`, `differentiate`, `audit` and `extract`; each is ported only after unit tests written against an independent reference.
+p1.s2. The draft on `main` under `draft/` (Opus reviewed it by reading only, nothing was run) has `expression`, `polynomial`, `differentiate` and `audit`; each is ported only after unit tests against an independent reference. Opus listed gaps to cover with corpus cases first: `x(y+1)` read as a call, display-line names becoming LP unknowns showing 0, dyadic-only root box bounds. Its `sheet.mjs` still refuses a goal that starts with a bracket (`minimize (x - 3)^2`), the legacy defect behind `adv-004`.

@@ -3,7 +3,9 @@
 An offline, single-file solver that reads plain lines: equations, goals and limits in, answers out.
 
 ## Entry
-- `index.html` is the whole app (HTML, CSS and JS inline, no dependencies).
+- `dist/perfect-cell.html` is the whole app as one file (HTML, CSS and JS inline, no dependencies). It opens from disk. Rebuild it with `node tools/build.mjs`.
+- `index.html` is the development entry. It loads `src/` as modules, so it needs a server: `node tools/serve.mjs`.
+- `node tools/check.mjs` runs the checks. `legacy/index.html` is the locked copy of the original single-file app.
 
 ## Features
 - Plain-line sheet editor with live per-line results, examples menu, spec dialog and answer copy.
