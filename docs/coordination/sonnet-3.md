@@ -44,7 +44,10 @@ Every file above is new, so merging `sonnet-3` into either branch is additive. T
 ## Step log
 
 - claim written, branch pushed.
+- p3.prep `src/engine/budget.js`: `Budget(cap, onProgress)` with `charge`, `tick`, `remaining`, `exhausted` (true once `work >= cap`), `child(cap)` (cap is `min(cap, remaining)`, work is charged to the parent too), and the module-level active budget (`useBudget`, `withBudget`, `metering`, `charge`) that `Q` operations charge. One charge that crosses several multiples of 2^22 reports progress once, with the work so far. Solvers poll `exhausted` between pivots; nothing throws on exhaustion.
+- p3.prep `src/engine/num/rational.js`: `Q` with the contract API plus `ratio(n, d)` from BigInts and `abs`; `bitLength` is exported for the 4096-bit cap. `toNumber` is correctly rounded including subnormal ties and the overflow tie (checked against exact neighbour midpoints on 4000 random rationals over the whole double range). `fromDecimal` accepts `[+-]digits[.digits][e[+-]digits]` with exponent magnitude up to 4096 and throws `RangeError` beyond; `fromDouble` throws on non-finite input. Binary operations charge the sum of the operand bit lengths to the active budget.
+- Tests: `tests/unit/{budget,rational}.test.mjs`, `tests/props/rat.test.mjs` (P-rat). Hand mutation check: 33 mutants of `rational.js` and 16 of `budget.js` all killed; equivalent mutants found on the way were removed from the code.
 
 ## Mutants for the lock
 
-None yet.
+M10 (rational: skip gcd reduction in `add`): in `src/engine/num/rational.js` replace `const h = gcd(t, g);` with `const h = ONE;`. Killed by `tests/unit/rational.test.mjs` and `tests/props/rat.test.mjs`.
