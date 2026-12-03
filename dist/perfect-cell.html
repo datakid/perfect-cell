@@ -288,9 +288,11 @@ function compile(src, S) {
 }
 return { compile };
 })();
-const __m_engine_parse_statements = (() => {
+const __m_engine_model_build = (() => {
 'use strict';
-const { NAMES } = __m_engine_constants;
+const { diag } = __m_engine_diagnostics;
+const { EXP, IDENT, NAMES, RELRE } = __m_engine_constants;
+const { compile } = __m_engine_parse_parser;
 function prep(raw) {
   let t = raw.replace(/(#|\/\/).*$/, '').trim(), m, vary = [];
   if (!t) return { k: 'none' };
@@ -311,14 +313,7 @@ function prep(raw) {
   if ((m = t.match(/^([a-z_]\w*)\s*(?:=\s*)?\?\s*(.*)$/i) || t.match(/^([a-z_]\w*)\s*=\s*(.+?)\s*\?$/i))) return { k: 'ask', name: m[1].toLowerCase(), g: m[2], vary };
   return { k: 'rel', t, vary };
 }
-return { prep };
-})();
-const __m_engine_model_build = (() => {
-'use strict';
-const { diag } = __m_engine_diagnostics;
-const { EXP, IDENT, RELRE } = __m_engine_constants;
-const { compile } = __m_engine_parse_parser;
-const { prep } = __m_engine_parse_statements;
+
 function build(text) {
   const lines = text.split('\n'), P = lines.map(prep), want = new Set(), ints = new Set(), guess = new Map(), defs = new Map(), cons = [], out = [], tol = { feas: 1e-7, whole: 1e-6, audit: 1e-6, set: 0 };
   const S = { names: [], idx: new Map(), claimed: new Set(), slot(n, d) { let i = this.idx.get(n); if (i === undefined) { i = this.names.length; this.idx.set(n, i); this.names.push(d); } return i; } };

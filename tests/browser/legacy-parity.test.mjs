@@ -144,5 +144,5 @@ test('legacy page, dist file and modular page behave and look identically', asyn
 });
 
 test('the committed dist file is exactly what the bundler produces', () => {
-  eq(readFileSync(join(ROOT, 'dist', 'perfect-cell.html'), 'utf8'), bundle(ROOT).html);
+  ok(readFileSync(join(ROOT, 'dist', 'perfect-cell.html'), 'utf8') === bundle(ROOT).html, 'dist is stale: run node tools/build.mjs');
 });

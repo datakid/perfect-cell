@@ -7,7 +7,7 @@ Branch: `sonnet-a`. Phase: 0 gate passes. `PHASE` stays 0 while phase 1 is in pr
 Phase 1, working from a step order derived from `PLAN.md` section 4 and `CONTRACTS.md` because `plan/BUILD-PLAN.md` is missing. Derived order:
 
 - [x] p1.s1 module split, bundler, dist, browser parity (done, below)
-- [ ] p1.s2 diagnostics shape, lexer, phrase table, statements (U-lex-legacy, U-stmt-legacy)
+- [x] p1.s2 lexer, phrase table, statements (U-lex-legacy, U-stmt-legacy), done, below
 - [ ] p1.s3 parser, AST, float back end (P-expr bit equality)
 - [ ] p1.s4 model build v2: shared definition graph, E_ and W_ diagnostics, `allowed.json` error and warning facts
 - [ ] p1.s5 classification and affine extraction, probe deleted (G1)
@@ -54,6 +54,20 @@ Lint relock: `tools/lint.mjs` had a scanner bug (identifier tokens were never re
 - `tools/lint.mjs` old `b373c26ab3067daf100c2fa8266abb0af1d08fca53d6f741917ea0b4a7b77e43`
 - `tools/lint.mjs` new `edcf28a438bfdb0263a71b4c856ff989348527fb0ce90528bdbcd391cfbac748`
 
+## Phase 1 step 2: lexer, phrases, statements
+
+New modules `src/engine/parse/phrases.js`, `lexer.js`, `statements.js`. They are not wired into `build` yet (that is p1.s4), so the app and `dist` are unchanged; the legacy `prep` now lives privately in `model/build.js` until then.
+
+Method: `phrases.js` applies the legacy replacements in the legacy order on the same text, but keeps, for every rewritten character, the original start and end column and the id of the phrase it came from. `statements.js` classifies with the legacy regexes in the legacy order (so the kind of every line matches by construction) and cuts token ranges out of that rewritten text. The lexer then yields tokens with original-column spans; a phrase is one `phrase` token covering all its words including a leading `is`/`are`; `expandPhrases` turns `^2`, `% *` and the operators into plain tokens with the phrase span. Tokens carry `raw` (original slice) and `text` (rewritten text); they differ only when a currency symbol was removed inside a name or number.
+
+Evidence: `tests/unit/statements.test.mjs` compares kind, names, direction, vary list, guess, expression text and the full token sequence (against the legacy `tok`) with the oracle on every line of the 74 golden sheets and every corpus sheet, about 100 hand-picked edge lines, and 8000 seeded random lines built from the phrase vocabulary (all seven kinds at least 20 times each); span tests check exact columns, tabs, leading blanks, comments, currency and the `between` chain. Fourteen hand mutations of the three modules are each killed by at least one test.
+
+Intended difference from legacy: `x squared.5` read as `x^2.5` (the inserted `2` fused with the following `.5`). The new lexer reads `^2` then `.5`, which the parser will reject. Documented by its own test and excluded from the fuzz comparison.
+
+Found by the tests: tokens need a rewritten `text` field as well as `raw`; `between` operator spans had to be trimmed to the words they replace.
+
+The reserved-word list (E_RESERVED_WORD) is deferred to p1.s4, where it is derived from the phrase table and statement keywords as `CONTRACTS.md` section 5 describes, instead of being typed by hand.
+
 ## Needs human
 
 1. `plan/BUILD-PLAN.md` and the original `docs/STATUS.md` are missing from the snapshot (the zip holds `CLAUDE.md`, `AGENTS.md`, `PLAN.md`, `plan/CONTRACTS.md`, `plan/TESTS.md`, `index.html`, `docs/README-short.md`). `CLAUDE.md` makes BUILD-PLAN the authority on step order, the 24 spec strings (section 9) and the decisions `PLAN.md` left open. Phase 1 does not start until it is supplied, or a human says to derive the steps from `PLAN.md` section 4 and `CONTRACTS.md`.
@@ -73,4 +87,4 @@ Lint relock: `tools/lint.mjs` had a scanner bug (identifier tokens were never re
 
 ## Next
 
-p1.s2. The draft on `main` under `draft/` (Opus reviewed it by reading only, nothing was run) has `expression`, `polynomial`, `differentiate` and `audit`; each is ported only after unit tests against an independent reference. Opus listed gaps to cover with corpus cases first: `x(y+1)` read as a call, display-line names becoming LP unknowns showing 0, dyadic-only root box bounds. Its `sheet.mjs` still refuses a goal that starts with a bracket (`minimize (x - 3)^2`), the legacy defect behind `adv-004`.
+p1.s3 (parser, AST, float back end). The draft on `main` under `draft/` (Opus reviewed it by reading only, nothing was run) has `expression`, `polynomial`, `differentiate` and `audit`; each is ported only after unit tests against an independent reference. Opus listed gaps to cover with corpus cases first: `x(y+1)` read as a call, display-line names becoming LP unknowns showing 0, dyadic-only root box bounds. Its `sheet.mjs` still refuses a goal that starts with a bracket (`minimize (x - 3)^2`), the legacy defect behind `adv-004`.

@@ -32,7 +32,7 @@ test('the engine section of dist, run in a vm, gives the oracle snapshot', () =>
 });
 
 test('dist is exactly what the bundler produces and the page boots from it', () => {
-  eq(dist(), bundle(ROOT).html);
+  ok(dist() === bundle(ROOT).html, 'dist is stale: run node tools/build.mjs');
   ok(dist().includes('/*ENGINE-BEGIN*/') && dist().includes('/*ENGINE-END*/'));
   ok(!dist().includes('src/main.js'));
 });
