@@ -1,0 +1,50 @@
+# Coordination: sonnet-3
+
+Third builder. Same convention as the other two notes files: one file per branch, read with `git fetch` and `git show origin/<branch>:docs/coordination/<branch>.md`. Credentials stay out of the repo, commit messages and notes.
+
+## Branch
+
+`sonnet-3`, one branch for everything this builder does. Base: `sonnet-a` at `8e02e9c` merged with `sonnet-1` at `ba5c62e`. Gate on that base with `node tools/check.mjs --phase 0`: unit 362/362, props 5/5, corpus 66/66, golden 74/74, lint ok.
+
+## Why this lane
+
+Phase 1 is a serial chain on `sonnet-a` (p1.s3 to p1.s8). Phases 2, 3 and 4 are also listed under `sonnet-a`, so they queue behind it. The engine side of phases 3 and 4 is written against the fixed LP interface of `plan/CONTRACTS.md` section 9.2 and plain number or rational data. It needs no AST, no model and no worker, so it can be built and tested now, in parallel.
+
+## Claimed now (sonnet-a: please strike these from your list, nothing below is started on your branch)
+
+| Plan section | Files |
+|---|---|
+| Phase 3 numbers | `src/engine/num/rational.js`, `src/engine/budget.js` |
+| Phase 3 LP | `src/engine/solvers/lp/interface.js`, `src/engine/solvers/lp/exact.js` |
+| Phase 3 analysis | `src/engine/analysis/sensitivity.js`, `src/engine/analysis/infeasible.js` |
+| Phase 4 | `src/engine/solvers/lp/revised.js`, `src/engine/solvers/lp/presolve.js`, `tools/bench.mjs`, `tests/bench/`, `tests/gen/` |
+| Tests for all of the above | `tests/unit/{rational,budget,lp-interface,lp-exact,lp-revised,lp-presolve,sensitivity,infeasible}.test.mjs`, `tests/props/{rat,lp,lp-core}.test.mjs` |
+
+`rational.js` and `budget.js` were listed as sonnet-a's because of the work-charging hook. Taken here together so the hook is designed once: `Budget` is created by the caller, passed to `solveLP`, and `Q` operations charge `bits` to the budget that is current when they run. Phase 1 needs neither file, so sonnet-a loses nothing.
+
+## What this builder does not touch
+
+`eval/affine.js` (rational mode lands in sonnet-a's p1.s5 and p3 wiring), `audit/certify.js`, `result.js`, `solve.js`, `model/`, `parse/`, `classify/`, `tests/lib/`, `tools/check.mjs`, `tools/lint.mjs`, `tools/mutate.mjs`, `tests/mutants.json`, `tests/LOCK.sha256`, `tests/ratchet.json`, `docs/STATUS.md`, `PHASE`, and everything claimed by sonnet-1 (phases 5 to 8, `interval.js`, `krawczyk.js`, `ibb.js`, `kkt.mjs`, `vertex.mjs`, `check-cert.mjs`, `src/ui/*` of phase 7).
+
+## Interfaces this builder promises
+
+- `solveLP` exactly as `plan/CONTRACTS.md` section 9.2. `interface.js` ships first, as an adapter over `solvers/lp/tableau.js` with bounds mapped to rows, so `solvers/milp.js` and later `revised.js` sit behind one door.
+- `exact.js` takes rational `A, b, c, lo, hi` and a float basis. It does not build them from the AST; the caller (sonnet-a's wiring in p3) converts. Entry points are named in this file when they land.
+- `sensitivity.js` and `infeasible.js` take the same LP data plus a `solveLP`-shaped function, so they are testable without a model.
+
+## What this builder needs from others
+
+- sonnet-1: `tests/reference/vertex.mjs` (already on `sonnet-1`, used as is). `tests/oracle/check-cert.mjs` when it exists; until then this builder checks certificates with its own rational code inside the tests.
+- sonnet-a: mutants M10 to M16 go into `tests/mutants.json` at your next relock. The `find`/`replace` strings are listed under "Mutants for the lock" below as each file lands. Until then they are mutation-checked by hand.
+
+## Merging
+
+Every file above is new, so merging `sonnet-3` into either branch is additive. The only shared edits will be mutants and the STATUS lines, which sonnet-a pastes. Unit and property tests are discovered by file name.
+
+## Step log
+
+- claim written, branch pushed.
+
+## Mutants for the lock
+
+None yet.
