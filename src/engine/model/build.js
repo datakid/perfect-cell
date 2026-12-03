@@ -1,0 +1,74 @@
+import { diag } from '../diagnostics.js';
+import { EXP, IDENT, RELRE } from '../constants.js';
+import { compile } from '../parse/parser.js';
+import { prep } from '../parse/statements.js';
+
+export function build(text) {
+  const lines = text.split('\n'), P = lines.map(prep), want = new Set(), ints = new Set(), guess = new Map(), defs = new Map(), cons = [], out = [], tol = { feas: 1e-7, whole: 1e-6, audit: 1e-6, set: 0 };
+  const S = { names: [], idx: new Map(), claimed: new Set(), slot(n, d) { let i = this.idx.get(n); if (i === undefined) { i = this.names.length; this.idx.set(n, i); this.names.push(d); } return i; } };
+  let obj = null, strict = false, auto = null, ask = false;
+  for (const p of P) {
+    (p.vary || []).forEach(n => want.add(n));
+    if (p.k === 'ask') want.add(p.name);
+    if (p.k === 'int') p.names.forEach(n => S.claimed.add(n));
+    if (p.k === 'rel' || p.k === 'obj') { const q = p.t.split(RELRE); if (q.length === 3 && IDENT.test(q[0].trim())) S.claimed.add(q[0].trim().toLowerCase()); }
+  }
+  want.forEach(n => S.claimed.add(n));
+  const rel = (t, line) => {
+    const parts = t.split(RELRE);
+    if (parts.length === 1) { const e = compile(t, S); return { k: 'val', f: e.f }; }
+    if (parts.length === 3 && /^=+$/.test(parts[1]) && IDENT.test(parts[0].trim())) {
+      const nm = parts[0].trim(), key = nm.toLowerCase(), e = compile(parts[2], S), s = S.slot(key, nm);
+      if (!defs.has(s) && !want.has(key)) { defs.set(s, { slot: s, f: e.f, ids: e.ids, line }); return { k: 'def', slot: s }; }
+      if (want.has(key) && !e.ids.size && !guess.has(s)) { const v = e.f([]); guess.set(s, v); return { k: 'unk', slot: s, was: v }; }
+    }
+    const es = parts.filter((_, j) => j % 2 === 0).map(x => compile(x, S)), made = [];
+    for (let j = 1; j < parts.length; j += 2) {
+      const a = es[(j - 1) / 2], b = es[(j + 1) / 2], o = parts[j].replace(/=/g, '');
+      if (parts[j] === '<' || parts[j] === '>') strict = true;
+      made.push({ op: o || '=', l: a.f, r: b.f, ids: new Set([...a.ids, ...b.ids]), line, s: 1 });
+    }
+    cons.push(...made);
+    return { k: 'con', cons: made };
+  };
+  P.forEach((p, i) => {
+    let R = { k: p.k };
+    try {
+      (p.vary || []).forEach(n => S.slot(n, n));
+      if (p.k === 'int') { R = { k: 'decl', tag: 'whole' }; p.names.forEach(n => ints.add(S.slot(n, n))); }
+      else if (p.k === 'vary') R = { k: 'decl', tag: 'free' };
+      else if (p.k === 'ask') { R = { k: 'unk', slot: S.slot(p.name, p.name) }; if (p.g) { const e = compile(p.g, S); if (e.ids.size) throw Error('starting guess must be a number'); guess.set(R.slot, e.f([])); } }
+      else if (p.k === 'obj') { let b = p.t; const q = b.split(RELRE); if (q.length === 3) { rel(b, i); b = q[0]; } const e = compile(b, S); obj = { sign: p.dir, f: e.f, ids: e.ids, line: i, label: b.trim() }; R = { k: 'obj' }; }
+      else if (p.k === 'rel') R = rel(p.t, i);
+      else if (p.k === 'tol') { const v = Number(p.v); if (tol.set) throw Error('tolerance already set'); if (!(v >= 1e-12 && v <= 1e-3)) throw Error('tolerance must be a number from 1e-12 to 1e-3'); tol.set = v; tol.feas = v; tol.whole = tol.audit = 10 * v; R = { k: 'decl', tag: '± ' + EXP(v) }; }
+    } catch (e) { R = diag(e.message); }
+    out.push(R);
+  });
+  const order = [], st = new Map();
+  const visit = s => {
+    const d = defs.get(s); if (!d) return;
+    const q = st.get(s); if (q === 2) return;
+    if (q === 1) { defs.delete(s); cons.push({ op: '=', l: E => E[s], r: d.f, ids: new Set([...d.ids, s]), line: d.line, s: 1 }); out[d.line] = { k: 'unk', slot: s }; return; }
+    st.set(s, 1); d.ids.forEach(visit); st.set(s, 2);
+    if (defs.has(s)) order.push(d);
+  };
+  [...defs.keys()].forEach(visit);
+  const N = S.names.length;
+  let unk = S.names.map((_, s) => s).filter(s => !defs.has(s));
+  const run = x => { const E = new Float64Array(N); for (let i = 0; i < unk.length; i++) E[unk[i]] = x[i]; for (const d of order) E[d.slot] = d.f(E); return E; };
+  const holds = (c, E) => { const d = (c.l(E) - c.r(E)) * c.s; return c.op === '=' ? Math.abs(d) <= tol.audit : (c.op === '<' ? d : -d) <= tol.audit; };
+  if (!unk.length && (obj || cons.length)) {
+    const seen = new Set(), walk = s => { if (seen.has(s)) return; seen.add(s); const d = defs.get(s); d && d.ids.forEach(walk); };
+    [...cons, ...(obj ? [obj] : [])].forEach(c => c.ids.forEach(walk));
+    const cand = [...seen].filter(s => defs.has(s) && !defs.get(s).ids.size), E = run([]), broken = cons.some(c => !holds(c, E));
+    if (obj || broken) {
+      if (cand.length === 1) { const s = cand[0], d = defs.get(s), v = d.f([]); defs.delete(s); order.splice(order.indexOf(d), 1); guess.set(s, v); out[d.line] = { k: 'unk', slot: s, was: v }; unk = [s]; auto = S.names[s]; }
+      else ask = cand.length > 1 || !!obj;
+    }
+  }
+  const g0 = unk.map((s, i) => guess.has(s) ? guess.get(s) : 1 + .137 * i), E0 = run(g0);
+  cons.forEach(c => { const m = Math.max(1, Math.abs(c.l(E0)), Math.abs(c.r(E0))); c.s = isFinite(m) ? 1 / m : 1; });
+  let sf = 1; if (obj) { const v = Math.abs(obj.f(E0)); if (isFinite(v) && v > 1) sf = 1 / v; }
+  return { lines, out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, err: out.findIndex(r => r.k === 'err') };
+}
+

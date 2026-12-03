@@ -1,0 +1,2227 @@
+{
+ "version": 1,
+ "source": "tests/oracle/legacy.js",
+ "sheets": {
+  "ex1": {
+   "status": "optimal",
+   "trust": "local",
+   "x": [
+    "40252aaaaaa65d59"
+   ],
+   "E": [
+    "40252aaaaaa65d59",
+    "4012000000000000",
+    "4076d000000810fa",
+    "40a158d555555556"
+   ],
+   "f": "40a158d555555556",
+   "resid": "0000000000000000",
+   "notes": [
+    "8 of 8 starting points reached this value."
+   ],
+   "method": "augmented Lagrangian + BFGS",
+   "work": 915,
+   "nodes": 0,
+   "runs": 8,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "none",
+    "unk",
+    "def",
+    "def",
+    "def",
+    "none",
+    "obj"
+   ],
+   "threw": null
+  },
+  "ex2": {
+   "status": "solved",
+   "trust": "proven",
+   "x": [
+    "410cf821d59e2e37"
+   ],
+   "E": [
+    "410cf821d59e2e37",
+    "3f762fc962fc9630",
+    "4076800000000000",
+    "4097700000000038"
+   ],
+   "f": null,
+   "resid": "3d02251704830002",
+   "notes": [
+    "Unique answer."
+   ],
+   "method": "exact simplex",
+   "work": 18,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": [
+    [
+     "410cf821d59e2e37",
+     "410cf821d59e2e37"
+    ]
+   ],
+   "unique": true,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "none",
+    "unk",
+    "def",
+    "def",
+    "def",
+    "none",
+    "con"
+   ],
+   "threw": null
+  },
+  "ex3": {
+   "status": "optimal",
+   "trust": "proven",
+   "x": [
+    "4038000000000000",
+    "402c000000000000"
+   ],
+   "E": [
+    "4038000000000000",
+    "402c000000000000",
+    "40a1300000000000"
+   ],
+   "f": "40a1300000000000",
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": "exact simplex",
+   "work": 144,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "none",
+    "unk",
+    "unk",
+    "def",
+    "none",
+    "con",
+    "con",
+    "con",
+    "con",
+    "obj"
+   ],
+   "threw": null
+  },
+  "ex4": {
+   "status": "optimal",
+   "trust": "local",
+   "x": [
+    "404dffffff8e8781",
+    "403e000000717e30"
+   ],
+   "E": [
+    "404dffffff8e8781",
+    "403e000000717e30",
+    "405e0000000002d8",
+    "409c200000000556"
+   ],
+   "f": "409c200000000556",
+   "resid": "3d38444444444444",
+   "notes": [
+    "8 of 8 starting points reached this value."
+   ],
+   "method": "augmented Lagrangian + BFGS",
+   "work": 50720,
+   "nodes": 0,
+   "runs": 8,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "none",
+    "unk",
+    "unk",
+    "def",
+    "def",
+    "none",
+    "con",
+    "con",
+    "con",
+    "obj"
+   ],
+   "threw": null
+  },
+  "ex5": {
+   "status": "solved",
+   "trust": "verified",
+   "x": [
+    "401c0000000005e5",
+    "4007fffffffffa18"
+   ],
+   "E": [
+    "401c0000000005e5",
+    "4007fffffffffa18"
+   ],
+   "f": null,
+   "resid": "3d32cccccccccccd",
+   "notes": [],
+   "method": "Levenberg–Marquardt",
+   "work": 2910,
+   "nodes": 0,
+   "runs": 20,
+   "ranges": null,
+   "unique": null,
+   "alts": 1,
+   "err": null,
+   "out": [
+    "none",
+    "con",
+    "con"
+   ],
+   "threw": null
+  },
+  "ex6": {
+   "status": "optimal",
+   "trust": "proven",
+   "x": [
+    "4008000000000000",
+    "3ff0000000000000",
+    "0000000000000000"
+   ],
+   "E": [
+    "4008000000000000",
+    "3ff0000000000000",
+    "0000000000000000"
+   ],
+   "f": "4074000000000000",
+   "resid": "0000000000000000",
+   "notes": [
+    "Whole numbers proven by branch and bound across 11 sub-problems."
+   ],
+   "method": "exact simplex + branch & bound",
+   "work": 12508,
+   "nodes": 11,
+   "runs": 1,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "none",
+    "decl",
+    "con",
+    "con",
+    "con",
+    "none",
+    "con",
+    "obj"
+   ],
+   "threw": null
+  },
+  "ex7": {
+   "status": "optimal",
+   "trust": "proven",
+   "x": [
+    "403a000000000000",
+    "4010000000000000"
+   ],
+   "E": [
+    "403a000000000000",
+    "4010000000000000"
+   ],
+   "f": "4058800000000000",
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": "exact simplex",
+   "work": 81,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "none",
+    "con",
+    "con",
+    "con",
+    "obj"
+   ],
+   "threw": null
+  },
+  "core1": {
+   "status": "solved",
+   "trust": "proven",
+   "x": [
+    "4018000000000000",
+    "4010000000000000"
+   ],
+   "E": [
+    "4018000000000000",
+    "4010000000000000"
+   ],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [
+    "Unique answer."
+   ],
+   "method": "exact simplex",
+   "work": 180,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": [
+    [
+     "4018000000000000",
+     "4018000000000000"
+    ],
+    [
+     "4010000000000000",
+     "4010000000000000"
+    ]
+   ],
+   "unique": true,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "con",
+    "con"
+   ],
+   "threw": null
+  },
+  "core2": {
+   "status": "solved",
+   "trust": "proven",
+   "x": [
+    "4024000000000000",
+    "0000000000000000"
+   ],
+   "E": [
+    "4024000000000000",
+    "0000000000000000"
+   ],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [
+    "Many answers fit. Each name shows its full range."
+   ],
+   "method": "exact simplex",
+   "work": 432,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": [
+    [
+     "0000000000000000",
+     "4024000000000000"
+    ],
+    [
+     "0000000000000000",
+     "4024000000000000"
+    ]
+   ],
+   "unique": false,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "con",
+    "con",
+    "con"
+   ],
+   "threw": null
+  },
+  "core3": {
+   "status": "infeasible",
+   "trust": "proven",
+   "x": [
+    "40180a57ea7a7df8",
+    "40180a57ebe9a295"
+   ],
+   "E": [
+    "40180a57ea7a7df8",
+    "40180a57ebe9a295"
+   ],
+   "f": null,
+   "resid": "3fc9dbcc47a6ce8d",
+   "notes": [
+    "These linear rules contradict each other."
+   ],
+   "method": "Levenberg–Marquardt",
+   "work": 2397,
+   "nodes": 0,
+   "runs": 20,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "con",
+    "con",
+    "con"
+   ],
+   "threw": null
+  },
+  "core4": {
+   "status": "unbounded",
+   "trust": "proven",
+   "x": [
+    "4008000000000000"
+   ],
+   "E": [
+    "4008000000000000"
+   ],
+   "f": "4008000000000000",
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": "exact simplex",
+   "work": 8,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "con",
+    "obj"
+   ],
+   "threw": null
+  },
+  "core5": {
+   "status": "infeasible",
+   "trust": "proven",
+   "x": [
+    "400c000000000000"
+   ],
+   "E": [
+    "400c000000000000"
+   ],
+   "f": null,
+   "resid": "3fe0000000000000",
+   "notes": [
+    "Feasible with fractions. No whole-number answer exists."
+   ],
+   "method": "Levenberg–Marquardt + branch & bound",
+   "work": 649,
+   "nodes": 0,
+   "runs": 20,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "decl",
+    "con"
+   ],
+   "threw": null
+  },
+  "tol1": {
+   "status": "solved",
+   "trust": "verified",
+   "x": [
+    "3ff6a09e667f3bcd"
+   ],
+   "E": [
+    "3ff6a09e667f3bcd"
+   ],
+   "f": null,
+   "resid": "3cb0000000000000",
+   "notes": [
+    "Tolerance set: rules within 1e−11, whole numbers and audit within 1e−10."
+   ],
+   "method": "Levenberg–Marquardt",
+   "work": 5388,
+   "nodes": 0,
+   "runs": 20,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "con",
+    "con",
+    "decl"
+   ],
+   "threw": null
+  },
+  "tol2": {
+   "status": "solved",
+   "trust": "proven",
+   "x": [
+    "4018000000000000",
+    "4010000000000000"
+   ],
+   "E": [
+    "4018000000000000",
+    "4010000000000000"
+   ],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [
+    "Tolerance set: rules within 1e−9, whole numbers and audit within 1e−8.",
+    "Unique answer."
+   ],
+   "method": "exact simplex",
+   "work": 180,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": [
+    [
+     "4018000000000000",
+     "4018000000000000"
+    ],
+    [
+     "4010000000000000",
+     "4010000000000000"
+    ]
+   ],
+   "unique": true,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "con",
+    "con",
+    "decl"
+   ],
+   "threw": null
+  },
+  "tol3": {
+   "status": "infeasible",
+   "trust": "proven",
+   "x": [
+    "3ff00106035165fd"
+   ],
+   "E": [
+    "3ff00106035165fd"
+   ],
+   "f": null,
+   "resid": "3f30624db093cf62",
+   "notes": [
+    "These linear rules contradict each other."
+   ],
+   "method": "Levenberg–Marquardt",
+   "work": 1656,
+   "nodes": 0,
+   "runs": 20,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "unk",
+    "con",
+    "con"
+   ],
+   "threw": null
+  },
+  "tol4": {
+   "status": "solved",
+   "trust": "proven",
+   "x": [
+    "3ff0000000000000"
+   ],
+   "E": [
+    "3ff0000000000000"
+   ],
+   "f": null,
+   "resid": "3f40603538acf637",
+   "notes": [
+    "Tolerance set: rules within 1e−3, whole numbers and audit within 1e−2.",
+    "Unique answer."
+   ],
+   "method": "exact simplex",
+   "work": 48,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": [
+    [
+     "3ff0000000000000",
+     "3ff0000000000000"
+    ]
+   ],
+   "unique": true,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "unk",
+    "con",
+    "con",
+    "decl"
+   ],
+   "threw": null
+  },
+  "tol5": {
+   "status": null,
+   "trust": null,
+   "x": null,
+   "E": null,
+   "f": null,
+   "resid": null,
+   "notes": null,
+   "method": null,
+   "work": null,
+   "nodes": null,
+   "runs": null,
+   "ranges": null,
+   "unique": null,
+   "alts": null,
+   "err": {
+    "line": 1,
+    "message": "tolerance must be a number from 1e-12 to 1e-3"
+   },
+   "out": [
+    "def",
+    "err"
+   ],
+   "threw": null
+  },
+  "tol6": {
+   "status": null,
+   "trust": null,
+   "x": null,
+   "E": null,
+   "f": null,
+   "resid": null,
+   "notes": null,
+   "method": null,
+   "work": null,
+   "nodes": null,
+   "runs": null,
+   "ranges": null,
+   "unique": null,
+   "alts": null,
+   "err": {
+    "line": 1,
+    "message": "tolerance already set"
+   },
+   "out": [
+    "decl",
+    "err"
+   ],
+   "threw": null
+  },
+  "tol7": {
+   "status": "calc",
+   "trust": "local",
+   "x": [],
+   "E": [
+    "4014000000000000",
+    "4024000000000000"
+   ],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": null,
+   "work": 0,
+   "nodes": 0,
+   "runs": 0,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "def",
+    "def"
+   ],
+   "threw": null
+  },
+  "det-chain": {
+   "status": "optimal",
+   "trust": "local",
+   "x": [
+    "3fee71db50d653ed",
+    "3fef36f507201820",
+    "3fecf694eed190e6",
+    "3fea36b68c71cc29",
+    "3fe5792caf9d4f86",
+    "3fdcd198ff2ee08b"
+   ],
+   "E": [
+    "3fee71db50d653ed",
+    "3fef36f507201820",
+    "3fecf694eed190e6",
+    "3fea36b68c71cc29",
+    "3fe5792caf9d4f86",
+    "3fdcd198ff2ee08b"
+   ],
+   "f": "3f43cc41309f7183",
+   "resid": "3d1169402100fdc4",
+   "notes": [
+    "5 of 5 starting points reached this value."
+   ],
+   "method": "augmented Lagrangian + BFGS",
+   "work": 79200,
+   "nodes": 0,
+   "runs": 5,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "obj",
+    "con"
+   ],
+   "threw": null
+  },
+  "det-knapsack": {
+   "status": "optimal",
+   "trust": "proven",
+   "x": [
+    "3ff0000000000000",
+    "0000000000000000",
+    "0000000000000000",
+    "3ff0000000000000",
+    "0000000000000000",
+    "0000000000000000",
+    "0000000000000000",
+    "4008000000000000",
+    "0000000000000000",
+    "0000000000000000",
+    "4008000000000000",
+    "4008000000000000",
+    "0000000000000000",
+    "0000000000000000"
+   ],
+   "E": [
+    "3ff0000000000000",
+    "0000000000000000",
+    "0000000000000000",
+    "3ff0000000000000",
+    "0000000000000000",
+    "0000000000000000",
+    "0000000000000000",
+    "4008000000000000",
+    "0000000000000000",
+    "0000000000000000",
+    "4008000000000000",
+    "4008000000000000",
+    "0000000000000000",
+    "0000000000000000"
+   ],
+   "f": "4089600000000000",
+   "resid": "0000000000000000",
+   "notes": [
+    "Whole numbers proven by branch and bound across 1787 sub-problems."
+   ],
+   "method": "exact simplex + branch & bound",
+   "work": 201703680,
+   "nodes": 1787,
+   "runs": 1,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "decl",
+    "con",
+    "con",
+    "con",
+    "con",
+    "con",
+    "con",
+    "con",
+    "con",
+    "con",
+    "con",
+    "con",
+    "con",
+    "con",
+    "con",
+    "con",
+    "obj"
+   ],
+   "threw": null
+  },
+  "det-wholecurve": {
+   "status": "optimal",
+   "trust": "local",
+   "x": [
+    "c010000000000000",
+    "c014000000000000",
+    "3ff0000000000000"
+   ],
+   "E": [
+    "c010000000000000",
+    "c014000000000000",
+    "3ff0000000000000"
+   ],
+   "f": "c024000000000000",
+   "resid": "0000000000000000",
+   "notes": [
+    "Whole numbers found by branch and bound across 29 sub-problems."
+   ],
+   "method": "augmented Lagrangian + BFGS + branch & bound",
+   "work": 518934,
+   "nodes": 29,
+   "runs": 61,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "decl",
+    "con",
+    "con",
+    "obj"
+   ],
+   "threw": null
+  },
+  "g1-kink": {
+   "status": "unbounded",
+   "trust": "proven",
+   "x": [
+    "0000000000000000",
+    "0000000000000000"
+   ],
+   "E": [
+    "0000000000000000",
+    "0000000000000000"
+   ],
+   "f": "0000000000000000",
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": "exact simplex",
+   "work": 12,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "con",
+    "obj"
+   ],
+   "threw": null
+  },
+  "g7-sqr": {
+   "status": "solved",
+   "trust": "verified",
+   "x": [
+    "3ffe02a0583dcc86",
+    "40010f92b53f5105"
+   ],
+   "E": [
+    "3ffe02a0583dcc86",
+    "40010f92b53f5105"
+   ],
+   "f": null,
+   "resid": "3d14c00000000000",
+   "notes": [
+    "2 unknowns, 1 equation: many answers fit. Showing the one nearest the start."
+   ],
+   "method": "Levenberg–Marquardt",
+   "work": 4800,
+   "nodes": 0,
+   "runs": 20,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "con"
+   ],
+   "threw": null
+  },
+  "g7-cur": {
+   "status": "calc",
+   "trust": "local",
+   "x": [],
+   "E": [
+    "4014000000000000",
+    "402e000000000000"
+   ],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": null,
+   "work": 0,
+   "nodes": 0,
+   "runs": 0,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "def",
+    "def"
+   ],
+   "threw": null
+  },
+  "g7-above": {
+   "status": null,
+   "trust": null,
+   "x": null,
+   "E": null,
+   "f": null,
+   "resid": null,
+   "notes": null,
+   "method": null,
+   "work": null,
+   "nodes": null,
+   "runs": null,
+   "ranges": null,
+   "unique": null,
+   "alts": null,
+   "err": {
+    "line": 0,
+    "message": "unfinished"
+   },
+   "out": [
+    "err",
+    "err"
+   ],
+   "threw": null
+  },
+  "g7-typo": {
+   "status": "optimal",
+   "trust": "proven",
+   "x": [
+    "4040aaaaaaaaaaab"
+   ],
+   "E": [
+    "4024000000000000",
+    "4040aaaaaaaaaaab",
+    "4059000000000000"
+   ],
+   "f": "4059000000000000",
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": "exact simplex",
+   "work": 8,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "def",
+    "def",
+    "obj",
+    "con"
+   ],
+   "threw": null
+  },
+  "g7-arity": {
+   "status": "calc",
+   "trust": "local",
+   "x": [],
+   "E": [
+    "4000000000000000"
+   ],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": null,
+   "work": 0,
+   "nodes": 0,
+   "runs": 0,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "def"
+   ],
+   "threw": null
+  },
+  "g3-whole": {
+   "status": "optimal",
+   "trust": "local",
+   "x": [
+    "4000000000000000",
+    "4000000000000000"
+   ],
+   "E": [
+    "4000000000000000",
+    "4000000000000000"
+   ],
+   "f": "4012666666666666",
+   "resid": "0000000000000000",
+   "notes": [
+    "Whole numbers found by branch and bound across 9 sub-problems."
+   ],
+   "method": "augmented Lagrangian + BFGS + branch & bound",
+   "work": 74120,
+   "nodes": 9,
+   "runs": 24,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "decl",
+    "con",
+    "obj"
+   ],
+   "threw": null
+  },
+  "ph-row-ge": {
+   "status": "optimal",
+   "trust": "proven",
+   "x": [
+    "4008000000000000"
+   ],
+   "E": [
+    "4008000000000000"
+   ],
+   "f": "4008000000000000",
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": "exact simplex",
+   "work": 8,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "con",
+    "obj"
+   ],
+   "threw": null
+  },
+  "ph-row-le": {
+   "status": "optimal",
+   "trust": "proven",
+   "x": [
+    "401c000000000000"
+   ],
+   "E": [
+    "401c000000000000"
+   ],
+   "f": "401c000000000000",
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": "exact simplex",
+   "work": 8,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "con",
+    "obj"
+   ],
+   "threw": null
+  },
+  "ph-row-gt": {
+   "status": "optimal",
+   "trust": "proven",
+   "x": [
+    "4008000000000000"
+   ],
+   "E": [
+    "4008000000000000"
+   ],
+   "f": "4008000000000000",
+   "resid": "0000000000000000",
+   "notes": [
+    "Strict < and > are treated as ≤ and ≥."
+   ],
+   "method": "exact simplex",
+   "work": 8,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "con",
+    "obj"
+   ],
+   "threw": null
+  },
+  "ph-row-lt": {
+   "status": "optimal",
+   "trust": "proven",
+   "x": [
+    "401c000000000000"
+   ],
+   "E": [
+    "401c000000000000"
+   ],
+   "f": "401c000000000000",
+   "resid": "0000000000000000",
+   "notes": [
+    "Strict < and > are treated as ≤ and ≥."
+   ],
+   "method": "exact simplex",
+   "work": 8,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "con",
+    "obj"
+   ],
+   "threw": null
+  },
+  "ph-row-plus": {
+   "status": "solved",
+   "trust": "proven",
+   "x": [
+    "4018000000000000",
+    "4010000000000000"
+   ],
+   "E": [
+    "4018000000000000",
+    "4010000000000000"
+   ],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [
+    "Unique answer."
+   ],
+   "method": "exact simplex",
+   "work": 180,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": [
+    [
+     "4018000000000000",
+     "4018000000000000"
+    ],
+    [
+     "4010000000000000",
+     "4010000000000000"
+    ]
+   ],
+   "unique": true,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "con",
+    "con"
+   ],
+   "threw": null
+  },
+  "ph-row-minus": {
+   "status": "solved",
+   "trust": "proven",
+   "x": [
+    "4018000000000000",
+    "4010000000000000"
+   ],
+   "E": [
+    "4018000000000000",
+    "4010000000000000"
+   ],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [
+    "Unique answer."
+   ],
+   "method": "exact simplex",
+   "work": 180,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": [
+    [
+     "4018000000000000",
+     "4018000000000000"
+    ],
+    [
+     "4010000000000000",
+     "4010000000000000"
+    ]
+   ],
+   "unique": true,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "con",
+    "con"
+   ],
+   "threw": null
+  },
+  "ph-row-times": {
+   "status": "solved",
+   "trust": "verified",
+   "x": [
+    "401c0000000005e5",
+    "4007fffffffffa18"
+   ],
+   "E": [
+    "401c0000000005e5",
+    "4007fffffffffa18"
+   ],
+   "f": null,
+   "resid": "3d32cccccccccccd",
+   "notes": [],
+   "method": "Levenberg–Marquardt",
+   "work": 2910,
+   "nodes": 0,
+   "runs": 20,
+   "ranges": null,
+   "unique": null,
+   "alts": 1,
+   "err": null,
+   "out": [
+    "con",
+    "con"
+   ],
+   "threw": null
+  },
+  "ph-row-divided": {
+   "status": "solved",
+   "trust": "proven",
+   "x": [
+    "4018000000000000"
+   ],
+   "E": [
+    "4018000000000000"
+   ],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [
+    "Unique answer."
+   ],
+   "method": "exact simplex",
+   "work": 18,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": [
+    [
+     "4018000000000000",
+     "4018000000000000"
+    ]
+   ],
+   "unique": true,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "con"
+   ],
+   "threw": null
+  },
+  "ph-row-squared": {
+   "status": "solved",
+   "trust": "verified",
+   "x": [
+    "40152a7fa9d2f91a"
+   ],
+   "E": [
+    "40152a7fa9d2f91a",
+    "4000000000000000"
+   ],
+   "f": null,
+   "resid": "3d0c71c71c71c71c",
+   "notes": [],
+   "method": "Levenberg–Marquardt",
+   "work": 1508,
+   "nodes": 0,
+   "runs": 20,
+   "ranges": null,
+   "unique": null,
+   "alts": 1,
+   "err": null,
+   "out": [
+    "con",
+    "def"
+   ],
+   "threw": null
+  },
+  "ph-row-percent": {
+   "status": "calc",
+   "trust": "local",
+   "x": [],
+   "E": [
+    "3fc999999999999a"
+   ],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": null,
+   "work": 0,
+   "nodes": 0,
+   "runs": 0,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "def"
+   ],
+   "threw": null
+  },
+  "ph-row-pctof": {
+   "status": "calc",
+   "trust": "local",
+   "x": [],
+   "E": [
+    "4069000000000000",
+    "4024000000000000"
+   ],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": null,
+   "work": 0,
+   "nodes": 0,
+   "runs": 0,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "def",
+    "def"
+   ],
+   "threw": null
+  },
+  "ph-row-equals": {
+   "status": "calc",
+   "trust": "local",
+   "x": [],
+   "E": [
+    "4010000000000000",
+    "4014000000000000"
+   ],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": null,
+   "work": 0,
+   "nodes": 0,
+   "runs": 0,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "def",
+    "def"
+   ],
+   "threw": null
+  },
+  "ph-row-between": {
+   "status": "optimal",
+   "trust": "proven",
+   "x": [
+    "4018000000000000"
+   ],
+   "E": [
+    "4018000000000000"
+   ],
+   "f": "4018000000000000",
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": "exact simplex",
+   "work": 36,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "con",
+    "obj"
+   ],
+   "threw": null
+  },
+  "ph-make-large": {
+   "status": "optimal",
+   "trust": "proven",
+   "x": [
+    "4014000000000000"
+   ],
+   "E": [
+    "4014000000000000"
+   ],
+   "f": "4014000000000000",
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": "exact simplex",
+   "work": 24,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "con",
+    "obj"
+   ],
+   "threw": null
+  },
+  "ph-make-small": {
+   "status": "optimal",
+   "trust": "proven",
+   "x": [
+    "3ff0000000000000"
+   ],
+   "E": [
+    "3ff0000000000000"
+   ],
+   "f": "3ff0000000000000",
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": "exact simplex",
+   "work": 24,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "con",
+    "obj"
+   ],
+   "threw": null
+  },
+  "ph-by-varying": {
+   "status": "optimal",
+   "trust": "local",
+   "x": [
+    "4024000000043401"
+   ],
+   "E": [
+    "4024000000043401",
+    "4059000000000000"
+   ],
+   "f": "4059000000000000",
+   "resid": "0000000000000000",
+   "notes": [
+    "8 of 8 starting points reached this value."
+   ],
+   "method": "augmented Lagrangian + BFGS",
+   "work": 483,
+   "nodes": 0,
+   "runs": 8,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "unk",
+    "def",
+    "obj"
+   ],
+   "threw": null
+  },
+  "ph-changing": {
+   "status": "optimal",
+   "trust": "local",
+   "x": [
+    "4024000000043401"
+   ],
+   "E": [
+    "4024000000043401",
+    "4059000000000000"
+   ],
+   "f": "4059000000000000",
+   "resid": "0000000000000000",
+   "notes": [
+    "8 of 8 starting points reached this value."
+   ],
+   "method": "augmented Lagrangian + BFGS",
+   "work": 483,
+   "nodes": 0,
+   "runs": 8,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "unk",
+    "def",
+    "obj"
+   ],
+   "threw": null
+  },
+  "ph-by-adjusting": {
+   "status": "optimal",
+   "trust": "local",
+   "x": [
+    "4024000000043401"
+   ],
+   "E": [
+    "4024000000043401",
+    "4059000000000000"
+   ],
+   "f": "4059000000000000",
+   "resid": "0000000000000000",
+   "notes": [
+    "8 of 8 starting points reached this value."
+   ],
+   "method": "augmented Lagrangian + BFGS",
+   "work": 483,
+   "nodes": 0,
+   "runs": 8,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "unk",
+    "def",
+    "obj"
+   ],
+   "threw": null
+  },
+  "ph-solve-for": {
+   "status": "solved",
+   "trust": "proven",
+   "x": [
+    "4010000000000000"
+   ],
+   "E": [
+    "4010000000000000"
+   ],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [
+    "Unique answer."
+   ],
+   "method": "exact simplex",
+   "work": 18,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": [
+    [
+     "4010000000000000",
+     "4010000000000000"
+    ]
+   ],
+   "unique": true,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "con",
+    "decl"
+   ],
+   "threw": null
+  },
+  "ph-what-is": {
+   "status": "solved",
+   "trust": "proven",
+   "x": [
+    "4010000000000000"
+   ],
+   "E": [
+    "4010000000000000"
+   ],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [
+    "Unique answer."
+   ],
+   "method": "exact simplex",
+   "work": 18,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": [
+    [
+     "4010000000000000",
+     "4010000000000000"
+    ]
+   ],
+   "unique": true,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "con",
+    "decl"
+   ],
+   "threw": null
+  },
+  "ph-ask-guess": {
+   "status": "solved",
+   "trust": "verified",
+   "x": [
+    "401c000000000000"
+   ],
+   "E": [
+    "401c000000000000"
+   ],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": "Levenberg–Marquardt",
+   "work": 999,
+   "nodes": 0,
+   "runs": 20,
+   "ranges": null,
+   "unique": null,
+   "alts": 1,
+   "err": null,
+   "out": [
+    "unk",
+    "con"
+   ],
+   "threw": null
+  },
+  "ph-ask-trailing": {
+   "status": "solved",
+   "trust": "verified",
+   "x": [
+    "401c000000000000"
+   ],
+   "E": [
+    "401c000000000000"
+   ],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": "Levenberg–Marquardt",
+   "work": 999,
+   "nodes": 0,
+   "runs": 20,
+   "ranges": null,
+   "unique": null,
+   "alts": 1,
+   "err": null,
+   "out": [
+    "unk",
+    "con"
+   ],
+   "threw": null
+  },
+  "ph-int-prefix": {
+   "status": "optimal",
+   "trust": "proven",
+   "x": [
+    "4008000000000000"
+   ],
+   "E": [
+    "4008000000000000"
+   ],
+   "f": "4008000000000000",
+   "resid": "0000000000000000",
+   "notes": [
+    "Whole numbers proven by branch and bound across 3 sub-problems."
+   ],
+   "method": "exact simplex + branch & bound",
+   "work": 120,
+   "nodes": 3,
+   "runs": 1,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "decl",
+    "obj",
+    "con",
+    "con"
+   ],
+   "threw": null
+  },
+  "ph-int-is-an": {
+   "status": "optimal",
+   "trust": "proven",
+   "x": [
+    "4008000000000000"
+   ],
+   "E": [
+    "4008000000000000"
+   ],
+   "f": "4008000000000000",
+   "resid": "0000000000000000",
+   "notes": [
+    "Whole numbers proven by branch and bound across 3 sub-problems."
+   ],
+   "method": "exact simplex + branch & bound",
+   "work": 120,
+   "nodes": 3,
+   "runs": 1,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "decl",
+    "obj",
+    "con",
+    "con"
+   ],
+   "threw": null
+  },
+  "ph-int-are-whole": {
+   "status": "optimal",
+   "trust": "proven",
+   "x": [
+    "0000000000000000",
+    "4008000000000000"
+   ],
+   "E": [
+    "0000000000000000",
+    "4008000000000000"
+   ],
+   "f": "4008000000000000",
+   "resid": "0000000000000000",
+   "notes": [
+    "Whole numbers proven by branch and bound across 17 sub-problems."
+   ],
+   "method": "exact simplex + branch & bound",
+   "work": 11940,
+   "nodes": 17,
+   "runs": 1,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "decl",
+    "obj",
+    "con",
+    "con",
+    "con"
+   ],
+   "threw": null
+  },
+  "ph-chain": {
+   "status": "optimal",
+   "trust": "proven",
+   "x": [
+    "4024000000000000"
+   ],
+   "E": [
+    "4024000000000000"
+   ],
+   "f": "4024000000000000",
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": "exact simplex",
+   "work": 24,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "con",
+    "obj"
+   ],
+   "threw": null
+  },
+  "ph-op-lteq": {
+   "status": "optimal",
+   "trust": "proven",
+   "x": [
+    "4014000000000000"
+   ],
+   "E": [
+    "4014000000000000"
+   ],
+   "f": "4014000000000000",
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": "exact simplex",
+   "work": 8,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "con",
+    "obj"
+   ],
+   "threw": null
+  },
+  "ph-op-gteq": {
+   "status": "optimal",
+   "trust": "proven",
+   "x": [
+    "4014000000000000"
+   ],
+   "E": [
+    "4014000000000000"
+   ],
+   "f": "4014000000000000",
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": "exact simplex",
+   "work": 8,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "con",
+    "obj"
+   ],
+   "threw": null
+  },
+  "ph-op-eqeq": {
+   "status": "calc",
+   "trust": "local",
+   "x": [],
+   "E": [
+    "4010000000000000"
+   ],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": null,
+   "work": 0,
+   "nodes": 0,
+   "runs": 0,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "def"
+   ],
+   "threw": null
+  },
+  "ph-unicode": {
+   "status": "optimal",
+   "trust": "proven",
+   "x": [
+    "4014000000000000"
+   ],
+   "E": [
+    "4014000000000000"
+   ],
+   "f": "4022000000000000",
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": "exact simplex",
+   "work": 36,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "con",
+    "con",
+    "obj"
+   ],
+   "threw": null
+  },
+  "ph-implicit-paren": {
+   "status": "solved",
+   "trust": "proven",
+   "x": [
+    "4010000000000000"
+   ],
+   "E": [
+    "4010000000000000"
+   ],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [
+    "Unique answer."
+   ],
+   "method": "exact simplex",
+   "work": 18,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": [
+    [
+     "4010000000000000",
+     "4010000000000000"
+    ]
+   ],
+   "unique": true,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "con"
+   ],
+   "threw": null
+  },
+  "ph-implicit-adjacent": {
+   "status": "solved",
+   "trust": "proven",
+   "x": [
+    "4010000000000000"
+   ],
+   "E": [
+    "4008000000000000",
+    "4010000000000000"
+   ],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [
+    "Unique answer."
+   ],
+   "method": "exact simplex",
+   "work": 18,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": [
+    [
+     "4010000000000000",
+     "4010000000000000"
+    ]
+   ],
+   "unique": true,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "def",
+    "con"
+   ],
+   "threw": null
+  },
+  "ph-implicit-coef": {
+   "status": "solved",
+   "trust": "proven",
+   "x": [
+    "4014000000000000"
+   ],
+   "E": [
+    "4014000000000000"
+   ],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [
+    "Unique answer."
+   ],
+   "method": "exact simplex",
+   "work": 18,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": [
+    [
+     "4014000000000000",
+     "4014000000000000"
+    ]
+   ],
+   "unique": true,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "con"
+   ],
+   "threw": null
+  },
+  "ph-pct-suffix": {
+   "status": "calc",
+   "trust": "local",
+   "x": [],
+   "E": [
+    "3f9eb851eb851eb8"
+   ],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": null,
+   "work": 0,
+   "nodes": 0,
+   "runs": 0,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "def"
+   ],
+   "threw": null
+  },
+  "ph-comment-hash": {
+   "status": "calc",
+   "trust": "local",
+   "x": [],
+   "E": [
+    "4000000000000000",
+    "4008000000000000"
+   ],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": null,
+   "work": 0,
+   "nodes": 0,
+   "runs": 0,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "def",
+    "def"
+   ],
+   "threw": null
+  },
+  "ph-comment-slash": {
+   "status": "calc",
+   "trust": "local",
+   "x": [],
+   "E": [
+    "4000000000000000",
+    "4008000000000000"
+   ],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": null,
+   "work": 0,
+   "nodes": 0,
+   "runs": 0,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "def",
+    "def"
+   ],
+   "threw": null
+  },
+  "ph-cycle": {
+   "status": "solved",
+   "trust": "proven",
+   "x": [
+    "4000000000000000"
+   ],
+   "E": [
+    "3ff0000000000000",
+    "4000000000000000"
+   ],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [
+    "Unique answer."
+   ],
+   "method": "exact simplex",
+   "work": 18,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": [
+    [
+     "4000000000000000",
+     "4000000000000000"
+    ]
+   ],
+   "unique": true,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "unk",
+    "def"
+   ],
+   "threw": null
+  },
+  "ph-redefine": {
+   "status": "solved",
+   "trust": "proven",
+   "x": [
+    "4000000000000000"
+   ],
+   "E": [
+    "4000000000000000"
+   ],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [
+    "Unique answer.",
+    "Nothing marked free. Moved x, the only input involved."
+   ],
+   "method": "exact simplex",
+   "work": 18,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": [
+    [
+     "4000000000000000",
+     "4000000000000000"
+    ]
+   ],
+   "unique": true,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "unk",
+    "con"
+   ],
+   "threw": null
+  },
+  "ph-two-goals": {
+   "status": "optimal",
+   "trust": "proven",
+   "x": [
+    "0000000000000000"
+   ],
+   "E": [
+    "0000000000000000"
+   ],
+   "f": "0000000000000000",
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": "exact simplex",
+   "work": 24,
+   "nodes": 0,
+   "runs": 1,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "obj",
+    "obj",
+    "con"
+   ],
+   "threw": null
+  },
+  "ph-auto-free": {
+   "status": "optimal",
+   "trust": "local",
+   "x": [
+    "4024000000043401"
+   ],
+   "E": [
+    "4024000000043401",
+    "4059000000000000"
+   ],
+   "f": "4059000000000000",
+   "resid": "0000000000000000",
+   "notes": [
+    "8 of 8 starting points reached this value.",
+    "Nothing marked free. Moved price, the only input involved."
+   ],
+   "method": "augmented Lagrangian + BFGS",
+   "work": 483,
+   "nodes": 0,
+   "runs": 8,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "unk",
+    "def",
+    "obj"
+   ],
+   "threw": null
+  },
+  "ph-empty": {
+   "status": "empty",
+   "trust": "local",
+   "x": [],
+   "E": [],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": null,
+   "work": 0,
+   "nodes": 0,
+   "runs": 0,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "none"
+   ],
+   "threw": null
+  },
+  "ph-whitespace": {
+   "status": "empty",
+   "trust": "local",
+   "x": [],
+   "E": [],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": null,
+   "work": 0,
+   "nodes": 0,
+   "runs": 0,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "none"
+   ],
+   "threw": null
+  },
+  "ph-tolerance-name": {
+   "status": "calc",
+   "trust": "local",
+   "x": [],
+   "E": [
+    "4014000000000000",
+    "4018000000000000"
+   ],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": null,
+   "work": 0,
+   "nodes": 0,
+   "runs": 0,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "def",
+    "def"
+   ],
+   "threw": null
+  },
+  "ph-pi-claimed": {
+   "status": "calc",
+   "trust": "local",
+   "x": [],
+   "E": [
+    "4008000000000000",
+    "4018000000000000"
+   ],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": null,
+   "work": 0,
+   "nodes": 0,
+   "runs": 0,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "def",
+    "def"
+   ],
+   "threw": null
+  },
+  "ph-e-const": {
+   "status": "calc",
+   "trust": "local",
+   "x": [],
+   "E": [],
+   "f": null,
+   "resid": "0000000000000000",
+   "notes": [],
+   "method": null,
+   "work": 0,
+   "nodes": 0,
+   "runs": 0,
+   "ranges": null,
+   "unique": null,
+   "alts": 0,
+   "err": null,
+   "out": [
+    "val"
+   ],
+   "threw": null
+  }
+ }
+}

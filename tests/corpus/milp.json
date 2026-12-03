@@ -1,0 +1,117 @@
+[
+  {
+    "id": "milp-001",
+    "phase": 0,
+    "family": "milp",
+    "sheet": "x is whole\n2x = 7",
+    "expect": "infeasible",
+    "trust": "verified",
+    "source": "hand: x=3.5"
+  },
+  {
+    "id": "milp-002",
+    "phase": 0,
+    "family": "milp",
+    "sheet": "# Most value under 40 kg, whole items only\ncrates, barrels, sacks are whole\ncrates between 0 and 4\nbarrels between 0 and 2\nsacks between 0 and 6\n\n9 crates + 13 barrels + 4 sacks <= 40\nmaximize 70 crates + 110 barrels + 28 sacks",
+    "expect": "optimal",
+    "trust": "verified",
+    "values": {
+      "crates": 3,
+      "barrels": 1,
+      "sacks": 0
+    },
+    "f": 320,
+    "source": "ref:brute (5x3x7 points, unique best)"
+  },
+  {
+    "id": "milp-003",
+    "phase": 0,
+    "family": "milp",
+    "sheet": "x, y are whole\nmaximize x + y\n2x + 2y <= 7\nx >= 0\ny >= 0",
+    "expect": "optimal",
+    "trust": "verified",
+    "f": 3,
+    "source": "ref:brute"
+  },
+  {
+    "id": "milp-004",
+    "phase": 0,
+    "family": "milp",
+    "sheet": "x is whole\nmaximize x\n3x <= 10\nx >= 0",
+    "expect": "optimal",
+    "trust": "verified",
+    "values": {
+      "x": 3
+    },
+    "source": "hand"
+  },
+  {
+    "id": "milp-005",
+    "phase": 0,
+    "family": "milp",
+    "sheet": "x, y are whole\nminimize 3x + 2y\nx + y >= 4.5\nx >= 0\ny >= 0",
+    "expect": "optimal",
+    "trust": "verified",
+    "f": 10,
+    "source": "ref:brute (x0 y5)"
+  },
+  {
+    "id": "milp-006",
+    "phase": 0,
+    "family": "milp",
+    "sheet": "a, b are whole\nmaximize 8a + 5b\na + b <= 6\n9a + 5b <= 45\na >= 0\nb >= 0",
+    "expect": "optimal",
+    "trust": "verified",
+    "values": {
+      "a": 5,
+      "b": 0
+    },
+    "f": 40,
+    "source": "ref:brute"
+  },
+  {
+    "id": "milp-007",
+    "phase": 0,
+    "family": "milp",
+    "sheet": "n is whole\nn between 0 and 10\nmaximize n\n7n <= 50",
+    "expect": "optimal",
+    "trust": "verified",
+    "values": {
+      "n": 7
+    },
+    "source": "hand"
+  },
+  {
+    "id": "milp-008",
+    "phase": 0,
+    "family": "milp",
+    "sheet": "x, y are whole\nx + y = 5\nx - y = 2",
+    "expect": "infeasible",
+    "trust": "verified",
+    "source": "hand: x=3.5"
+  },
+  {
+    "id": "milp-009",
+    "phase": 0,
+    "family": "milp",
+    "sheet": "x, y are whole\nmaximize x\nx <= 2.5\ny = x\ny >= 0",
+    "expect": "optimal",
+    "trust": "verified",
+    "values": {
+      "x": 2
+    },
+    "source": "hand"
+  },
+  {
+    "id": "milp-010",
+    "phase": 0,
+    "family": "milp",
+    "sheet": "x is whole\nx between 0 and 4\nmaximize x\nx <= 3.99",
+    "expect": "optimal",
+    "trust": "verified",
+    "values": {
+      "x": 3
+    },
+    "source": "hand"
+  }
+]

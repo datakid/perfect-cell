@@ -1,0 +1,96 @@
+import { setTrust } from './result.js';
+import { BUDGET, EXP } from './constants.js';
+import { auglag, viol } from './solvers/auglag.js';
+import { lm } from './solvers/lm.js';
+import { linear, simplex } from './solvers/lp/tableau.js';
+import { milp } from './solvers/milp.js';
+import { polish } from './solvers/numeric.js';
+
+export function solve(M) {
+  const t0 = performance.now(), n = M.unk.length, R = { alts: [], notes: [], nodes: 0, runs: 0, work: 0 }, T = M.tol, sz = M.names.length + M.cons.length + 1;
+  if (T.set) R.notes.push('Tolerance set: rules within ' + EXP(T.feas) + ', whole numbers and audit within ' + EXP(T.audit) + '.');
+  const audit = x => { const E = M.run(x); let v = 0; for (const c of M.cons) { const d = (c.l(E) - c.r(E)) * c.s; v = Math.max(v, c.op === '=' ? Math.abs(d) : c.op === '<' ? d : -d); } for (const i of M.ints) v = Math.max(v, Math.abs(x[i] - Math.round(x[i]))); return v; };
+  const fin = (status, x) => { R.status = status; R.x = x; R.E = M.run(x); R.f = M.obj ? M.obj.f(R.E) : null; R.resid = audit(x); setTrust(R, R.trust || (status === 'solved' ? 'verified' : 'local')); R.ms = performance.now() - t0; return R; };
+  if (!M.lines.some(l => l.trim())) return fin('empty', []);
+  if (!n) { const E = M.run([]), bad = M.cons.some(c => !M.holds(c, E)); return fin(M.obj || (bad && M.ask) ? 'ask' : bad ? 'false' : 'calc', []); }
+  if (!M.obj && !M.cons.length) return fin('free', M.g0);
+  const nh = M.cons.filter(c => c.op === '=').length, cap = M.ints.length ? BUDGET.whole : BUDGET.start;
+  const mkC = (lo, hi) => x => {
+    R.work += sz;
+    const E = M.run(x), h = [], g = [];
+    for (const c of M.cons) { const v = (c.l(E) - c.r(E)) * c.s; c.op === '=' ? h.push(v) : g.push(c.op === '<' ? v : -v); }
+    for (let i = 0; i < n; i++) { if (lo[i] > -Infinity) g.push(lo[i] - x[i]); if (hi[i] < Infinity) g.push(x[i] - hi[i]); }
+    const f = M.obj ? M.obj.sign * M.obj.f(E) * M.sf : 0;
+    return { h, g, f, ok: isFinite(f) && h.every(isFinite) && g.every(isFinite) };
+  };
+  const starts = (k, lo, hi, seed) => {
+    let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, clamp = (v, i) => Math.min(hi[i], Math.max(lo[i], v)), a = [seed.map(clamp)];
+    for (let j = 1; j < k; j++) { const w = [1, 10, 100, 1000][j % 4] * (j > 8 ? 3 : 1); a.push(seed.map((g, i) => clamp(g + (rnd() * 2 - 1) * w, i))); }
+    return a;
+  };
+  const far = (a, b) => a.some((v, i) => Math.abs(v - b[i]) > 1e-5 * (1 + Math.abs(v)));
+  const relax = (lo, hi, k, seed) => {
+    const C = mkC(lo, hi), ng = C(seed).g.length, w0 = R.work, sols = [], r0 = R.runs; let near = null, j = 0;
+    for (const s0 of starts(k, lo, hi, seed)) {
+      if (j++ && R.work - w0 > cap) break;
+      R.runs++;
+      let x, drift = false;
+      if (M.obj) { const r = auglag(C, s0, nh, ng, Math.min(1e-9, T.feas / 10)); if (!r) continue; x = polish(C, r.x); drift = r.drift; }
+      else x = lm(z => { const c = C(z); return c.ok ? [...c.h, ...c.g.map(v => Math.max(0, v))] : [NaN]; }, s0);
+      const c = x && C(x); if (!c || !c.ok) continue;
+      const q = { x, f: c.f, v: viol(c), drift };
+      if (!near || q.v < near.v) near = q;
+      if (q.v <= T.feas) sols.push(q);
+    }
+    if (!sols.length) return { ...(near || { x: seed, f: 0, v: Infinity, drift: false }), ok: false, alts: [] };
+    if (M.obj) sols.sort((a, b) => a.f - b.f);
+    const alts = [];
+    if (!M.obj && nh >= n) for (const q of sols.slice(1)) if (alts.length < 5 && far(q.x, sols[0].x) && alts.every(a => far(a.x, q.x))) alts.push(q);
+    return { ...sols[0], ok: true, alts, tried: R.runs - r0, agree: sols.filter(q => Math.abs(q.f - sols[0].f) <= 1e-6 * (1 + Math.abs(sols[0].f))).length };
+  };
+  const inf = v => Array(n).fill(v), L = linear(M);
+  if (L) {
+    const r = M.ints.length ? milp(L, M.ints, R, T) : simplex(L.A, L.ops, L.b, L.c, T.feas, R);
+    if (r && r.status !== 'infeasible' && (r.status === 'unbounded' || audit(r.x) <= T.audit)) {
+      R.method = 'exact simplex' + (M.ints.length ? ' + branch & bound' : ''); setTrust(R, r.cut || (M.ints.length && r.status === 'unbounded') ? 'local' : 'proven'); R.runs = 1;
+      if (M.ints.length && r.status === 'optimal') R.notes.push(r.cut ? 'Search stopped early after ' + R.nodes + ' sub-problems. A better whole-number answer may exist.' : 'Whole numbers proven by branch and bound across ' + R.nodes + ' sub-problems.');
+      if (r.status === 'optimal' && !M.obj && !M.ints.length && n <= 8) {
+        R.ranges = M.unk.map((_, j) => [1, -1].map(d => { const c = Array(n).fill(0); c[j] = d; const q = simplex(L.A, L.ops, L.b, c, T.feas, R); return q && q.status === 'optimal' ? q.x[j] : -d * Infinity; }));
+        R.unique = R.ranges.every(q => q[1] - q[0] <= 1e-7 * (1 + Math.abs(q[0])));
+        R.notes.push(R.unique ? 'Unique answer.' : 'Many answers fit. Each name shows its full range.');
+      }
+      if (M.strict) R.notes.push('Strict < and > are treated as ≤ and ≥.');
+      if (M.auto) R.notes.push('Nothing marked free. Moved ' + M.auto + ', the only input involved.');
+      return fin(r.status === 'unbounded' ? 'unbounded' : M.obj ? 'optimal' : 'solved', r.x);
+    }
+    if (r && r.status === 'infeasible') { setTrust(R, 'proven'); R.proof = r.frac ? 'Feasible with fractions. No whole-number answer exists.' : 'These linear rules contradict each other.'; }
+    R.nodes = 0;
+  }
+  const root = relax(inf(-Infinity), inf(Infinity), M.obj ? (n <= 2 ? 8 : 5) : (n <= 3 ? 20 : 10), M.g0);
+  if (R.proof && !M.ints.length && root.ok) { R.proof = null; setTrust(R, null); }
+  let res = root;
+  if (M.ints.length && root.ok && !root.drift && !R.proof) {
+    let best = null; const wb = R.work;
+    const bb = (lo, hi, r) => {
+      if (R.nodes++ > 80 || R.work - wb > BUDGET.tree) return;
+      if (!r.ok || (best && (!M.obj || r.f >= best.f - 1e-9))) return;
+      const i = M.ints.find(j => Math.abs(r.x[j] - Math.round(r.x[j])) > T.whole);
+      if (i === undefined) { M.ints.forEach(j => r.x[j] = Math.round(r.x[j])); best = r; return; }
+      const fl = Math.floor(r.x[i]), dn = [lo, hi.slice()], up = [lo.slice(), hi];
+      dn[1][i] = fl; up[0][i] = fl + 1;
+      for (const [l, h] of r.x[i] - fl < .5 ? [dn, up] : [up, dn]) bb(l, h, relax(l, h, 2, r.x));
+    };
+    bb(inf(-Infinity), inf(Infinity), root);
+    res = best || { ...root, ok: false, drift: false };
+    R.notes.push(best ? 'Whole numbers found by branch and bound across ' + R.nodes + ' sub-problems.' : 'Feasible with fractions. No whole-number answer found.');
+  }
+  R.alts = res.alts || [];
+  R.method = (M.obj ? 'augmented Lagrangian + BFGS' : 'Levenberg–Marquardt') + (M.ints.length ? ' + branch & bound' : '');
+  if (res.ok && M.obj && !M.ints.length) R.notes.push(res.agree + ' of ' + res.tried + ' starting points reached this value.');
+  if (R.proof) R.notes.push(R.proof);
+  if (res.ok && !M.obj && nh < n && !M.ints.length && !R.proof) R.notes.push(n + ' unknowns, ' + nh + ' equation' + (nh === 1 ? '' : 's') + ': many answers fit. Showing the one nearest the start.');
+  if (M.strict) R.notes.push('Strict < and > are treated as ≤ and ≥.');
+  if (M.auto) R.notes.push('Nothing marked free. Moved ' + M.auto + ', the only input involved.');
+  return fin(R.proof ? 'infeasible' : !res.ok ? (res.drift ? 'unbounded' : 'infeasible') : res.drift ? 'unbounded' : M.obj ? 'optimal' : 'solved', res.x);
+}
+

@@ -1,0 +1,261 @@
+[
+  {
+    "id": "lp-001",
+    "phase": 0,
+    "family": "lp",
+    "sheet": "x + y = 10\nx - y = 2",
+    "expect": "solved",
+    "trust": "verified",
+    "values": {
+      "x": 6,
+      "y": 4
+    },
+    "extra": {
+      "unique": true
+    },
+    "source": "hand: x=(10+2)/2"
+  },
+  {
+    "id": "lp-002",
+    "phase": 0,
+    "family": "lp",
+    "sheet": "x + y = 10\nx >= 0\ny >= 0",
+    "expect": "solved",
+    "trust": "verified",
+    "extra": {
+      "ranges": {
+        "x": [
+          0,
+          10
+        ],
+        "y": [
+          0,
+          10
+        ]
+      },
+      "unique": false
+    },
+    "source": "hand: each name spans 0..10"
+  },
+  {
+    "id": "lp-003",
+    "phase": 0,
+    "family": "lp",
+    "sheet": "x + y = 10\nx >= 7\ny >= 7",
+    "expect": "infeasible",
+    "trust": "verified",
+    "source": "hand: x+y>=14"
+  },
+  {
+    "id": "lp-004",
+    "phase": 0,
+    "family": "lp",
+    "sheet": "x >= 3\nmaximize x",
+    "expect": "unbounded",
+    "trust": "verified",
+    "source": "hand: no upper limit"
+  },
+  {
+    "id": "lp-005",
+    "phase": 0,
+    "family": "lp",
+    "sheet": "# Chairs and tables from limited wood and hours\nchairs = ?\ntables = ?\nprofit = 45 chairs + 80 tables\n\n5 chairs + 20 tables <= 400     # wood\n10 chairs + 15 tables <= 450    # hours\nchairs >= 0\ntables >= 0\nmaximize profit",
+    "expect": "optimal",
+    "trust": "verified",
+    "values": {
+      "chairs": 24,
+      "tables": 14
+    },
+    "f": 2200,
+    "source": "hand: vertex (24,14)"
+  },
+  {
+    "id": "lp-006",
+    "phase": 0,
+    "family": "lp",
+    "sheet": "# Symbols are optional\nx plus y is 30\nx is at least 2 times y\ny is at least 4\nminimize 3x + 5y",
+    "expect": "optimal",
+    "trust": "verified",
+    "values": {
+      "x": 26,
+      "y": 4
+    },
+    "f": 98,
+    "source": "hand: x=30-y, x>=2y => y<=10; minimise 90+2y => y=4"
+  },
+  {
+    "id": "lp-007",
+    "phase": 0,
+    "family": "lp",
+    "sheet": "minimize x + y\nx + 2y >= 4\n3x + y >= 6\nx >= 0\ny >= 0",
+    "expect": "optimal",
+    "trust": "verified",
+    "values": {
+      "x": 1.6,
+      "y": 1.2
+    },
+    "f": 2.8,
+    "source": "hand: x+2y=4, 3x+y=6"
+  },
+  {
+    "id": "lp-008",
+    "phase": 0,
+    "family": "lp",
+    "sheet": "maximize 3x + 2y\nx + y <= 4\nx + 3y <= 6\nx <= 3\nx >= 0\ny >= 0",
+    "expect": "optimal",
+    "trust": "verified",
+    "values": {
+      "x": 3,
+      "y": 1
+    },
+    "f": 11,
+    "source": "hand: vertex (3,1)"
+  },
+  {
+    "id": "lp-009",
+    "phase": 0,
+    "family": "lp",
+    "sheet": "x + y + z = 6\nx - y = 0\ny - z = 0",
+    "expect": "solved",
+    "trust": "verified",
+    "values": {
+      "x": 2,
+      "y": 2,
+      "z": 2
+    },
+    "source": "hand"
+  },
+  {
+    "id": "lp-010",
+    "phase": 0,
+    "family": "lp",
+    "sheet": "maximize x\nx <= 5\nx <= 3",
+    "expect": "optimal",
+    "trust": "verified",
+    "values": {
+      "x": 3
+    },
+    "source": "hand"
+  },
+  {
+    "id": "lp-011",
+    "phase": 0,
+    "family": "lp",
+    "sheet": "minimize x\nx >= -4",
+    "expect": "optimal",
+    "trust": "verified",
+    "values": {
+      "x": -4
+    },
+    "source": "hand"
+  },
+  {
+    "id": "lp-012",
+    "phase": 0,
+    "family": "lp",
+    "sheet": "maximize x + y\nx + y <= 1\nx >= 0\ny >= 0",
+    "expect": "optimal",
+    "trust": "verified",
+    "f": 1,
+    "source": "hand"
+  },
+  {
+    "id": "lp-013",
+    "phase": 0,
+    "family": "lp",
+    "sheet": "2x + 4y = 3\nx + 2y = 1.5\nx >= 0\ny >= 0",
+    "expect": "solved",
+    "trust": "verified",
+    "extra": {
+      "unique": false
+    },
+    "source": "hand: the two equations are one line"
+  },
+  {
+    "id": "lp-014",
+    "phase": 0,
+    "family": "lp",
+    "sheet": "x + y = 1\nx + y = 2",
+    "expect": "infeasible",
+    "trust": "verified",
+    "source": "hand"
+  },
+  {
+    "id": "lp-015",
+    "phase": 0,
+    "family": "lp",
+    "sheet": "maximize 5 a + 4 b + 3 c\n2a + 3b + c <= 5\n4a + b + 2c <= 11\n3a + 4b + 2c <= 8\na >= 0\nb >= 0\nc >= 0",
+    "expect": "optimal",
+    "trust": "verified",
+    "values": {
+      "a": 2,
+      "b": 0,
+      "c": 1
+    },
+    "f": 13,
+    "source": "hand (Chvatal 2.1)"
+  },
+  {
+    "id": "lp-016",
+    "phase": 0,
+    "family": "lp",
+    "sheet": "minimize 0.5 x + 0.25 y\nx + y >= 100\nx >= 20\ny <= 70",
+    "expect": "optimal",
+    "trust": "verified",
+    "values": {
+      "x": 30,
+      "y": 70
+    },
+    "f": 32.5,
+    "source": "hand"
+  },
+  {
+    "id": "lp-017",
+    "phase": 0,
+    "family": "lp",
+    "sheet": "a = ?\n3a = 1",
+    "expect": "solved",
+    "trust": "verified",
+    "values": {
+      "a": 0.3333333333333333
+    },
+    "tol": 1e-12,
+    "source": "hand"
+  },
+  {
+    "id": "lp-018",
+    "phase": 0,
+    "family": "lp",
+    "sheet": "maximize y\ny <= 2x + 1\ny <= -x + 4\nx >= 0",
+    "expect": "optimal",
+    "trust": "verified",
+    "values": {
+      "x": 1,
+      "y": 3
+    },
+    "source": "hand: 2x+1=-x+4"
+  },
+  {
+    "id": "lp-019",
+    "phase": 0,
+    "family": "lp",
+    "sheet": "minimize x\nx >= 1\nx <= 0",
+    "expect": "infeasible",
+    "trust": "verified",
+    "source": "hand"
+  },
+  {
+    "id": "lp-020",
+    "phase": 0,
+    "family": "lp",
+    "sheet": "maximize 2x - y\nx - y <= 1\nx >= 0\ny >= 0\nx <= 4",
+    "expect": "optimal",
+    "trust": "verified",
+    "values": {
+      "x": 4,
+      "y": 3
+    },
+    "f": 5,
+    "source": "hand"
+  }
+]

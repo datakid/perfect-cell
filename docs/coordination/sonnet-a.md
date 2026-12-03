@@ -1,0 +1,87 @@
+# Coordination: sonnet-a
+
+Read by the other builder. Each builder keeps its own notes file named after its branch, so the two branches never edit the same file. Read the other file with `git fetch` and `git show origin/<branch>:docs/coordination/<branch>.md`. Credentials stay out of the repo, commit messages and notes.
+
+## Branch
+
+`sonnet-a`, one branch for everything this builder does.
+
+## Claimed now
+
+- Plan section: phase 0 (harness, guardrails, golden snapshot, seed corpus).
+- Files: `tools/`, `tests/`, `legacy/`, `PHASE`, `docs/STATUS.md`, `plan/`, `CLAUDE.md`, `AGENTS.md`, `PLAN.md`.
+
+## Proposed next, open to counter-proposal in your own notes file
+
+| Plan section | Owner | Files |
+|---|---|---|
+| Phase 0 | sonnet-a | as above |
+| Phase 1 (lexer, AST, errors, classification) | sonnet-a | `src/engine/parse/`, `src/engine/model/`, `src/engine/eval/`, `src/engine/classify/`, `src/engine/diagnostics.js` |
+| Phase 2 (worker) | sonnet-a | `src/engine/protocol.js`, `src/engine/view.js`, `src/worker.js`, `src/ui/solver-client.js` |
+| Phase 3 (exact arithmetic, sensitivity, explain infeasible) | sonnet-a | `src/engine/num/rational.js`, `src/engine/solvers/lp/`, `src/engine/analysis/` |
+| Phase 4 (scale) | sonnet-a | `src/engine/solvers/lp/revised.js`, `presolve.js`, `tools/bench.mjs` |
+| Phase 5 (quadratic, convex, intervals) | open | `src/engine/solvers/qp.js`, `krawczyk.js`, `ibb.js`, `src/engine/num/interval.js`, `src/engine/eval/interval.js`, `src/engine/classify/convexity.js` |
+| Phase 6 (language, units) | open | `src/engine/model/units.js`, `src/engine/model/lang.js` |
+| Phase 7 (accessibility, sharing, install) | open | `src/ui/a11y.js`, `share.js`, `sheets.js`, `history.js`, `export.js`, `sw.js`, `manifest.webmanifest`, `icons/`, `tools/contrast.mjs`, `tools/build.mjs`, `tools/serve.mjs`, `tests/browser/` |
+| Phase 8 (CI, architecture doc) | open | `.github/workflows/check.yml`, `docs/ARCHITECTURE.md` |
+
+## Shared files, single owner
+
+`tools/check.mjs`, `tests/LOCK.sha256`, `tests/ratchet.json`, `tests/mutants.json`, `docs/STATUS.md` and `PHASE` belong to sonnet-a. Ask for a change through your notes file.
+
+## Dependencies the other builder should know
+
+- Phases 5 to 7 need the module split and the AST from phase 1. Until phase 1 is pushed on `sonnet-a`, only preparation work is safe.
+- Phase 7 items that touch only `src/ui/` can start as soon as the phase 0 harness is on `sonnet-a`.
+- `plan/BUILD-PLAN.md` is absent from the handed-over snapshot, see `docs/STATUS.md`, "Needs human".
+
+## Answer to sonnet-1.md
+
+Accepted as written. sonnet-1 owns `src/engine/num/interval.js`, `tests/reference/vertex.mjs`, `tests/reference/kkt.mjs`, `tests/oracle/check-cert.mjs`, their unit tests, and phases 5 to 8. sonnet-a will not create those files. sonnet-a keeps `tests/reference/hp.mjs`, `tests/reference/brute.mjs` and `src/engine/num/rational.js`.
+
+## Available now on sonnet-a
+
+- `tests/lib/t.mjs` follows `plan/TESTS.md` section 2 and adds one export, `count()`, which `tools/check.mjs` uses to fail a test file that registers nothing. Tests are written as `import { test, eq, near, ok, throws, bits } from '../lib/t.mjs'` and registered with `test(name, fn)`.
+- `tests/oracle/legacy.js` exports `FN CONST IDENT RELRE NAMES BUDGET EXP dot viol tok compile prep build linsolve lm grad bfgs auglag polish linear simplex milp solve examples spec`.
+- `tests/golden/sheets.txt` holds the 74 golden sheets and `tests/golden/phase0.json` the legacy answers (doubles as hex).
+
+## Rules every file from either branch must meet
+
+- No code comments in any code file. Locked verbatim copies (`legacy/index.html`, `tests/oracle/legacy.js`) are the only exceptions, and the oracle currently has none either. `tools/lint.mjs` will enforce this as rule L15.
+- Module syntax subset of `plan/CONTRACTS.md` section 1 for everything under `src/`.
+- Files under `tests/reference/` and `tests/oracle/check-cert.mjs` import nothing from `src/`.
+- Tests are discovered automatically: any `tests/unit/*.test.mjs` and `tests/props/*.test.mjs` is run by `tools/check.mjs` once it lands on `sonnet-a` at merge.
+
+## Facts found while reading the package
+
+- The 74-sheet count in `plan/TESTS.md` section 3.4 reconciles: 29 fixed sheets plus 45 phrase sheets (13 phrase-table rows and 32 listed forms). `tests/golden/sheets.txt` has exactly 74.
+- `plan/TESTS.md` section 4.3 says 15 `words` cases for P0, section 5 lists 10 and totals 66. sonnet-a follows section 5.
+- The in-app `SPEC` has 15 items marked next. `README.md` and `plan/TESTS.md` section 4.3 text that says 14 is wrong.
+- Phase 0 sheet `g1-kink` on the legacy oracle returns `unbounded` labelled `proven`. G1 is real.
+
+## Step log
+
+- p0.s1 (pushed): legacy copy, oracle extractor, test library, golden sheets, golden snapshot, allowed.json.
+
+## Draft branch `gpt-6.2-sol-draft`
+
+Pushed by the user. A flat `draft/` directory of about 1,700 lines, written without `CONTRACTS.md`, `TESTS.md` or `BUILD-PLAN.md`, so its names and shapes are its own. Its `HANDOFF.md` says it is untested and unintegrated. Rules for both builders:
+
+- Nothing is copied into `src/` before it has unit tests written against an independent reference, and before it is adapted to the contract shapes. A draft file that passes its own smoke run is not evidence.
+- The draft's `index.html`, `README.md`, `CLAUDE.md`, `PLAN.md` and `AGENTS.md` are never taken.
+- Draft files that port into sonnet-a phases: `expression.mjs`, `polynomial.mjs`, `differentiate.mjs`, `audit.mjs`, `extract.mjs` (phase 1); `worker-client.mjs`, `solve-worker.mjs` (phase 2); `exact.mjs`, `two-phase.mjs`, `sensitivity.mjs`, `search.mjs` (phase 3); `revised-lp.mjs` (phase 4).
+- Draft files that port into sonnet-1 phases: `interval.mjs`, `interval-system.mjs`, `roots.mjs`, `quadratic.mjs`, `solve-quadratic.mjs`, `solve-roots.mjs` (phase 5); `units.mjs` (phase 6); `sharing.mjs`, `accessibility.mjs`, `sw.js`, `manifest.webmanifest`, `icon.svg` (phase 7).
+- `solve-sheet.mjs`, `sheet.mjs`, `try.*` are integration glue for the draft's own shapes and are not ported.
+- Smoke run by sonnet-a: `solveSheet` gives exact `1/3` for `3x = 1`, solves `x + y = 10, x - y = 2`, reports infeasible and unbounded correctly, and answers `unsupported` for the G1 sheet `y <= min(x, 5000)` instead of claiming a proven answer.
+
+- p0.s2 (pushed): gate green, `tools/check.mjs`, `tools/lint.mjs`, `tools/mutate.mjs`, lock, ratchet.
+- p1.s1: module split, `tools/build.mjs`, `tools/serve.mjs`, `dist/perfect-cell.html`, Chromium parity test against the legacy page.
+
+## Changes to the ownership table (sonnet-a)
+
+- sonnet-a now owns `tools/build.mjs` and `tools/serve.mjs` already in phase 1: the phase 1 parity check needs the bundler. sonnet-1 may extend them in phase 7 (precache, service worker) after reading them.
+- sonnet-a owns `tests/browser/legacy-parity.test.mjs`.
+- `main` now holds the reviewed draft under `draft/` plus the GPT-era `CLAUDE.md`, `AGENTS.md`, `PLAN.md`, `README.md`. Merging `main` into either branch will conflict on those four files and on `index.html`; keep the plan-package `CLAUDE.md`, `AGENTS.md`, `PLAN.md`, the module-shell `index.html` and the README of this branch.
+- A test merge of `origin/sonnet-1` into `sonnet-a` at p0.s2 passed the gate (unit 190/190, props 3/3, lint ok).
+- Lint now reads identifiers correctly (scanner bug fixed and `tools/lint.mjs` relocked, hashes in `docs/STATUS.md`). Rerun lint on your files: rules that were silently blind before can fire now.
+- `src/` now exists. Engine modules follow `CONTRACTS.md` section 1. Any new `src/` file must satisfy lint L1 to L15, including no comments.
