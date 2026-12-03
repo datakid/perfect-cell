@@ -8,7 +8,7 @@ Phase 1, working from a step order derived from `PLAN.md` section 4 and `CONTRAC
 
 - [x] p1.s1 module split, bundler, dist, browser parity (done, below)
 - [x] p1.s2 lexer, phrase table, statements (U-lex-legacy, U-stmt-legacy), done, below
-- [ ] p1.s3 parser, AST, float back end (P-expr bit equality)
+- [x] p1.s3 parser, AST, float back end (P-expr bit equality), done, below
 - [ ] p1.s4 model build v2: shared definition graph, E_ and W_ diagnostics, `allowed.json` error and warning facts
 - [ ] p1.s5 classification and affine extraction, probe deleted (G1)
 - [ ] p1.s6 independent audit evaluator and residual, certify, result v2 (G2, G3)
@@ -68,6 +68,16 @@ Found by the tests: tokens need a rewritten `text` field as well as `raw`; `betw
 
 The reserved-word list (E_RESERVED_WORD) is deferred to p1.s4, where it is derived from the phrase table and statement keywords as `CONTRACTS.md` section 5 describes, instead of being typed by hand.
 
+## Phase 1 step 3: parser, AST, float back end
+
+New: `parse/ast.js` (node constructor, `children`, `walk`, `resolveNames`), `parse/parser.js` (`parse(tokens, line)` and `ParseError`), `eval/float.js` (`compileFloat`). Like step 2 they are not wired into `build` yet; the legacy `tok` and `compile` now sit privately in `model/build.js` until p1.s4.
+
+The parser has the legacy grammar, precedence and associativity (power right-associative through unary, implicit multiplication after a number, `)` or `%` before a name, before `(`, and after `)` before a number) and builds nodes `{t, s, line, ...}` as in `CONTRACTS.md` 6.1. Errors are `ParseError` with a catalogue code, a span and arguments instead of the legacy lowercase messages: `E_UNFINISHED`, `E_MISSING_PAREN` (span is the insertion point at the end of the expression), `E_EXTRA_PAREN`, `E_UNKNOWN_CHAR`, `E_UNEXPECTED_TOKEN`, `E_JOIN_WORDS`, `E_BAD_NUMBER`, `E_FUNCTION_ARITY`. A name directly followed by `(` is marked `callLike` on the multiplication node; p1.s4 decides `E_UNKNOWN_FUNCTION` from it once sheet names are known.
+
+Evidence: `tests/props/expr.test.mjs` runs 4000 seeded random expressions (a third of them damaged) through the legacy `compile` and the new parser plus `compileFloat` and requires the same accept or reject decision, the same slot numbering and names, and `Object.is` equal values at five points, including NaN, infinities and negative zero; every rule of every golden and corpus sheet is checked the same way. `tests/unit/parser.test.mjs` pins precedence, spans, error codes and spans, arity and the call-like mark. Seventeen hand mutations of the three modules are each killed.
+
+Intended differences from legacy, all rejections of input legacy accepted or reported differently: a function called with the wrong number of arguments (`sqrt(4, 9)`, G7); a number directly followed by a lone `e` (`1e`, `2.5E`) is `E_BAD_NUMBER` where legacy read `1*e`; when legacy also rejects, these two checks may report earlier than legacy did; inherited names such as `constructor(` are plain names (legacy treated them as functions). Documented by tests.
+
 ## Needs human
 
 1. `plan/BUILD-PLAN.md` and the original `docs/STATUS.md` are missing from the snapshot (the zip holds `CLAUDE.md`, `AGENTS.md`, `PLAN.md`, `plan/CONTRACTS.md`, `plan/TESTS.md`, `index.html`, `docs/README-short.md`). `CLAUDE.md` makes BUILD-PLAN the authority on step order, the 24 spec strings (section 9) and the decisions `PLAN.md` left open. Phase 1 does not start until it is supplied, or a human says to derive the steps from `PLAN.md` section 4 and `CONTRACTS.md`.
@@ -87,4 +97,4 @@ The reserved-word list (E_RESERVED_WORD) is deferred to p1.s4, where it is deriv
 
 ## Next
 
-p1.s3 (parser, AST, float back end). The draft on `main` under `draft/` (Opus reviewed it by reading only, nothing was run) has `expression`, `polynomial`, `differentiate` and `audit`; each is ported only after unit tests against an independent reference. Opus listed gaps to cover with corpus cases first: `x(y+1)` read as a call, display-line names becoming LP unknowns showing 0, dyadic-only root box bounds. Its `sheet.mjs` still refuses a goal that starts with a bracket (`minimize (x - 3)^2`), the legacy defect behind `adv-004`.
+p1.s4 (model build v2). First switch `build` to `statement` and `parse`, keeping golden and corpus answers identical, then add diagnostics, the reserved-word list derived from the phrase table, `W_NAME_USED_ONCE`, `E_UNKNOWN_FUNCTION` and the other model-level codes. The draft on `main` under `draft/` (Opus reviewed it by reading only, nothing was run) has `expression`, `polynomial`, `differentiate` and `audit`; each is ported only after unit tests against an independent reference. Opus listed gaps to cover with corpus cases first: `x(y+1)` read as a call, display-line names becoming LP unknowns showing 0, dyadic-only root box bounds. Its `sheet.mjs` still refuses a goal that starts with a bracket (`minimize (x - 3)^2`), the legacy defect behind `adv-004`.

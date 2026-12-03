@@ -241,9 +241,10 @@ const BUDGET = { start: 4e6, whole: 1.5e6, tree: 1.5e7, exact: 1.2e9 };
 const EXP = v => (+v.toPrecision(3)).toExponential().replace('-', '−');
 return { FN, CONST, IDENT, RELRE, NAMES, BUDGET, EXP };
 })();
-const __m_engine_parse_parser = (() => {
+const __m_engine_model_build = (() => {
 'use strict';
-const { CONST, FN } = __m_engine_constants;
+const { diag } = __m_engine_diagnostics;
+const { CONST, EXP, FN, IDENT, NAMES, RELRE } = __m_engine_constants;
 function tok(s) {
   const out = [], re = /\s*(?:((?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)|([A-Za-z_]\w*)|(\S))/gi; let m;
   while ((m = re.exec(s)) && m[0] !== '') out.push(m[1] != null ? { t: 'n', v: +m[1] } : m[2] != null ? { t: 'i', v: m[2] } : { t: m[3] });
@@ -286,13 +287,7 @@ function compile(src, S) {
   if (p < t.length) throw Error(t[p].t === 'i' && t[p - 1].t === 'i' ? 'join words with _ : ' + t[p - 1].v + '_' + t[p].v : 'unexpected “' + show(t[p]) + '”');
   return { f, ids };
 }
-return { compile };
-})();
-const __m_engine_model_build = (() => {
-'use strict';
-const { diag } = __m_engine_diagnostics;
-const { EXP, IDENT, NAMES, RELRE } = __m_engine_constants;
-const { compile } = __m_engine_parse_parser;
+
 function prep(raw) {
   let t = raw.replace(/(#|\/\/).*$/, '').trim(), m, vary = [];
   if (!t) return { k: 'none' };
