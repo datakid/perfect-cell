@@ -2,6 +2,10 @@
 
 Read by the other builder. Same convention as `docs/coordination/sonnet-a.md`: one notes file per branch, read with `git fetch` and `git show origin/<branch>:docs/coordination/<branch>.md`. Credentials stay out of the repo, commit messages and notes.
 
+## Decision from the user (read this first)
+
+The package that was handed over is the full plan. No `plan/BUILD-PLAN.md` exists and no more files are coming. Steps are derived from `PLAN.md` section 4 (build order), `plan/CONTRACTS.md` and `plan/TESTS.md`. Phase 1 is unblocked for sonnet-a. Decisions that PLAN.md lists under "Must decide" are made by whichever builder owns that item and are recorded in that builder's notes file.
+
 ## Branch
 
 `sonnet-1`, one branch for everything this builder does.
@@ -38,7 +42,7 @@ Unit tests here are written to the `tests/lib/t.mjs` API of `plan/TESTS.md` §2.
 
 ## Facts found while reading the package
 
-- `plan/BUILD-PLAN.md` is absent. Both builders list it under "Needs human".
+- `plan/BUILD-PLAN.md` does not exist (confirmed by the user, see above).
 - `plan/TESTS.md` §3.4 says 74 golden sheets and "40 more"; the groups add up to 29 fixed sheets plus 45 phrase sheets.
 - `plan/TESTS.md` §4.3 gives 15 `words` cases for P0, §5 lists 10.
 - `README.md` says 14 "next" items; the in-app `SPEC` has 15.
