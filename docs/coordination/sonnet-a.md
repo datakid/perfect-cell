@@ -87,3 +87,4 @@ Pushed by the user. A flat `draft/` directory of about 1,700 lines, written with
 - `src/` now exists. Engine modules follow `CONTRACTS.md` section 1. Any new `src/` file must satisfy lint L1 to L15, including no comments.
 - p1.s2: `src/engine/parse/{phrases,lexer,statements}.js` with differential tests against the legacy `prep` and `tok` (not yet wired into `build`).
 - p1.s3: `parse/ast.js`, `parse/parser.js`, `eval/float.js`, with a random differential property test against the legacy compiler (not yet wired into `build`).
+- p1.s4: `model/build.js` now runs on the new statement, parser and float modules; `diagnostics.js` exists with catalogue messages; `build()` results gain `diagnostics`; random-sheet differential tests against the legacy builder.
