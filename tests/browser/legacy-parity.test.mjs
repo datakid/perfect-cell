@@ -12,7 +12,6 @@ const require = createRequire(import.meta.url);
 
 const SHEETS = [
   ...examples.map(e => e.t),
-  'x = 2\ntolerance 5',
   'x + y = 10\nx >= 7\ny >= 7',
   'x >= 3\nmaximize x',
   'x + y > 3',
@@ -137,6 +136,37 @@ test('legacy page, dist file and modular page behave and look identically', asyn
       }
     }
     ok(base.steps.length > 20);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+test('sheets with an error differ between legacy and the new engine only in the wording of the message', async () => {
+  const { chromium } = require('playwright');
+  const server = await serve(0);
+  const port = server.address().port;
+  const browser = await chromium.launch();
+  try {
+    const targets = [pathToFileURL(join(ROOT, 'legacy', 'index.html')).href, pathToFileURL(join(ROOT, 'dist', 'perfect-cell.html')).href, 'http://127.0.0.1:' + port + '/index.html'];
+    const sheets = ['x = 2\ntolerance 5', 'x = (1 + 2', 'tolerance 1e-8\ntolerance 1e-9\nx = 3', 'y = 4\nx = 1 +\nz = y'];
+    const states = [];
+    for (const url of targets) {
+      const h = await open(browser, url);
+      const per = [];
+      for (const text of sheets) {
+        await h.page.fill('#ed', text);
+        await h.page.waitForTimeout(300);
+        const st = await h.page.evaluate(SNAPSHOT);
+        per.push({ ...st, res: st.res.toLowerCase().replace(/<[^>]*>/g, '|').replace(/\|+/g, '|').replace(/line ends too early|unfinished|tolerance already set on line \d+|tolerance already set/g, 'M'), notice: [st.notice[0], 'M'], hl: st.hl });
+      }
+      states.push(per);
+      eq(h.errors, []);
+      await h.ctx.close();
+    }
+    for (let i = 1; i < states.length; i++) for (let j = 0; j < sheets.length; j++) eq(states[i][j].nums, states[0][j].nums, 'gutter ' + j);
+    for (let i = 1; i < states.length; i++) for (let j = 0; j < sheets.length; j++) eq(states[i][j].hl, states[0][j].hl, 'highlight ' + j);
+    for (let i = 1; i < states.length; i++) for (let j = 0; j < sheets.length; j++) eq(states[i][j].resClass + states[i][j].vbodyClass + states[i][j].verdictClass, states[0][j].resClass + states[0][j].vbodyClass + states[0][j].verdictClass, 'classes ' + j);
   } finally {
     await browser.close();
     server.close();

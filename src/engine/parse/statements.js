@@ -42,7 +42,7 @@ export function statement(line) {
   m = /^(?:vary|change|adjust|find|solve for|solve|what is|what are|unknowns?)\s+([a-z_][\w\s,]*?)\s*\??$/id.exec(t);
   if (m) {
     const list = names(src, m.indices[1][0], m.indices[1][1]);
-    return { k: 'vary', names: lower(list), spans: spans(list), ...base };
+    return { k: 'vary', names: lower(list), spans: spans(list), vary: lower(list), varySpans: spans(list), ...base };
   }
   m = /^(?:integers?|whole)\s+([a-z_][\w\s,]*)$/id.exec(t) || /^([a-z_][\w\s,]*?)\s+(?:is|are)\s+(?:an?\s+)?(?:integers?|whole(?:\s+numbers?)?)$/id.exec(t);
   if (m) {
@@ -71,6 +71,6 @@ export function statement(line) {
 function objective(src, dir, a, b, out) {
   const text = src.text.slice(a, b);
   const q = text.split(RELOP);
-  if (q.length === 3) return { k: 'obj', dir, expr: lex(src, a, a + q[0].length), rel: lex(src, a, b), ...out };
-  return { k: 'obj', dir, expr: lex(src, a, b), rel: null, ...out };
+  if (q.length === 3) return { k: 'obj', dir, expr: lex(src, a, a + q[0].length), rel: lex(src, a, b), label: q[0].trim(), ...out };
+  return { k: 'obj', dir, expr: lex(src, a, b), rel: null, label: text.trim(), ...out };
 }

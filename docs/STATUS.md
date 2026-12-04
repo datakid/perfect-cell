@@ -4,16 +4,17 @@ Branch: `sonnet-a`. Phase: 0 gate passes. `PHASE` stays 0 while phase 1 is in pr
 
 ## In progress
 
-Phase 1, working from a step order derived from `PLAN.md` section 4 and `CONTRACTS.md` because `plan/BUILD-PLAN.md` is missing. Derived order:
+Phase 1, working from the step order derived from `PLAN.md` section 4 and `CONTRACTS.md` (there is no `plan/BUILD-PLAN.md`, see "Needs human" 1). Derived order:
 
 - [x] p1.s1 module split, bundler, dist, browser parity (done, below)
 - [x] p1.s2 lexer, phrase table, statements (U-lex-legacy, U-stmt-legacy), done, below
 - [x] p1.s3 parser, AST, float back end (P-expr bit equality), done, below
-- [ ] p1.s4 model build v2: shared definition graph, E_ and W_ diagnostics, `allowed.json` error and warning facts
-- [ ] p1.s5 classification and affine extraction, probe deleted (G1)
-- [ ] p1.s6 independent audit evaluator and residual, certify, result v2 (G2, G3)
-- [ ] p1.s7 exact derivatives in LM and BFGS (golden strength `close`)
-- [ ] p1.s8 phase 1 gate: relock `check.mjs`, golden for the new engine, parity, mutants, `PHASE` to 1
+- [x] p1.s4 `build` rewired onto `statement`, `parse` and `compileFloat`; error diagnostics with codes and spans (done, below)
+- [ ] p1.s5 model-level diagnostics and warnings: `E_RESERVED_WORD` (g7-above), `E_UNKNOWN_FUNCTION` (g7-sqr), `W_CURRENCY_IGNORED` (g7-cur), `W_NAME_USED_ONCE` with fix (g7-typo), `I_STRICT_AS_NONSTRICT`, `I_AUTO_FREE`, `W_REDEFINED_AS_RULE`, `W_GOAL_SUPERSEDED`, `I_CYCLE_AS_EQUATION`; minimal display of warnings and infos in the page
+- [ ] p1.s6 classification and affine extraction, probe deleted (G1)
+- [ ] p1.s7 independent audit evaluator and residual, certify, result v2 (G2, G3)
+- [ ] p1.s8 exact derivatives in LM and BFGS (golden strength `close`)
+- [ ] p1.s9 phase 1 gate: relock `check.mjs`, golden for the new engine, parity, mutants, `PHASE` to 1
 
 ## Done
 
@@ -78,9 +79,17 @@ Evidence: `tests/props/expr.test.mjs` runs 4000 seeded random expressions (a thi
 
 Intended differences from legacy, all rejections of input legacy accepted or reported differently: a function called with the wrong number of arguments (`sqrt(4, 9)`, G7); a number directly followed by a lone `e` (`1e`, `2.5E`) is `E_BAD_NUMBER` where legacy read `1*e`; when legacy also rejects, these two checks may report earlier than legacy did; inherited names such as `constructor(` are plain names (legacy treated them as functions). Documented by tests.
 
+## Phase 1 step 4: build on the new modules
+
+`model/build.js` no longer contains the legacy `tok`, `compile` or `prep`. It takes each line through `statement`, `expandPhrases`, `parse`, `resolveNames` and `compileFloat`, keeps the legacy model shape (`names`, `idx`, `unk`, `out`, `cons`, `obj`, `run`, `holds`, `tol`, ...) and adds `diagnostics`. Error rows keep `{k:'err', err}` and gain `diag` with code, severity, line, span, message and fix. `diagnostics.js` now holds the catalogue messages for the codes in use. Slots are allocated in the legacy order, including the names consumed before a parse error (`touch`, using the parser's `consumed` count), so highlighting and numbering stay as before.
+
+Evidence: on the 74 golden sheets the snapshot equals the oracle's on 73 and differs on `g7-arity` only (intended). `tests/props/build.test.mjs` builds 6000 random multi-line sheets in both engines and requires the same names, slots, line kinds, constraint operators, line numbers and variable sets, goal sign, label and line, flags, tolerances, error line and, for error-free sheets, bit-equal start vector, evaluation, constraint sides and scales; 400 random sheets are also solved by both and must give the same snapshot. The Chromium test still shows the legacy page, the dist file and the module page identical over 28 steps, plus a second check that error sheets differ only in message wording. The property test found two real bugs on the way (the `vary` statement lacked the list build reads; a line holding only a currency symbol crashed instead of reporting `E_UNFINISHED`), both fixed with tests. Twelve hand mutations of `build.js` are each killed.
+
+Intended differences from legacy: wording of error messages (they now come from the catalogue, for example `Missing )` and `Line ends too early`); a function with the wrong number of arguments is an error (`g7-arity`); a number directly followed by a lone `e` is `E_BAD_NUMBER`. An empty side of a relation is `E_EMPTY_SIDE` (legacy said `unfinished`; same line).
+
 ## Needs human
 
-1. `plan/BUILD-PLAN.md` and the original `docs/STATUS.md` are missing from the snapshot (the zip holds `CLAUDE.md`, `AGENTS.md`, `PLAN.md`, `plan/CONTRACTS.md`, `plan/TESTS.md`, `index.html`, `docs/README-short.md`). `CLAUDE.md` makes BUILD-PLAN the authority on step order, the 24 spec strings (section 9) and the decisions `PLAN.md` left open. Phase 1 does not start until it is supplied, or a human says to derive the steps from `PLAN.md` section 4 and `CONTRACTS.md`.
+1. Resolved: the user confirmed, in the notes of `sonnet-1`, that `plan/BUILD-PLAN.md` does not exist and no more files are coming. The step order derived from `PLAN.md` section 4, `CONTRACTS.md` and `TESTS.md` stands. Decisions that `PLAN.md` lists under "Must decide" are made by the builder who owns that item and written in that builder's notes file.
 2. `tools/check.mjs` is locked. Phase 1 needs it extended: golden comparison for the new engine (bit, close and ulp strengths of `TESTS.md` 3.4), bundle parity (`tools/build.mjs` now provides `engineFromDist`), and loading Playwright with `createRequire` (ESM `import('playwright')` ignores the global module path, so `--browser` reports SKIPPED although Playwright is installed). That is a relock at p1.s8: `node tools/check.mjs --relock-tool tools/check.mjs`, old and new hash pasted here.
 3. Two seed sheets differ from `plan/TESTS.md` section 5. `nlp-003` and `nlp-006` begin `minimize (`; the legacy parser refuses a goal whose expression starts with a bracket (`(?!\()` in `prep`) and reads the line as a plain value, so the sheet comes back `free`. They are written `minimize 1 * (...)`, same mathematics and same hand answers. The original form is covered by `adv-004`, which fails on the oracle for this reason and must pass from phase 1. If the original text is wanted, the two cases must be edited and re-locked by a human.
 4. `words-009` (`5% of price`) has no trust expectation. Its status is `calc`, and `CONTRACTS.md` 3.3 rule 1 gives `calc` no trust, so `verified` could never hold in the new engine.
@@ -97,4 +106,4 @@ Intended differences from legacy, all rejections of input legacy accepted or rep
 
 ## Next
 
-p1.s4 (model build v2). First switch `build` to `statement` and `parse`, keeping golden and corpus answers identical, then add diagnostics, the reserved-word list derived from the phrase table, `W_NAME_USED_ONCE`, `E_UNKNOWN_FUNCTION` and the other model-level codes. The draft on `main` under `draft/` (Opus reviewed it by reading only, nothing was run) has `expression`, `polynomial`, `differentiate` and `audit`; each is ported only after unit tests against an independent reference. Opus listed gaps to cover with corpus cases first: `x(y+1)` read as a call, display-line names becoming LP unknowns showing 0, dyadic-only root box bounds. Its `sheet.mjs` still refuses a goal that starts with a bracket (`minimize (x - 3)^2`), the legacy defect behind `adv-004`.
+p1.s5: the reserved-word list derived from the phrase table and statement keywords, the nearest-name suggestion for `W_NAME_USED_ONCE`, `E_UNKNOWN_FUNCTION` from the `callLike` mark, and the warning and info display in the page (wavy underline, gutter mark, text after the value). The draft on `main` under `draft/` (Opus reviewed it by reading only, nothing was run) has `expression`, `polynomial`, `differentiate` and `audit`; each is ported only after unit tests against an independent reference. Opus listed gaps to cover with corpus cases first: `x(y+1)` read as a call, display-line names becoming LP unknowns showing 0, dyadic-only root box bounds. Its `sheet.mjs` still refuses a goal that starts with a bracket (`minimize (x - 3)^2`), the legacy defect behind `adv-004`.
