@@ -10,7 +10,7 @@ const eq = (a, b) => Q.cmp(a, b) === 0;
 const lt = (a, b) => Q.cmp(a, b) < 0;
 const dot = (a, x) => a.reduce((s, v, j) => (Q.isZero(v) ? s : Q.add(s, Q.mul(v, x[j]))), ZERO);
 
-function rowSlack(op) {
+export function slackBounds(op) {
   return op === '<=' ? { lo: ZERO, hi: null } : op === '>=' ? { lo: null, hi: ZERO } : { lo: ZERO, hi: ZERO };
 }
 
@@ -93,8 +93,8 @@ class Simplex {
     this.n = p.n;
     this.m = p.rows.length;
     this.base = p.n + p.rows.length;
-    this.lo = [...p.lo, ...p.rows.map(r => rowSlack(r.op).lo)];
-    this.hi = [...p.hi, ...p.rows.map(r => rowSlack(r.op).hi)];
+    this.lo = [...p.lo, ...p.rows.map(r => slackBounds(r.op).lo)];
+    this.hi = [...p.hi, ...p.rows.map(r => slackBounds(r.op).hi)];
     this.overflow = false;
     this.val = [];
     this.upper = [];
@@ -120,7 +120,7 @@ class Simplex {
     for (let i = 0; i < m; i++) {
       const r = p.rows[i];
       const rest = Q.sub(r.b, dot(r.a, this.val.slice(0, n)));
-      const need = rowSlack(r.op);
+      const need = slackBounds(r.op);
       const sign = (need.lo !== null && lt(rest, need.lo)) || (need.hi !== null && lt(need.hi, rest)) ? Q.sign(rest) : 0;
       const line = Array(base).fill(ZERO);
       for (let j = 0; j < n; j++) line[j] = sign < 0 ? Q.neg(r.a[j]) : r.a[j];
