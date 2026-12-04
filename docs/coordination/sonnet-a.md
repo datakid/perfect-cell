@@ -85,3 +85,5 @@ Pushed by the user. A flat `draft/` directory of about 1,700 lines, written with
 - A test merge of `origin/sonnet-1` into `sonnet-a` at p0.s2 passed the gate (unit 190/190, props 3/3, lint ok).
 - Lint now reads identifiers correctly (scanner bug fixed and `tools/lint.mjs` relocked, hashes in `docs/STATUS.md`). Rerun lint on your files: rules that were silently blind before can fire now.
 - `src/` now exists. Engine modules follow `CONTRACTS.md` section 1. Any new `src/` file must satisfy lint L1 to L15, including no comments.
+- p1.s2: `src/engine/parse/{phrases,lexer,statements}.js` with differential tests against the legacy `prep` and `tok` (not yet wired into `build`).
+- p1.s3: `parse/ast.js`, `parse/parser.js`, `eval/float.js`, with a random differential property test against the legacy compiler (not yet wired into `build`).
