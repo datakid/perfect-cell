@@ -4,7 +4,7 @@ Branch: `sonnet-a`. Phase: 0 gate passes. `PHASE` stays 0 while phase 1 is in pr
 
 ## In progress
 
-Phase 1, working from a step order derived from `PLAN.md` section 4 and `CONTRACTS.md` because `plan/BUILD-PLAN.md` is missing. Derived order:
+Phase 1, working from the step order derived from `PLAN.md` section 4 and `CONTRACTS.md` (there is no `plan/BUILD-PLAN.md`, see "Needs human" 1). Derived order:
 
 - [x] p1.s1 module split, bundler, dist, browser parity (done, below)
 - [x] p1.s2 lexer, phrase table, statements (U-lex-legacy, U-stmt-legacy), done, below
@@ -89,7 +89,7 @@ Intended differences from legacy: wording of error messages (they now come from 
 
 ## Needs human
 
-1. `plan/BUILD-PLAN.md` and the original `docs/STATUS.md` are missing from the snapshot (the zip holds `CLAUDE.md`, `AGENTS.md`, `PLAN.md`, `plan/CONTRACTS.md`, `plan/TESTS.md`, `index.html`, `docs/README-short.md`). `CLAUDE.md` makes BUILD-PLAN the authority on step order, the 24 spec strings (section 9) and the decisions `PLAN.md` left open. Phase 1 does not start until it is supplied, or a human says to derive the steps from `PLAN.md` section 4 and `CONTRACTS.md`.
+1. Resolved: the user confirmed, in the notes of `sonnet-1`, that `plan/BUILD-PLAN.md` does not exist and no more files are coming. The step order derived from `PLAN.md` section 4, `CONTRACTS.md` and `TESTS.md` stands. Decisions that `PLAN.md` lists under "Must decide" are made by the builder who owns that item and written in that builder's notes file.
 2. `tools/check.mjs` is locked. Phase 1 needs it extended: golden comparison for the new engine (bit, close and ulp strengths of `TESTS.md` 3.4), bundle parity (`tools/build.mjs` now provides `engineFromDist`), and loading Playwright with `createRequire` (ESM `import('playwright')` ignores the global module path, so `--browser` reports SKIPPED although Playwright is installed). That is a relock at p1.s8: `node tools/check.mjs --relock-tool tools/check.mjs`, old and new hash pasted here.
 3. Two seed sheets differ from `plan/TESTS.md` section 5. `nlp-003` and `nlp-006` begin `minimize (`; the legacy parser refuses a goal whose expression starts with a bracket (`(?!\()` in `prep`) and reads the line as a plain value, so the sheet comes back `free`. They are written `minimize 1 * (...)`, same mathematics and same hand answers. The original form is covered by `adv-004`, which fails on the oracle for this reason and must pass from phase 1. If the original text is wanted, the two cases must be edited and re-locked by a human.
 4. `words-009` (`5% of price`) has no trust expectation. Its status is `calc`, and `CONTRACTS.md` 3.3 rule 1 gives `calc` no trust, so `verified` could never hold in the new engine.
