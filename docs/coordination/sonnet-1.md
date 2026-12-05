@@ -109,4 +109,5 @@ Merging the two branches needs no relock: unit and property tests are discovered
 
 ## Not started, and why
 
-- `qp.js` waits for `src/engine/num/rational.js` from sonnet-3 (now available) and for the model classes of phase 1. The `enclosure` and `gap` certificates and the checker for them wait for the result codec.\n- Wiring the phase 7 modules into the page, the phase 6 lexer and parser changes (`unit`, `conv` nodes, `if`, lists) and phase 8 documentation and CI wait until phases 1 and 2 settle.
+- `qp.js` waits for `src/engine/num/rational.js` from sonnet-3 (now available) and for the model classes of phase 1. The `enclosure` and `gap` certificates and the checker for them wait for the result codec.
+- Wiring the phase 7 modules into the page, the phase 6 lexer and parser changes (`unit`, `conv` nodes, `if`, lists) and phase 8 documentation and CI wait until phases 1 and 2 settle.
