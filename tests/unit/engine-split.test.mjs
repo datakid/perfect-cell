@@ -8,11 +8,14 @@ import { bundle, engineFromDist, collect, parseModule, emit } from '../../tools/
 
 const ROOT = new URL('../../', import.meta.url).pathname;
 const dist = () => readFileSync(ROOT + 'dist/perfect-cell.html', 'utf8');
-const FIXED = new Set(['g7-arity']);
+const FIXED = new Set(['g7-arity', 'g7-sqr']);
+const MOVED = /^Strict < and > are treated|^Nothing marked free\./;
 const norm = rec => {
   if (rec.err) rec.err = { line: rec.err.line };
+  if (rec.notes) rec.notes = rec.notes.filter(n => !MOVED.test(n));
   return rec;
 };
+const plain = r => ({ ...r, notes: r.notes.filter(n => !MOVED.test(n)) });
 
 test('the engine gives the oracle snapshot on every golden sheet it was not meant to change', () => {
   const sheets = readSheets();
@@ -22,6 +25,7 @@ test('the engine gives the oracle snapshot on every golden sheet it was not mean
     eq(canonical(norm(snapshotSheet(engine, s.text))), canonical(norm(snapshotSheet(oracle, s.text))), s.id);
   }
   eq(engine.build('y = sqrt(4, 9)').diagnostics.map(d => [d.code, d.line]), [['E_FUNCTION_ARITY', 0]]);
+  eq(engine.build('sqr(x) = 4').diagnostics.map(d => [d.code, d.line]), [['E_UNKNOWN_FUNCTION', 0]]);
 });
 
 test('the split engine gives the oracle answer on every corpus sheet', () => {
@@ -30,7 +34,7 @@ test('the split engine gives the oracle answer on every corpus sheet', () => {
   ok(cases.length >= 66);
   for (const c of cases) {
     const x = a.run(c.sheet), y = b.run(c.sheet);
-    eq(canonical(y), canonical(x), c.id);
+    eq(canonical(plain(y)), canonical(plain(x)), c.id);
   }
 });
 

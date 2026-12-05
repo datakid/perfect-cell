@@ -16,6 +16,21 @@ const HEAD = {
 const TRUST = { proven: ['proven', 'Exact method.'], verified: ['verified', 'Rechecked at these values.'], local: ['unproven', 'Local search, not guaranteed.'] };
 let vkey;
 
+const INFO_ORDER = ['I_STRICT_AS_NONSTRICT', 'I_AUTO_FREE', 'I_CYCLE_AS_EQUATION'];
+
+function infoNotes(M) {
+  const seen = new Set(), out = [];
+  for (const code of INFO_ORDER) {
+    for (const d of M.diagnostics) {
+      if (d.code === code && !seen.has(d.message)) {
+        seen.add(d.message);
+        out.push(d.message);
+      }
+    }
+  }
+  return out;
+}
+
 export function verdict(M, SOL, pv) {
   const S = SOL, n = M.unk.length, st = S.status, good = st === 'solved' || st === 'optimal', H = HEAD[st];
   const tr = n && ['solved', 'optimal', 'infeasible', 'unbounded'].includes(st) ? TRUST[S.trust] : null;
@@ -25,7 +40,8 @@ export function verdict(M, SOL, pv) {
   if (n && st !== 'ask') verdictHtml += '<ul class="ans">' + M.unk.slice(0, 14).map((s, i) => '<li><button class="arow' + (i === Math.min(pv, n - 1) && n > 1 && st !== 'free' ? ' on' : '') + '" data-v="' + i + '"><span>' + esc(M.names[s]) + '</span><b>' + (st === 'free' ? '?' : (good ? '' : '≈ ') + fmt(S.x[i])) + (S.ranges && !S.unique ? '<small>' + fmt(S.ranges[i][0]) + ' to ' + fmt(S.ranges[i][1]) + '</small>' : '') + '</b></button></li>').join('') + '</ul>';
   if (S.alts.length) verdictHtml += '<div class="alts"><span class="cap">Also works</span>' + S.alts.map(a => '<span class="chip2">' + M.unk.map((s, i) => esc(M.names[s]) + ' = ' + fmt(a.x[i])).join(', ') + '</span>').join('') + '</div>';
   verdictHtml += plot(M, SOL, pv);
-  if (S.notes.length) verdictHtml += '<ul class="notes">' + S.notes.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul>';
+  const notes = [...S.notes, ...infoNotes(M)];
+  if (notes.length) verdictHtml += '<ul class="notes">' + notes.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul>';
   if (S.method) verdictHtml += '<div class="stat">' + n + ' unknown' + (n === 1 ? '' : 's') + ' · ' + M.cons.length + ' rule' + (M.cons.length === 1 ? '' : 's') + ' · ' + S.runs + ' run' + (S.runs === 1 ? '' : 's') + ' · miss ' + S.resid.toExponential(1) + '<br>' + S.method + '</div>';
   const vb = $('vbody'), key = st + [S.f, ...S.E].map(fmt);
   vb.classList.toggle('tick', key !== vkey); vkey = key; vb.innerHTML = verdictHtml; vb.dataset.t = tr ? S.trust : '';

@@ -1,6 +1,7 @@
 import { FN } from '../engine/constants.js';
 import { CHIPS } from '../data/examples.js';
 import { $, esc } from './dom.js';
+import { markHtml } from './format.js';
 
 const KW = /^(maximi[sz]e|minimi[sz]e|max|min|by|changing|varying|adjusting|between|and|is|are|at|least|most|integers?|whole|find|vary|change|adjust|solve|for|make|as|possible|large|small|no|more|less|than|not|up|to|what|unknowns?|equals?|plus|minus|times|divided|multiplied|squared|cubed|percent|of|above|below|under|greater|numbers?|big|high|low|little|tolerance)$/i;
 export const ed = $('ed');
@@ -17,12 +18,20 @@ function paint(line, M) {
 
 export function caret() { const n = ed.value.slice(0, ed.selectionStart).split('\n').length - 1, k = $('nums').children; $('cur').style.transform = 'translateY(' + n * LH + 'px)'; for (let i = 0; i < k.length; i++) k[i].classList.toggle('on', i === n); }
 
+function marksFor(M, i) {
+  return M.diagnostics
+    .filter(d => d.line === i && d.severity !== 'error' && d.to > d.from)
+    .sort((a, b) => (a.severity === 'warning' ? 0 : 1) - (b.severity === 'warning' ? 0 : 1))
+    .map(d => ({ from: d.from, to: d.to, cls: d.severity === 'warning' ? 'wy' : 'dt' }));
+}
+
 export function highlightHtml(M) {
-  return M.lines.map(l => '<div class="l">' + paint(l, M) + '</div>').join('');
+  return M.lines.map((l, i) => '<div class="l">' + markHtml(paint(l, M), marksFor(M, i)) + '</div>').join('');
 }
 
 export function numbersHtml(M) {
-  return M.lines.map((_, i) => '<div' + (M.out[i].k === 'err' ? ' class="er"' : '') + '>' + (i + 1) + '</div>').join('');
+  const warned = new Set(M.diagnostics.filter(d => d.severity === 'warning').map(d => d.line));
+  return M.lines.map((_, i) => '<div' + (M.out[i].k === 'err' ? ' class="er"' : warned.has(i) ? ' class="wn"' : '') + '>' + (i + 1) + '</div>').join('');
 }
 
 export function chipsHtml() {

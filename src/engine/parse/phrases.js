@@ -23,6 +23,8 @@ const PHRASES = [
   [/%\s*of\b/gi, '% *']
 ];
 
+export const RESERVED = new Set(['is', 'are', 'greater', 'than', 'or', 'equal', 'to', 'at', 'least', 'no', 'less', 'not', 'more', 'most', 'up', 'above', 'below', 'under', 'plus', 'minus', 'times', 'multiplied', 'by', 'divided', 'squared', 'cubed', 'percent', 'of', 'equals', 'between', 'and', 'maximize', 'maximise', 'minimize', 'minimise', 'max', 'min', 'make', 'as', 'large', 'big', 'high', 'great', 'small', 'low', 'little', 'possible', 'changing', 'varying', 'adjusting', 'vary', 'change', 'adjust', 'find', 'solve', 'for', 'what', 'unknown', 'unknowns', 'integer', 'integers', 'whole', 'an', 'number', 'numbers', 'tolerance', 'budget']);
+
 let nextGroup = 1;
 
 export function start(line) {

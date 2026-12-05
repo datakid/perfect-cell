@@ -1,7 +1,8 @@
 import { test, eq, ok } from '../lib/t.mjs';
 import { build } from '../../src/engine/index.js';
 
-const codes = text => build(text).diagnostics.map(d => [d.code, d.line, d.from, d.to]);
+const codes = text => build(text).diagnostics.filter(d => d.severity === 'error').map(d => [d.code, d.line, d.from, d.to]);
+const all = text => build(text).diagnostics.map(d => [d.code, d.line, d.from, d.to]);
 const names = text => build(text).names;
 
 test('build reports each error line as a diagnostic with code, line and span', () => {
@@ -16,6 +17,7 @@ test('build reports each error line as a diagnostic with code, line and span', (
   eq(codes('x <= '), [['E_EMPTY_SIDE', 0, 2, 4]]);
   eq(codes('<= x').map(d => d[0]), ['E_EMPTY_SIDE']);
   eq(codes('$'), [['E_UNFINISHED', 0, 1, 1]]);
+  eq(all('$'), [['W_CURRENCY_IGNORED', 0, 0, 1], ['E_UNFINISHED', 0, 1, 1]]);
   eq(codes('x = 1\n€ £ # nothing').map(d => [d[0], d[1]]), [['E_UNFINISHED', 1]]);
   eq(codes('1 <= <= 3').map(d => d[0]), ['E_EMPTY_SIDE']);
 });
@@ -27,7 +29,7 @@ test('error rows keep the legacy shape and carry the diagnostic', () => {
   eq(m.out[1].err, 'Missing )');
   eq(m.out[1].diag.code, 'E_MISSING_PAREN');
   eq(m.out[1].diag.severity, 'error');
-  eq(m.out[1].diag.fix, null);
+  eq(m.out[1].diag.fix, { label: 'Insert )', line: 1, from: 6, to: 6, insert: ')' });
   eq(m.out[0].k, 'def');
   eq(build('x = 1').err, -1);
 });
