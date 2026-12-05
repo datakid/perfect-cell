@@ -57,6 +57,10 @@ All files below are on `sonnet-1`, none touches a sonnet-a file, and each module
 - p5.prep `src/engine/solvers/ibb.js`: from the draft's `boundMinimum` in `search.mjs`. The draft's `irreducibleConflict` was left alone; it belongs to sonnet-a's phase 3.
 - p5.prep `tests/reference/kkt.mjs`: exact KKT check of a QP answer, own rational code. Input `{n, H, g, rows: [{a, op, b}], lo, hi}` (minimise `1/2 x'Hx + g'x`) and a point. Reports `feasible`, `kkt` (multipliers found by exact enumeration), `psd` (full H), `psdReduced` (H on the null space of the equalities, the section 12.5 test) and `optimal` (= KKT and `psdReduced`, a global-optimum certificate).
 - p7.prep `tools/contrast.mjs`: WCAG contrast over the four theme and skin states, 14 pairs, exit 1 on any failure; `node tools/contrast.mjs [file]`. Measured on the current app: 9 of 56 fail (line numbers and placeholder in all four states, 2.1 to 2.9; muted text on the page in light soft, 4.15). Phase 7 has to fix those tokens.
+- p5.prep `src/engine/classify/convexity.js`, `src/engine/eval/interval.js` (interval evaluation, assumed-function scan, interval automatic differentiation) and the root driver in `krawczyk.js`.
+- p6.prep `src/engine/model/units.js`.
+- p3.prep `tests/oracle/check-cert.mjs`.
+- p7.prep `src/ui/sheets.js` and the additions to `export.js` and `a11y.js`.
 - p7.prep `src/ui/{share,history,export,a11y}.js`, `sw.js`, `manifest.webmanifest`, `icons/{icon,maskable}.svg`: from `sharing.mjs`, `accessibility.mjs`, `sw.js`, `manifest.webmanifest`, `icon.svg`.
 
 Gate with sonnet-a's tooling: sonnet-a's tree at `35ecc99` plus these files, run with `node tools/check.mjs --phase 0`:
@@ -66,6 +70,30 @@ CHECK phase=0 lint=ok unit=250/250 props=3/3 corpus=66/66 (warn 0, expected-fail
 ```
 
 Merging the two branches needs no relock: unit and property tests are discovered by file name.
+
+## Interfaces other builders can rely on (all on `sonnet-1`)
+
+`tests/oracle/check-cert.mjs`: `checkCertificate(sheetText, certificate, { names? })` returns `{ ok: true }`, `{ ok: false, reason }` or `{ ok: false, unsupported: true, reason }`. `unsupported` means the sheet or the certificate kind is outside what the checker covers and is not a verdict on the answer. `analyseSheet(text)` returns the checker's own rows, goal, unknown names and whole-number columns.
+- Sheet subset: names, decimal numbers, `+ - * /` with a constant side, parentheses, relations `<= >= = < > == =< =>` (strict is read as non-strict), chains, `between`, `maximize`/`minimize`/`max`/`min`, `whole`/`integer` declarations, definitions, comments, tolerance lines. Anything else, including `by changing`, `?`, products of unknowns, functions, units and a sheet with no unknown, is `unsupported`.
+- Rows are `l - r` oriented (`a.x op b`, ops `<=`, `>=`, `=`), in line order, chains split left to right. Unknowns are the names with no definition, in first-appearance order with a defined name's right side before its own name (legacy `S.slot` order). Names are case-insensitive. The goal is in minimisation form (`maximize` negates `c`).
+- `lp-feasible {x}`, `lp-optimal {x, y}` (`y` has one entry per row, `>=` rows `y >= 0`, `<=` rows `y <= 0`, `=` free, `c - A'y` must vanish because variables are free at the top level, and `c.x = b.y`), `lp-infeasible {u, rows}` (accepted in either sign convention: `sum u.a = 0` and `sum u.b` of the right sign for the row senses), `lp-unbounded {x, ray}`, `milp {x, leaves}`.
+- `milp` leaves are `{ lo, hi, cert }` with `lo` and `hi` arrays of length n holding a rational string or `null` for none. `cert` is `lp-optimal` (checked against the leaf bounds, with reduced-cost sign rules, and its value must not be below the incumbent value) or `lp-infeasible`, whose `rows` may hold `{ row: i }` and `{ var: j, side: 'lo' | 'hi' }` (the leaf's own bound). The leaves must cover every whole point. `x: null` means no incumbent, so every leaf must be infeasible.
+- `qp-kkt`, `enclosure` and `gap` are not checked yet; `tests/reference/kkt.mjs` is the QP reference for now.
+
+`src/engine/solvers/krawczyk.js`: `isolateRoots(system, box, { spend, maxDepth, maxDoubtDepth, maxBoxes, report })` returns `{ list, unresolved, coverage, limit, boxes }`. `system` comes from `compileIntervalSystem(nodes, model)` in `src/engine/eval/interval.js` (`cost`, `values(box)`, `evaluate(box)` giving value and Jacobian enclosures by interval automatic differentiation). `nodes` are the `l - r` trees of the equations. Every box in `list` is proven to hold exactly one root and is tightened by iterating the Krawczyk operator. `coverage` is `complete` only when nothing is unresolved. Boxes where a function is partly outside its domain are deferred, split to a limited depth and then reported as unresolved hulls (at most `report`, default 32).
+
+`src/engine/model/units.js`: `parseUnit`, `convertFactor`, `formatDim`, dimension algebra and `inferUnits(model)` returning `{ dims, error }` with `E_UNIT_MISMATCH`, `E_UNIT_FUNCTION` or `E_UNIT_POWER` and the line. It reads the new node types `unit {a, unit}`, `conv {a, unit}` and `date`; the lexer and parser (phase 1 files) have to produce them in phase 6.
+
+`src/engine/classify/convexity.js`: `analyse(node, model, box)` and `convexSheet(model, box)`.
+
+`src/ui/{sheets,share,history,export,a11y}.js`, `sw.js`, `manifest.webmanifest`, `icons/`, `tools/contrast.mjs`: phase 7 modules, not wired into `main.js` yet because wiring changes the DOM that the phase 1 parity tests pin. Wiring is done in phase 7 together with the parity update.
+
+## Sheet-level decisions made here (PLAN.md "Must decide", phase 7)
+
+- Named sheets: up to 50 sheets, names up to 60 characters and unique ignoring case, each sheet up to 200,000 characters, whole store up to 1,500,000 characters. The legacy `pc.sheet` and `pc.prev` keys migrate to "Sheet 1" and "Previous sheet" and are left in place. Storage failures never lose the current text: the store reports `dirty` and keeps working in memory. Corrupted data is copied to `pc.sheets.bad` before it is replaced.
+- Opening a shared link adds a "Shared sheet" and never overwrites a saved sheet; an identical sheet is selected instead of duplicated.
+- Link length limit is 8192 characters by default and a parameter everywhere; undo history is in memory only, per sheet.
+- CSV columns are `line, text, kind, value, exact, unit, ok, message`; formula-like text is defused with a leading apostrophe unless switched off.
 
 ## What differs from the GPT draft, and why
 
@@ -81,5 +109,4 @@ Merging the two branches needs no relock: unit and property tests are discovered
 
 ## Not started, and why
 
-- `tests/oracle/check-cert.mjs`: the contracts do not say how an independent checker obtains the problem rows without trusting the engine's own row extraction. That is a design decision, see `docs/STATUS.md` on `sonnet-a`, "Needs human".
-- Everything in phases 5 to 8 that reads the AST, the model or the worker protocol waits for phase 1.
+- `qp.js` waits for `src/engine/num/rational.js` from sonnet-3 (now available) and for the model classes of phase 1. The `enclosure` and `gap` certificates and the checker for them wait for the result codec.\n- Wiring the phase 7 modules into the page, the phase 6 lexer and parser changes (`unit`, `conv` nodes, `if`, lists) and phase 8 documentation and CI wait until phases 1 and 2 settle.
