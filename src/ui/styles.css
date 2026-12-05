@@ -182,3 +182,8 @@ footer span:before{content:"";display:inline-block;width:5px;height:5px;margin-r
 @media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);gap:26px;padding:0 14px}.top{padding:16px 14px 14px;gap:8px 2px}.verdict{position:static;padding:0 2px}.btn{padding:7px}.seg{margin-left:4px;padding-left:8px}.seg button{padding:7px 6px}.seg button.on:after{left:6px;right:6px}.rows{font-size:16px;grid-template-columns:34px minmax(0,1fr) minmax(118px,40%)}.sheet{max-height:52vh}.hint{display:none}footer{padding:22px 16px 24px}.menu{right:auto;left:0}[data-skin=soft] .wrap{grid-template-columns:minmax(0,1fr);gap:16px}[data-skin=soft] .top{column-gap:5px}[data-skin=soft] .tools{gap:5px}[data-skin=soft] .btn{padding:6px 8px}[data-skin=soft] .seg button{padding:4px 6px}}
 @media (max-width:700px){.brand{padding-right:0}.tools{order:1;width:100%}.tools .seg{margin-left:auto}.dd svg{display:none}[data-skin=sharp] .seg{padding-left:0;border-left:0}[data-skin=sharp] .tools{width:calc(100% + 13px);margin:0 -6px 0 -7px}[data-skin=sharp] .top>.seg{margin-right:-6px}}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
+.nums .wn{opacity:1;color:var(--warn);font-weight:700}
+.nums .wn:before{content:'!';margin-right:4px}
+.wy{text-decoration:underline wavy var(--warn);text-underline-offset:3px;text-decoration-thickness:1px}
+.dt{text-decoration:underline dotted var(--mute);text-underline-offset:3px}
+.res .wm{color:var(--warn);font-size:12px}

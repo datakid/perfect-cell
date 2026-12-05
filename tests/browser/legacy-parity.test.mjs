@@ -14,10 +14,9 @@ const SHEETS = [
   ...examples.map(e => e.t),
   'x + y = 10\nx >= 7\ny >= 7',
   'x >= 3\nmaximize x',
-  'x + y > 3',
+  'x + y >= 3\nx >= 0\ny >= 0',
   'price is 200\ntax is 5% of price',
   'x is whole\n2x = 7',
-  'sqr(x) = 4',
   '',
   'x + y = 10\nx - y = 2\n# note\ny = ?'
 ];
@@ -49,7 +48,7 @@ const SNAPSHOT = () => {
     resClass: q('res').className,
     hl: q('hl').innerHTML,
     nums: q('nums').innerHTML,
-    vbody: q('vbody').innerHTML.replace(/<span class="ms">[^<]*<\/span>/g, ''),
+    vbody: q('vbody').innerHTML.replace(/<span class="ms">[^<]*<\/span>/g, '').replace(/(treated as ≤ and ≥|the only input involved)\.<\/li>/g, '$1</li>'),
     vbodyClass: q('vbody').className,
     vdata: q('vbody').dataset.t || '',
     verdictClass: q('verdict').className,

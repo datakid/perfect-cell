@@ -59,8 +59,6 @@ export function solve(M) {
         R.unique = R.ranges.every(q => q[1] - q[0] <= 1e-7 * (1 + Math.abs(q[0])));
         R.notes.push(R.unique ? 'Unique answer.' : 'Many answers fit. Each name shows its full range.');
       }
-      if (M.strict) R.notes.push('Strict < and > are treated as ≤ and ≥.');
-      if (M.auto) R.notes.push('Nothing marked free. Moved ' + M.auto + ', the only input involved.');
       return fin(r.status === 'unbounded' ? 'unbounded' : M.obj ? 'optimal' : 'solved', r.x);
     }
     if (r && r.status === 'infeasible') { setTrust(R, 'proven'); R.proof = r.frac ? 'Feasible with fractions. No whole-number answer exists.' : 'These linear rules contradict each other.'; }
@@ -89,8 +87,6 @@ export function solve(M) {
   if (res.ok && M.obj && !M.ints.length) R.notes.push(res.agree + ' of ' + res.tried + ' starting points reached this value.');
   if (R.proof) R.notes.push(R.proof);
   if (res.ok && !M.obj && nh < n && !M.ints.length && !R.proof) R.notes.push(n + ' unknowns, ' + nh + ' equation' + (nh === 1 ? '' : 's') + ': many answers fit. Showing the one nearest the start.');
-  if (M.strict) R.notes.push('Strict < and > are treated as ≤ and ≥.');
-  if (M.auto) R.notes.push('Nothing marked free. Moved ' + M.auto + ', the only input involved.');
   return fin(R.proof ? 'infeasible' : !res.ok ? (res.drift ? 'unbounded' : 'infeasible') : res.drift ? 'unbounded' : M.obj ? 'optimal' : 'solved', res.x);
 }
 

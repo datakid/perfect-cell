@@ -193,6 +193,11 @@ footer span:before{content:"";display:inline-block;width:5px;height:5px;margin-r
 @media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);gap:26px;padding:0 14px}.top{padding:16px 14px 14px;gap:8px 2px}.verdict{position:static;padding:0 2px}.btn{padding:7px}.seg{margin-left:4px;padding-left:8px}.seg button{padding:7px 6px}.seg button.on:after{left:6px;right:6px}.rows{font-size:16px;grid-template-columns:34px minmax(0,1fr) minmax(118px,40%)}.sheet{max-height:52vh}.hint{display:none}footer{padding:22px 16px 24px}.menu{right:auto;left:0}[data-skin=soft] .wrap{grid-template-columns:minmax(0,1fr);gap:16px}[data-skin=soft] .top{column-gap:5px}[data-skin=soft] .tools{gap:5px}[data-skin=soft] .btn{padding:6px 8px}[data-skin=soft] .seg button{padding:4px 6px}}
 @media (max-width:700px){.brand{padding-right:0}.tools{order:1;width:100%}.tools .seg{margin-left:auto}.dd svg{display:none}[data-skin=sharp] .seg{padding-left:0;border-left:0}[data-skin=sharp] .tools{width:calc(100% + 13px);margin:0 -6px 0 -7px}[data-skin=sharp] .top>.seg{margin-right:-6px}}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
+.nums .wn{opacity:1;color:var(--warn);font-weight:700}
+.nums .wn:before{content:'!';margin-right:4px}
+.wy{text-decoration:underline wavy var(--warn);text-underline-offset:3px;text-decoration-thickness:1px}
+.dt{text-decoration:underline dotted var(--mute);text-underline-offset:3px}
+.res .wm{color:var(--warn);font-size:12px}
 </style>
 </head>
 <body>
@@ -236,19 +241,29 @@ return { FN, CONST, IDENT, RELRE, NAMES, BUDGET, EXP };
 })();
 const __m_engine_diagnostics = (() => {
 'use strict';
+const { FN } = __m_engine_constants;
 const CATALOGUE = {
   E_UNEXPECTED_TOKEN: ['error', a => 'Unexpected “' + a.tok + '”'],
   E_UNFINISHED: ['error', () => 'Line ends too early'],
   E_MISSING_PAREN: ['error', () => 'Missing )'],
   E_EXTRA_PAREN: ['error', () => 'Unmatched )'],
+  E_UNKNOWN_FUNCTION: ['error', a => 'Unknown function ' + a.name],
   E_FUNCTION_ARITY: ['error', a => a.fn + ' takes ' + a.n + ' argument(s)'],
   E_JOIN_WORDS: ['error', a => 'Join words with _: ' + a.a + '_' + a.b],
+  E_RESERVED_WORD: ['error', a => '“' + a.w + '” is a keyword'],
   E_BAD_NUMBER: ['error', a => 'Not a number: ' + a.tok],
   E_UNKNOWN_CHAR: ['error', a => 'Unexpected character “' + a.c + '”'],
   E_EMPTY_SIDE: ['error', a => 'Missing value ' + a.side + ' ' + a.op],
   E_GUESS_NOT_NUMBER: ['error', () => 'Starting guess must be a number'],
   E_TOLERANCE_RANGE: ['error', () => 'Tolerance must be a number from 1e-12 to 1e-3'],
-  E_TOLERANCE_TWICE: ['error', a => 'Tolerance already set on line ' + a.n]
+  E_TOLERANCE_TWICE: ['error', a => 'Tolerance already set on line ' + a.n],
+  W_NAME_USED_ONCE: ['warning', a => a.name + ' appears only once'],
+  W_REDEFINED_AS_RULE: ['warning', a => a.name + ' already has a value on line ' + a.n + '; this line is a rule'],
+  W_GOAL_SUPERSEDED: ['warning', a => 'Replaced by the goal on line ' + a.n],
+  W_CURRENCY_IGNORED: ['warning', () => 'Currency symbol ignored until units are on'],
+  I_STRICT_AS_NONSTRICT: ['info', () => 'Strict < and > are treated as ≤ and ≥'],
+  I_AUTO_FREE: ['info', a => 'Nothing marked free. Moved ' + a.name + ', the only input involved'],
+  I_CYCLE_AS_EQUATION: ['info', () => 'Circular definition solved as an equation']
 };
 
 function diag(code, line, from, to, args = {}, fix = null) {
@@ -260,7 +275,46 @@ function diag(code, line, from, to, args = {}, fix = null) {
 function errorRow(d) {
   return { k: 'err', err: d.message, diag: d };
 }
-return { diag, errorRow };
+
+function fix(label, line, from, to, insert) {
+  return { label, line, from, to, insert };
+}
+
+function byChanging(name, line, end) {
+  return fix('Add by changing ' + name, line, end, end, ' by changing ' + name);
+}
+
+function distance(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...new Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[a.length][b.length];
+}
+
+function nearest(word, candidates) {
+  const w = word.toLowerCase();
+  const limit = w.length <= 4 ? 1 : 2;
+  let best = Infinity, found = [];
+  for (const c of new Set(candidates)) {
+    const lc = c.toLowerCase();
+    if (lc === w) continue;
+    const d = distance(w, lc);
+    if (d < best) { best = d; found = [c]; }
+    else if (d === best) found.push(c);
+  }
+  return best <= limit && found.length === 1 ? found[0] : null;
+}
+
+function functionNames() {
+  return Object.keys(FN);
+}
+return { diag, errorRow, fix, byChanging, distance, nearest, functionNames };
 })();
 const __m_engine_parse_phrases = (() => {
 'use strict';
@@ -288,6 +342,8 @@ const PHRASES = [
   [/\s*percent\b/gi, '%'],
   [/%\s*of\b/gi, '% *']
 ];
+
+const RESERVED = new Set(['is', 'are', 'greater', 'than', 'or', 'equal', 'to', 'at', 'least', 'no', 'less', 'not', 'more', 'most', 'up', 'above', 'below', 'under', 'plus', 'minus', 'times', 'multiplied', 'by', 'divided', 'squared', 'cubed', 'percent', 'of', 'equals', 'between', 'and', 'maximize', 'maximise', 'minimize', 'minimise', 'max', 'min', 'make', 'as', 'large', 'big', 'high', 'great', 'small', 'low', 'little', 'possible', 'changing', 'varying', 'adjusting', 'vary', 'change', 'adjust', 'find', 'solve', 'for', 'what', 'unknown', 'unknowns', 'integer', 'integers', 'whole', 'an', 'number', 'numbers', 'tolerance', 'budget']);
 
 let nextGroup = 1;
 
@@ -355,7 +411,7 @@ function normalize(src) {
   for (const [re, to] of PHRASES) s = sub(s, re, m => [lit(s, to, m.index, m.index + m[0].length, true)]);
   return { ...s, currency };
 }
-return { start, keep, lit, part, sub, normalize };
+return { RESERVED, start, keep, lit, part, sub, normalize };
 })();
 const __m_engine_parse_lexer = (() => {
 'use strict';
@@ -721,16 +777,18 @@ return { compileFloat };
 const __m_engine_model_build = (() => {
 'use strict';
 const { CONST, EXP, FN } = __m_engine_constants;
-const { diag, errorRow } = __m_engine_diagnostics;
+const { diag, errorRow, fix, byChanging, nearest, functionNames } = __m_engine_diagnostics;
 const { statement } = __m_engine_parse_statements;
 const { expandPhrases } = __m_engine_parse_lexer;
+const { RESERVED } = __m_engine_parse_phrases;
 const { parse, ParseError } = __m_engine_parse_parser;
-const { resolveNames } = __m_engine_parse_ast;
+const { children, resolveNames } = __m_engine_parse_ast;
 const { compileFloat } = __m_engine_eval_float;
 const RELSET = new Set(['<=', '>=', '=<', '=>', '==', '=', '<', '>']);
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const isRel = k => k.t === 'op' && RELSET.has(k.v);
 const open = k => k && k.t === 'op' && k.v === '(';
+const spanOf = tokens => [tokens[0].from, tokens[tokens.length - 1].to];
 
 function split(tokens) {
   const parts = [[]], ops = [];
@@ -756,7 +814,16 @@ function touch(tokens, upTo, S) {
   }
 }
 
-function compile(tokens, S, line) {
+function firstCall(n, unknown) {
+  if (n.t === 'mul' && n.callLike && unknown(n.a.key)) return n;
+  for (const c of children(n)) {
+    const hit = firstCall(c, unknown);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+function compile(tokens, S, line, known) {
   let ast;
   try {
     ast = parse(tokens, line);
@@ -764,6 +831,8 @@ function compile(tokens, S, line) {
     if (e instanceof ParseError) touch(tokens, e.consumed, S);
     throw e;
   }
+  const bad = firstCall(ast, key => !known(key));
+  if (bad) throw new ParseError('E_UNKNOWN_FUNCTION', bad.a.s, { name: bad.a.raw });
   const ids = new Set();
   const tree = resolveNames(ast, n => {
     if (!S.claimed.has(n.key) && has(CONST, n.key)) return { t: 'konst', s: n.s, line, key: n.key };
@@ -776,8 +845,44 @@ function compile(tokens, S, line) {
 
 const expanded = p => ({ tokens: p.tokens && expandPhrases(p.tokens), expr: p.expr && expandPhrases(p.expr), rel: p.rel && expandPhrases(p.rel), guess: p.guess && expandPhrases(p.guess) });
 
+function survey(P, X) {
+  const plain = new Map(), occ = [];
+  const visit = (n, line) => {
+    if (n.t === 'mul' && n.callLike) return visit(n.b, line);
+    if (n.t === 'name') {
+      plain.set(n.key, (plain.get(n.key) || 0) + 1);
+      occ.push({ key: n.key, raw: n.raw, line, s: n.s });
+      return;
+    }
+    for (const c of children(n)) visit(c, line);
+  };
+  P.forEach((p, i) => {
+    const lists = p.k === 'rel' ? split(X[i].tokens).parts : p.k === 'obj' ? (p.rel ? split(X[i].rel).parts : [X[i].expr]) : p.k === 'ask' && p.guess ? [X[i].guess] : [];
+    for (const part of lists) {
+      if (!part.length) continue;
+      try {
+        visit(parse(part, i), i);
+      } catch (e) {
+        if (!(e instanceof ParseError)) throw e;
+      }
+    }
+  });
+  return { plain, occ };
+}
+
+const codeEnd = line => {
+  const cut = line.search(/#|\/\//);
+  let end = cut < 0 ? line.length : cut;
+  while (end > 0 && /\s/.test(line[end - 1])) end--;
+  return end;
+};
+
 function build(text) {
-  const lines = text.split('\n'), P = lines.map(statement), X = P.map(expanded), want = new Set(), ints = new Set(), guess = new Map(), defs = new Map(), cons = [], out = [], diagnostics = [], tol = { feas: 1e-7, whole: 1e-6, audit: 1e-6, set: 0, line: -1 };
+  return core(text, true);
+}
+
+function core(text, hints) {
+  const lines = text.split('\n'), P = lines.map(statement), X = P.map(expanded), want = new Set(), ints = new Set(), guess = new Map(), defs = new Map(), cons = [], out = [], diagnostics = [], redefs = [], tol = { feas: 1e-7, whole: 1e-6, audit: 1e-6, set: 0, line: -1 };
   const S = { names: [], idx: new Map(), claimed: new Set(), slot(n, d) { let i = this.idx.get(n); if (i === undefined) { i = this.names.length; this.idx.set(n, i); this.names.push(d); } return i; } };
   let obj = null, strict = false, auto = null, ask = false;
   P.forEach((p, i) => {
@@ -791,8 +896,11 @@ function build(text) {
     }
   });
   want.forEach(n => S.claimed.add(n));
+  const facts = survey(P, X);
+  const known = key => facts.plain.has(key) || S.claimed.has(key);
+  const note = d => { diagnostics.push(d); return d; };
   const side = (q, j, line) => {
-    if (q.parts[j].length) return compile(q.parts[j], S, line);
+    if (q.parts[j].length) return compile(q.parts[j], S, line, known);
     const o = j === 0 ? q.ops[0] : q.ops[j - 1];
     if (!o) throw new ParseError('E_UNFINISHED', [lines[line].length, lines[line].length]);
     throw new ParseError('E_EMPTY_SIDE', [o.from, o.to], { op: o.v, side: j === 0 ? 'before' : 'after' });
@@ -801,21 +909,48 @@ function build(text) {
     const q = split(tokens);
     if (q.ops.length === 0) return { k: 'val', f: side(q, 0, line).f };
     if (q.ops.length === 1 && /^=+$/.test(q.ops[0].v) && single(q.parts[0])) {
-      const nm = q.parts[0][0].text, key = nm.toLowerCase(), e = side(q, 1, line), s = S.slot(key, nm);
-      if (!defs.has(s) && !want.has(key)) { defs.set(s, { slot: s, f: e.f, ids: e.ids, line }); return { k: 'def', slot: s }; }
+      const nm = q.parts[0][0].text, key = nm.toLowerCase(), e = side(q, 1, line), s = S.slot(key, nm), at = [q.parts[0][0].from, q.parts[0][0].to];
+      if (!defs.has(s) && !want.has(key)) { defs.set(s, { slot: s, f: e.f, ids: e.ids, line, span: at }); return { k: 'def', slot: s }; }
       if (want.has(key) && !e.ids.size && !guess.has(s)) { const v = e.f([]); guess.set(s, v); return { k: 'unk', slot: s, was: v }; }
+      if (defs.has(s) && !want.has(key) && !(P[line].vary || []).length) redefs.push({ s, line, at, nm, first: defs.get(s).line, rhs: e.ids });
     }
     const es = q.parts.map((_, j) => side(q, j, line)), made = [];
     for (let j = 0; j < q.ops.length; j++) {
       const a = es[j], b = es[j + 1], v = q.ops[j].v, o = v.replace(/=/g, '');
-      if (v === '<' || v === '>') strict = true;
+      if (v === '<' || v === '>') {
+        strict = true;
+        note(diag('I_STRICT_AS_NONSTRICT', line, q.ops[j].from, q.ops[j].to));
+      }
       made.push({ op: o || '=', l: a.f, r: b.f, ids: new Set([...a.ids, ...b.ids]), line, s: 1 });
     }
     cons.push(...made);
     return { k: 'con', cons: made };
   };
+  const fixFor = (e, i) => {
+    const [a, b] = e.s;
+    if (e.code === 'E_MISSING_PAREN') return fix('Insert )', i, a, b, ')');
+    if (e.code === 'E_EXTRA_PAREN' || e.code === 'E_UNKNOWN_CHAR') return fix('Delete', i, a, b, '');
+    if (e.code === 'E_JOIN_WORDS') return fix('Join with _', i, a, b, e.args.a + '_' + e.args.b);
+    if (e.code === 'E_UNKNOWN_FUNCTION') {
+      const w = nearest(e.args.name, functionNames());
+      return w ? fix('Use ' + w, i, a, b, w) : null;
+    }
+    if (e.code === 'E_TOLERANCE_TWICE') return fix('Delete line', i, 0, lines[i].length, '');
+    return null;
+  };
+  const reserved = i => {
+    const line = lines[i], cut = line.search(/#|\/\//), body = cut < 0 ? line : line.slice(0, cut), re = /[A-Za-z_]\w*/g;
+    let m;
+    while ((m = re.exec(body))) {
+      if (!RESERVED.has(m[0].toLowerCase())) continue;
+      const candidate = line.slice(0, m.index) + m[0] + '_' + line.slice(m.index + m[0].length);
+      if (core(candidate, false).err < 0) return diag('E_RESERVED_WORD', i, m.index, m.index + m[0].length, { w: m[0] }, fix('Rename to ' + m[0] + '_', i, m.index, m.index + m[0].length, m[0] + '_'));
+    }
+    return null;
+  };
   P.forEach((p, i) => {
     let R = { k: p.k };
+    (p.currency || []).forEach(c => note(diag('W_CURRENCY_IGNORED', i, c.from, c.to)));
     try {
       (p.vary || []).forEach(n => S.slot(n, n));
       if (p.k === 'int') { R = { k: 'decl', tag: 'whole' }; p.names.forEach(n => ints.add(S.slot(n, n))); }
@@ -823,15 +958,16 @@ function build(text) {
       else if (p.k === 'ask') {
         R = { k: 'unk', slot: S.slot(p.name, p.name) };
         if (p.guess) {
-          const g = X[i].guess, e = compile(g, S, i);
-          if (e.ids.size) throw new ParseError('E_GUESS_NOT_NUMBER', [g[0].from, g[g.length - 1].to]);
+          const g = X[i].guess, e = compile(g, S, i, known);
+          if (e.ids.size) throw new ParseError('E_GUESS_NOT_NUMBER', spanOf(g));
           guess.set(R.slot, e.f([]));
         }
       }
       else if (p.k === 'obj') {
         if (p.rel) rel(X[i].rel, i);
-        const e = compile(X[i].expr, S, i);
-        obj = { sign: p.dir, f: e.f, ids: e.ids, line: i, label: p.label };
+        const e = compile(X[i].expr, S, i, known);
+        if (obj) note(diag('W_GOAL_SUPERSEDED', obj.line, obj.span[0], obj.span[1], { n: i + 1 }));
+        obj = { sign: p.dir, f: e.f, ids: e.ids, line: i, label: p.label, span: spanOf(X[i].expr) };
         R = { k: 'obj' };
       }
       else if (p.k === 'rel') R = rel(X[i].tokens, i);
@@ -844,17 +980,29 @@ function build(text) {
       }
     } catch (e) {
       if (!(e instanceof ParseError)) throw e;
-      const d = diag(e.code, i, e.s[0], e.s[1], e.args);
-      diagnostics.push(d);
+      const d = (hints && reserved(i)) || diag(e.code, i, e.s[0], e.s[1], e.args, fixFor(e, i));
+      note(d);
       R = errorRow(d);
     }
     out.push(R);
   });
+  const stack = new Set();
+  const constant = s => {
+    const d = defs.get(s);
+    if (!d || stack.has(s)) return false;
+    stack.add(s);
+    const yes = [...d.ids].every(constant);
+    stack.delete(s);
+    return yes;
+  };
+  for (const r of redefs) {
+    if (constant(r.s) && [...r.rhs].every(constant)) note(diag('W_REDEFINED_AS_RULE', r.line, r.at[0], r.at[1], { name: r.nm, n: r.first + 1 }));
+  }
   const order = [], st = new Map();
   const visit = s => {
     const d = defs.get(s); if (!d) return;
     const q = st.get(s); if (q === 2) return;
-    if (q === 1) { defs.delete(s); cons.push({ op: '=', l: E => E[s], r: d.f, ids: new Set([...d.ids, s]), line: d.line, s: 1 }); out[d.line] = { k: 'unk', slot: s }; return; }
+    if (q === 1) { defs.delete(s); cons.push({ op: '=', l: E => E[s], r: d.f, ids: new Set([...d.ids, s]), line: d.line, s: 1 }); out[d.line] = { k: 'unk', slot: s }; note(diag('I_CYCLE_AS_EQUATION', d.line, d.span[0], d.span[1])); return; }
     st.set(s, 1); d.ids.forEach(visit); st.set(s, 2);
     if (defs.has(s)) order.push(d);
   };
@@ -868,10 +1016,23 @@ function build(text) {
     [...cons, ...(obj ? [obj] : [])].forEach(c => c.ids.forEach(walk));
     const cand = [...seen].filter(s => defs.has(s) && !defs.get(s).ids.size), E = run([]), broken = cons.some(c => !holds(c, E));
     if (obj || broken) {
-      if (cand.length === 1) { const s = cand[0], d = defs.get(s), v = d.f([]); defs.delete(s); order.splice(order.indexOf(d), 1); guess.set(s, v); out[d.line] = { k: 'unk', slot: s, was: v }; unk = [s]; auto = S.names[s]; }
+      if (cand.length === 1) {
+        const s = cand[0], d = defs.get(s), v = d.f([]);
+        defs.delete(s); order.splice(order.indexOf(d), 1); guess.set(s, v); out[d.line] = { k: 'unk', slot: s, was: v }; unk = [s]; auto = S.names[s];
+        const at = obj ? obj : cons.find(c => !holds(c, E)) || cons[0], end = codeEnd(lines[at.line]);
+        note(diag('I_AUTO_FREE', at.line, at.span ? at.span[0] : 0, at.span ? at.span[1] : end, { name: auto }, byChanging(auto, at.line, end)));
+      }
       else ask = cand.length > 1 || !!obj;
     }
   }
+  if (!diagnostics.some(d => d.severity === 'error')) {
+    for (const o of facts.occ) {
+      if (facts.plain.get(o.key) !== 1 || S.claimed.has(o.key) || has(CONST, o.key)) continue;
+      const w = nearest(o.raw, [...S.claimed].map(c => S.names[S.idx.get(c)] || c));
+      note(diag('W_NAME_USED_ONCE', o.line, o.s[0], o.s[1], { name: o.raw }, w ? fix('Use ' + w, o.line, o.s[0], o.s[1], w) : null));
+    }
+  }
+  diagnostics.sort((a, b) => a.line - b.line || a.from - b.from);
   const g0 = unk.map((s, i) => guess.has(s) ? guess.get(s) : 1 + .137 * i), E0 = run(g0);
   cons.forEach(c => { const m = Math.max(1, Math.abs(c.l(E0)), Math.abs(c.r(E0))); c.s = isFinite(m) ? 1 / m : 1; });
   let sf = 1; if (obj) { const v = Math.abs(obj.f(E0)); if (isFinite(v) && v > 1) sf = 1 / v; }
@@ -1153,8 +1314,6 @@ function solve(M) {
         R.unique = R.ranges.every(q => q[1] - q[0] <= 1e-7 * (1 + Math.abs(q[0])));
         R.notes.push(R.unique ? 'Unique answer.' : 'Many answers fit. Each name shows its full range.');
       }
-      if (M.strict) R.notes.push('Strict < and > are treated as ≤ and ≥.');
-      if (M.auto) R.notes.push('Nothing marked free. Moved ' + M.auto + ', the only input involved.');
       return fin(r.status === 'unbounded' ? 'unbounded' : M.obj ? 'optimal' : 'solved', r.x);
     }
     if (r && r.status === 'infeasible') { setTrust(R, 'proven'); R.proof = r.frac ? 'Feasible with fractions. No whole-number answer exists.' : 'These linear rules contradict each other.'; }
@@ -1183,8 +1342,6 @@ function solve(M) {
   if (res.ok && M.obj && !M.ints.length) R.notes.push(res.agree + ' of ' + res.tried + ' starting points reached this value.');
   if (R.proof) R.notes.push(R.proof);
   if (res.ok && !M.obj && nh < n && !M.ints.length && !R.proof) R.notes.push(n + ' unknowns, ' + nh + ' equation' + (nh === 1 ? '' : 's') + ': many answers fit. Showing the one nearest the start.');
-  if (M.strict) R.notes.push('Strict < and > are treated as ≤ and ≥.');
-  if (M.auto) R.notes.push('Nothing marked free. Moved ' + M.auto + ', the only input involved.');
   return fin(R.proof ? 'infeasible' : !res.ok ? (res.drift ? 'unbounded' : 'infeasible') : res.drift ? 'unbounded' : M.obj ? 'optimal' : 'solved', res.x);
 }
 return { solve };
@@ -1299,11 +1456,51 @@ function play() {
 }
 return { tint, play };
 })();
+const __m_ui_format = (() => {
+'use strict';
+const fmt = v => !isFinite(v) ? (v !== v ? 'undefined' : v > 0 ? '∞' : '−∞') : Math.abs(v) < 1e-9 ? '0' : Math.abs(v) >= 1e12 || Math.abs(v) < 1e-5 ? v.toExponential(4).replace('e+', 'e').replace(/-/g, '−') : (+v.toPrecision(7)).toLocaleString('en-US', { maximumFractionDigits: 7 }).replace('-', '−');
+
+function markHtml(html, marks) {
+  if (!marks.length) return html;
+  let out = '', col = 0, open = null, i = 0;
+  const shut = () => {
+    if (open) {
+      out += '</span>';
+      open = null;
+    }
+  };
+  while (i < html.length) {
+    if (html[i] === '<') {
+      const j = html.indexOf('>', i) + 1;
+      shut();
+      out += html.slice(i, j);
+      i = j;
+      continue;
+    }
+    const j = html[i] === '&' ? html.indexOf(';', i) + 1 : i + 1;
+    const m = marks.find(x => col >= x.from && col < x.to) || null;
+    if (m !== open) {
+      shut();
+      if (m) {
+        out += '<span class="' + m.cls + '">';
+        open = m;
+      }
+    }
+    out += html.slice(i, j);
+    col++;
+    i = j;
+  }
+  shut();
+  return out;
+}
+return { fmt, markHtml };
+})();
 const __m_ui_editor = (() => {
 'use strict';
 const { FN } = __m_engine_constants;
 const { CHIPS } = __m_data_examples;
 const { $, esc } = __m_ui_dom;
+const { markHtml } = __m_ui_format;
 const KW = /^(maximi[sz]e|minimi[sz]e|max|min|by|changing|varying|adjusting|between|and|is|are|at|least|most|integers?|whole|find|vary|change|adjust|solve|for|make|as|possible|large|small|no|more|less|than|not|up|to|what|unknowns?|equals?|plus|minus|times|divided|multiplied|squared|cubed|percent|of|above|below|under|greater|numbers?|big|high|low|little|tolerance)$/i;
 const ed = $('ed');
 const LH = 30;
@@ -1319,12 +1516,20 @@ function paint(line, M) {
 
 function caret() { const n = ed.value.slice(0, ed.selectionStart).split('\n').length - 1, k = $('nums').children; $('cur').style.transform = 'translateY(' + n * LH + 'px)'; for (let i = 0; i < k.length; i++) k[i].classList.toggle('on', i === n); }
 
+function marksFor(M, i) {
+  return M.diagnostics
+    .filter(d => d.line === i && d.severity !== 'error' && d.to > d.from)
+    .sort((a, b) => (a.severity === 'warning' ? 0 : 1) - (b.severity === 'warning' ? 0 : 1))
+    .map(d => ({ from: d.from, to: d.to, cls: d.severity === 'warning' ? 'wy' : 'dt' }));
+}
+
 function highlightHtml(M) {
-  return M.lines.map(l => '<div class="l">' + paint(l, M) + '</div>').join('');
+  return M.lines.map((l, i) => '<div class="l">' + markHtml(paint(l, M), marksFor(M, i)) + '</div>').join('');
 }
 
 function numbersHtml(M) {
-  return M.lines.map((_, i) => '<div' + (M.out[i].k === 'err' ? ' class="er"' : '') + '>' + (i + 1) + '</div>').join('');
+  const warned = new Set(M.diagnostics.filter(d => d.severity === 'warning').map(d => d.line));
+  return M.lines.map((_, i) => '<div' + (M.out[i].k === 'err' ? ' class="er"' : warned.has(i) ? ' class="wn"' : '') + '>' + (i + 1) + '</div>').join('');
 }
 
 function chipsHtml() {
@@ -1332,15 +1537,11 @@ function chipsHtml() {
 }
 return { ed, LH, caret, highlightHtml, numbersHtml, chipsHtml };
 })();
-const __m_ui_format = (() => {
-'use strict';
-const fmt = v => !isFinite(v) ? (v !== v ? 'undefined' : v > 0 ? '∞' : '−∞') : Math.abs(v) < 1e-9 ? '0' : Math.abs(v) >= 1e12 || Math.abs(v) < 1e-5 ? v.toExponential(4).replace('e+', 'e').replace(/-/g, '−') : (+v.toPrecision(7)).toLocaleString('en-US', { maximumFractionDigits: 7 }).replace('-', '−');
-return { fmt };
-})();
 const __m_ui_rows = (() => {
 'use strict';
+const { esc } = __m_ui_dom;
 const { fmt } = __m_ui_format;
-function row(R, i, good, M, SOL) {
+function cell(R, i, good, M, SOL) {
   const E = SOL.E, val = (v, c) => '<span class="' + c + '" data-c="' + v + '">' + fmt(v) + '</span>';
   if (R.k === 'def') return val(E[R.slot], 'v');
   if (R.k === 'val') return val(R.f(E), 'v');
@@ -1349,6 +1550,11 @@ function row(R, i, good, M, SOL) {
   if (R.k === 'unk') { const v = E[R.slot]; return SOL.status === 'free' || !M.uset.has(R.slot) && !good ? '<span class="v">?</span>' : '<span class="s" data-c="' + v + '">' + (good ? '→ ' : '≈ ') + fmt(v) + '</span>' + (R.was != null && Math.abs(R.was - v) > 1e-9 * (1 + Math.abs(v)) ? '<span class="m">was ' + fmt(R.was) + '</span>' : ''); }
   if (R.k === 'con') return R.cons.map(c => { const l = c.l(E), r = c.r(E), ok = M.holds(c, E), tight = ok && c.op !== '=' && Math.abs(l - r) * c.s < 1e-6 && M.unk.length; return '<span class="' + (ok ? 'ok' : 'bad') + '">' + (ok ? '✓ ' : '✗ ') + fmt(l) + ' ' + { '=': '=', '<': '≤', '>': '≥' }[c.op] + ' ' + fmt(r) + '</span>' + (tight ? '<span class="t">tight</span>' : ''); }).join(' ');
   return '';
+}
+
+function row(R, i, good, M, SOL) {
+  const text = M.diagnostics.filter(d => d.line === i && d.severity === 'warning').map(d => d.message).join('; ');
+  return cell(R, i, good, M, SOL) + (text && R.k !== 'err' ? '<span class="wm" title="' + esc(text) + '"> · ' + esc(text) + '</span>' : '');
 }
 
 function rowsHtml(rowsH) {
@@ -1405,6 +1611,21 @@ const HEAD = {
 const TRUST = { proven: ['proven', 'Exact method.'], verified: ['verified', 'Rechecked at these values.'], local: ['unproven', 'Local search, not guaranteed.'] };
 let vkey;
 
+const INFO_ORDER = ['I_STRICT_AS_NONSTRICT', 'I_AUTO_FREE', 'I_CYCLE_AS_EQUATION'];
+
+function infoNotes(M) {
+  const seen = new Set(), out = [];
+  for (const code of INFO_ORDER) {
+    for (const d of M.diagnostics) {
+      if (d.code === code && !seen.has(d.message)) {
+        seen.add(d.message);
+        out.push(d.message);
+      }
+    }
+  }
+  return out;
+}
+
 function verdict(M, SOL, pv) {
   const S = SOL, n = M.unk.length, st = S.status, good = st === 'solved' || st === 'optimal', H = HEAD[st];
   const tr = n && ['solved', 'optimal', 'infeasible', 'unbounded'].includes(st) ? TRUST[S.trust] : null;
@@ -1414,7 +1635,8 @@ function verdict(M, SOL, pv) {
   if (n && st !== 'ask') verdictHtml += '<ul class="ans">' + M.unk.slice(0, 14).map((s, i) => '<li><button class="arow' + (i === Math.min(pv, n - 1) && n > 1 && st !== 'free' ? ' on' : '') + '" data-v="' + i + '"><span>' + esc(M.names[s]) + '</span><b>' + (st === 'free' ? '?' : (good ? '' : '≈ ') + fmt(S.x[i])) + (S.ranges && !S.unique ? '<small>' + fmt(S.ranges[i][0]) + ' to ' + fmt(S.ranges[i][1]) + '</small>' : '') + '</b></button></li>').join('') + '</ul>';
   if (S.alts.length) verdictHtml += '<div class="alts"><span class="cap">Also works</span>' + S.alts.map(a => '<span class="chip2">' + M.unk.map((s, i) => esc(M.names[s]) + ' = ' + fmt(a.x[i])).join(', ') + '</span>').join('') + '</div>';
   verdictHtml += plot(M, SOL, pv);
-  if (S.notes.length) verdictHtml += '<ul class="notes">' + S.notes.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul>';
+  const notes = [...S.notes, ...infoNotes(M)];
+  if (notes.length) verdictHtml += '<ul class="notes">' + notes.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul>';
   if (S.method) verdictHtml += '<div class="stat">' + n + ' unknown' + (n === 1 ? '' : 's') + ' · ' + M.cons.length + ' rule' + (M.cons.length === 1 ? '' : 's') + ' · ' + S.runs + ' run' + (S.runs === 1 ? '' : 's') + ' · miss ' + S.resid.toExponential(1) + '<br>' + S.method + '</div>';
   const vb = $('vbody'), key = st + [S.f, ...S.E].map(fmt);
   vb.classList.toggle('tick', key !== vkey); vkey = key; vb.innerHTML = verdictHtml; vb.dataset.t = tr ? S.trust : '';

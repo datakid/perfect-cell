@@ -1,15 +1,17 @@
 import { CONST, EXP, FN } from '../constants.js';
-import { diag, errorRow } from '../diagnostics.js';
+import { diag, errorRow, fix, byChanging, nearest, functionNames } from '../diagnostics.js';
 import { statement } from '../parse/statements.js';
 import { expandPhrases } from '../parse/lexer.js';
+import { RESERVED } from '../parse/phrases.js';
 import { parse, ParseError } from '../parse/parser.js';
-import { resolveNames } from '../parse/ast.js';
+import { children, resolveNames } from '../parse/ast.js';
 import { compileFloat } from '../eval/float.js';
 
 const RELSET = new Set(['<=', '>=', '=<', '=>', '==', '=', '<', '>']);
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const isRel = k => k.t === 'op' && RELSET.has(k.v);
 const open = k => k && k.t === 'op' && k.v === '(';
+const spanOf = tokens => [tokens[0].from, tokens[tokens.length - 1].to];
 
 function split(tokens) {
   const parts = [[]], ops = [];
@@ -35,7 +37,16 @@ function touch(tokens, upTo, S) {
   }
 }
 
-function compile(tokens, S, line) {
+function firstCall(n, unknown) {
+  if (n.t === 'mul' && n.callLike && unknown(n.a.key)) return n;
+  for (const c of children(n)) {
+    const hit = firstCall(c, unknown);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+function compile(tokens, S, line, known) {
   let ast;
   try {
     ast = parse(tokens, line);
@@ -43,6 +54,8 @@ function compile(tokens, S, line) {
     if (e instanceof ParseError) touch(tokens, e.consumed, S);
     throw e;
   }
+  const bad = firstCall(ast, key => !known(key));
+  if (bad) throw new ParseError('E_UNKNOWN_FUNCTION', bad.a.s, { name: bad.a.raw });
   const ids = new Set();
   const tree = resolveNames(ast, n => {
     if (!S.claimed.has(n.key) && has(CONST, n.key)) return { t: 'konst', s: n.s, line, key: n.key };
@@ -55,8 +68,44 @@ function compile(tokens, S, line) {
 
 const expanded = p => ({ tokens: p.tokens && expandPhrases(p.tokens), expr: p.expr && expandPhrases(p.expr), rel: p.rel && expandPhrases(p.rel), guess: p.guess && expandPhrases(p.guess) });
 
+function survey(P, X) {
+  const plain = new Map(), occ = [];
+  const visit = (n, line) => {
+    if (n.t === 'mul' && n.callLike) return visit(n.b, line);
+    if (n.t === 'name') {
+      plain.set(n.key, (plain.get(n.key) || 0) + 1);
+      occ.push({ key: n.key, raw: n.raw, line, s: n.s });
+      return;
+    }
+    for (const c of children(n)) visit(c, line);
+  };
+  P.forEach((p, i) => {
+    const lists = p.k === 'rel' ? split(X[i].tokens).parts : p.k === 'obj' ? (p.rel ? split(X[i].rel).parts : [X[i].expr]) : p.k === 'ask' && p.guess ? [X[i].guess] : [];
+    for (const part of lists) {
+      if (!part.length) continue;
+      try {
+        visit(parse(part, i), i);
+      } catch (e) {
+        if (!(e instanceof ParseError)) throw e;
+      }
+    }
+  });
+  return { plain, occ };
+}
+
+const codeEnd = line => {
+  const cut = line.search(/#|\/\//);
+  let end = cut < 0 ? line.length : cut;
+  while (end > 0 && /\s/.test(line[end - 1])) end--;
+  return end;
+};
+
 export function build(text) {
-  const lines = text.split('\n'), P = lines.map(statement), X = P.map(expanded), want = new Set(), ints = new Set(), guess = new Map(), defs = new Map(), cons = [], out = [], diagnostics = [], tol = { feas: 1e-7, whole: 1e-6, audit: 1e-6, set: 0, line: -1 };
+  return core(text, true);
+}
+
+function core(text, hints) {
+  const lines = text.split('\n'), P = lines.map(statement), X = P.map(expanded), want = new Set(), ints = new Set(), guess = new Map(), defs = new Map(), cons = [], out = [], diagnostics = [], redefs = [], tol = { feas: 1e-7, whole: 1e-6, audit: 1e-6, set: 0, line: -1 };
   const S = { names: [], idx: new Map(), claimed: new Set(), slot(n, d) { let i = this.idx.get(n); if (i === undefined) { i = this.names.length; this.idx.set(n, i); this.names.push(d); } return i; } };
   let obj = null, strict = false, auto = null, ask = false;
   P.forEach((p, i) => {
@@ -70,8 +119,11 @@ export function build(text) {
     }
   });
   want.forEach(n => S.claimed.add(n));
+  const facts = survey(P, X);
+  const known = key => facts.plain.has(key) || S.claimed.has(key);
+  const note = d => { diagnostics.push(d); return d; };
   const side = (q, j, line) => {
-    if (q.parts[j].length) return compile(q.parts[j], S, line);
+    if (q.parts[j].length) return compile(q.parts[j], S, line, known);
     const o = j === 0 ? q.ops[0] : q.ops[j - 1];
     if (!o) throw new ParseError('E_UNFINISHED', [lines[line].length, lines[line].length]);
     throw new ParseError('E_EMPTY_SIDE', [o.from, o.to], { op: o.v, side: j === 0 ? 'before' : 'after' });
@@ -80,21 +132,48 @@ export function build(text) {
     const q = split(tokens);
     if (q.ops.length === 0) return { k: 'val', f: side(q, 0, line).f };
     if (q.ops.length === 1 && /^=+$/.test(q.ops[0].v) && single(q.parts[0])) {
-      const nm = q.parts[0][0].text, key = nm.toLowerCase(), e = side(q, 1, line), s = S.slot(key, nm);
-      if (!defs.has(s) && !want.has(key)) { defs.set(s, { slot: s, f: e.f, ids: e.ids, line }); return { k: 'def', slot: s }; }
+      const nm = q.parts[0][0].text, key = nm.toLowerCase(), e = side(q, 1, line), s = S.slot(key, nm), at = [q.parts[0][0].from, q.parts[0][0].to];
+      if (!defs.has(s) && !want.has(key)) { defs.set(s, { slot: s, f: e.f, ids: e.ids, line, span: at }); return { k: 'def', slot: s }; }
       if (want.has(key) && !e.ids.size && !guess.has(s)) { const v = e.f([]); guess.set(s, v); return { k: 'unk', slot: s, was: v }; }
+      if (defs.has(s) && !want.has(key) && !(P[line].vary || []).length) redefs.push({ s, line, at, nm, first: defs.get(s).line, rhs: e.ids });
     }
     const es = q.parts.map((_, j) => side(q, j, line)), made = [];
     for (let j = 0; j < q.ops.length; j++) {
       const a = es[j], b = es[j + 1], v = q.ops[j].v, o = v.replace(/=/g, '');
-      if (v === '<' || v === '>') strict = true;
+      if (v === '<' || v === '>') {
+        strict = true;
+        note(diag('I_STRICT_AS_NONSTRICT', line, q.ops[j].from, q.ops[j].to));
+      }
       made.push({ op: o || '=', l: a.f, r: b.f, ids: new Set([...a.ids, ...b.ids]), line, s: 1 });
     }
     cons.push(...made);
     return { k: 'con', cons: made };
   };
+  const fixFor = (e, i) => {
+    const [a, b] = e.s;
+    if (e.code === 'E_MISSING_PAREN') return fix('Insert )', i, a, b, ')');
+    if (e.code === 'E_EXTRA_PAREN' || e.code === 'E_UNKNOWN_CHAR') return fix('Delete', i, a, b, '');
+    if (e.code === 'E_JOIN_WORDS') return fix('Join with _', i, a, b, e.args.a + '_' + e.args.b);
+    if (e.code === 'E_UNKNOWN_FUNCTION') {
+      const w = nearest(e.args.name, functionNames());
+      return w ? fix('Use ' + w, i, a, b, w) : null;
+    }
+    if (e.code === 'E_TOLERANCE_TWICE') return fix('Delete line', i, 0, lines[i].length, '');
+    return null;
+  };
+  const reserved = i => {
+    const line = lines[i], cut = line.search(/#|\/\//), body = cut < 0 ? line : line.slice(0, cut), re = /[A-Za-z_]\w*/g;
+    let m;
+    while ((m = re.exec(body))) {
+      if (!RESERVED.has(m[0].toLowerCase())) continue;
+      const candidate = line.slice(0, m.index) + m[0] + '_' + line.slice(m.index + m[0].length);
+      if (core(candidate, false).err < 0) return diag('E_RESERVED_WORD', i, m.index, m.index + m[0].length, { w: m[0] }, fix('Rename to ' + m[0] + '_', i, m.index, m.index + m[0].length, m[0] + '_'));
+    }
+    return null;
+  };
   P.forEach((p, i) => {
     let R = { k: p.k };
+    (p.currency || []).forEach(c => note(diag('W_CURRENCY_IGNORED', i, c.from, c.to)));
     try {
       (p.vary || []).forEach(n => S.slot(n, n));
       if (p.k === 'int') { R = { k: 'decl', tag: 'whole' }; p.names.forEach(n => ints.add(S.slot(n, n))); }
@@ -102,15 +181,16 @@ export function build(text) {
       else if (p.k === 'ask') {
         R = { k: 'unk', slot: S.slot(p.name, p.name) };
         if (p.guess) {
-          const g = X[i].guess, e = compile(g, S, i);
-          if (e.ids.size) throw new ParseError('E_GUESS_NOT_NUMBER', [g[0].from, g[g.length - 1].to]);
+          const g = X[i].guess, e = compile(g, S, i, known);
+          if (e.ids.size) throw new ParseError('E_GUESS_NOT_NUMBER', spanOf(g));
           guess.set(R.slot, e.f([]));
         }
       }
       else if (p.k === 'obj') {
         if (p.rel) rel(X[i].rel, i);
-        const e = compile(X[i].expr, S, i);
-        obj = { sign: p.dir, f: e.f, ids: e.ids, line: i, label: p.label };
+        const e = compile(X[i].expr, S, i, known);
+        if (obj) note(diag('W_GOAL_SUPERSEDED', obj.line, obj.span[0], obj.span[1], { n: i + 1 }));
+        obj = { sign: p.dir, f: e.f, ids: e.ids, line: i, label: p.label, span: spanOf(X[i].expr) };
         R = { k: 'obj' };
       }
       else if (p.k === 'rel') R = rel(X[i].tokens, i);
@@ -123,17 +203,29 @@ export function build(text) {
       }
     } catch (e) {
       if (!(e instanceof ParseError)) throw e;
-      const d = diag(e.code, i, e.s[0], e.s[1], e.args);
-      diagnostics.push(d);
+      const d = (hints && reserved(i)) || diag(e.code, i, e.s[0], e.s[1], e.args, fixFor(e, i));
+      note(d);
       R = errorRow(d);
     }
     out.push(R);
   });
+  const stack = new Set();
+  const constant = s => {
+    const d = defs.get(s);
+    if (!d || stack.has(s)) return false;
+    stack.add(s);
+    const yes = [...d.ids].every(constant);
+    stack.delete(s);
+    return yes;
+  };
+  for (const r of redefs) {
+    if (constant(r.s) && [...r.rhs].every(constant)) note(diag('W_REDEFINED_AS_RULE', r.line, r.at[0], r.at[1], { name: r.nm, n: r.first + 1 }));
+  }
   const order = [], st = new Map();
   const visit = s => {
     const d = defs.get(s); if (!d) return;
     const q = st.get(s); if (q === 2) return;
-    if (q === 1) { defs.delete(s); cons.push({ op: '=', l: E => E[s], r: d.f, ids: new Set([...d.ids, s]), line: d.line, s: 1 }); out[d.line] = { k: 'unk', slot: s }; return; }
+    if (q === 1) { defs.delete(s); cons.push({ op: '=', l: E => E[s], r: d.f, ids: new Set([...d.ids, s]), line: d.line, s: 1 }); out[d.line] = { k: 'unk', slot: s }; note(diag('I_CYCLE_AS_EQUATION', d.line, d.span[0], d.span[1])); return; }
     st.set(s, 1); d.ids.forEach(visit); st.set(s, 2);
     if (defs.has(s)) order.push(d);
   };
@@ -147,10 +239,23 @@ export function build(text) {
     [...cons, ...(obj ? [obj] : [])].forEach(c => c.ids.forEach(walk));
     const cand = [...seen].filter(s => defs.has(s) && !defs.get(s).ids.size), E = run([]), broken = cons.some(c => !holds(c, E));
     if (obj || broken) {
-      if (cand.length === 1) { const s = cand[0], d = defs.get(s), v = d.f([]); defs.delete(s); order.splice(order.indexOf(d), 1); guess.set(s, v); out[d.line] = { k: 'unk', slot: s, was: v }; unk = [s]; auto = S.names[s]; }
+      if (cand.length === 1) {
+        const s = cand[0], d = defs.get(s), v = d.f([]);
+        defs.delete(s); order.splice(order.indexOf(d), 1); guess.set(s, v); out[d.line] = { k: 'unk', slot: s, was: v }; unk = [s]; auto = S.names[s];
+        const at = obj ? obj : cons.find(c => !holds(c, E)) || cons[0], end = codeEnd(lines[at.line]);
+        note(diag('I_AUTO_FREE', at.line, at.span ? at.span[0] : 0, at.span ? at.span[1] : end, { name: auto }, byChanging(auto, at.line, end)));
+      }
       else ask = cand.length > 1 || !!obj;
     }
   }
+  if (!diagnostics.some(d => d.severity === 'error')) {
+    for (const o of facts.occ) {
+      if (facts.plain.get(o.key) !== 1 || S.claimed.has(o.key) || has(CONST, o.key)) continue;
+      const w = nearest(o.raw, [...S.claimed].map(c => S.names[S.idx.get(c)] || c));
+      note(diag('W_NAME_USED_ONCE', o.line, o.s[0], o.s[1], { name: o.raw }, w ? fix('Use ' + w, o.line, o.s[0], o.s[1], w) : null));
+    }
+  }
+  diagnostics.sort((a, b) => a.line - b.line || a.from - b.from);
   const g0 = unk.map((s, i) => guess.has(s) ? guess.get(s) : 1 + .137 * i), E0 = run(g0);
   cons.forEach(c => { const m = Math.max(1, Math.abs(c.l(E0)), Math.abs(c.r(E0))); c.s = isFinite(m) ? 1 / m : 1; });
   let sf = 1; if (obj) { const v = Math.abs(obj.f(E0)); if (isFinite(v) && v > 1) sf = 1 / v; }

@@ -10,7 +10,7 @@ Phase 1, working from the step order derived from `PLAN.md` section 4 and `CONTR
 - [x] p1.s2 lexer, phrase table, statements (U-lex-legacy, U-stmt-legacy), done, below
 - [x] p1.s3 parser, AST, float back end (P-expr bit equality), done, below
 - [x] p1.s4 `build` rewired onto `statement`, `parse` and `compileFloat`; error diagnostics with codes and spans (done, below)
-- [ ] p1.s5 model-level diagnostics and warnings: `E_RESERVED_WORD` (g7-above), `E_UNKNOWN_FUNCTION` (g7-sqr), `W_CURRENCY_IGNORED` (g7-cur), `W_NAME_USED_ONCE` with fix (g7-typo), `I_STRICT_AS_NONSTRICT`, `I_AUTO_FREE`, `W_REDEFINED_AS_RULE`, `W_GOAL_SUPERSEDED`, `I_CYCLE_AS_EQUATION`; minimal display of warnings and infos in the page
+- [x] p1.s5 model-level diagnostics, fixes and the display of warnings and infos (done, below)
 - [ ] p1.s6 classification and affine extraction, probe deleted (G1)
 - [ ] p1.s7 independent audit evaluator and residual, certify, result v2 (G2, G3)
 - [ ] p1.s8 exact derivatives in LM and BFGS (golden strength `close`)
@@ -87,6 +87,21 @@ Evidence: on the 74 golden sheets the snapshot equals the oracle's on 73 and dif
 
 Intended differences from legacy: wording of error messages (they now come from the catalogue, for example `Missing )` and `Line ends too early`); a function with the wrong number of arguments is an error (`g7-arity`); a number directly followed by a lone `e` is `E_BAD_NUMBER`. An empty side of a relation is `E_EMPTY_SIDE` (legacy said `unfinished`; same line).
 
+## Phase 1 step 5: model-level diagnostics and their display
+
+New in `build`: `E_UNKNOWN_FUNCTION` (a name directly followed by `(` that appears nowhere else in the sheet and is not declared; fix: the nearest function name), `E_RESERVED_WORD` (a keyword used as a name: on a line that fails to parse, the first reserved word whose renaming to `word_` makes the line parse; the retry runs with hints off so it cannot recurse), `W_NAME_USED_ONCE` (fix: nearest sheet name, only when the sheet has no errors), `W_REDEFINED_AS_RULE`, `W_GOAL_SUPERSEDED`, `W_CURRENCY_IGNORED` (one per symbol), `I_STRICT_AS_NONSTRICT` (one per `<` or `>`, including the phrase forms), `I_AUTO_FREE` (fix: append ` by changing name` before any comment), `I_CYCLE_AS_EQUATION`. Fixes were added to the codes from step 4: `E_MISSING_PAREN` (insert `)`), `E_EXTRA_PAREN` and `E_UNKNOWN_CHAR` (delete), `E_JOIN_WORDS` (`a_b`), `E_TOLERANCE_TWICE` (delete line). The reserved-word set sits in `parse/phrases.js` (every single word of the phrase table and statement keywords), the nearest-name rule (optimal string alignment, limit 1 for words of at most 4 letters else 2, unique minimum only, never the word itself) in `diagnostics.js`. The two legacy solver notes that these codes replace were removed from `solve.js`.
+
+Page: warning lines get an amber `!` in the gutter, a wavy underline on the span, and the message after the value in the result column (full text as hover title); infos get a dotted underline and appear in the verdict notes (ordered strict, auto-free, cycle, de-duplicated by text). Error rows and the notice bar are as before. Checked by eye in light and dark themes.
+
+Evidence: every fix, applied to its sheet, makes its own diagnostic disappear and leaves no error; the `allowed.json` facts for `g7-sqr`, `g7-cur`, `g7-above`, `g7-typo`, `g7-arity` hold (code, line, and `fixInsert` `price`); none of the seven built-in examples carries a diagnostic; twenty hand mutations of the diagnostics logic are each killed; `tests/browser/diagnostics-ui.test.mjs` checks gutter, markup and result column on the dist file and on the module page; the legacy parity test still passes with its documented normalisations.
+
+Decisions (mine, as owner of this item):
+- `W_REDEFINED_AS_RULE` is narrower than the catalogue row ("second `name = expr`"): it fires only when both lines are constants through the definitions, and never when the second line names what to change. Built-in examples 2 (Loan) and 4 (Fence) use a second value line as a target, so the literal rule put a warning on the app's own examples. `x = 1` then `x = 2` still warns.
+- `W_NAME_USED_ONCE` follows the catalogue literally, so `x + y > 3` warns for both names.
+- Info messages have no trailing period, as in the catalogue; the legacy notes ended with one.
+- Not built: applying a fix from the page, and hover text on the underlines (the textarea sits above the highlight layer). `Fix` exists as data for the page to use later.
+- `sqr(x) = 4` is now an error (G7), so it left the legacy-parity sheet list; the strict-inequality and name-once sheets in that list were rewritten to avoid the new marks.
+
 ## Needs human
 
 1. Resolved: the user confirmed, in the notes of `sonnet-1`, that `plan/BUILD-PLAN.md` does not exist and no more files are coming. The step order derived from `PLAN.md` section 4, `CONTRACTS.md` and `TESTS.md` stands. Decisions that `PLAN.md` lists under "Must decide" are made by the builder who owns that item and written in that builder's notes file.
@@ -106,4 +121,4 @@ Intended differences from legacy: wording of error messages (they now come from 
 
 ## Next
 
-p1.s5: the reserved-word list derived from the phrase table and statement keywords, the nearest-name suggestion for `W_NAME_USED_ONCE`, `E_UNKNOWN_FUNCTION` from the `callLike` mark, and the warning and info display in the page (wavy underline, gutter mark, text after the value). The draft on `main` under `draft/` (Opus reviewed it by reading only, nothing was run) has `expression`, `polynomial`, `differentiate` and `audit`; each is ported only after unit tests against an independent reference. Opus listed gaps to cover with corpus cases first: `x(y+1)` read as a call, display-line names becoming LP unknowns showing 0, dyadic-only root box bounds. Its `sheet.mjs` still refuses a goal that starts with a bracket (`minimize (x - 3)^2`), the legacy defect behind `adv-004`.
+p1.s6: symbolic classification and affine extraction, replacing the legacy probe in `solvers/lp` (G1: `y <= min(x, 5000)` must stop being reported as proven). The draft on `main` under `draft/` (Opus reviewed it by reading only, nothing was run) has `expression`, `polynomial`, `differentiate` and `audit`; each is ported only after unit tests against an independent reference. Opus listed gaps to cover with corpus cases first: `x(y+1)` read as a call, display-line names becoming LP unknowns showing 0, dyadic-only root box bounds. Its `sheet.mjs` still refuses a goal that starts with a bracket (`minimize (x - 3)^2`), the legacy defect behind `adv-004`.

@@ -92,7 +92,9 @@ function modelDiff(text) {
   return null;
 }
 
-const intended = text => engine.build(text).diagnostics.some(d => d.code === 'E_FUNCTION_ARITY' || (d.code === 'E_BAD_NUMBER' && /e$/i.test(d.message)));
+const intended = text => engine.build(text).diagnostics.some(d => d.code === 'E_FUNCTION_ARITY' || d.code === 'E_UNKNOWN_FUNCTION' || (d.code === 'E_BAD_NUMBER' && /e$/i.test(d.message)));
+
+const MOVED = /^Strict < and > are treated|^Nothing marked free\./;
 
 test('P-build: 6000 random sheets build the same model as legacy', () => {
   const r = rng(0xB011D);
@@ -122,6 +124,8 @@ test('P-build: 400 random sheets solve to the same snapshot as legacy', () => {
     const a = snapshotSheet(oracle, text), b = snapshotSheet(engine, text);
     if (a.err) a.err.message = null;
     if (b.err) b.err.message = null;
+    if (a.notes) a.notes = a.notes.filter(n => !MOVED.test(n));
+    if (b.notes) b.notes = b.notes.filter(n => !MOVED.test(n));
     if (canonical(a) !== canonical(b)) { if (failures.length < 4) failures.push(JSON.stringify(text)); continue; }
     if (a.status) solved++;
   }
