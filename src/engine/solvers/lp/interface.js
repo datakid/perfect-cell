@@ -1,4 +1,5 @@
 import { simplex } from './tableau.js';
+import { solveRevised } from './revised.js';
 
 const OPS = { '<=': '<', '>=': '>', '=': '=' };
 const DEFAULT_FEAS = 1e-7;
@@ -44,6 +45,10 @@ export function solveLP(problem) {
   if (budget && budget.exhausted) return outcome('limit');
   for (let j = 0; j < n; j++) if (lo[j] > hi[j] || lo[j] === Infinity || hi[j] === -Infinity) return outcome('infeasible');
   if (n === 0) return constantRows(problem.rows, feas);
+  if (problem.core === 'revised') {
+    const r = solveRevised({ n, rows: problem.rows, lo, hi, c, feas, budget });
+    return { status: r.status, x: r.x, f: r.f, basis: r.basis, y: r.y, d: r.d, ray: r.ray, farkas: r.farkas };
+  }
   const rows = withBounds(problem);
   const work = { work: 0 };
   const r = simplex(rows.map(k => k.a), rows.map(k => k.op), rows.map(k => k.b), Array.from(c), feas, work);
