@@ -1,4 +1,6 @@
-export function linear(M) {
+import { rank } from '../../classify/classify.js';
+
+function probe(M) {
   const n = M.unk.length, H = 1024, pts = [3, 5, 8].map(k => M.unk.map((_, i) => ((i + 1) * k * 7919 % 997) / 9.97 - 50));
   const form = F => {
     const z = Array(n).fill(0), c = F(z), a = [];
@@ -17,6 +19,54 @@ export function linear(M) {
   let c = Array(n).fill(0);
   if (M.obj) { const q = form(x => M.obj.f(M.run(x))); if (!q) return null; const s = Math.max(...q.a.map(Math.abs)) || 1; c = q.a.map(v => M.obj.sign * v / s); }
   return { A, ops, b, c };
+}
+
+function exact(M) {
+  const n = M.unk.length;
+  const dense = f => {
+    const a = [];
+    for (let j = 0; j < n; j++) a.push(f.coef.get(j) || 0);
+    return a;
+  };
+  const A = [], ops = [], b = [];
+  for (const k of M.cons) {
+    const L = M.affine(k.la), R = M.affine(k.ra), l = dense(L), r = dense(R);
+    const a = l.map((v, j) => v - r[j]), s = Math.max(...a.map(Math.abs)) || 1;
+    A.push(a.map(v => v / s)); ops.push(k.op); b.push(-(L.c0 - R.c0) / s);
+  }
+  let c = Array(n).fill(0);
+  if (M.obj) {
+    const a = dense(M.affine(M.obj.ast)), s = Math.max(...a.map(Math.abs)) || 1;
+    c = a.map(v => M.obj.sign * v / s);
+  }
+  return { A, ops, b, c };
+}
+
+export function linear(M) {
+  if (rank(M.classes.sheet) > rank('affine')) return null;
+  const p = probe(M);
+  const q = p && agrees(M, p.A, p.b, p.c) ? p : exact(M);
+  return [...q.A.flat(), ...q.b, ...q.c].every(Number.isFinite) ? q : null;
+}
+
+function agrees(M, A, b, c) {
+  const n = M.unk.length;
+  const dense = f => {
+    const a = [];
+    for (let j = 0; j < n; j++) a.push(f.coef.get(j) || 0);
+    return a;
+  };
+  for (let i = 0; i < M.cons.length; i++) {
+    const L = M.affine(M.cons[i].la), R = M.affine(M.cons[i].ra), l = dense(L), r = dense(R);
+    const a = l.map((v, j) => v - r[j]), c0 = L.c0 - R.c0, s = Math.max(...a.map(Math.abs)) || 1;
+    for (let j = 0; j < n; j++) if (!(Math.abs(A[i][j] - a[j] / s) <= 1e-9)) return false;
+    if (!(Math.abs(b[i] + c0 / s) <= 1e-9 * (1 + Math.abs(c0 / s)))) return false;
+  }
+  if (M.obj) {
+    const q = dense(M.affine(M.obj.ast)), s = Math.max(...q.map(Math.abs)) || 1;
+    for (let j = 0; j < n; j++) if (!(Math.abs(c[j] - M.obj.sign * q[j] / s) <= 1e-9)) return false;
+  }
+  return true;
 }
 
 export function simplex(A, ops, b, c, feas = 1e-7, W = { work: 0 }) {

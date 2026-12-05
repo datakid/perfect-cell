@@ -533,7 +533,7 @@ function statement(line) {
   });
   src = sub(src, /\b(?:is equal to|equal to|equals|is|are)\b/gi, g => [lit(src, '=', g.index, g.index + g[0].length, true)]);
   t = src.text;
-  m = /^(maximi[sz]e|minimi[sz]e|max|min)\s+(?!\()(.+)$/id.exec(t);
+  m = /^(maximi[sz]e|minimi[sz]e)\s+(.+)$/id.exec(t) || /^(max|min)\s+(?!\()(.+)$/id.exec(t);
   if (m) return objective(src, /^ma/i.test(m[1]) ? -1 : 1, m.indices[2][0], t.length, out);
   m = /^(?:make\s+)?(.+?)\s+as\s+(large|big|high|great|small|low|little)\s+as\s+possible$/id.exec(t);
   if (m) return objective(src, /^(l[ao]|b|h|g)/i.test(m[2]) && !/^(low|little)/i.test(m[2]) ? -1 : 1, m.indices[1][0], m.indices[1][1], out);
@@ -774,6 +774,127 @@ function compileFloat(n) {
 }
 return { compileFloat };
 })();
+const __m_engine_classify_classify = (() => {
+'use strict';
+const CLASSES = ['constant', 'affine', 'quadratic', 'polynomial', 'smooth', 'nonsmooth'];
+
+const SMOOTH = new Set(['sqrt', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'ln', 'log', 'exp']);
+const NONSMOOTH = new Set(['abs', 'min', 'max', 'round', 'floor', 'ceil', 'sign']);
+
+const rank = c => CLASSES.indexOf(c);
+
+const worst = (...cs) => cs.reduce((a, b) => (rank(b) > rank(a) ? b : a), 'constant');
+
+function classOf(n, ctx) {
+  switch (n.t) {
+    case 'num':
+    case 'konst':
+      return 'constant';
+    case 'var':
+    case 'ref': {
+      const d = ctx.defs.get(n.slot);
+      if (!d) return 'affine';
+      if (!ctx.memo.has(n.slot)) ctx.memo.set(n.slot, classOf(d.ast, ctx));
+      return ctx.memo.get(n.slot);
+    }
+    case 'neg':
+    case 'pct':
+      return classOf(n.a, ctx);
+    case 'add':
+    case 'sub':
+      return worst(classOf(n.a, ctx), classOf(n.b, ctx));
+    case 'mul': {
+      const a = classOf(n.a, ctx), b = classOf(n.b, ctx);
+      if (a === 'constant') return b;
+      if (b === 'constant') return a;
+      if (rank(a) > rank('polynomial') || rank(b) > rank('polynomial')) return worst(a, b, 'smooth');
+      if (a === 'affine' && b === 'affine') return 'quadratic';
+      return 'polynomial';
+    }
+    case 'div': {
+      const a = classOf(n.a, ctx), b = classOf(n.b, ctx);
+      if (b === 'constant') {
+        if (a === 'constant') return 'constant';
+        const d = ctx.value(n.b);
+        return d !== 0 && Number.isFinite(d) ? a : worst(a, 'smooth');
+      }
+      return worst(a, b, 'smooth');
+    }
+    case 'pow': {
+      const a = classOf(n.a, ctx), b = classOf(n.b, ctx);
+      if (a === 'constant' && b === 'constant') return 'constant';
+      if (b !== 'constant') return worst(a, b, 'smooth');
+      const k = ctx.value(n.b);
+      if (!Number.isInteger(k) || k < 0) return worst(a, 'smooth');
+      if (k === 0) return 'constant';
+      if (k === 1) return a;
+      if (a === 'affine' && k === 2) return 'quadratic';
+      return rank(a) <= rank('polynomial') ? 'polynomial' : worst(a, 'smooth');
+    }
+    case 'call': {
+      const cs = n.args.map(a => classOf(a, ctx));
+      if (cs.every(c => c === 'constant')) return 'constant';
+      if (NONSMOOTH.has(n.fn)) return 'nonsmooth';
+      if (SMOOTH.has(n.fn)) return worst('smooth', ...cs);
+      return 'nonsmooth';
+    }
+    default:
+      throw new Error('cannot classify a ' + n.t + ' node');
+  }
+}
+return { CLASSES, rank, worst, classOf };
+})();
+const __m_engine_eval_affine = (() => {
+'use strict';
+const { CONST } = __m_engine_constants;
+const { classOf, rank } = __m_engine_classify_classify;
+const scale = (f, k) => ({ c0: f.c0 * k, coef: new Map([...f.coef].map(([i, v]) => [i, v * k])) });
+const shrink = (f, k) => ({ c0: f.c0 / k, coef: new Map([...f.coef].map(([i, v]) => [i, v / k])) });
+const none = c0 => ({ c0, coef: new Map() });
+
+function combine(a, b, sign) {
+  const coef = new Map(a.coef);
+  for (const [i, v] of b.coef) coef.set(i, coef.has(i) ? coef.get(i) + sign * v : sign * v);
+  return { c0: a.c0 + sign * b.c0, coef };
+}
+
+function affine(n, ctx) {
+  if (rank(classOf(n, ctx)) > rank('affine')) throw new Error('affine form of a non-affine ' + n.t + ' node');
+  if (classOf(n, ctx) === 'constant') return none(ctx.value(n));
+  switch (n.t) {
+    case 'var':
+    case 'ref': {
+      const d = ctx.defs.get(n.slot);
+      if (d) {
+        if (!ctx.forms.has(n.slot)) ctx.forms.set(n.slot, affine(d.ast, ctx));
+        return ctx.forms.get(n.slot);
+      }
+      return { c0: 0, coef: new Map([[ctx.unkIndex.get(n.slot), 1]]) };
+    }
+    case 'konst':
+      return none(CONST[n.key]);
+    case 'neg':
+      return scale(affine(n.a, ctx), -1);
+    case 'pct':
+      return shrink(affine(n.a, ctx), 100);
+    case 'add':
+      return combine(affine(n.a, ctx), affine(n.b, ctx), 1);
+    case 'sub':
+      return combine(affine(n.a, ctx), affine(n.b, ctx), -1);
+    case 'mul': {
+      if (classOf(n.a, ctx) === 'constant') return scale(affine(n.b, ctx), ctx.value(n.a));
+      return scale(affine(n.a, ctx), ctx.value(n.b));
+    }
+    case 'div':
+      return shrink(affine(n.a, ctx), ctx.value(n.b));
+    case 'pow':
+      return affine(n.a, ctx);
+    default:
+      throw new Error('affine form of a ' + n.t + ' node');
+  }
+}
+return { affine };
+})();
 const __m_engine_model_build = (() => {
 'use strict';
 const { CONST, EXP, FN } = __m_engine_constants;
@@ -784,6 +905,8 @@ const { RESERVED } = __m_engine_parse_phrases;
 const { parse, ParseError } = __m_engine_parse_parser;
 const { children, resolveNames } = __m_engine_parse_ast;
 const { compileFloat } = __m_engine_eval_float;
+const { affine } = __m_engine_eval_affine;
+const { classOf, worst } = __m_engine_classify_classify;
 const RELSET = new Set(['<=', '>=', '=<', '=>', '==', '=', '<', '>']);
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const isRel = k => k.t === 'op' && RELSET.has(k.v);
@@ -840,7 +963,7 @@ function compile(tokens, S, line, known) {
     ids.add(slot);
     return { t: 'var', s: n.s, line, slot };
   });
-  return { f: compileFloat(tree), ids };
+  return { f: compileFloat(tree), ids, ast: tree };
 }
 
 const expanded = p => ({ tokens: p.tokens && expandPhrases(p.tokens), expr: p.expr && expandPhrases(p.expr), rel: p.rel && expandPhrases(p.rel), guess: p.guess && expandPhrases(p.guess) });
@@ -910,7 +1033,7 @@ function core(text, hints) {
     if (q.ops.length === 0) return { k: 'val', f: side(q, 0, line).f };
     if (q.ops.length === 1 && /^=+$/.test(q.ops[0].v) && single(q.parts[0])) {
       const nm = q.parts[0][0].text, key = nm.toLowerCase(), e = side(q, 1, line), s = S.slot(key, nm), at = [q.parts[0][0].from, q.parts[0][0].to];
-      if (!defs.has(s) && !want.has(key)) { defs.set(s, { slot: s, f: e.f, ids: e.ids, line, span: at }); return { k: 'def', slot: s }; }
+      if (!defs.has(s) && !want.has(key)) { defs.set(s, { slot: s, f: e.f, ids: e.ids, line, span: at, ast: e.ast }); return { k: 'def', slot: s }; }
       if (want.has(key) && !e.ids.size && !guess.has(s)) { const v = e.f([]); guess.set(s, v); return { k: 'unk', slot: s, was: v }; }
       if (defs.has(s) && !want.has(key) && !(P[line].vary || []).length) redefs.push({ s, line, at, nm, first: defs.get(s).line, rhs: e.ids });
     }
@@ -921,7 +1044,7 @@ function core(text, hints) {
         strict = true;
         note(diag('I_STRICT_AS_NONSTRICT', line, q.ops[j].from, q.ops[j].to));
       }
-      made.push({ op: o || '=', l: a.f, r: b.f, ids: new Set([...a.ids, ...b.ids]), line, s: 1 });
+      made.push({ op: o || '=', l: a.f, r: b.f, la: a.ast, ra: b.ast, ids: new Set([...a.ids, ...b.ids]), line, s: 1 });
     }
     cons.push(...made);
     return { k: 'con', cons: made };
@@ -967,7 +1090,7 @@ function core(text, hints) {
         if (p.rel) rel(X[i].rel, i);
         const e = compile(X[i].expr, S, i, known);
         if (obj) note(diag('W_GOAL_SUPERSEDED', obj.line, obj.span[0], obj.span[1], { n: i + 1 }));
-        obj = { sign: p.dir, f: e.f, ids: e.ids, line: i, label: p.label, span: spanOf(X[i].expr) };
+        obj = { sign: p.dir, f: e.f, ids: e.ids, ast: e.ast, line: i, label: p.label, span: spanOf(X[i].expr) };
         R = { k: 'obj' };
       }
       else if (p.k === 'rel') R = rel(X[i].tokens, i);
@@ -1002,7 +1125,7 @@ function core(text, hints) {
   const visit = s => {
     const d = defs.get(s); if (!d) return;
     const q = st.get(s); if (q === 2) return;
-    if (q === 1) { defs.delete(s); cons.push({ op: '=', l: E => E[s], r: d.f, ids: new Set([...d.ids, s]), line: d.line, s: 1 }); out[d.line] = { k: 'unk', slot: s }; note(diag('I_CYCLE_AS_EQUATION', d.line, d.span[0], d.span[1])); return; }
+    if (q === 1) { defs.delete(s); cons.push({ op: '=', l: E => E[s], r: d.f, la: { t: 'var', slot: s }, ra: d.ast, ids: new Set([...d.ids, s]), line: d.line, s: 1 }); out[d.line] = { k: 'unk', slot: s }; note(diag('I_CYCLE_AS_EQUATION', d.line, d.span[0], d.span[1])); return; }
     st.set(s, 1); d.ids.forEach(visit); st.set(s, 2);
     if (defs.has(s)) order.push(d);
   };
@@ -1033,10 +1156,15 @@ function core(text, hints) {
     }
   }
   diagnostics.sort((a, b) => a.line - b.line || a.from - b.from);
+  const unkIndex = new Map(unk.map((s, i) => [s, i]));
+  let zero = null;
+  const ctx = { defs, memo: new Map(), forms: new Map(), unkIndex, value: node => compileFloat(node)(zero || (zero = run(unk.map(() => 0)))) };
+  const byCons = cons.map(c => worst(classOf(c.la, ctx), classOf(c.ra, ctx))), byObj = obj ? classOf(obj.ast, ctx) : null;
+  const classes = { cons: byCons, obj: byObj, sheet: worst(...byCons, byObj || 'constant') };
   const g0 = unk.map((s, i) => guess.has(s) ? guess.get(s) : 1 + .137 * i), E0 = run(g0);
   cons.forEach(c => { const m = Math.max(1, Math.abs(c.l(E0)), Math.abs(c.r(E0))); c.s = isFinite(m) ? 1 / m : 1; });
   let sf = 1; if (obj) { const v = Math.abs(obj.f(E0)); if (isFinite(v) && v > 1) sf = 1 / v; }
-  return { lines, out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, err: out.findIndex(r => r.k === 'err') };
+  return { lines, out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), err: out.findIndex(r => r.k === 'err') };
 }
 return { build };
 })();
@@ -1144,7 +1272,8 @@ return { lm };
 })();
 const __m_engine_solvers_lp_tableau = (() => {
 'use strict';
-function linear(M) {
+const { rank } = __m_engine_classify_classify;
+function probe(M) {
   const n = M.unk.length, H = 1024, pts = [3, 5, 8].map(k => M.unk.map((_, i) => ((i + 1) * k * 7919 % 997) / 9.97 - 50));
   const form = F => {
     const z = Array(n).fill(0), c = F(z), a = [];
@@ -1163,6 +1292,54 @@ function linear(M) {
   let c = Array(n).fill(0);
   if (M.obj) { const q = form(x => M.obj.f(M.run(x))); if (!q) return null; const s = Math.max(...q.a.map(Math.abs)) || 1; c = q.a.map(v => M.obj.sign * v / s); }
   return { A, ops, b, c };
+}
+
+function exact(M) {
+  const n = M.unk.length;
+  const dense = f => {
+    const a = [];
+    for (let j = 0; j < n; j++) a.push(f.coef.get(j) || 0);
+    return a;
+  };
+  const A = [], ops = [], b = [];
+  for (const k of M.cons) {
+    const L = M.affine(k.la), R = M.affine(k.ra), l = dense(L), r = dense(R);
+    const a = l.map((v, j) => v - r[j]), s = Math.max(...a.map(Math.abs)) || 1;
+    A.push(a.map(v => v / s)); ops.push(k.op); b.push(-(L.c0 - R.c0) / s);
+  }
+  let c = Array(n).fill(0);
+  if (M.obj) {
+    const a = dense(M.affine(M.obj.ast)), s = Math.max(...a.map(Math.abs)) || 1;
+    c = a.map(v => M.obj.sign * v / s);
+  }
+  return { A, ops, b, c };
+}
+
+function linear(M) {
+  if (rank(M.classes.sheet) > rank('affine')) return null;
+  const p = probe(M);
+  const q = p && agrees(M, p.A, p.b, p.c) ? p : exact(M);
+  return [...q.A.flat(), ...q.b, ...q.c].every(Number.isFinite) ? q : null;
+}
+
+function agrees(M, A, b, c) {
+  const n = M.unk.length;
+  const dense = f => {
+    const a = [];
+    for (let j = 0; j < n; j++) a.push(f.coef.get(j) || 0);
+    return a;
+  };
+  for (let i = 0; i < M.cons.length; i++) {
+    const L = M.affine(M.cons[i].la), R = M.affine(M.cons[i].ra), l = dense(L), r = dense(R);
+    const a = l.map((v, j) => v - r[j]), c0 = L.c0 - R.c0, s = Math.max(...a.map(Math.abs)) || 1;
+    for (let j = 0; j < n; j++) if (!(Math.abs(A[i][j] - a[j] / s) <= 1e-9)) return false;
+    if (!(Math.abs(b[i] + c0 / s) <= 1e-9 * (1 + Math.abs(c0 / s)))) return false;
+  }
+  if (M.obj) {
+    const q = dense(M.affine(M.obj.ast)), s = Math.max(...q.map(Math.abs)) || 1;
+    for (let j = 0; j < n; j++) if (!(Math.abs(c[j] - M.obj.sign * q[j] / s) <= 1e-9)) return false;
+  }
+  return true;
 }
 
 function simplex(A, ops, b, c, feas = 1e-7, W = { work: 0 }) {

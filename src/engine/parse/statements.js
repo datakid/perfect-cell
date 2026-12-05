@@ -56,7 +56,7 @@ export function statement(line) {
   });
   src = sub(src, /\b(?:is equal to|equal to|equals|is|are)\b/gi, g => [lit(src, '=', g.index, g.index + g[0].length, true)]);
   t = src.text;
-  m = /^(maximi[sz]e|minimi[sz]e|max|min)\s+(?!\()(.+)$/id.exec(t);
+  m = /^(maximi[sz]e|minimi[sz]e)\s+(.+)$/id.exec(t) || /^(max|min)\s+(?!\()(.+)$/id.exec(t);
   if (m) return objective(src, /^ma/i.test(m[1]) ? -1 : 1, m.indices[2][0], t.length, out);
   m = /^(?:make\s+)?(.+?)\s+as\s+(large|big|high|great|small|low|little)\s+as\s+possible$/id.exec(t);
   if (m) return objective(src, /^(l[ao]|b|h|g)/i.test(m[2]) && !/^(low|little)/i.test(m[2]) ? -1 : 1, m.indices[1][0], m.indices[1][1], out);

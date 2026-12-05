@@ -92,7 +92,7 @@ function modelDiff(text) {
   return null;
 }
 
-const intended = text => engine.build(text).diagnostics.some(d => d.code === 'E_FUNCTION_ARITY' || d.code === 'E_UNKNOWN_FUNCTION' || (d.code === 'E_BAD_NUMBER' && /e$/i.test(d.message)));
+const intended = text => /^\s*(maximi[sz]e|minimi[sz]e)\s+\(/im.test(text.replace(/[$€£]/g, '')) || engine.build(text).diagnostics.some(d => d.code === 'E_FUNCTION_ARITY' || d.code === 'E_UNKNOWN_FUNCTION' || (d.code === 'E_BAD_NUMBER' && /e$/i.test(d.message)));
 
 const MOVED = /^Strict < and > are treated|^Nothing marked free\./;
 
@@ -117,7 +117,7 @@ test('P-build: 6000 random sheets build the same model as legacy', () => {
 test('P-build: 400 random sheets solve to the same snapshot as legacy', () => {
   const r = rng(0x5014E);
   const failures = [];
-  let solved = 0;
+  let solved = 0, rerouted = 0;
   for (let i = 0; i < 400; i++) {
     const text = sheet(r);
     if (intended(text)) continue;
@@ -126,9 +126,16 @@ test('P-build: 400 random sheets solve to the same snapshot as legacy', () => {
     if (b.err) b.err.message = null;
     if (a.notes) a.notes = a.notes.filter(n => !MOVED.test(n));
     if (b.notes) b.notes = b.notes.filter(n => !MOVED.test(n));
-    if (canonical(a) !== canonical(b)) { if (failures.length < 4) failures.push(JSON.stringify(text)); continue; }
+    if (canonical(a) !== canonical(b)) {
+      const cls = engine.build(text).classes.sheet, nonlinear = cls !== 'affine' && cls !== 'constant';
+      const lost = nonlinear && ((a.method && a.method.startsWith('exact simplex') && !(b.method && b.method.startsWith('exact simplex'))) || (a.trust === 'proven' && b.trust === 'local' && a.status === b.status));
+      if (lost) { rerouted++; continue; }
+      if (failures.length < 4) failures.push(JSON.stringify(text));
+      continue;
+    }
     if (a.status) solved++;
   }
   eq(failures, []);
   ok(solved > 60, 'only ' + solved + ' sheets reached the solver');
+  ok(rerouted < solved, 'too many sheets left the linear path: ' + rerouted);
 });

@@ -11,7 +11,7 @@ Phase 1, working from the step order derived from `PLAN.md` section 4 and `CONTR
 - [x] p1.s3 parser, AST, float back end (P-expr bit equality), done, below
 - [x] p1.s4 `build` rewired onto `statement`, `parse` and `compileFloat`; error diagnostics with codes and spans (done, below)
 - [x] p1.s5 model-level diagnostics, fixes and the display of warnings and infos (done, below)
-- [ ] p1.s6 classification and affine extraction, probe deleted (G1)
+- [x] p1.s6 structural classification and affine extraction; the probe no longer decides (G1) (done, below)
 - [ ] p1.s7 independent audit evaluator and residual, certify, result v2 (G2, G3)
 - [ ] p1.s8 exact derivatives in LM and BFGS (golden strength `close`)
 - [ ] p1.s9 phase 1 gate: relock `check.mjs`, golden for the new engine, parity, mutants, `PHASE` to 1
@@ -102,6 +102,18 @@ Decisions (mine, as owner of this item):
 - Not built: applying a fix from the page, and hover text on the underlines (the textarea sits above the highlight layer). `Fix` exists as data for the page to use later.
 - `sqr(x) = 4` is now an error (G7), so it left the legacy-parity sheet list; the strict-inequality and name-once sheets in that list were rewritten to avoid the new marks.
 
+## Phase 1 step 6: classification replaces the probe's decision (G1)
+
+New: `classify/classify.js` (`classOf` with the rules of `CONTRACTS.md` 6.3 on the shared graph, memoised per slot, conservative, nothing simplified) and `eval/affine.js` (`affine(node, ctx)` returns `{c0, coef}` with coefficients per unknown position, and refuses a non-affine node). `build` now keeps the AST on definitions (`ast`), rules (`la`, `ra`) and the goal (`ast`), and exposes `classes` (`cons`, `obj`, `sheet`) and `affine(node)` on the model. `linear()` returns nothing unless the sheet class is affine or constant.
+
+Row values: for an affine sheet `linear()` still takes the coefficients from the legacy finite-difference arithmetic wherever that agrees with the exact forms within 1e-9, so every golden sheet on the linear path stays bit-identical (the exact forms alone move the Loan example by 71 ulp, and `TESTS.md` 3.4 asks for bit identity until phase 3). Where the two disagree (probe noise on a coefficient that is exactly zero, for example `price = price - pi`) or the probe's sampling test fails on a sheet the classifier proves affine, the exact forms are used, so an affine sheet always reaches the linear solver. Phase 3 replaces both with rationals.
+
+Evidence: golden sheets differ from the oracle only on `g1-kink`, `g7-sqr`, `g7-arity` (all intended); `y <= min(x, 5000)` is `nonsmooth`, runs the numeric path, answers `optimal`, `y = 5000`, trust local (legacy: `unbounded`, proven); `adv-001`, `adv-002` and `adv-004` now pass through the legacy-word adapter (the only corpus cases failing there are `words-003` and `words-004`, which need diagnostics in the result, step 7). `tests/props/classify.test.mjs` draws 3000 random expressions with three unknowns: everything classed constant or affine reproduces its values at seven points through its affine form (constants never vary), and more than 500 truly curved expressions are all classed beyond affine; fifteen hand mutations of classifier, affine forms and row builder are each killed.
+
+Also in this step: a goal word followed by a bracket is a goal (`minimize (x - 3)^2` was read as a plain value by the legacy parser; `adv-004`). The short forms `max` and `min` keep the old rule, so `min(x, y) <= 5` and `max (x) + 1` stay relations. This is an intended difference from legacy and is excluded from the statement differential test.
+
+Intended differences from legacy on the solver path: a sheet the probe took for linear but that is structurally not affine (`x * 0`, `max(b)` with one argument, `1 ^ b`, `abs` of constants times unknowns) now takes the numeric path, and a linear-relaxation proof of infeasibility on such a sheet is no longer labelled proven (the sheet stays infeasible, trust local).
+
 ## Needs human
 
 1. Resolved: the user confirmed, in the notes of `sonnet-1`, that `plan/BUILD-PLAN.md` does not exist and no more files are coming. The step order derived from `PLAN.md` section 4, `CONTRACTS.md` and `TESTS.md` stands. Decisions that `PLAN.md` lists under "Must decide" are made by the builder who owns that item and written in that builder's notes file.
@@ -121,4 +133,4 @@ Decisions (mine, as owner of this item):
 
 ## Next
 
-p1.s6: symbolic classification and affine extraction, replacing the legacy probe in `solvers/lp` (G1: `y <= min(x, 5000)` must stop being reported as proven). The draft on `main` under `draft/` (Opus reviewed it by reading only, nothing was run) has `expression`, `polynomial`, `differentiate` and `audit`; each is ported only after unit tests against an independent reference. Opus listed gaps to cover with corpus cases first: `x(y+1)` read as a call, display-line names becoming LP unknowns showing 0, dyadic-only root box bounds. Its `sheet.mjs` still refuses a goal that starts with a bracket (`minimize (x - 3)^2`), the legacy defect behind `adv-004`.
+p1.s7: the result contract (`result.js`, trust ladder `exact`, `enclosed`, `verified`, `unproven`), the independent audit evaluator and residual, `audit/certify.js`, the status-to-trust rules of `CONTRACTS.md` 3.3, and `ctx.sheetClass` from the classifier. This is what lets the corpus run through `engineAdapter` and what `g3-whole` needs. The draft on `main` under `draft/` (Opus reviewed it by reading only, nothing was run) has `expression`, `polynomial`, `differentiate` and `audit`; each is ported only after unit tests against an independent reference. Opus listed gaps to cover with corpus cases first: `x(y+1)` read as a call, display-line names becoming LP unknowns showing 0, dyadic-only root box bounds. Its `sheet.mjs` still refuses a goal that starts with a bracket (`minimize (x - 3)^2`), the legacy defect behind `adv-004`.
