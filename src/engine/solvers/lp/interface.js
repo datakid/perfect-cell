@@ -1,5 +1,6 @@
 import { simplex } from './tableau.js';
 import { solveRevised } from './revised.js';
+import { presolve, postsolve } from './presolve.js';
 
 const OPS = { '<=': '<', '>=': '>', '=': '=' };
 const DEFAULT_FEAS = 1e-7;
@@ -25,7 +26,7 @@ function validate(p) {
 function constantRows(rows, feas) {
   const tol = feas * (1 + Math.max(0, ...rows.map(r => Math.abs(r.b))));
   const holds = r => (r.op === '<=' ? 0 <= r.b + tol : r.op === '>=' ? 0 >= r.b - tol : Math.abs(r.b) <= tol);
-  return rows.every(holds) ? outcome('optimal', new Float64Array(0), 0) : outcome('infeasible');
+  return rows.every(holds) ? { ...outcome('optimal', new Float64Array(0), 0), y: new Float64Array(rows.length), d: new Float64Array(0) } : outcome('infeasible');
 }
 
 function withBounds(p) {
@@ -38,8 +39,22 @@ function withBounds(p) {
   return rows;
 }
 
+function mapped(problem, solve) {
+  const pre = presolve(problem);
+  if (pre.status === 'infeasible') return outcome('infeasible');
+  const r = solve(pre.reduced);
+  if (r.status === 'unbounded' && !r.x) return outcome('unbounded');
+  if (r.status === 'optimal' || r.status === 'unbounded') {
+    const { x, f, y, d } = postsolve(pre, { x: r.x, y: r.y });
+    const ray = r.ray ? Float64Array.from({ length: problem.n }, (_, j) => (pre.keptCols.includes(j) ? r.ray[pre.keptCols.indexOf(j)] : 0)) : null;
+    return r.status === 'optimal' ? { ...outcome('optimal', x, f), y, d } : { ...outcome('unbounded', x), ray };
+  }
+  return outcome(r.status);
+}
+
 export function solveLP(problem) {
   validate(problem);
+  if (problem.presolve && problem.n > 0) return mapped(problem, reduced => solveLP({ ...problem, ...reduced, presolve: false }));
   const { n, lo, hi, c, budget = null } = problem;
   const feas = problem.feas ?? DEFAULT_FEAS;
   if (budget && budget.exhausted) return outcome('limit');
