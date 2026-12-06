@@ -1,116 +1,233 @@
-import { diag } from '../diagnostics.js';
-import { CONST, EXP, FN, IDENT, NAMES, RELRE } from '../constants.js';
+import { CONST, EXP, FN } from '../constants.js';
+import { diag, errorRow, fix, byChanging, nearest, functionNames } from '../diagnostics.js';
+import { statement } from '../parse/statements.js';
+import { expandPhrases } from '../parse/lexer.js';
+import { RESERVED } from '../parse/phrases.js';
+import { parse, ParseError } from '../parse/parser.js';
+import { children, resolveNames } from '../parse/ast.js';
+import { compileFloat } from '../eval/float.js';
+import { affine } from '../eval/affine.js';
+import { classOf, worst } from '../classify/classify.js';
 
-function tok(s) {
-  const out = [], re = /\s*(?:((?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)|([A-Za-z_]\w*)|(\S))/gi; let m;
-  while ((m = re.exec(s)) && m[0] !== '') out.push(m[1] != null ? { t: 'n', v: +m[1] } : m[2] != null ? { t: 'i', v: m[2] } : { t: m[3] });
-  return out;
+const RELSET = new Set(['<=', '>=', '=<', '=>', '==', '=', '<', '>']);
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const isRel = k => k.t === 'op' && RELSET.has(k.v);
+const open = k => k && k.t === 'op' && k.v === '(';
+const spanOf = tokens => [tokens[0].from, tokens[tokens.length - 1].to];
+
+function split(tokens) {
+  const parts = [[]], ops = [];
+  for (const k of tokens) {
+    if (isRel(k)) {
+      ops.push(k);
+      parts.push([]);
+    } else parts[parts.length - 1].push(k);
+  }
+  return { parts, ops };
 }
 
-function compile(src, S) {
-  const t = tok(src), ids = new Set(); let p = 0;
-  const eat = c => t[p] && t[p].t === c && ++p;
-  const show = k => k.t === 'n' || k.t === 'i' ? k.v : k.t;
-  const primary = () => {
-    const k = t[p++];
-    if (!k) throw Error('unfinished');
-    if (k.t === 'n') { const v = k.v; return () => v; }
-    if (k.t === '(') { const a = add(); if (!eat(')')) throw Error('missing )'); return a; }
-    if (k.t === 'i') {
-      const n = k.v.toLowerCase();
-      if (FN[n] && t[p] && t[p].t === '(') { p++; const a = [add()]; while (eat(',')) a.push(add()); if (!eat(')')) throw Error('missing )'); const f = FN[n], a0 = a[0]; return a.length === 1 ? E => f(a0(E)) : E => f(...a.map(g => g(E))); }
-      if (!S.claimed.has(n) && n in CONST) { const v = CONST[n]; return () => v; }
-      const i = S.slot(n, k.v); ids.add(i); return E => E[i];
+const single = part => part.length === 1 && part[0].t === 'name';
+
+function touch(tokens, upTo, S) {
+  for (let i = 0; i < upTo && i < tokens.length; i++) {
+    const k = tokens[i];
+    if (k.t !== 'name') continue;
+    const key = k.text.toLowerCase();
+    if (has(FN, key) && open(tokens[i + 1])) continue;
+    if (!S.claimed.has(key) && has(CONST, key)) continue;
+    S.slot(key, k.text);
+  }
+}
+
+function firstCall(n, unknown) {
+  if (n.t === 'mul' && n.callLike && unknown(n.a.key)) return n;
+  for (const c of children(n)) {
+    const hit = firstCall(c, unknown);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+function compile(tokens, S, line, known) {
+  let ast;
+  try {
+    ast = parse(tokens, line);
+  } catch (e) {
+    if (e instanceof ParseError) touch(tokens, e.consumed, S);
+    throw e;
+  }
+  const bad = firstCall(ast, key => !known(key));
+  if (bad) throw new ParseError('E_UNKNOWN_FUNCTION', bad.a.s, { name: bad.a.raw });
+  const ids = new Set();
+  const tree = resolveNames(ast, n => {
+    if (!S.claimed.has(n.key) && has(CONST, n.key)) return { t: 'konst', s: n.s, line, key: n.key };
+    const slot = S.slot(n.key, n.raw);
+    ids.add(slot);
+    return { t: 'var', s: n.s, line, slot };
+  });
+  return { f: compileFloat(tree), ids, ast: tree };
+}
+
+const expanded = p => ({ tokens: p.tokens && expandPhrases(p.tokens), expr: p.expr && expandPhrases(p.expr), rel: p.rel && expandPhrases(p.rel), guess: p.guess && expandPhrases(p.guess) });
+
+function survey(P, X) {
+  const plain = new Map(), occ = [];
+  const visit = (n, line) => {
+    if (n.t === 'mul' && n.callLike) return visit(n.b, line);
+    if (n.t === 'name') {
+      plain.set(n.key, (plain.get(n.key) || 0) + 1);
+      occ.push({ key: n.key, raw: n.raw, line, s: n.s });
+      return;
     }
-    throw Error('unexpected “' + show(k) + '”');
+    for (const c of children(n)) visit(c, line);
   };
-  const postfix = () => { let a = primary(); while (eat('%')) { const x = a; a = E => x(E) / 100; } return a; };
-  const power = () => { const a = postfix(); if (eat('^')) { const b = unary(); return E => Math.pow(a(E), b(E)); } return a; };
-  const unary = () => { if (eat('-')) { const a = unary(); return E => -a(E); } eat('+'); return power(); };
-  const term = () => {
-    let a = unary();
-    for (;;) {
-      const k = t[p]; if (!k) break;
-      if (k.t === '*' || k.t === '/') { p++; const b = unary(), x = a; a = k.t === '*' ? E => x(E) * b(E) : E => x(E) / b(E); continue; }
-      const pt = t[p - 1].t;
-      if (k.t === '(' || ((pt === 'n' || pt === ')' || pt === '%') && k.t === 'i') || (pt === ')' && k.t === 'n')) { const b = power(), x = a; a = E => x(E) * b(E); continue; }
-      break;
+  P.forEach((p, i) => {
+    const lists = p.k === 'rel' ? split(X[i].tokens).parts : p.k === 'obj' ? (p.rel ? split(X[i].rel).parts : [X[i].expr]) : p.k === 'ask' && p.guess ? [X[i].guess] : [];
+    for (const part of lists) {
+      if (!part.length) continue;
+      try {
+        visit(parse(part, i), i);
+      } catch (e) {
+        if (!(e instanceof ParseError)) throw e;
+      }
     }
-    return a;
-  };
-  const add = () => { let a = term(); for (;;) { if (eat('+')) { const b = term(), x = a; a = E => x(E) + b(E); } else if (eat('-')) { const b = term(), x = a; a = E => x(E) - b(E); } else break; } return a; };
-  const f = add();
-  if (p < t.length) throw Error(t[p].t === 'i' && t[p - 1].t === 'i' ? 'join words with _ : ' + t[p - 1].v + '_' + t[p].v : 'unexpected “' + show(t[p]) + '”');
-  return { f, ids };
+  });
+  return { plain, occ };
 }
 
-function prep(raw) {
-  let t = raw.replace(/(#|\/\/).*$/, '').trim(), m, vary = [];
-  if (!t) return { k: 'none' };
-  if ((m = t.match(/^tolerance\s+(\S+)$/i))) return { k: 'tol', v: m[1] };
-  t = t.replace(/[≤⩽]/g, '<=').replace(/[≥⩾]/g, '>=').replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-').replace(/[$€£]/g, '')
-    .replace(/\b(?:is |are )?(?:greater than or equal to|at least|no less than|not less than)\b/gi, '>=')
-    .replace(/\b(?:is |are )?(?:less than or equal to|at most|no more than|not more than|up to)\b/gi, '<=')
-    .replace(/\b(?:is |are )?(?:greater than|more than|above)\b/gi, '>')
-    .replace(/\b(?:is |are )?(?:less than|below|under)\b/gi, '<')
-    .replace(/\bplus\b/gi, '+').replace(/\bminus\b/gi, '-').replace(/\b(?:times|multiplied by)\b/gi, '*').replace(/\bdivided by\b/gi, '/')
-    .replace(/\s*\bsquared\b/gi, '^2').replace(/\s*\bcubed\b/gi, '^3').replace(/\s*percent\b/gi, '%').replace(/%\s*of\b/gi, '% *');
-  if ((m = t.match(/^(.*?\S)\s+(?:by changing|by varying|by adjusting|by|changing|varying|adjusting)\s+([a-z_][\w\s,]*)$/i))) { t = m[1]; vary = NAMES(m[2]); }
-  if ((m = t.match(/^(?:vary|change|adjust|find|solve for|solve|what is|what are|unknowns?)\s+([a-z_][\w\s,]*?)\s*\??$/i))) return { k: 'vary', vary: NAMES(m[1]) };
-  if ((m = t.match(/^(?:integers?|whole)\s+([a-z_][\w\s,]*)$/i) || t.match(/^([a-z_][\w\s,]*?)\s+(?:is|are)\s+(?:an?\s+)?(?:integers?|whole(?:\s+numbers?)?)$/i))) return { k: 'int', names: NAMES(m[1]), vary };
-  t = t.replace(/^(.+?)\s+(?:is\s+|are\s+)?between\s+(.+?)\s+and\s+(.+)$/i, '$2 <= $1 <= $3').replace(/\b(?:is equal to|equal to|equals|is|are)\b/gi, '=');
-  if ((m = t.match(/^(maximi[sz]e|minimi[sz]e|max|min)\s+(?!\()(.+)$/i))) return { k: 'obj', dir: /^ma/i.test(m[1]) ? -1 : 1, t: m[2], vary };
-  if ((m = t.match(/^(?:make\s+)?(.+?)\s+as\s+(large|big|high|great|small|low|little)\s+as\s+possible$/i))) return { k: 'obj', dir: /^(l[ao]|b|h|g)/i.test(m[2]) && !/^(low|little)/i.test(m[2]) ? -1 : 1, t: m[1], vary };
-  if ((m = t.match(/^([a-z_]\w*)\s*(?:=\s*)?\?\s*(.*)$/i) || t.match(/^([a-z_]\w*)\s*=\s*(.+?)\s*\?$/i))) return { k: 'ask', name: m[1].toLowerCase(), g: m[2], vary };
-  return { k: 'rel', t, vary };
-}
+const codeEnd = line => {
+  const cut = line.search(/#|\/\//);
+  let end = cut < 0 ? line.length : cut;
+  while (end > 0 && /\s/.test(line[end - 1])) end--;
+  return end;
+};
 
 export function build(text) {
-  const lines = text.split('\n'), P = lines.map(prep), want = new Set(), ints = new Set(), guess = new Map(), defs = new Map(), cons = [], out = [], tol = { feas: 1e-7, whole: 1e-6, audit: 1e-6, set: 0 };
+  return core(text, true);
+}
+
+function core(text, hints) {
+  const lines = text.split('\n'), P = lines.map(statement), X = P.map(expanded), want = new Set(), ints = new Set(), guess = new Map(), defs = new Map(), cons = [], out = [], diagnostics = [], redefs = [], tol = { feas: 1e-7, whole: 1e-6, audit: 1e-6, set: 0, line: -1 };
   const S = { names: [], idx: new Map(), claimed: new Set(), slot(n, d) { let i = this.idx.get(n); if (i === undefined) { i = this.names.length; this.idx.set(n, i); this.names.push(d); } return i; } };
   let obj = null, strict = false, auto = null, ask = false;
-  for (const p of P) {
+  P.forEach((p, i) => {
     (p.vary || []).forEach(n => want.add(n));
     if (p.k === 'ask') want.add(p.name);
     if (p.k === 'int') p.names.forEach(n => S.claimed.add(n));
-    if (p.k === 'rel' || p.k === 'obj') { const q = p.t.split(RELRE); if (q.length === 3 && IDENT.test(q[0].trim())) S.claimed.add(q[0].trim().toLowerCase()); }
-  }
-  want.forEach(n => S.claimed.add(n));
-  const rel = (t, line) => {
-    const parts = t.split(RELRE);
-    if (parts.length === 1) { const e = compile(t, S); return { k: 'val', f: e.f }; }
-    if (parts.length === 3 && /^=+$/.test(parts[1]) && IDENT.test(parts[0].trim())) {
-      const nm = parts[0].trim(), key = nm.toLowerCase(), e = compile(parts[2], S), s = S.slot(key, nm);
-      if (!defs.has(s) && !want.has(key)) { defs.set(s, { slot: s, f: e.f, ids: e.ids, line }); return { k: 'def', slot: s }; }
-      if (want.has(key) && !e.ids.size && !guess.has(s)) { const v = e.f([]); guess.set(s, v); return { k: 'unk', slot: s, was: v }; }
+    const full = p.k === 'rel' ? X[i].tokens : p.k === 'obj' ? X[i].rel : null;
+    if (full) {
+      const q = split(full);
+      if (q.ops.length === 1 && single(q.parts[0])) S.claimed.add(q.parts[0][0].text.toLowerCase());
     }
-    const es = parts.filter((_, j) => j % 2 === 0).map(x => compile(x, S)), made = [];
-    for (let j = 1; j < parts.length; j += 2) {
-      const a = es[(j - 1) / 2], b = es[(j + 1) / 2], o = parts[j].replace(/=/g, '');
-      if (parts[j] === '<' || parts[j] === '>') strict = true;
-      made.push({ op: o || '=', l: a.f, r: b.f, ids: new Set([...a.ids, ...b.ids]), line, s: 1 });
+  });
+  want.forEach(n => S.claimed.add(n));
+  const facts = survey(P, X);
+  const known = key => facts.plain.has(key) || S.claimed.has(key);
+  const note = d => { diagnostics.push(d); return d; };
+  const side = (q, j, line) => {
+    if (q.parts[j].length) return compile(q.parts[j], S, line, known);
+    const o = j === 0 ? q.ops[0] : q.ops[j - 1];
+    if (!o) throw new ParseError('E_UNFINISHED', [lines[line].length, lines[line].length]);
+    throw new ParseError('E_EMPTY_SIDE', [o.from, o.to], { op: o.v, side: j === 0 ? 'before' : 'after' });
+  };
+  const rel = (tokens, line) => {
+    const q = split(tokens);
+    if (q.ops.length === 0) return { k: 'val', f: side(q, 0, line).f };
+    if (q.ops.length === 1 && /^=+$/.test(q.ops[0].v) && single(q.parts[0])) {
+      const nm = q.parts[0][0].text, key = nm.toLowerCase(), e = side(q, 1, line), s = S.slot(key, nm), at = [q.parts[0][0].from, q.parts[0][0].to];
+      if (!defs.has(s) && !want.has(key)) { defs.set(s, { slot: s, f: e.f, ids: e.ids, line, span: at, ast: e.ast }); return { k: 'def', slot: s }; }
+      if (want.has(key) && !e.ids.size && !guess.has(s)) { const v = e.f([]); guess.set(s, v); return { k: 'unk', slot: s, was: v }; }
+      if (defs.has(s) && !want.has(key) && !(P[line].vary || []).length) redefs.push({ s, line, at, nm, first: defs.get(s).line, rhs: e.ids });
+    }
+    const es = q.parts.map((_, j) => side(q, j, line)), made = [];
+    for (let j = 0; j < q.ops.length; j++) {
+      const a = es[j], b = es[j + 1], v = q.ops[j].v, o = v.replace(/=/g, '');
+      if (v === '<' || v === '>') {
+        strict = true;
+        note(diag('I_STRICT_AS_NONSTRICT', line, q.ops[j].from, q.ops[j].to));
+      }
+      made.push({ op: o || '=', l: a.f, r: b.f, la: a.ast, ra: b.ast, ids: new Set([...a.ids, ...b.ids]), line, s: 1 });
     }
     cons.push(...made);
     return { k: 'con', cons: made };
   };
+  const fixFor = (e, i) => {
+    const [a, b] = e.s;
+    if (e.code === 'E_MISSING_PAREN') return fix('Insert )', i, a, b, ')');
+    if (e.code === 'E_EXTRA_PAREN' || e.code === 'E_UNKNOWN_CHAR') return fix('Delete', i, a, b, '');
+    if (e.code === 'E_JOIN_WORDS') return fix('Join with _', i, a, b, e.args.a + '_' + e.args.b);
+    if (e.code === 'E_UNKNOWN_FUNCTION') {
+      const w = nearest(e.args.name, functionNames());
+      return w ? fix('Use ' + w, i, a, b, w) : null;
+    }
+    if (e.code === 'E_TOLERANCE_TWICE') return fix('Delete line', i, 0, lines[i].length, '');
+    return null;
+  };
+  const reserved = i => {
+    const line = lines[i], cut = line.search(/#|\/\//), body = cut < 0 ? line : line.slice(0, cut), re = /[A-Za-z_]\w*/g;
+    let m;
+    while ((m = re.exec(body))) {
+      if (!RESERVED.has(m[0].toLowerCase())) continue;
+      const candidate = line.slice(0, m.index) + m[0] + '_' + line.slice(m.index + m[0].length);
+      if (core(candidate, false).err < 0) return diag('E_RESERVED_WORD', i, m.index, m.index + m[0].length, { w: m[0] }, fix('Rename to ' + m[0] + '_', i, m.index, m.index + m[0].length, m[0] + '_'));
+    }
+    return null;
+  };
   P.forEach((p, i) => {
     let R = { k: p.k };
+    (p.currency || []).forEach(c => note(diag('W_CURRENCY_IGNORED', i, c.from, c.to)));
     try {
       (p.vary || []).forEach(n => S.slot(n, n));
       if (p.k === 'int') { R = { k: 'decl', tag: 'whole' }; p.names.forEach(n => ints.add(S.slot(n, n))); }
       else if (p.k === 'vary') R = { k: 'decl', tag: 'free' };
-      else if (p.k === 'ask') { R = { k: 'unk', slot: S.slot(p.name, p.name) }; if (p.g) { const e = compile(p.g, S); if (e.ids.size) throw Error('starting guess must be a number'); guess.set(R.slot, e.f([])); } }
-      else if (p.k === 'obj') { let b = p.t; const q = b.split(RELRE); if (q.length === 3) { rel(b, i); b = q[0]; } const e = compile(b, S); obj = { sign: p.dir, f: e.f, ids: e.ids, line: i, label: b.trim() }; R = { k: 'obj' }; }
-      else if (p.k === 'rel') R = rel(p.t, i);
-      else if (p.k === 'tol') { const v = Number(p.v); if (tol.set) throw Error('tolerance already set'); if (!(v >= 1e-12 && v <= 1e-3)) throw Error('tolerance must be a number from 1e-12 to 1e-3'); tol.set = v; tol.feas = v; tol.whole = tol.audit = 10 * v; R = { k: 'decl', tag: '± ' + EXP(v) }; }
-    } catch (e) { R = diag(e.message); }
+      else if (p.k === 'ask') {
+        R = { k: 'unk', slot: S.slot(p.name, p.name) };
+        if (p.guess) {
+          const g = X[i].guess, e = compile(g, S, i, known);
+          if (e.ids.size) throw new ParseError('E_GUESS_NOT_NUMBER', spanOf(g));
+          guess.set(R.slot, e.f([]));
+        }
+      }
+      else if (p.k === 'obj') {
+        if (p.rel) rel(X[i].rel, i);
+        const e = compile(X[i].expr, S, i, known);
+        if (obj) note(diag('W_GOAL_SUPERSEDED', obj.line, obj.span[0], obj.span[1], { n: i + 1 }));
+        obj = { sign: p.dir, f: e.f, ids: e.ids, ast: e.ast, line: i, label: p.label, span: spanOf(X[i].expr) };
+        R = { k: 'obj' };
+      }
+      else if (p.k === 'rel') R = rel(X[i].tokens, i);
+      else if (p.k === 'tol') {
+        const v = Number(p.v);
+        if (tol.set) throw new ParseError('E_TOLERANCE_TWICE', p.span, { n: tol.line + 1 });
+        if (!(v >= 1e-12 && v <= 1e-3)) throw new ParseError('E_TOLERANCE_RANGE', p.span);
+        tol.set = v; tol.line = i; tol.feas = v; tol.whole = tol.audit = 10 * v;
+        R = { k: 'decl', tag: '± ' + EXP(v) };
+      }
+    } catch (e) {
+      if (!(e instanceof ParseError)) throw e;
+      const d = (hints && reserved(i)) || diag(e.code, i, e.s[0], e.s[1], e.args, fixFor(e, i));
+      note(d);
+      R = errorRow(d);
+    }
     out.push(R);
   });
+  const stack = new Set();
+  const constant = s => {
+    const d = defs.get(s);
+    if (!d || stack.has(s)) return false;
+    stack.add(s);
+    const yes = [...d.ids].every(constant);
+    stack.delete(s);
+    return yes;
+  };
+  for (const r of redefs) {
+    if (constant(r.s) && [...r.rhs].every(constant)) note(diag('W_REDEFINED_AS_RULE', r.line, r.at[0], r.at[1], { name: r.nm, n: r.first + 1 }));
+  }
   const order = [], st = new Map();
   const visit = s => {
     const d = defs.get(s); if (!d) return;
     const q = st.get(s); if (q === 2) return;
-    if (q === 1) { defs.delete(s); cons.push({ op: '=', l: E => E[s], r: d.f, ids: new Set([...d.ids, s]), line: d.line, s: 1 }); out[d.line] = { k: 'unk', slot: s }; return; }
+    if (q === 1) { defs.delete(s); cons.push({ op: '=', l: E => E[s], r: d.f, la: { t: 'var', slot: s }, ra: d.ast, ids: new Set([...d.ids, s]), line: d.line, s: 1 }); out[d.line] = { k: 'unk', slot: s }; note(diag('I_CYCLE_AS_EQUATION', d.line, d.span[0], d.span[1])); return; }
     st.set(s, 1); d.ids.forEach(visit); st.set(s, 2);
     if (defs.has(s)) order.push(d);
   };
@@ -124,13 +241,30 @@ export function build(text) {
     [...cons, ...(obj ? [obj] : [])].forEach(c => c.ids.forEach(walk));
     const cand = [...seen].filter(s => defs.has(s) && !defs.get(s).ids.size), E = run([]), broken = cons.some(c => !holds(c, E));
     if (obj || broken) {
-      if (cand.length === 1) { const s = cand[0], d = defs.get(s), v = d.f([]); defs.delete(s); order.splice(order.indexOf(d), 1); guess.set(s, v); out[d.line] = { k: 'unk', slot: s, was: v }; unk = [s]; auto = S.names[s]; }
+      if (cand.length === 1) {
+        const s = cand[0], d = defs.get(s), v = d.f([]);
+        defs.delete(s); order.splice(order.indexOf(d), 1); guess.set(s, v); out[d.line] = { k: 'unk', slot: s, was: v }; unk = [s]; auto = S.names[s];
+        const at = obj ? obj : cons.find(c => !holds(c, E)) || cons[0], end = codeEnd(lines[at.line]);
+        note(diag('I_AUTO_FREE', at.line, at.span ? at.span[0] : 0, at.span ? at.span[1] : end, { name: auto }, byChanging(auto, at.line, end)));
+      }
       else ask = cand.length > 1 || !!obj;
     }
   }
+  if (!diagnostics.some(d => d.severity === 'error')) {
+    for (const o of facts.occ) {
+      if (facts.plain.get(o.key) !== 1 || S.claimed.has(o.key) || has(CONST, o.key)) continue;
+      const w = nearest(o.raw, [...S.claimed].map(c => S.names[S.idx.get(c)] || c));
+      note(diag('W_NAME_USED_ONCE', o.line, o.s[0], o.s[1], { name: o.raw }, w ? fix('Use ' + w, o.line, o.s[0], o.s[1], w) : null));
+    }
+  }
+  diagnostics.sort((a, b) => a.line - b.line || a.from - b.from);
+  const unkIndex = new Map(unk.map((s, i) => [s, i]));
+  let zero = null;
+  const ctx = { defs, memo: new Map(), forms: new Map(), unkIndex, value: node => compileFloat(node)(zero || (zero = run(unk.map(() => 0)))) };
+  const byCons = cons.map(c => worst(classOf(c.la, ctx), classOf(c.ra, ctx))), byObj = obj ? classOf(obj.ast, ctx) : null;
+  const classes = { cons: byCons, obj: byObj, sheet: worst(...byCons, byObj || 'constant') };
   const g0 = unk.map((s, i) => guess.has(s) ? guess.get(s) : 1 + .137 * i), E0 = run(g0);
   cons.forEach(c => { const m = Math.max(1, Math.abs(c.l(E0)), Math.abs(c.r(E0))); c.s = isFinite(m) ? 1 / m : 1; });
   let sf = 1; if (obj) { const v = Math.abs(obj.f(E0)); if (isFinite(v) && v > 1) sf = 1 / v; }
-  return { lines, out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, err: out.findIndex(r => r.k === 'err') };
+  return { lines, out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), err: out.findIndex(r => r.k === 'err') };
 }
-

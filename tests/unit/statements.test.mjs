@@ -20,10 +20,13 @@ const newTokens = ts => {
   return out;
 };
 
+const BRACKET_GOAL = /^\s*(maximi[sz]e|minimi[sz]e)\s+\(/i;
+
 export function differences(line) {
   const bad = [];
   const want = oracle.prep(line);
   const got = statement(line);
+  if (BRACKET_GOAL.test(line.replace(/(#|\/\/).*$/, ''))) return got.k === 'obj' ? [] : ['a goal that starts with a bracket must be an objective, got ' + got.k];
   if (want.k !== got.k) return ['k ' + got.k + ' want ' + want.k];
   const same = (what, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) bad.push(what + ' ' + JSON.stringify(a) + ' want ' + JSON.stringify(b)); };
   const tokenCheck = (what, ts, legacyText) => {
@@ -108,4 +111,15 @@ test('squared or cubed followed straight by a decimal point is no longer fused i
   eq(legacy, 'x^2.5=1');
   const tokens = expandPhrases(statement('x squared.5 = 1').tokens);
   eq(tokens.map(tokenText), ['x', '^', '2', '.5', '=', '1']);
+});
+
+test('a goal word followed by a bracket is a goal, the legacy parser read it as a plain value', () => {
+  eq(oracle.prep('minimize (x - 3)^2 + (y + 1)^2').k, 'rel');
+  const s = statement('minimize (x - 3)^2 + (y + 1)^2');
+  eq([s.k, s.dir, s.label], ['obj', 1, '(x - 3)^2 + (y + 1)^2']);
+  eq(statement('maximise (a)').dir, -1);
+  eq(statement('MAXIMIZE   (a)').k, 'obj');
+  eq(statement('max (x) + 1').k, 'rel');
+  eq(statement('min(x, y) <= 5').k, 'rel');
+  eq(statement('min x').k, 'obj');
 });

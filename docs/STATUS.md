@@ -4,16 +4,17 @@ Branch: `sonnet-a`. Phase: 0 gate passes. `PHASE` stays 0 while phase 1 is in pr
 
 ## In progress
 
-Phase 1, working from a step order derived from `PLAN.md` section 4 and `CONTRACTS.md` because `plan/BUILD-PLAN.md` is missing. Derived order:
+Phase 1, working from the step order derived from `PLAN.md` section 4 and `CONTRACTS.md` (there is no `plan/BUILD-PLAN.md`, see "Needs human" 1). Derived order:
 
 - [x] p1.s1 module split, bundler, dist, browser parity (done, below)
 - [x] p1.s2 lexer, phrase table, statements (U-lex-legacy, U-stmt-legacy), done, below
 - [x] p1.s3 parser, AST, float back end (P-expr bit equality), done, below
-- [ ] p1.s4 model build v2: shared definition graph, E_ and W_ diagnostics, `allowed.json` error and warning facts
-- [ ] p1.s5 classification and affine extraction, probe deleted (G1)
-- [ ] p1.s6 independent audit evaluator and residual, certify, result v2 (G2, G3)
-- [ ] p1.s7 exact derivatives in LM and BFGS (golden strength `close`)
-- [ ] p1.s8 phase 1 gate: relock `check.mjs`, golden for the new engine, parity, mutants, `PHASE` to 1
+- [x] p1.s4 `build` rewired onto `statement`, `parse` and `compileFloat`; error diagnostics with codes and spans (done, below)
+- [x] p1.s5 model-level diagnostics, fixes and the display of warnings and infos (done, below)
+- [x] p1.s6 structural classification and affine extraction; the probe no longer decides (G1) (done, below)
+- [ ] p1.s7 independent audit evaluator and residual, certify, result v2 (G2, G3)
+- [ ] p1.s8 exact derivatives in LM and BFGS (golden strength `close`)
+- [ ] p1.s9 phase 1 gate: relock `check.mjs`, golden for the new engine, parity, mutants, `PHASE` to 1
 
 ## Done
 
@@ -78,9 +79,44 @@ Evidence: `tests/props/expr.test.mjs` runs 4000 seeded random expressions (a thi
 
 Intended differences from legacy, all rejections of input legacy accepted or reported differently: a function called with the wrong number of arguments (`sqrt(4, 9)`, G7); a number directly followed by a lone `e` (`1e`, `2.5E`) is `E_BAD_NUMBER` where legacy read `1*e`; when legacy also rejects, these two checks may report earlier than legacy did; inherited names such as `constructor(` are plain names (legacy treated them as functions). Documented by tests.
 
+## Phase 1 step 4: build on the new modules
+
+`model/build.js` no longer contains the legacy `tok`, `compile` or `prep`. It takes each line through `statement`, `expandPhrases`, `parse`, `resolveNames` and `compileFloat`, keeps the legacy model shape (`names`, `idx`, `unk`, `out`, `cons`, `obj`, `run`, `holds`, `tol`, ...) and adds `diagnostics`. Error rows keep `{k:'err', err}` and gain `diag` with code, severity, line, span, message and fix. `diagnostics.js` now holds the catalogue messages for the codes in use. Slots are allocated in the legacy order, including the names consumed before a parse error (`touch`, using the parser's `consumed` count), so highlighting and numbering stay as before.
+
+Evidence: on the 74 golden sheets the snapshot equals the oracle's on 73 and differs on `g7-arity` only (intended). `tests/props/build.test.mjs` builds 6000 random multi-line sheets in both engines and requires the same names, slots, line kinds, constraint operators, line numbers and variable sets, goal sign, label and line, flags, tolerances, error line and, for error-free sheets, bit-equal start vector, evaluation, constraint sides and scales; 400 random sheets are also solved by both and must give the same snapshot. The Chromium test still shows the legacy page, the dist file and the module page identical over 28 steps, plus a second check that error sheets differ only in message wording. The property test found two real bugs on the way (the `vary` statement lacked the list build reads; a line holding only a currency symbol crashed instead of reporting `E_UNFINISHED`), both fixed with tests. Twelve hand mutations of `build.js` are each killed.
+
+Intended differences from legacy: wording of error messages (they now come from the catalogue, for example `Missing )` and `Line ends too early`); a function with the wrong number of arguments is an error (`g7-arity`); a number directly followed by a lone `e` is `E_BAD_NUMBER`. An empty side of a relation is `E_EMPTY_SIDE` (legacy said `unfinished`; same line).
+
+## Phase 1 step 5: model-level diagnostics and their display
+
+New in `build`: `E_UNKNOWN_FUNCTION` (a name directly followed by `(` that appears nowhere else in the sheet and is not declared; fix: the nearest function name), `E_RESERVED_WORD` (a keyword used as a name: on a line that fails to parse, the first reserved word whose renaming to `word_` makes the line parse; the retry runs with hints off so it cannot recurse), `W_NAME_USED_ONCE` (fix: nearest sheet name, only when the sheet has no errors), `W_REDEFINED_AS_RULE`, `W_GOAL_SUPERSEDED`, `W_CURRENCY_IGNORED` (one per symbol), `I_STRICT_AS_NONSTRICT` (one per `<` or `>`, including the phrase forms), `I_AUTO_FREE` (fix: append ` by changing name` before any comment), `I_CYCLE_AS_EQUATION`. Fixes were added to the codes from step 4: `E_MISSING_PAREN` (insert `)`), `E_EXTRA_PAREN` and `E_UNKNOWN_CHAR` (delete), `E_JOIN_WORDS` (`a_b`), `E_TOLERANCE_TWICE` (delete line). The reserved-word set sits in `parse/phrases.js` (every single word of the phrase table and statement keywords), the nearest-name rule (optimal string alignment, limit 1 for words of at most 4 letters else 2, unique minimum only, never the word itself) in `diagnostics.js`. The two legacy solver notes that these codes replace were removed from `solve.js`.
+
+Page: warning lines get an amber `!` in the gutter, a wavy underline on the span, and the message after the value in the result column (full text as hover title); infos get a dotted underline and appear in the verdict notes (ordered strict, auto-free, cycle, de-duplicated by text). Error rows and the notice bar are as before. Checked by eye in light and dark themes.
+
+Evidence: every fix, applied to its sheet, makes its own diagnostic disappear and leaves no error; the `allowed.json` facts for `g7-sqr`, `g7-cur`, `g7-above`, `g7-typo`, `g7-arity` hold (code, line, and `fixInsert` `price`); none of the seven built-in examples carries a diagnostic; twenty hand mutations of the diagnostics logic are each killed; `tests/browser/diagnostics-ui.test.mjs` checks gutter, markup and result column on the dist file and on the module page; the legacy parity test still passes with its documented normalisations.
+
+Decisions (mine, as owner of this item):
+- `W_REDEFINED_AS_RULE` is narrower than the catalogue row ("second `name = expr`"): it fires only when both lines are constants through the definitions, and never when the second line names what to change. Built-in examples 2 (Loan) and 4 (Fence) use a second value line as a target, so the literal rule put a warning on the app's own examples. `x = 1` then `x = 2` still warns.
+- `W_NAME_USED_ONCE` follows the catalogue literally, so `x + y > 3` warns for both names.
+- Info messages have no trailing period, as in the catalogue; the legacy notes ended with one.
+- Not built: applying a fix from the page, and hover text on the underlines (the textarea sits above the highlight layer). `Fix` exists as data for the page to use later.
+- `sqr(x) = 4` is now an error (G7), so it left the legacy-parity sheet list; the strict-inequality and name-once sheets in that list were rewritten to avoid the new marks.
+
+## Phase 1 step 6: classification replaces the probe's decision (G1)
+
+New: `classify/classify.js` (`classOf` with the rules of `CONTRACTS.md` 6.3 on the shared graph, memoised per slot, conservative, nothing simplified) and `eval/affine.js` (`affine(node, ctx)` returns `{c0, coef}` with coefficients per unknown position, and refuses a non-affine node). `build` now keeps the AST on definitions (`ast`), rules (`la`, `ra`) and the goal (`ast`), and exposes `classes` (`cons`, `obj`, `sheet`) and `affine(node)` on the model. `linear()` returns nothing unless the sheet class is affine or constant.
+
+Row values: for an affine sheet `linear()` still takes the coefficients from the legacy finite-difference arithmetic wherever that agrees with the exact forms within 1e-9, so every golden sheet on the linear path stays bit-identical (the exact forms alone move the Loan example by 71 ulp, and `TESTS.md` 3.4 asks for bit identity until phase 3). Where the two disagree (probe noise on a coefficient that is exactly zero, for example `price = price - pi`) or the probe's sampling test fails on a sheet the classifier proves affine, the exact forms are used, so an affine sheet always reaches the linear solver. Phase 3 replaces both with rationals.
+
+Evidence: golden sheets differ from the oracle only on `g1-kink`, `g7-sqr`, `g7-arity` (all intended); `y <= min(x, 5000)` is `nonsmooth`, runs the numeric path, answers `optimal`, `y = 5000`, trust local (legacy: `unbounded`, proven); `adv-001`, `adv-002` and `adv-004` now pass through the legacy-word adapter (the only corpus cases failing there are `words-003` and `words-004`, which need diagnostics in the result, step 7). `tests/props/classify.test.mjs` draws 3000 random expressions with three unknowns: everything classed constant or affine reproduces its values at seven points through its affine form (constants never vary), and more than 500 truly curved expressions are all classed beyond affine; fifteen hand mutations of classifier, affine forms and row builder are each killed.
+
+Also in this step: a goal word followed by a bracket is a goal (`minimize (x - 3)^2` was read as a plain value by the legacy parser; `adv-004`). The short forms `max` and `min` keep the old rule, so `min(x, y) <= 5` and `max (x) + 1` stay relations. This is an intended difference from legacy and is excluded from the statement differential test.
+
+Intended differences from legacy on the solver path: a sheet the probe took for linear but that is structurally not affine (`x * 0`, `max(b)` with one argument, `1 ^ b`, `abs` of constants times unknowns) now takes the numeric path, and a linear-relaxation proof of infeasibility on such a sheet is no longer labelled proven (the sheet stays infeasible, trust local).
+
 ## Needs human
 
-1. `plan/BUILD-PLAN.md` and the original `docs/STATUS.md` are missing from the snapshot (the zip holds `CLAUDE.md`, `AGENTS.md`, `PLAN.md`, `plan/CONTRACTS.md`, `plan/TESTS.md`, `index.html`, `docs/README-short.md`). `CLAUDE.md` makes BUILD-PLAN the authority on step order, the 24 spec strings (section 9) and the decisions `PLAN.md` left open. Phase 1 does not start until it is supplied, or a human says to derive the steps from `PLAN.md` section 4 and `CONTRACTS.md`.
+1. Resolved: the user confirmed, in the notes of `sonnet-1`, that `plan/BUILD-PLAN.md` does not exist and no more files are coming. The step order derived from `PLAN.md` section 4, `CONTRACTS.md` and `TESTS.md` stands. Decisions that `PLAN.md` lists under "Must decide" are made by the builder who owns that item and written in that builder's notes file.
 2. `tools/check.mjs` is locked. Phase 1 needs it extended: golden comparison for the new engine (bit, close and ulp strengths of `TESTS.md` 3.4), bundle parity (`tools/build.mjs` now provides `engineFromDist`), and loading Playwright with `createRequire` (ESM `import('playwright')` ignores the global module path, so `--browser` reports SKIPPED although Playwright is installed). That is a relock at p1.s8: `node tools/check.mjs --relock-tool tools/check.mjs`, old and new hash pasted here.
 3. Two seed sheets differ from `plan/TESTS.md` section 5. `nlp-003` and `nlp-006` begin `minimize (`; the legacy parser refuses a goal whose expression starts with a bracket (`(?!\()` in `prep`) and reads the line as a plain value, so the sheet comes back `free`. They are written `minimize 1 * (...)`, same mathematics and same hand answers. The original form is covered by `adv-004`, which fails on the oracle for this reason and must pass from phase 1. If the original text is wanted, the two cases must be edited and re-locked by a human.
 4. `words-009` (`5% of price`) has no trust expectation. Its status is `calc`, and `CONTRACTS.md` 3.3 rule 1 gives `calc` no trust, so `verified` could never hold in the new engine.
@@ -97,4 +133,4 @@ Intended differences from legacy, all rejections of input legacy accepted or rep
 
 ## Next
 
-p1.s4 (model build v2). First switch `build` to `statement` and `parse`, keeping golden and corpus answers identical, then add diagnostics, the reserved-word list derived from the phrase table, `W_NAME_USED_ONCE`, `E_UNKNOWN_FUNCTION` and the other model-level codes. The draft on `main` under `draft/` (Opus reviewed it by reading only, nothing was run) has `expression`, `polynomial`, `differentiate` and `audit`; each is ported only after unit tests against an independent reference. Opus listed gaps to cover with corpus cases first: `x(y+1)` read as a call, display-line names becoming LP unknowns showing 0, dyadic-only root box bounds. Its `sheet.mjs` still refuses a goal that starts with a bracket (`minimize (x - 3)^2`), the legacy defect behind `adv-004`.
+p1.s7: the result contract (`result.js`, trust ladder `exact`, `enclosed`, `verified`, `unproven`), the independent audit evaluator and residual, `audit/certify.js`, the status-to-trust rules of `CONTRACTS.md` 3.3, and `ctx.sheetClass` from the classifier. This is what lets the corpus run through `engineAdapter` and what `g3-whole` needs. The draft on `main` under `draft/` (Opus reviewed it by reading only, nothing was run) has `expression`, `polynomial`, `differentiate` and `audit`; each is ported only after unit tests against an independent reference. Opus listed gaps to cover with corpus cases first: `x(y+1)` read as a call, display-line names becoming LP unknowns showing 0, dyadic-only root box bounds. Its `sheet.mjs` still refuses a goal that starts with a bracket (`minimize (x - 3)^2`), the legacy defect behind `adv-004`.

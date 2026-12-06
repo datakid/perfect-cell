@@ -114,12 +114,17 @@ export function parse(tokens, line = 0) {
     }
     return a;
   }
-  const out = add();
-  if (p < tokens.length) {
-    const k = tokens[p], prev = tokens[p - 1];
-    if (k.t === 'name' && prev.t === 'name') throw new ParseError('E_JOIN_WORDS', [prev.from, k.to], { a: prev.text, b: k.text });
-    if (k.t === 'num' && prev.t === 'num' && prev.to === k.from) throw new ParseError('E_BAD_NUMBER', [prev.from, k.to], { tok: prev.raw + k.raw, why: 'adjacent' });
-    fail(k);
+  try {
+    const out = add();
+    if (p < tokens.length) {
+      const k = tokens[p], prev = tokens[p - 1];
+      if (k.t === 'name' && prev.t === 'name') throw new ParseError('E_JOIN_WORDS', [prev.from, k.to], { a: prev.text, b: k.text });
+      if (k.t === 'num' && prev.t === 'num' && prev.to === k.from) throw new ParseError('E_BAD_NUMBER', [prev.from, k.to], { tok: prev.raw + k.raw, why: 'adjacent' });
+      fail(k);
+    }
+    return out;
+  } catch (e) {
+    if (e instanceof ParseError) e.consumed = p;
+    throw e;
   }
-  return out;
 }
