@@ -65,7 +65,7 @@ export function snapshotSheet(oracle, text) {
   rec.E = hexList(S.E);
   rec.f = S.f == null ? null : hex(S.f);
   rec.resid = hex(S.resid);
-  rec.notes = [...S.notes];
+  rec.notes = S.notes.map(n => (typeof n === 'string' ? n : n.text));
   rec.method = S.method === undefined ? null : S.method;
   rec.work = S.work;
   rec.nodes = S.nodes;
@@ -79,6 +79,26 @@ export function snapshotSheet(oracle, text) {
 export function snapshotAll(oracle, sheets) {
   const out = {};
   for (const s of sheets) out[s.id] = snapshotSheet(oracle, s.text);
+  return out;
+}
+
+const MOVED = /^Strict < and > are treated|^Nothing marked free\./;
+const BLANK = new Set(['empty', 'calc', 'false', 'ask', 'free']);
+const TRUST = { proven: 'verified', verified: 'verified', local: 'unproven' };
+
+export function legacyAsV2(rec) {
+  const out = { ...rec };
+  if (out.err) out.err = { line: out.err.line };
+  if (out.notes) out.notes = out.notes.filter(n => !MOVED.test(n));
+  if (out.status && out.trust !== null) out.trust = BLANK.has(out.status) ? null : TRUST[out.trust] || out.trust;
+  if (out.status && out.method === null) out.method = '';
+  return out;
+}
+
+export function v2Normal(rec) {
+  const out = { ...rec };
+  if (out.err) out.err = { line: out.err.line };
+  if (out.notes) out.notes = out.notes.filter(n => !MOVED.test(n));
   return out;
 }
 

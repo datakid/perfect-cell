@@ -4,6 +4,7 @@ import { lex, expandPhrases } from '../../src/engine/parse/lexer.js';
 import { parse, ParseError } from '../../src/engine/parse/parser.js';
 import { resolveNames, walk } from '../../src/engine/parse/ast.js';
 import { compileFloat } from '../../src/engine/eval/float.js';
+import { evaluate } from '../../src/engine/audit/evaluate.js';
 import { CONST } from '../../src/engine/constants.js';
 
 const plain = t => ({ line: t, text: t, from: [...t].map((_, i) => i), to: [...t].map((_, i) => i + 1), group: [...t].map(() => 0) });
@@ -81,7 +82,7 @@ function modern(text) {
       ids.add(slot);
       return { t: 'var', s: n.s, line: 0, slot };
     });
-    return { ok: true, f: compileFloat(tree), ids, S, ast };
+    return { ok: true, f: compileFloat(tree), g: E => evaluate(tree, E), ids, S, ast };
   } catch (e) {
     if (!(e instanceof ParseError)) throw e;
     return { ok: false, code: e.code, error: e };
@@ -119,6 +120,8 @@ function compare(text, stats) {
     const E = Array.from({ length: n }, (_, i) => VALUES[(v * 3 + i * 5 + text.length) % VALUES.length]);
     const x = a.f(E.slice()), y = b.f(E.slice());
     if (!Object.is(x, y)) return 'value differs at E=' + JSON.stringify(E) + ': legacy ' + x + ' new ' + y;
+    const z = b.g(E.slice());
+    if (!Object.is(x, z)) return 'audit evaluator differs at E=' + JSON.stringify(E) + ': legacy ' + x + ' audit ' + z;
   }
   return null;
 }
