@@ -1,7 +1,7 @@
 import { test, eq, ok } from '../lib/t.mjs';
 import * as oracle from '../oracle/legacy.js';
 import * as engine from '../../src/engine/index.js';
-import { snapshotSheet } from '../../tools/snapshot.mjs';
+import { snapshotSheet, legacyAsV2, v2Normal } from '../../tools/snapshot.mjs';
 import { canonical } from '../../tools/check.mjs';
 
 function rng(seed) {
@@ -121,14 +121,10 @@ test('P-build: 400 random sheets solve to the same snapshot as legacy', () => {
   for (let i = 0; i < 400; i++) {
     const text = sheet(r);
     if (intended(text)) continue;
-    const a = snapshotSheet(oracle, text), b = snapshotSheet(engine, text);
-    if (a.err) a.err.message = null;
-    if (b.err) b.err.message = null;
-    if (a.notes) a.notes = a.notes.filter(n => !MOVED.test(n));
-    if (b.notes) b.notes = b.notes.filter(n => !MOVED.test(n));
+    const a = legacyAsV2(snapshotSheet(oracle, text)), b = v2Normal(snapshotSheet(engine, text));
     if (canonical(a) !== canonical(b)) {
       const cls = engine.build(text).classes.sheet, nonlinear = cls !== 'affine' && cls !== 'constant';
-      const lost = nonlinear && ((a.method && a.method.startsWith('exact simplex') && !(b.method && b.method.startsWith('exact simplex'))) || (a.trust === 'proven' && b.trust === 'local' && a.status === b.status));
+      const lost = nonlinear && ((a.method && a.method.startsWith('exact simplex') && !(b.method && b.method.startsWith('exact simplex'))) || (a.trust === 'verified' && b.trust === 'unproven' && a.status === b.status));
       if (lost) { rerouted++; continue; }
       if (failures.length < 4) failures.push(JSON.stringify(text));
       continue;

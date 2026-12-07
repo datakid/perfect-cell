@@ -12,7 +12,7 @@ Phase 1, working from the step order derived from `PLAN.md` section 4 and `CONTR
 - [x] p1.s4 `build` rewired onto `statement`, `parse` and `compileFloat`; error diagnostics with codes and spans (done, below)
 - [x] p1.s5 model-level diagnostics, fixes and the display of warnings and infos (done, below)
 - [x] p1.s6 structural classification and affine extraction; the probe no longer decides (G1) (done, below)
-- [ ] p1.s7 independent audit evaluator and residual, certify, result v2 (G2, G3)
+- [x] p1.s7 result v2, independent audit evaluator and residual, certify, JSON codec (done, below)
 - [ ] p1.s8 exact derivatives in LM and BFGS (golden strength `close`)
 - [ ] p1.s9 phase 1 gate: relock `check.mjs`, golden for the new engine, parity, mutants, `PHASE` to 1
 
@@ -114,6 +114,19 @@ Also in this step: a goal word followed by a bracket is a goal (`minimize (x - 3
 
 Intended differences from legacy on the solver path: a sheet the probe took for linear but that is structurally not affine (`x * 0`, `max(b)` with one argument, `1 ^ b`, `abs` of constants times unknowns) now takes the numeric path, and a linear-relaxation proof of infeasibility on such a sheet is no longer labelled proven (the sheet stays infeasible, trust local).
 
+## Phase 1 step 7: result contract, independent audit, trust
+
+New: `result.js` (`makeResult`, `toJSON`, `fromJSON`, `ENGINE_VERSION` 2.0.0), `notes.js` (`note(code, text, line)`), `audit/evaluate.js` (tree-walking evaluator with its own function table, imports nothing), `audit/residual.js` (residual of the rules and whole-number constraints at a point, from `audit/evaluate.js` and the model's ASTs), `audit/certify.js` (the only place that assigns `trust`). `solve` now builds the legacy working record as before, then `fin` turns it into a Result v2 (`v`, `status`, `trust`, `certificate`, `x`, `xq`, `E`, `f`, `fq`, `attained`, `resid`, `ranges`, `unique`, `alts`, `roots`, `gap`, `sensitivity`, `conflict`, `diagnostics`, `notes`, `method`, `work`, `nodes`, `runs`, `ms`, plus `proof`, the old explanation text the page still shows). Arrays are plain arrays, notes are `{code, text}`. `build` exposes `defs` (ordered definitions with their ASTs). The public API is now `build, solve, toJSON, fromJSON, version, examples, spec` as in `CONTRACTS.md` 2.6; `linear`, `simplex`, `milp` are no longer exported (the page and the other builders only used `build`, `solve` and `examples`).
+
+Trust: the legacy `proven` and `local` decisions are kept as inputs to `certify` (`completeSearch`, `crossChecked`, `budgetHit`) and the table of `CONTRACTS.md` 3.3 decides the label. Without certificates (phase 3) nothing reaches `exact`; a finished linear search gives `verified`. The page shows `verified` where it showed `proven`, `unproven` where it showed `local`. `checkCertificate` accepts nothing yet, so a certificate cannot raise trust. Residual cap (G3): above `tol.audit`, a `solved` or `optimal` answer is at most `unproven`.
+
+Evidence: the whole seed corpus, 66 of 66, passes through `engineAdapter`, including the five cases the oracle fails (`adv-001`, `adv-002`, `adv-004`, `words-003`, `words-004`). On the golden sheets the new engine equals the oracle on all 71 sheets not meant to change once legacy trust words are mapped (`legacyAsV2`: proven to verified, local to unproven, calc and the like to null, notes by text), including the independent residual bit for bit. Eighteen hand mutations of certify, residual, evaluate, result and solve's trust inputs are each killed. The audit evaluator matches the float back end bit for bit on 4000 random expressions. `fromJSON(toJSON(r))` returns `r` (ms aside, -0 as 0) for 600 random sheets covering solved, optimal, infeasible and unbounded. The Chromium test still passes, with the legacy trust words mapped to the new ones before comparing.
+
+Decisions:
+- The residual cap in `CONTRACTS.md` 3.3 ("above `tol.audit`, at most `unproven`") is applied to `solved` and `optimal` only. For `infeasible` the residual of the returned point is the violation itself and is always above tolerance, so a literal reading would make rule 5 unreachable.
+- `toJSON(result, sheet)` takes the sheet text as an optional second argument because a Result does not hold its sheet; `fromJSON` returns the Result.
+- A `solved` answer after a cut whole-number search is `verified` (its point passes the audit), where the legacy label was `local`.
+
 ## Needs human
 
 1. Resolved: the user confirmed, in the notes of `sonnet-1`, that `plan/BUILD-PLAN.md` does not exist and no more files are coming. The step order derived from `PLAN.md` section 4, `CONTRACTS.md` and `TESTS.md` stands. Decisions that `PLAN.md` lists under "Must decide" are made by the builder who owns that item and written in that builder's notes file.
@@ -133,4 +146,4 @@ Intended differences from legacy on the solver path: a sheet the probe took for 
 
 ## Next
 
-p1.s7: the result contract (`result.js`, trust ladder `exact`, `enclosed`, `verified`, `unproven`), the independent audit evaluator and residual, `audit/certify.js`, the status-to-trust rules of `CONTRACTS.md` 3.3, and `ctx.sheetClass` from the classifier. This is what lets the corpus run through `engineAdapter` and what `g3-whole` needs. The draft on `main` under `draft/` (Opus reviewed it by reading only, nothing was run) has `expression`, `polynomial`, `differentiate` and `audit`; each is ported only after unit tests against an independent reference. Opus listed gaps to cover with corpus cases first: `x(y+1)` read as a call, display-line names becoming LP unknowns showing 0, dyadic-only root box bounds. Its `sheet.mjs` still refuses a goal that starts with a bracket (`minimize (x - 3)^2`), the legacy defect behind `adv-004`.
+p1.s8: exact derivatives (forward and reverse automatic differentiation over the AST) in LM, BFGS and the augmented Lagrangian, replacing finite differences; golden strength `close` from here for sheets on the numeric path. Then p1.s9, the phase 1 gate. The draft on `main` under `draft/` (Opus reviewed it by reading only, nothing was run) has `expression`, `polynomial`, `differentiate` and `audit`; each is ported only after unit tests against an independent reference. Opus listed gaps to cover with corpus cases first: `x(y+1)` read as a call, display-line names becoming LP unknowns showing 0, dyadic-only root box bounds. Its `sheet.mjs` still refuses a goal that starts with a bracket (`minimize (x - 3)^2`), the legacy defect behind `adv-004`.
