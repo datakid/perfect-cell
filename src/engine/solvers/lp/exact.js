@@ -339,3 +339,23 @@ export function certificateOf(problem, result) {
   }
   return { kind: 'lp-infeasible', u: strings(u), rows };
 }
+
+const OPERATOR = { '<': '<=', '>': '>=', '=': '=' };
+
+export function exactProblem(M) {
+  if (M.classes.sheet !== 'affine' && M.classes.sheet !== 'constant') return null;
+  const n = M.unk.length;
+  const dense = f => Array.from({ length: n }, (_, j) => f.coef.get(j) ?? ZERO);
+  try {
+    const rows = M.cons.map(k => {
+      const L = M.affineExact(k.la);
+      const R = M.affineExact(k.ra);
+      return { a: dense(L).map((v, j) => Q.sub(v, dense(R)[j])), op: OPERATOR[k.op], b: Q.sub(R.c0, L.c0) };
+    });
+    const goal = M.obj ? dense(M.affineExact(M.obj.ast)).map(v => (M.obj.sign > 0 ? v : Q.neg(v))) : Array(n).fill(ZERO);
+    return { n, rows, lo: Array(n).fill(null), hi: Array(n).fill(null), c: goal, inexact: M.inexactInput() };
+  } catch (e) {
+    if (e instanceof RangeError) return null;
+    throw e;
+  }
+}
