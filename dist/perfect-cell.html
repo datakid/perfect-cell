@@ -615,7 +615,7 @@ function parse(tokens, line = 0) {
   const primary = () => {
     const k = tokens[p++];
     if (!k) return fail(k);
-    if (k.t === 'num') return node('num', [k.from, k.to], line, { v: k.v });
+    if (k.t === 'num') return node('num', [k.from, k.to], line, { v: k.v, text: k.text });
     if (op(k, '(')) {
       const a = add();
       close();
@@ -774,6 +774,276 @@ function compileFloat(n) {
 }
 return { compileFloat };
 })();
+const __m_engine_budget = (() => {
+'use strict';
+const PROGRESS_STEP = 4194304;
+
+class Budget {
+  constructor(cap = Infinity, onProgress = null, parent = null) {
+    if (typeof cap !== 'number' || Number.isNaN(cap) || cap < 0) throw new RangeError('budget cap must be a number from 0 up');
+    this.cap = cap;
+    this.work = 0;
+    this.onProgress = onProgress;
+    this.parent = parent;
+    this.mark = 0;
+  }
+
+  get remaining() {
+    return Math.max(0, this.cap - this.work);
+  }
+
+  get exhausted() {
+    return this.work >= this.cap;
+  }
+
+  charge(units) {
+    if (!Number.isFinite(units) || units < 0) throw new RangeError('work must be a finite number from 0 up');
+    this.work += units;
+    if (this.parent) this.parent.charge(units);
+    this.tick();
+    return !this.exhausted;
+  }
+
+  tick() {
+    if (!this.onProgress) return;
+    const step = Math.floor(this.work / PROGRESS_STEP);
+    if (step > this.mark) {
+      this.mark = step;
+      this.onProgress(this.work);
+    }
+  }
+
+  child(cap = Infinity) {
+    return new Budget(Math.min(cap, this.remaining), null, this);
+  }
+}
+
+let active = null;
+
+function useBudget(budget) {
+  const previous = active;
+  active = budget;
+  return previous;
+}
+
+function withBudget(budget, fn) {
+  const previous = useBudget(budget);
+  try {
+    return fn();
+  } finally {
+    active = previous;
+  }
+}
+
+function metering() {
+  return active !== null;
+}
+
+function charge(units) {
+  if (active !== null) active.charge(units);
+}
+return { PROGRESS_STEP, Budget, useBudget, withBudget, metering, charge };
+})();
+const __m_engine_num_rational = (() => {
+'use strict';
+const { charge, metering } = __m_engine_budget;
+const ZERO = 0n;
+const ONE = 1n;
+const TEN = 10n;
+const MAX_DECIMAL_EXPONENT = 4096;
+const MIN_EXPONENT = -1022;
+const DECIMAL = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/;
+const FRACTION = /^([+-]?\d+)(?:\/(\d+))?$/;
+
+const f64 = new Float64Array(1);
+const u64 = new BigUint64Array(f64.buffer);
+
+const abs = x => (x < ZERO ? -x : x);
+
+function bitLength(x) {
+  const m = abs(x);
+  if (m === ZERO) return 0;
+  const hex = m.toString(16);
+  return (hex.length - 1) * 4 + (32 - Math.clz32(parseInt(hex[0], 16)));
+}
+
+function gcd(a, b) {
+  let x = abs(a);
+  let y = abs(b);
+  while (y !== ZERO) {
+    const t = x % y;
+    x = y;
+    y = t;
+  }
+  return x;
+}
+
+function zero() {
+  return { n: ZERO, d: ONE };
+}
+
+function ratio(n, d) {
+  if (d === ZERO) throw new RangeError('zero denominator');
+  if (d < ZERO) {
+    n = -n;
+    d = -d;
+  }
+  const g = gcd(n, d);
+  return g === ONE ? { n, d } : { n: n / g, d: d / g };
+}
+
+function bits(q) {
+  return bitLength(q.n) + bitLength(q.d);
+}
+
+function meter(a, b) {
+  if (metering()) charge(bits(a) + bits(b));
+}
+
+function pow2(e) {
+  u64[0] = BigInt(e + 1023) << 52n;
+  return f64[0];
+}
+
+function scale(m, e) {
+  let r = m;
+  while (e > 1000) {
+    r *= pow2(1000);
+    e -= 1000;
+  }
+  while (e < -1000) {
+    r *= pow2(-1000);
+    e += 1000;
+  }
+  return r * pow2(e);
+}
+
+function from(v) {
+  if (typeof v === 'bigint') return { n: v, d: ONE };
+  if (typeof v === 'number') {
+    if (!Number.isSafeInteger(v)) throw new RangeError('not a safe integer: ' + v);
+    return { n: BigInt(v), d: ONE };
+  }
+  if (typeof v === 'string') {
+    const m = FRACTION.exec(v);
+    if (!m) throw new SyntaxError('not an integer or a fraction: ' + v);
+    return ratio(BigInt(m[1]), m[2] === undefined ? ONE : BigInt(m[2]));
+  }
+  throw new TypeError('cannot make a rational from ' + typeof v);
+}
+
+function fromDecimal(s) {
+  const m = typeof s === 'string' ? DECIMAL.exec(s) : null;
+  const whole = m ? m[2] : '';
+  const fraction = m && m[3] !== undefined ? m[3] : '';
+  if (!m || whole.length + fraction.length === 0) throw new SyntaxError('not a decimal number: ' + s);
+  const exponent = m[4] === undefined ? 0 : parseInt(m[4], 10);
+  if (Math.abs(exponent) > MAX_DECIMAL_EXPONENT) throw new RangeError('decimal exponent out of range: ' + s);
+  const digits = BigInt(whole + fraction);
+  const n = m[1] === '-' ? -digits : digits;
+  const power = exponent - fraction.length;
+  return ratio(n * TEN ** BigInt(Math.max(power, 0)), TEN ** BigInt(Math.max(-power, 0)));
+}
+
+function fromDouble(x) {
+  if (typeof x !== 'number' || !Number.isFinite(x)) throw new RangeError('not a finite number: ' + x);
+  if (x === 0) return zero();
+  f64[0] = x;
+  const word = u64[0];
+  const exponent = Number((word >> 52n) & 0x7ffn);
+  const fraction = word & 0xfffffffffffffn;
+  const mantissa = exponent === 0 ? fraction : fraction | (ONE << 52n);
+  const e = (exponent === 0 ? 1 : exponent) - 1075;
+  const n = word >> 63n ? -mantissa : mantissa;
+  return e >= 0 ? { n: n << BigInt(e), d: ONE } : ratio(n, ONE << BigInt(-e));
+}
+
+function add(a, b) {
+  meter(a, b);
+  if (a.n === ZERO) return b;
+  if (b.n === ZERO) return a;
+  const g = gcd(a.d, b.d);
+  if (g === ONE) return { n: a.n * b.d + b.n * a.d, d: a.d * b.d };
+  const bd = b.d / g;
+  const t = a.n * bd + b.n * (a.d / g);
+  const h = gcd(t, g);
+  return { n: t / h, d: a.d / h * bd };
+}
+
+function neg(a) {
+  return { n: -a.n, d: a.d };
+}
+
+function sub(a, b) {
+  return add(a, neg(b));
+}
+
+function mul(a, b) {
+  meter(a, b);
+  if (a.n === ZERO || b.n === ZERO) return zero();
+  const g1 = gcd(a.n, b.d);
+  const g2 = gcd(b.n, a.d);
+  return { n: a.n / g1 * (b.n / g2), d: a.d / g2 * (b.d / g1) };
+}
+
+function div(a, b) {
+  if (b.n === ZERO) throw new RangeError('division by zero');
+  return mul(a, b.n < ZERO ? { n: -b.d, d: -b.n } : { n: b.d, d: b.n });
+}
+
+function cmp(a, b) {
+  const x = a.d === b.d ? a.n : a.n * b.d;
+  const y = a.d === b.d ? b.n : b.n * a.d;
+  return x < y ? -1 : x > y ? 1 : 0;
+}
+
+function sign(a) {
+  return a.n < ZERO ? -1 : a.n > ZERO ? 1 : 0;
+}
+
+function toNumber(q) {
+  if (q.n === ZERO) return 0;
+  const negative = q.n < ZERO;
+  const a = negative ? -q.n : q.n;
+  const shift = 54 - (bitLength(a) - bitLength(q.d));
+  const num = shift >= 0 ? a << BigInt(shift) : a;
+  const den = shift >= 0 ? q.d : q.d << BigInt(-shift);
+  const quotient = num / den;
+  const sticky = num % den !== ZERO;
+  const top = bitLength(quotient);
+  const e = top - 1 - shift;
+  const keep = e >= MIN_EXPONENT ? 53 : 53 - (MIN_EXPONENT - e);
+  if (keep < 0) return negative ? -0 : 0;
+  const drop = top - keep;
+  let mantissa = quotient >> BigInt(drop);
+  const rest = quotient & ((ONE << BigInt(drop)) - ONE);
+  const half = ONE << BigInt(drop - 1);
+  if (rest > half || (rest === half && (sticky || (mantissa & ONE) === ONE))) mantissa += ONE;
+  const value = scale(Number(mantissa), drop - shift);
+  return negative ? -value : value;
+}
+
+const Q = {
+  from,
+  fromDecimal,
+  fromDouble,
+  ratio,
+  add,
+  sub,
+  mul,
+  div,
+  neg,
+  abs: a => (a.n < ZERO ? neg(a) : a),
+  cmp,
+  sign,
+  isZero: a => a.n === ZERO,
+  isInt: a => a.d === ONE,
+  toString: a => (a.d === ONE ? a.n.toString() : a.n + '/' + a.d),
+  toNumber,
+  bits
+};
+return { bitLength, Q };
+})();
 const __m_engine_classify_classify = (() => {
 'use strict';
 const CLASSES = ['constant', 'affine', 'quadratic', 'polynomial', 'smooth', 'nonsmooth'];
@@ -847,6 +1117,7 @@ return { CLASSES, rank, worst, classOf };
 const __m_engine_eval_affine = (() => {
 'use strict';
 const { CONST } = __m_engine_constants;
+const { Q } = __m_engine_num_rational;
 const { classOf, rank } = __m_engine_classify_classify;
 const scale = (f, k) => ({ c0: f.c0 * k, coef: new Map([...f.coef].map(([i, v]) => [i, v * k])) });
 const shrink = (f, k) => ({ c0: f.c0 / k, coef: new Map([...f.coef].map(([i, v]) => [i, v / k])) });
@@ -893,7 +1164,105 @@ function affine(n, ctx) {
       throw new Error('affine form of a ' + n.t + ' node');
   }
 }
-return { affine };
+
+const MAX_POWER = 64;
+
+const scaleQ = (f, k) => ({ c0: Q.mul(f.c0, k), coef: new Map([...f.coef].map(([i, v]) => [i, Q.mul(v, k)])) });
+const shrinkQ = (f, k) => ({ c0: Q.div(f.c0, k), coef: new Map([...f.coef].map(([i, v]) => [i, Q.div(v, k)])) });
+const noneQ = c0 => ({ c0, coef: new Map() });
+
+function combineQ(a, b, sign) {
+  const coef = new Map(a.coef);
+  for (const [i, v] of b.coef) coef.set(i, coef.has(i) ? (sign > 0 ? Q.add(coef.get(i), v) : Q.sub(coef.get(i), v)) : sign > 0 ? v : Q.neg(v));
+  return { c0: sign > 0 ? Q.add(a.c0, b.c0) : Q.sub(a.c0, b.c0), coef };
+}
+
+function inexactly(n, ctx) {
+  ctx.exact.inexact = true;
+  return Q.fromDouble(ctx.value(n));
+}
+
+function literal(n) {
+  return Q.fromDecimal(n.text ?? String(n.v));
+}
+
+function power(base, k) {
+  let out = Q.from(1);
+  for (let i = 0; i < Math.abs(k); i++) out = Q.mul(out, base);
+  return k < 0 ? Q.div(Q.from(1), out) : out;
+}
+
+function exactValue(n, ctx) {
+  ctx.exact ??= { forms: new Map(), values: new Map(), inexact: false };
+  switch (n.t) {
+    case 'num':
+      return literal(n);
+    case 'konst':
+      return inexactly(n, ctx);
+    case 'var':
+    case 'ref': {
+      const d = ctx.defs.get(n.slot);
+      if (!ctx.exact.values.has(n.slot)) ctx.exact.values.set(n.slot, exactValue(d.ast, ctx));
+      return ctx.exact.values.get(n.slot);
+    }
+    case 'neg':
+      return Q.neg(exactValue(n.a, ctx));
+    case 'pct':
+      return Q.div(exactValue(n.a, ctx), Q.from(100));
+    case 'add':
+      return Q.add(exactValue(n.a, ctx), exactValue(n.b, ctx));
+    case 'sub':
+      return Q.sub(exactValue(n.a, ctx), exactValue(n.b, ctx));
+    case 'mul':
+      return Q.mul(exactValue(n.a, ctx), exactValue(n.b, ctx));
+    case 'div':
+      return Q.div(exactValue(n.a, ctx), exactValue(n.b, ctx));
+    case 'pow': {
+      const k = exactValue(n.b, ctx);
+      if (!Q.isInt(k) || Q.cmp(Q.abs(k), Q.from(MAX_POWER)) > 0) return inexactly(n, ctx);
+      const base = exactValue(n.a, ctx);
+      return power(base, Number(k.n));
+    }
+    default:
+      return inexactly(n, ctx);
+  }
+}
+
+function affineExact(n, ctx) {
+  if (rank(classOf(n, ctx)) > rank('affine')) throw new Error('affine form of a non-affine ' + n.t + ' node');
+  ctx.exact ??= { forms: new Map(), values: new Map(), inexact: false };
+  if (classOf(n, ctx) === 'constant') return noneQ(exactValue(n, ctx));
+  switch (n.t) {
+    case 'var':
+    case 'ref': {
+      const d = ctx.defs.get(n.slot);
+      if (d) {
+        if (!ctx.exact.forms.has(n.slot)) ctx.exact.forms.set(n.slot, affineExact(d.ast, ctx));
+        return ctx.exact.forms.get(n.slot);
+      }
+      return { c0: Q.from(0), coef: new Map([[ctx.unkIndex.get(n.slot), Q.from(1)]]) };
+    }
+    case 'neg':
+      return scaleQ(affineExact(n.a, ctx), Q.from(-1));
+    case 'pct':
+      return shrinkQ(affineExact(n.a, ctx), Q.from(100));
+    case 'add':
+      return combineQ(affineExact(n.a, ctx), affineExact(n.b, ctx), 1);
+    case 'sub':
+      return combineQ(affineExact(n.a, ctx), affineExact(n.b, ctx), -1);
+    case 'mul': {
+      if (classOf(n.a, ctx) === 'constant') return scaleQ(affineExact(n.b, ctx), exactValue(n.a, ctx));
+      return scaleQ(affineExact(n.a, ctx), exactValue(n.b, ctx));
+    }
+    case 'div':
+      return shrinkQ(affineExact(n.a, ctx), exactValue(n.b, ctx));
+    case 'pow':
+      return affineExact(n.a, ctx);
+    default:
+      throw new Error('affine form of a ' + n.t + ' node');
+  }
+}
+return { affine, exactValue, affineExact };
 })();
 const __m_engine_model_build = (() => {
 'use strict';
@@ -905,7 +1274,7 @@ const { RESERVED } = __m_engine_parse_phrases;
 const { parse, ParseError } = __m_engine_parse_parser;
 const { children, resolveNames } = __m_engine_parse_ast;
 const { compileFloat } = __m_engine_eval_float;
-const { affine } = __m_engine_eval_affine;
+const { affine, affineExact } = __m_engine_eval_affine;
 const { classOf, worst } = __m_engine_classify_classify;
 const RELSET = new Set(['<=', '>=', '=<', '=>', '==', '=', '<', '>']);
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -1164,7 +1533,7 @@ function core(text, hints) {
   const g0 = unk.map((s, i) => guess.has(s) ? guess.get(s) : 1 + .137 * i), E0 = run(g0);
   cons.forEach(c => { const m = Math.max(1, Math.abs(c.l(E0)), Math.abs(c.r(E0))); c.s = isFinite(m) ? 1 / m : 1; });
   let sf = 1; if (obj) { const v = Math.abs(obj.f(E0)); if (isFinite(v) && v > 1) sf = 1 / v; }
-  return { lines, out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), err: out.findIndex(r => r.k === 'err') };
+  return { lines, out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), affineExact: node => affineExact(node, ctx), inexactInput: () => Boolean(ctx.exact && ctx.exact.inexact), err: out.findIndex(r => r.k === 'err') };
 }
 return { build };
 })();

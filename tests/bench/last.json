@@ -1,0 +1,257 @@
+{
+  "machine": {
+    "node": "v22.23.5",
+    "platform": "linux",
+    "arch": "x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "cores": 1
+  },
+  "runs": 3,
+  "results": [
+    {
+      "family": "transport",
+      "args": [
+        1,
+        25,
+        40
+      ],
+      "n": 1000,
+      "m": 65,
+      "status": "optimal",
+      "objective": 744,
+      "ms": 72,
+      "runs": [
+        118,
+        72,
+        29
+      ],
+      "withoutPresolveMs": 23,
+      "tableauMs": null,
+      "agreesWithoutPresolve": true,
+      "agreesWithTableau": null,
+      "limit": 300,
+      "met": true
+    },
+    {
+      "family": "planning",
+      "args": [
+        1,
+        125,
+        4
+      ],
+      "n": 1000,
+      "m": 625,
+      "status": "optimal",
+      "objective": 13344,
+      "ms": 609,
+      "runs": [
+        632,
+        609,
+        579
+      ],
+      "withoutPresolveMs": 539,
+      "tableauMs": null,
+      "agreesWithoutPresolve": true,
+      "agreesWithTableau": null,
+      "limit": 1500,
+      "met": true
+    },
+    {
+      "family": "cover",
+      "args": [
+        1,
+        100,
+        300,
+        4
+      ],
+      "n": 100,
+      "m": 300,
+      "status": "optimal",
+      "objective": 517.6257692176415,
+      "ms": 92,
+      "runs": [
+        100,
+        92,
+        66
+      ],
+      "withoutPresolveMs": 63,
+      "tableauMs": 1266,
+      "agreesWithoutPresolve": true,
+      "agreesWithTableau": true,
+      "limit": 250,
+      "met": true
+    },
+    {
+      "family": "cover",
+      "args": [
+        1,
+        200,
+        600,
+        4
+      ],
+      "n": 200,
+      "m": 600,
+      "status": "optimal",
+      "objective": 932.2149006667737,
+      "ms": 309,
+      "runs": [
+        316,
+        304,
+        309
+      ],
+      "withoutPresolveMs": 293,
+      "tableauMs": null,
+      "agreesWithoutPresolve": true,
+      "agreesWithTableau": null,
+      "limit": 1000,
+      "met": true
+    },
+    {
+      "family": "randomSparse",
+      "args": [
+        1,
+        100,
+        400,
+        6
+      ],
+      "n": 100,
+      "m": 400,
+      "status": "optimal",
+      "objective": -594.4604345863903,
+      "ms": 98,
+      "runs": [
+        98,
+        98,
+        110
+      ],
+      "withoutPresolveMs": 94,
+      "tableauMs": 5210,
+      "agreesWithoutPresolve": true,
+      "agreesWithTableau": true,
+      "limit": 300,
+      "met": true
+    },
+    {
+      "family": "randomSparse",
+      "args": [
+        1,
+        200,
+        800,
+        6
+      ],
+      "n": 200,
+      "m": 800,
+      "status": "optimal",
+      "objective": 472.64825958773383,
+      "ms": 564,
+      "runs": [
+        565,
+        555,
+        564
+      ],
+      "withoutPresolveMs": 527,
+      "tableauMs": null,
+      "agreesWithoutPresolve": true,
+      "agreesWithTableau": null,
+      "limit": 1500,
+      "met": true
+    },
+    {
+      "family": "blend",
+      "args": [
+        1,
+        60,
+        80
+      ],
+      "n": 60,
+      "m": 80,
+      "status": "optimal",
+      "objective": -507.35587274564193,
+      "ms": 14,
+      "runs": [
+        18,
+        14,
+        8
+      ],
+      "withoutPresolveMs": 6,
+      "tableauMs": 158,
+      "agreesWithoutPresolve": true,
+      "agreesWithTableau": true,
+      "limit": 50,
+      "met": true
+    },
+    {
+      "family": "degenerate",
+      "args": [
+        1,
+        30,
+        60
+      ],
+      "n": 30,
+      "m": 60,
+      "status": "optimal",
+      "objective": 0,
+      "ms": 2,
+      "runs": [
+        2,
+        2,
+        4
+      ],
+      "withoutPresolveMs": 0,
+      "tableauMs": 81,
+      "agreesWithoutPresolve": true,
+      "agreesWithTableau": true,
+      "limit": 50,
+      "met": true
+    }
+  ],
+  "aspirations": [
+    {
+      "family": "cover",
+      "args": [
+        1,
+        500,
+        2000,
+        4
+      ],
+      "n": 500,
+      "m": 2000,
+      "status": "optimal",
+      "objective": 2801.1225578252506,
+      "ms": 8377,
+      "runs": [
+        8377
+      ],
+      "withoutPresolveMs": 8329,
+      "tableauMs": null,
+      "agreesWithoutPresolve": true,
+      "agreesWithTableau": null,
+      "limit": 200,
+      "met": false
+    },
+    {
+      "family": "randomSparse",
+      "args": [
+        1,
+        500,
+        2000,
+        6
+      ],
+      "n": 500,
+      "m": 2000,
+      "status": "optimal",
+      "objective": -568.5780137771967,
+      "ms": 15068,
+      "runs": [
+        15068
+      ],
+      "withoutPresolveMs": 15074,
+      "tableauMs": null,
+      "agreesWithoutPresolve": true,
+      "agreesWithTableau": null,
+      "limit": 200,
+      "met": false
+    }
+  ],
+  "ok": true
+}
