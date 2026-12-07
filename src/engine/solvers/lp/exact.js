@@ -314,3 +314,28 @@ export function solveExact(problem, budget) {
   }
   return withBudget(budget, () => searchPhases(problem, budget));
 }
+
+const strings = list => list.map(v => Q.toString(v));
+
+export function certificateOf(problem, result) {
+  if (result.status === 'optimal') return { kind: 'lp-optimal', x: strings(result.x), y: strings(result.y) };
+  if (result.status === 'unbounded') return { kind: 'lp-unbounded', x: strings(result.x), ray: strings(result.ray) };
+  if (result.status !== 'infeasible' || !result.farkas) return null;
+  const u = [];
+  const rows = [];
+  result.farkas.forEach((y, i) => {
+    if (Q.isZero(y)) return;
+    u.push(Q.neg(y));
+    rows.push({ row: i });
+  });
+  for (let j = 0; j < problem.n; j++) {
+    let g = ZERO;
+    result.farkas.forEach((y, i) => {
+      if (!Q.isZero(y) && !Q.isZero(problem.rows[i].a[j])) g = Q.add(g, Q.mul(Q.neg(y), problem.rows[i].a[j]));
+    });
+    if (Q.isZero(g)) continue;
+    u.push(Q.neg(g));
+    rows.push({ var: j, side: Q.sign(g) > 0 ? 'lo' : 'hi' });
+  }
+  return { kind: 'lp-infeasible', u: strings(u), rows };
+}

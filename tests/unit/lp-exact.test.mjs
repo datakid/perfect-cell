@@ -1,5 +1,5 @@
 import { test, eq, ok, throws } from '../lib/t.mjs';
-import { solveExact, fromFloats, verifyFeasible, verifyOptimal, verifyInfeasible, verifyUnbounded, BIT_CAP } from '../../src/engine/solvers/lp/exact.js';
+import { solveExact, fromFloats, verifyFeasible, verifyOptimal, verifyInfeasible, verifyUnbounded, certificateOf, BIT_CAP } from '../../src/engine/solvers/lp/exact.js';
 import { solveLP } from '../../src/engine/solvers/lp/interface.js';
 import { Budget } from '../../src/engine/budget.js';
 import { Q } from '../../src/engine/num/rational.js';
@@ -451,4 +451,39 @@ test('solveExact: its values equal the float interface on integer problems', () 
     }
   }
   ok(compared > 50);
+});
+
+test('certificateOf: optimal, unbounded, and infeasible results become the three certificate kinds in the oracle\'s format', () => {
+  const opt = Qp(EXAMPLE);
+  eq(certificateOf(opt, solveExact(opt, big())), { kind: 'lp-optimal', x: ['0', '4'], y: ['-2', '0'] });
+  const unb = Qp(lp(2, [row([1, -1], '<=', 3)], [-1, 0]));
+  const u = solveExact(unb, big());
+  const uc = certificateOf(unb, u);
+  eq([uc.kind, uc.x, uc.ray], ['lp-unbounded', qs(u.x), qs(u.ray)]);
+  const inf = Qp(lp(1, [row([1], '>=', 3), row([1], '<=', 100), row([1], '<=', 2)], [1], [-INF], [INF]));
+  const c = certificateOf(inf, solveExact(inf, big()));
+  eq(c.kind, 'lp-infeasible');
+  eq(c.rows, [{ row: 0 }, { row: 2 }]);
+  const mult = c.u.map(v => Q.from(v));
+  eq(Q.toString(mult.reduce((t, k, i) => Q.add(t, Q.mul(k, inf.rows[i].a[0])), q(0))), '0');
+  ok(Q.sign(mult.reduce((t, k, i) => Q.add(t, Q.mul(k, inf.rows[i].b)), q(0))) !== 0);
+});
+
+test('certificateOf: bounds appear as bound rows with the multiplier that cancels the combination', () => {
+  const p = Qp(lp(2, [row([1, 1], '>=', 10)], [1, 1], [0, 0], [3, 4]));
+  const c = certificateOf(p, solveExact(p, big()));
+  eq(c.rows, [{ row: 0 }, { var: 0, side: 'hi' }, { var: 1, side: 'hi' }]);
+  eq(c.u, ['-1', '1', '1']);
+  const low = Qp(lp(2, [row([1, 1], '<=', -1)], [1, 1], [0, 0], [3, 4]));
+  const d = certificateOf(low, solveExact(low, big()));
+  eq(d.rows, [{ row: 0 }, { var: 0, side: 'lo' }, { var: 1, side: 'lo' }]);
+  eq(d.u, ['1', '-1', '-1']);
+});
+
+test('certificateOf: no certificate for a stopped solve, crossed bounds or an unproven result', () => {
+  const p = Qp(EXAMPLE);
+  eq(certificateOf(p, solveExact(p, new Budget(0))), null);
+  const crossed = Qp(lp(2, [], [1, 1], [0, 5], [1, 4]));
+  eq(certificateOf(crossed, solveExact(crossed, big())), null);
+  eq(certificateOf(p, { status: 'infeasible', farkas: null }), null);
 });
