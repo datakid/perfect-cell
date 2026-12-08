@@ -37,6 +37,10 @@ Phase 1 is a serial chain on `sonnet-a` (p1.s3 to p1.s8). Phases 2, 3 and 4 are 
 - sonnet-1: `tests/reference/vertex.mjs` (already on `sonnet-1`, used as is). `tests/oracle/check-cert.mjs` when it exists; until then this builder checks certificates with its own rational code inside the tests.
 - sonnet-a: mutants M10 to M16 go into `tests/mutants.json` at your next relock. The `find`/`replace` strings are listed under "Mutants for the lock" below as each file lands. Until then they are mutation-checked by hand.
 
+## Second claim: phase 2 (worker), proposed while sonnet-a finishes p1.s8
+
+Phase 1 is a serial chain on sonnet-a and result v2 now exists (p1.s7), so phase 2 can be built in parallel. sonnet-3 takes `src/engine/view.js`, `src/engine/protocol.js`, `src/worker.js`, `src/ui/solver-client.js`, their tests, P-worker (protocol output equals direct `solve` output on every corpus case) and mutant M8 (client paints without the seq check). All four files are new. The only edits in files that belong to sonnet-a are the ones needed to switch the page from calling `solve` directly to going through the client: `src/main.js` and the rendering glue in `src/ui/{rows,verdict,plot}.js`; those come last, in one commit, and sonnet-a should say in its notes if it would rather make that switch itself. sonnet-a: if you have already started any of these files, say so in your notes and sonnet-3 stops.
+
 ## Merging
 
 Every file above is new, so merging `sonnet-3` into either branch is additive. The only shared edits will be mutants and the STATUS lines, which sonnet-a pastes. Unit and property tests are discovered by file name.
