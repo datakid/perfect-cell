@@ -160,14 +160,14 @@ test('children never forget the bound their parent proved', () => {
   ok(r.unresolved.every(u => u.lower === 5));
 });
 
-test('the lower half of a box is searched first', () => {
+test('boxes with equal bounds are taken in the order they were made', () => {
   const seen = [];
   const lowerBound = box => {
     seen.push([box[0].lo, box[0].hi]);
     return { lower: -Infinity };
   };
   boundMinimum([iv(0, 8)], { lowerBound, candidate: () => null, spend: budget(4), tolerance: 0 });
-  eq(seen, [[0, 8], [0, 4], [0, 2], [0, 1]]);
+  eq(seen, [[0, 8], [0, 4], [4, 8], [0, 2]]);
 });
 
 test('a box too narrow to split stays unresolved with its bound', () => {
@@ -210,4 +210,66 @@ test('random cubics and quartics: the bound is below and the incumbent above the
     ok(r.bound <= truth + 1e-14, 'case ' + t + ' bound ' + r.bound + ' truth ' + truth);
     ok(r.best.upper >= truth - 1e-14, 'case ' + t + ' incumbent ' + r.best.upper + ' truth ' + truth);
   }
+});
+
+test('the box with the smallest bound is taken next', () => {
+  const seen = [];
+  const lowerBound = box => {
+    seen.push([box[0].lo, box[0].hi]);
+    return { lower: box[0].lo };
+  };
+  boundMinimum([iv(0, 8)], { lowerBound, candidate: () => null, spend: budget(7), tolerance: 0 });
+  eq(seen, [[0, 8], [0, 4], [4, 8], [0, 2], [2, 4], [0, 1], [1, 2]]);
+  const heavy = [];
+  const prefer = box => {
+    heavy.push([box[0].lo, box[0].hi]);
+    return { lower: box[0].lo >= 4 || box[0].hi - box[0].lo === 8 ? 0 : 5 };
+  };
+  boundMinimum([iv(0, 8)], { lowerBound: prefer, candidate: () => null, spend: budget(5), tolerance: 0 });
+  eq(heavy, [[0, 8], [0, 4], [4, 8], [4, 6], [6, 8]]);
+});
+
+test('regions whose bound exceeds the incumbent are never split', () => {
+  let evaluations = 0;
+  const lowerBound = box => {
+    evaluations++;
+    return { lower: box[0].lo * box[0].lo };
+  };
+  const candidate = box => {
+    const m = (box[0].lo + box[0].hi) / 2;
+    return { upper: m * m, x: [m] };
+  };
+  const r = boundMinimum([iv(0, 1024)], { lowerBound, candidate, spend: budget(100000), tolerance: 1e-3 });
+  ok(evaluations < 200, evaluations + ' evaluations');
+  ok(r.bound <= 0 && r.best.upper < 1e-3 + 1e-9);
+  ok(r.gap <= 1e-3);
+});
+
+test('boxes whose bound is unknown are only split to a limited depth', () => {
+  let evaluations = 0;
+  const lowerBound = () => {
+    evaluations++;
+    return { lower: -Infinity };
+  };
+  const r = boundMinimum([iv(0, 8)], { lowerBound, candidate: () => null, spend: budget(100000), maxDoubtDepth: 3 });
+  eq(evaluations, 15);
+  eq(r.unresolved.length, 8);
+  eq(r.bound, -Infinity);
+  ok(r.unresolved.every(u => u.box[0].hi - u.box[0].lo === 1));
+  const deep = boundMinimum([iv(0, 8)], { lowerBound, candidate: () => null, spend: budget(100000), maxDoubtDepth: 0 });
+  eq(deep.unresolved.length, 1);
+  let calls = 0;
+  const known = () => {
+    calls++;
+    return { lower: 0 };
+  };
+  const finite = boundMinimum([iv(0, 8)], { lowerBound: known, candidate: () => ({ upper: 1, x: [0] }), spend: budget(100000), tolerance: 2, maxDoubtDepth: 0 });
+  eq([calls, finite.unresolved.length], [1, 0]);
+});
+
+test('the default depth limit for unknown bounds is fourteen', () => {
+  let evaluations = 0;
+  const r = boundMinimum([iv(0, 16384)], { lowerBound: () => { evaluations++; return { lower: -Infinity }; }, candidate: () => null, spend: budget(1000000) });
+  eq(evaluations, 32767);
+  eq(r.unresolved.length, 16384);
 });
