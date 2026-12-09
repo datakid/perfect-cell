@@ -218,6 +218,7 @@ test('picking an unknown while a solve is running ends with the plot of the pick
     await type(page, 'a + b = 10\na * b = 21\n# again');
     await page.waitForTimeout(500);
     await page.click('.arow >> nth=1');
+    eq(await page.evaluate(() => document.querySelector('#vbody .arow.on')?.dataset.v), '1', name + ' the picked unknown is marked at once');
     await page.evaluate(() => window.release());
     await until(page, async () => (await caption()).includes(' as b '), name + ' plot of b');
     eq(await page.evaluate(() => document.querySelectorAll('#vbody .arow.on').length), 1);
@@ -232,6 +233,37 @@ test('Copy puts the shown answer on the clipboard', async () => {
     await type(page, FAST);
     await until(page, async () => (await answers(page)).includes('6'), name + ' answer');
     await page.click('#copyBtn');
+    await until(page, async () => (await page.evaluate(() => navigator.clipboard.readText().catch(() => ''))) !== '', name + ' clipboard');
+    eq(await page.evaluate(() => navigator.clipboard.readText()), 'x = 6\ny = 4', name);
+    await ctx.close();
+  });
+});
+
+test('the slow notice appears when a solve has been out for 300 ms, before any work is reported, and leaves with the result', async () => {
+  await withTargets(async (browser, name, url) => {
+    const { ctx, page } = await open(browser, url, HOLD);
+    await until(page, async () => (await answers(page)) !== '', name + ' first answer');
+    await page.evaluate(() => { window.holding = true; });
+    await type(page, FAST);
+    await until(page, async () => (await notice(page)) === 'Still solving…', name + ' slow notice');
+    await page.evaluate(() => window.release());
+    await until(page, async () => (await answers(page)).includes('6') && (await notice(page)) === '', name + ' answer and no notice');
+    await ctx.close();
+  });
+});
+
+test('Copy gives the answer on screen even when the text has just changed and is not solved yet', async () => {
+  await withTargets(async (browser, name, url) => {
+    const { ctx, page } = await open(browser, url);
+    await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await type(page, FAST);
+    await until(page, async () => (await answers(page)).includes('6'), name + ' answer');
+    await page.evaluate(() => {
+      const ed = document.getElementById('ed');
+      ed.value = 'p + q = 10\np - q = 4';
+      ed.dispatchEvent(new Event('input'));
+      document.getElementById('copyBtn').click();
+    });
     await until(page, async () => (await page.evaluate(() => navigator.clipboard.readText().catch(() => ''))) !== '', name + ' clipboard');
     eq(await page.evaluate(() => navigator.clipboard.readText()), 'x = 6\ny = 4', name);
     await ctx.close();
