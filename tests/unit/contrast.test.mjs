@@ -1,5 +1,5 @@
 import { test, eq, ok, near, throws } from '../lib/t.mjs';
-import { writeFileSync, mkdtempSync, existsSync, readFileSync } from 'node:fs';
+import { writeFileSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseColor, blend, luminance, ratio, extractStyle, resolveTokens, contrastReport, main, STATES, PAIRS } from '../../tools/contrast.mjs';
@@ -121,8 +121,29 @@ test('the command line entry reports and returns the right status', () => {
 });
 
 test('the real stylesheet resolves four distinct themes and skins', () => {
-  const file = ['../../legacy/index.html', '../../index.html'].map(f => new URL(f, import.meta.url)).find(u => existsSync(u));
+  const file = new URL('../../src/ui/styles.css', import.meta.url);
   const css = extractStyle(readFileSync(file, 'utf8'));
   eq(STATES.map(s => resolveTokens(css, s)['--bg']), ['#f3f5f3', '#0a0d0d', '#f2efe6', '#0a0e0b']);
   for (const s of STATES) for (const p of PAIRS) ok(contrastReport(css, { states: [s], pairs: [p] }).rows[0].missing === false, s.name + ' ' + p.name);
+});
+
+test('every pair of the real stylesheet meets its minimum in all four states', () => {
+  const css = extractStyle(readFileSync(new URL('../../src/ui/styles.css', import.meta.url), 'utf8'));
+  const report = contrastReport(css);
+  eq(report.rows.length, STATES.length * PAIRS.length);
+  eq(report.failed.map(r => r.state + ' / ' + r.pair + ': ' + (r.ratio && r.ratio.toFixed(2))), []);
+});
+
+test('an opacity given as a token is read per state and a missing or non-numeric token is reported', () => {
+  const pair = [{ name: 'faint', fg: '--mute', bg: '--card', alpha: '--faint', min: 4.5 }];
+  const base = '--bg:#fff;--card:#fff;--ink:#000;--mute:#000;';
+  const css = ':root{' + base + '--faint:1}:root[data-theme=dark]{--faint:.1}';
+  const light = contrastReport(css, { states: [STATES[0]], pairs: pair });
+  const dark = contrastReport(css, { states: [STATES[1]], pairs: pair });
+  eq([light.failed.length, dark.failed.length], [0, 1]);
+  ok(light.rows[0].ratio > 20 && dark.rows[0].ratio < 2);
+  const absent = contrastReport(':root{' + base + '}', { states: [STATES[0]], pairs: pair });
+  eq([absent.failed.length, absent.rows[0].missing, absent.rows[0].ratio], [1, true, null]);
+  const text = contrastReport(':root{' + base + '--faint:none}', { states: [STATES[0]], pairs: pair });
+  eq([text.failed.length, text.rows[0].missing], [1, true]);
 });

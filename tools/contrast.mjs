@@ -19,8 +19,8 @@ export const PAIRS = [
   { name: 'error text on card', fg: '--bad', bg: '--card', min: 4.5 },
   { name: 'warning text on card', fg: '--warn', bg: '--card', min: 4.5 },
   { name: 'toast text', fg: '--bg', bg: '--ink', min: 4.5 },
-  { name: 'line numbers', fg: '--mute', bg: '--card', alpha: 0.6, min: 4.5 },
-  { name: 'placeholder', fg: '--mute', bg: '--card', alpha: 0.55, min: 4.5 },
+  { name: 'line numbers', fg: '--mute', bg: '--card', alpha: '--faint', min: 4.5 },
+  { name: 'placeholder', fg: '--mute', bg: '--card', alpha: '--faint', min: 4.5 },
   { name: 'focus ring on page', fg: '--acc', bg: '--bg', min: 3, kind: 'non-text' },
   { name: 'focus ring on card', fg: '--acc', bg: '--card', min: 3, kind: 'non-text' }
 ];
@@ -86,12 +86,13 @@ export function contrastReport(css, { states = STATES, pairs = PAIRS } = {}) {
   for (const state of states) {
     const tokens = resolveTokens(css, state);
     for (const pair of pairs) {
-      if (!(pair.fg in tokens) || !(pair.bg in tokens)) {
+      const alphaToken = typeof pair.alpha === 'string';
+      if (!(pair.fg in tokens) || !(pair.bg in tokens) || (alphaToken && !Number.isFinite(Number(tokens[pair.alpha])))) {
         rows.push({ state: state.name, pair: pair.name, ratio: null, min: pair.min, pass: false, missing: true });
         continue;
       }
       const bg = parseColor(tokens[pair.bg]);
-      const fg = blend(parseColor(tokens[pair.fg]), bg, pair.alpha === undefined ? 1 : pair.alpha);
+      const fg = blend(parseColor(tokens[pair.fg]), bg, alphaToken ? Number(tokens[pair.alpha]) : pair.alpha === undefined ? 1 : pair.alpha);
       const r = ratio(fg, bg);
       rows.push({ state: state.name, pair: pair.name, ratio: r, min: pair.min, pass: r >= pair.min, missing: false });
     }

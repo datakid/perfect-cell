@@ -23,6 +23,8 @@ const SHEETS = [
 
 const PIXEL_NOISE = 64;
 
+const LEGACY_CONTRAST_DELTA = ':root{--faint:1}:root[data-theme=dark]{--faint:.88}:root[data-skin=soft]{--mute:#666e66}.nums div{opacity:var(--faint)}#ed::placeholder{opacity:var(--faint)}';
+
 const diffPixels = (page, x, y) => page.evaluate(async ([x, y]) => {
   const load = s => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = 'data:image/png;base64,' + s; });
   const [i1, i2] = await Promise.all([load(x), load(y)]);
@@ -69,6 +71,7 @@ async function open(browser, url) {
   page.on('console', m => { if (m.type() === 'error') errors.push('console ' + m.text()); });
   await page.goto(url);
   await page.addStyleTag({ content: '.ms{display:none!important}*{caret-color:transparent!important}' });
+  if (url.includes('/legacy/')) await page.addStyleTag({ content: LEGACY_CONTRAST_DELTA });
   await page.waitForTimeout(250);
   return { ctx, page, errors };
 }
