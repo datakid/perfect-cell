@@ -3,6 +3,7 @@ import { fromJSON } from '../engine/result.js';
 export const SLOW_MS = 300;
 export const READY_MS = 2000;
 export const FALLBACK_NOTE = 'N_WORKER_FALLBACK';
+export const FALLBACK_TEXT = 'Background solving is unavailable here, so long solves can pause typing.';
 
 const clock = {
   setTimeout: (f, ms) => setTimeout(f, ms),
@@ -135,6 +136,11 @@ export function createSolverClient(options) {
       else if (worker !== null) worker.postMessage(msg);
       else return false;
       return true;
+    },
+    cancel() {
+      latestSeq++;
+      if (busy) retire();
+      finish();
     },
     terminate() {
       stopSlow();

@@ -8,6 +8,8 @@ const IMPORT = /^import \{ (.+) \} from '(\.{1,2}\/[^']*\.js)';$/;
 const EXPORT = /^export (?:function|const|class) ([A-Za-z_$][\w$]*)/;
 const BEGIN = '/*ENGINE-BEGIN*/';
 const END = '/*ENGINE-END*/';
+const WORKER_ENTRY = 'src/worker.js';
+const SOURCE_CONST = "const PERFECT_CELL_SOURCE = typeof document === 'undefined' ? '' : document.currentScript.textContent;";
 
 const idOf = path => '__m_' + path.replace(/^src\//, '').replace(/\.js$/, '').replace(/[^A-Za-z0-9]/g, '_');
 
@@ -73,12 +75,16 @@ export function emit(mod, modules) {
 
 export function bundle(root = ROOT) {
   const engine = collect(root, ['src/engine/index.js']);
+  const worker = collect(root, ['src/worker.js']);
   const app = collect(root, ['src/main.js']);
-  const all = new Map([...engine.modules, ...app.modules]);
+  const all = new Map([...engine.modules, ...worker.modules, ...app.modules]);
   const engineText = engine.order.map(p => emit(engine.modules.get(p), all)).join('\n');
-  const rest = app.order.filter(p => !engine.modules.has(p));
+  const shared = worker.order.filter(p => !engine.modules.has(p) && p !== WORKER_ENTRY);
+  const rest = app.order.filter(p => !engine.modules.has(p) && !shared.includes(p));
+  const sharedText = shared.map(p => emit(worker.modules.get(p), all)).join('\n');
   const appText = rest.map(p => emit(app.modules.get(p), all)).join('\n');
-  const script = BEGIN + '\n' + engineText + '\n' + END + '\n' + appText;
+  const workerText = emit(worker.modules.get(WORKER_ENTRY), all);
+  const script = SOURCE_CONST + '\n' + BEGIN + '\n' + engineText + '\n' + END + '\n' + sharedText + '\nif (typeof document === \'undefined\') {\n' + workerText + '\n} else {\n' + appText + '\n}';
   if (script.includes('</script')) throw new Error('bundled code contains a closing script tag');
   const css = readFileSync(join(root, 'src', 'ui', 'styles.css'), 'utf8').replace(/\s+$/, '');
   let html = readFileSync(join(root, 'index.html'), 'utf8');
@@ -86,7 +92,7 @@ export function bundle(root = ROOT) {
   const tag = '<script type="module" src="src/main.js"></script>';
   if (!html.includes(link) || !html.includes(tag)) throw new Error('index.html lacks the stylesheet link or the module script tag');
   html = html.replace(link, () => '<style>\n' + css + '\n</style>').replace(tag, () => '<script>\n' + script + '\n</script>');
-  return { html, engine: engineText, engineEntry: idOf('src/engine/index.js') };
+  return { html, engine: engineText, engineEntry: idOf('src/engine/index.js'), script };
 }
 
 export function engineFromDist(html) {

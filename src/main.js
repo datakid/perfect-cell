@@ -1,32 +1,68 @@
 import { build, solve, toJSON, fromJSON, version, examples as EX, spec as SPEC } from './engine/index.js';
+import { handle } from './engine/protocol.js';
 import { $, store, esc, toast, copy } from './ui/dom.js';
 import { tint, play } from './ui/icon.js';
 import { ed, highlightHtml, numbersHtml, chipsHtml, caret } from './ui/editor.js';
 import { row, rowsHtml } from './ui/rows.js';
 import { verdict } from './ui/verdict.js';
 import { menu } from './ui/menus.js';
+import { createSolverClient, FALLBACK_NOTE, FALLBACK_TEXT } from './ui/solver-client.js';
+import { makeWorker } from './ui/worker-factory.js';
 import { initSpec } from './ui/spec-dialog.js';
 
-let M, SOL, timer, rowsH = [], pv = 0;
+let M, RM, SOL, LV, PLOT, pending, sheet, timer, rowsH = [], pv = 0, notes = [];
+
+const workText = work => work < 1e6 ? work + ' work units' : Math.round(work / 1e6) + ' million work units';
+
+function banner(text) {
+  $('notice').hidden = false;
+  $('notice').textContent = text;
+}
+
+function paint() {
+  rowsH = RM.out.map((R, i) => row(LV[i], i, RM));
+  $('res').innerHTML = rowsHtml(rowsH);
+  $('res').classList.remove('stale'); $('notice').hidden = true; $('verdict').classList.remove('stale'); play();
+  verdict(RM, SOL, pv, PLOT);
+}
+
+const client = createSolverClient({
+  makeWorker,
+  fallback: (msg, reply) => handle(msg, reply),
+  onResult: ({ result, lines, plot }) => {
+    if (pending !== M) return;
+    RM = pending;
+    SOL = notes.length ? { ...result, notes: [...result.notes, ...notes] } : result;
+    LV = lines;
+    PLOT = plot;
+    paint();
+    if (plot && plot.var !== Math.min(pv, RM.unk.length - 1)) client.plot(pv);
+  },
+  onPlot: ({ plot }) => {
+    PLOT = plot;
+    verdict(RM, SOL, pv, PLOT);
+  },
+  onSlow: () => banner('Still solving…'),
+  onProgress: ({ work }) => banner('Still solving… ' + workText(work)),
+  onError: ({ message }) => banner(message + (SOL ? ' Last good answer shown.' : '')),
+  onNote: code => { if (code === FALLBACK_NOTE) notes.push({ code, text: FALLBACK_TEXT }); }
+});
 
 function run() {
   if (M.err >= 0) {
+    client.cancel();
     rowsH = M.out.map((R, i) => R.k === 'err' ? '<span class="e">' + esc(R.err) + '</span>' : rowsH[i] || '');
     $('res').innerHTML = rowsHtml(rowsH);
-    $('notice').hidden = false; $('notice').textContent = 'Line ' + (M.err + 1) + ': ' + M.out[M.err].err + '.' + (SOL ? ' Last good answer shown.' : '');
+    banner('Line ' + (M.err + 1) + ': ' + M.out[M.err].err + '.' + (SOL ? ' Last good answer shown.' : ''));
     $('verdict').classList.add('stale'); return;
   }
-  SOL = solve(M);
-  const good = ['solved', 'optimal', 'calc'].includes(SOL.status);
-  rowsH = M.out.map((R, i) => row(R, i, good, M, SOL));
-  $('res').innerHTML = rowsHtml(rowsH);
-  $('res').classList.remove('stale'); $('notice').hidden = true; $('verdict').classList.remove('stale'); play();
-  verdict(M, SOL, pv);
+  pending = M;
+  client.solve(sheet, pv);
 }
 
 function update(now) {
   const text = ed.value; store.set('pc.sheet', text);
-  M = build(text);
+  M = build(text); sheet = text;
   $('hl').innerHTML = highlightHtml(M);
   $('nums').innerHTML = numbersHtml(M);
   $('res').classList.add('stale'); caret();
@@ -48,15 +84,16 @@ document.addEventListener('click', () => menu(false));
 document.addEventListener('keydown', e => e.key === 'Escape' && menu(false));
 $('exBtn').parentNode.addEventListener('keydown', e => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); if (!$('exMenu').classList.contains('open')) menu(true); const b = [...$('exMenu').children], i = b.indexOf(document.activeElement); b[i < 0 ? (d > 0 ? 0 : b.length - 1) : (i + d + b.length) % b.length].focus(); });
 $('res').addEventListener('click', e => { const s = e.target.closest('[data-c]'); if (s) copy(String(+(+s.dataset.c).toPrecision(12)), s.textContent.replace(/^[→≈▲▼]\s*/, '')); });
-$('vbody').addEventListener('click', e => { const b = e.target.closest('.arow'); if (b && M.unk.length > 1) { pv = +b.dataset.v; verdict(M, SOL, pv); } });
+$('vbody').addEventListener('click', e => { const b = e.target.closest('.arow'); if (b && RM.unk.length > 1) { pv = +b.dataset.v; if (!client.plot(pv)) verdict(RM, SOL, pv, PLOT); } });
 $('copyBtn').addEventListener('click', () => {
   if (!SOL || M.err >= 0 || SOL.status === 'free') return toast('Nothing to copy');
-  const t = M.unk.map((s, i) => M.names[s] + ' = ' + +SOL.x[i].toPrecision(10)).concat(M.obj ? [M.obj.label + ' = ' + +SOL.f.toPrecision(10)] : []).join('\n');
+  const t = RM.unk.map((s, i) => RM.names[s] + ' = ' + +SOL.x[i].toPrecision(10)).concat(RM.obj ? [RM.obj.label + ' = ' + +SOL.f.toPrecision(10)] : []).join('\n');
   t ? copy(t, 'answer') : toast('Nothing to copy');
 });
 ['theme', 'skin'].forEach(k => setLook(k, document.documentElement.dataset[k]));
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', tint);
 const saved = store.get('pc.sheet');
+client.start();
 load(saved == null ? EX[0].t : saved);
 initSpec(SPEC);
 window.PerfectCell = { build, solve, toJSON, fromJSON, version, examples: EX, spec: SPEC };

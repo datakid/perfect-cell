@@ -227,6 +227,7 @@ footer span:before{content:"";display:inline-block;width:5px;height:5px;margin-r
 <dialog id="spec"><div class="sp" id="specBody"></div></dialog>
 <div class="toast" id="toast" role="status"></div>
 <script>
+const PERFECT_CELL_SOURCE = typeof document === 'undefined' ? '' : document.currentScript.textContent;
 /*ENGINE-BEGIN*/
 const __m_engine_constants = (() => {
 'use strict';
@@ -2135,6 +2136,138 @@ const spec = SPEC;
 return { build, solve, toJSON, fromJSON, version, examples, spec };
 })();
 /*ENGINE-END*/
+const __m_engine_view = (() => {
+'use strict';
+const GOOD = ['solved', 'optimal', 'calc'];
+const PLOTTED = ['solved', 'optimal', 'infeasible'];
+const STEPS = 96;
+const TIGHT = 1e-6;
+const WAS = 1e-9;
+
+function constraintView(M, E, c) {
+  const l = c.l(E);
+  const r = c.r(E);
+  const ok = M.holds(c, E);
+  return { l, r, op: c.op, ok, tight: Boolean(ok && c.op !== '=' && Math.abs(l - r) * c.s < TIGHT && M.unk.length) };
+}
+
+function unknownView(M, R, row, good) {
+  const v = R.E[row.slot];
+  if (R.status === 'free' || (!M.uset.has(row.slot) && !good)) return { k: 'unk', shown: 'unknown' };
+  const view = { k: 'unk', value: v, shown: good ? 'arrow' : 'approx' };
+  if (row.was != null && Math.abs(row.was - v) > WAS * (1 + Math.abs(v))) view.was = row.was;
+  return view;
+}
+
+function lineView(M, R, row, i, good) {
+  const E = R.E;
+  switch (row.k) {
+    case 'def':
+      return { k: 'def', value: E[row.slot] };
+    case 'val':
+      return { k: 'val', value: row.f(E) };
+    case 'decl':
+      return { k: 'decl', tag: row.tag };
+    case 'obj':
+      return M.obj && M.obj.line === i ? { k: 'obj', value: R.f, dir: M.obj.sign < 0 ? 1 : -1 } : { k: 'obj', superseded: true };
+    case 'unk':
+      return unknownView(M, R, row, good);
+    case 'con':
+      return { k: 'con', cons: row.cons.map(c => constraintView(M, E, c)) };
+    default:
+      return { k: row.k };
+  }
+}
+
+function lineViews(M, R) {
+  const good = GOOD.includes(R.status);
+  return M.out.map((row, i) => {
+    const view = lineView(M, R, row, i, good);
+    const warning = M.diagnostics.find(d => d.line === i && d.severity === 'warning');
+    return warning && row.k !== 'err' ? { ...view, diag: warning } : view;
+  });
+}
+
+function plotData(M, R, plotVar) {
+  const n = M.unk.length;
+  if (!n || !PLOTTED.includes(R.status)) return null;
+  const vi = Math.min(plotVar, n - 1);
+  const x0 = R.x[vi];
+  const xs = [x0, ...R.alts.map(a => a.x[vi])];
+  const lo = Math.min(...xs);
+  const hi = Math.max(...xs);
+  const pad = Math.max((hi - lo) * 0.6, Math.abs(x0) * 0.9, 1);
+  const a = lo - pad;
+  const b = hi + pad;
+  const equalities = M.cons.filter(c => c.op === '=');
+  const measure = E => {
+    if (M.obj) return M.obj.f(E);
+    if (equalities.length === 1) return equalities[0].l(E) - equalities[0].r(E);
+    return Math.hypot(...M.cons.map(c => {
+      const d = (c.l(E) - c.r(E)) * c.s;
+      return c.op === '=' ? d : Math.max(0, c.op === '<' ? d : -d);
+    }));
+  };
+  const points = [];
+  for (let i = 0; i <= STEPS; i++) {
+    const z = R.x.slice();
+    z[vi] = a + ((b - a) * i) / STEPS;
+    const E = M.run(z);
+    points.push({ x: z[vi], y: measure(E), ok: !M.obj || M.cons.every(c => M.holds(c, E)) });
+  }
+  if (points.filter(p => Number.isFinite(p.y)).length < 2) return null;
+  const what = M.obj ? M.obj.label : equalities.length === 1 ? 'left − right' : 'total miss';
+  const name = M.names[M.unk[vi]];
+  return {
+    var: vi,
+    name,
+    what,
+    label: what + ' as ' + name + ' moves',
+    points,
+    x0,
+    y0: measure(R.E),
+    alts: R.alts.map(q => ({ x: q.x[vi], y: measure(M.run(q.x)) })),
+    domain: [a, b]
+  };
+}
+return { lineViews, plotData };
+})();
+const __m_engine_protocol = (() => {
+'use strict';
+const { build: buildModel } = __m_engine_model_build;
+const { solve: solveModel } = __m_engine_solve;
+const { toJSON } = __m_engine_result;
+const { lineViews, plotData } = __m_engine_view;
+const DEPENDENCIES = { build: buildModel, solve: solveModel };
+let last = null;
+
+function handle(msg, post, deps = DEPENDENCIES) {
+  try {
+    if (msg.type === 'solve') {
+      const M = deps.build(msg.text);
+      if (M.err >= 0) return post({ type: 'error', seq: msg.seq, message: 'Line ' + (M.err + 1) + ': ' + M.out[M.err].err });
+      const R = deps.solve(M, { onProgress: work => post({ type: 'progress', seq: msg.seq, work }) });
+      last = { seq: msg.seq, M, R };
+      return post({ type: 'result', seq: msg.seq, json: toJSON(R, msg.text), lines: lineViews(M, R), plot: plotData(M, R, msg.plotVar) });
+    }
+    if (msg.type === 'plot') return post({ type: 'plot', seq: msg.seq, plot: last && last.seq === msg.seq ? plotData(last.M, last.R, msg.plotVar) : null });
+  } catch (e) {
+    post({ type: 'error', seq: msg.seq, message: e instanceof Error ? e.message : String(e) });
+    if (deps.strict) throw e;
+  }
+  return undefined;
+}
+return { handle };
+})();
+if (typeof document === 'undefined') {
+const __m_worker = (() => {
+'use strict';
+const { handle } = __m_engine_protocol;
+self.onmessage = event => handle(event.data, message => self.postMessage(message));
+self.postMessage({ type: 'ready' });
+return {  };
+})();
+} else {
 const __m_ui_dom = (() => {
 'use strict';
 const $ = id => document.getElementById(id);
@@ -2268,20 +2401,42 @@ const __m_ui_rows = (() => {
 'use strict';
 const { esc } = __m_ui_dom;
 const { fmt } = __m_ui_format;
-function cell(R, i, good, M, SOL) {
-  const E = SOL.E, val = (v, c) => '<span class="' + c + '" data-c="' + v + '">' + fmt(v) + '</span>';
-  if (R.k === 'def') return val(E[R.slot], 'v');
-  if (R.k === 'val') return val(R.f(E), 'v');
-  if (R.k === 'decl') return '<span class="m" style="margin:0">' + R.tag + '</span>';
-  if (R.k === 'obj') return M.obj && M.obj.line === i ? '<span class="o" data-c="' + SOL.f + '">' + (M.obj.sign < 0 ? '▲ ' : '▼ ') + fmt(SOL.f) + '</span>' : '<span class="m" style="margin:0">superseded</span>';
-  if (R.k === 'unk') { const v = E[R.slot]; return SOL.status === 'free' || !M.uset.has(R.slot) && !good ? '<span class="v">?</span>' : '<span class="s" data-c="' + v + '">' + (good ? '→ ' : '≈ ') + fmt(v) + '</span>' + (R.was != null && Math.abs(R.was - v) > 1e-9 * (1 + Math.abs(v)) ? '<span class="m">was ' + fmt(R.was) + '</span>' : ''); }
-  if (R.k === 'con') return R.cons.map(c => { const l = c.l(E), r = c.r(E), ok = M.holds(c, E), tight = ok && c.op !== '=' && Math.abs(l - r) * c.s < 1e-6 && M.unk.length; return '<span class="' + (ok ? 'ok' : 'bad') + '">' + (ok ? '✓ ' : '✗ ') + fmt(l) + ' ' + { '=': '=', '<': '≤', '>': '≥' }[c.op] + ' ' + fmt(r) + '</span>' + (tight ? '<span class="t">tight</span>' : ''); }).join(' ');
-  return '';
+const OPS = { '=': '=', '<': '≤', '>': '≥' };
+
+const val = (v, c) => '<span class="' + c + '" data-c="' + v + '">' + fmt(v) + '</span>';
+
+const quiet = text => '<span class="m" style="margin:0">' + text + '</span>';
+
+function consHtml(cons) {
+  return cons.map(c => '<span class="' + (c.ok ? 'ok' : 'bad') + '">' + (c.ok ? '✓ ' : '✗ ') + fmt(c.l) + ' ' + OPS[c.op] + ' ' + fmt(c.r) + '</span>' + (c.tight ? '<span class="t">tight</span>' : '')).join(' ');
 }
 
-function row(R, i, good, M, SOL) {
+function unknownHtml(view) {
+  if (view.shown === 'unknown') return '<span class="v">?</span>';
+  return '<span class="s" data-c="' + view.value + '">' + (view.shown === 'arrow' ? '→ ' : '≈ ') + fmt(view.value) + '</span>' + (view.was !== undefined ? '<span class="m">was ' + fmt(view.was) + '</span>' : '');
+}
+
+function cell(view) {
+  switch (view.k) {
+    case 'def':
+    case 'val':
+      return val(view.value, 'v');
+    case 'decl':
+      return quiet(view.tag);
+    case 'obj':
+      return view.superseded ? quiet('superseded') : '<span class="o" data-c="' + view.value + '">' + (view.dir > 0 ? '▲ ' : '▼ ') + fmt(view.value) + '</span>';
+    case 'unk':
+      return unknownHtml(view);
+    case 'con':
+      return consHtml(view.cons);
+    default:
+      return '';
+  }
+}
+
+function row(view, i, M) {
   const text = M.diagnostics.filter(d => d.line === i && d.severity === 'warning').map(d => d.message).join('; ');
-  return cell(R, i, good, M, SOL) + (text && R.k !== 'err' ? '<span class="wm" title="' + esc(text) + '"> · ' + esc(text) + '</span>' : '');
+  return cell(view) + (text && view.k !== 'err' ? '<span class="wm" title="' + esc(text) + '"> · ' + esc(text) + '</span>' : '');
 }
 
 function rowsHtml(rowsH) {
@@ -2293,37 +2448,52 @@ const __m_ui_plot = (() => {
 'use strict';
 const { esc } = __m_ui_dom;
 const { fmt } = __m_ui_format;
-function plot(M, SOL, pv) {
-  const S = SOL, n = M.unk.length;
-  if (!n || !['solved', 'optimal', 'infeasible'].includes(S.status)) return '';
-  const vi = Math.min(pv, n - 1), x0 = S.x[vi], xs = [x0, ...S.alts.map(a => a.x[vi])], lo = Math.min(...xs), hi = Math.max(...xs), pad = Math.max((hi - lo) * .6, Math.abs(x0) * .9, 1), a = lo - pad, b = hi + pad, N = 96, P = [];
-  const eq = M.cons.filter(c => c.op === '=');
-  const val = E => M.obj ? M.obj.f(E) : eq.length === 1 ? eq[0].l(E) - eq[0].r(E) : Math.hypot(...M.cons.map(c => { const d = (c.l(E) - c.r(E)) * c.s; return c.op === '=' ? d : Math.max(0, c.op === '<' ? d : -d); }));
-  for (let i = 0; i <= N; i++) { const z = S.x.slice(); z[vi] = a + (b - a) * i / N; const E = M.run(z); P.push({ x: z[vi], y: val(E), ok: !M.obj || M.cons.every(c => M.holds(c, E)) }); }
-  const F = P.filter(p => isFinite(p.y)); if (F.length < 2) return '';
-  let y0 = Math.min(...F.map(p => p.y)), y1 = Math.max(...F.map(p => p.y)); if (y1 - y0 < 1e-12) { y0 -= 1; y1 += 1; }
-  const W = 340, H = 150, X = v => (8 + (v - a) / (b - a) * (W - 16)).toFixed(1), Y = v => (H - 24 - (v - y0) / (y1 - y0) * (H - 42)).toFixed(1);
-  let dOk = '', dNo = '', ar = '', on = false; const base = H - 20;
-  P.forEach((p, i) => { const k = isFinite(p.y) && p.ok; if (k) ar += (on ? 'L' : 'M' + X(p.x) + ' ' + base + 'L') + X(p.x) + ' ' + Y(p.y); else if (on) ar += 'L' + X(P[i - 1].x) + ' ' + base + 'Z'; on = k; });
+const W = 340;
+const H = 150;
+
+function plotHtml(P, M) {
+  if (!P) return '';
+  const points = P.points, steps = points.length - 1, [a, b] = P.domain, x0 = P.x0, ys = P.y0;
+  const finite = points.filter(p => isFinite(p.y));
+  let low = Math.min(...finite.map(p => p.y)), high = Math.max(...finite.map(p => p.y));
+  if (high - low < 1e-12) {
+    low -= 1;
+    high += 1;
+  }
+  const X = v => (8 + (v - a) / (b - a) * (W - 16)).toFixed(1), Y = v => (H - 24 - (v - low) / (high - low) * (H - 42)).toFixed(1);
+  let dOk = '', dNo = '', ar = '', on = false;
+  const base = H - 20;
+  points.forEach((p, i) => {
+    const k = isFinite(p.y) && p.ok;
+    if (k) ar += (on ? 'L' : 'M' + X(p.x) + ' ' + base + 'L') + X(p.x) + ' ' + Y(p.y);
+    else if (on) ar += 'L' + X(points[i - 1].x) + ' ' + base + 'Z';
+    on = k;
+  });
   if (on) ar += 'L' + X(b) + ' ' + base + 'Z';
-  for (let i = 1; i <= N; i++) { const p = P[i - 1], q = P[i]; if (!isFinite(p.y) || !isFinite(q.y)) continue; const s = 'M' + X(p.x) + ' ' + Y(p.y) + 'L' + X(q.x) + ' ' + Y(q.y); p.ok && q.ok ? dOk += s : dNo += s; }
-  const ys = val(S.E), name = esc(M.names[M.unk[vi]]), what = M.obj ? esc(M.obj.label) : eq.length === 1 ? 'left − right' : 'total miss';
+  for (let i = 1; i <= steps; i++) {
+    const p = points[i - 1], q = points[i];
+    if (!isFinite(p.y) || !isFinite(q.y)) continue;
+    const s = 'M' + X(p.x) + ' ' + Y(p.y) + 'L' + X(q.x) + ' ' + Y(q.y);
+    if (p.ok && q.ok) dOk += s;
+    else dNo += s;
+  }
+  const name = esc(P.name), what = esc(P.what);
   return '<div class="plot"><span class="cap">' + what + ' as ' + name + ' moves</span><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Curve of ' + what + ' against ' + name + '">' +
-    (!M.obj && y0 <= 0 && y1 >= 0 ? '<line class="pz" x1="8" x2="' + (W - 8) + '" y1="' + Y(0) + '" y2="' + Y(0) + '"/>' : '') +
+    (!M.obj && low <= 0 && high >= 0 ? '<line class="pz" x1="8" x2="' + (W - 8) + '" y1="' + Y(0) + '" y2="' + Y(0) + '"/>' : '') +
     '<defs><linearGradient id="pg" x2="0" y2="1"><stop class="g0"/><stop class="g1" offset="1"/></linearGradient></defs><line class="pz" x1="8" x2="' + (W - 8) + '" y1="' + base + '" y2="' + base + '"/><path fill="url(#pg)" d="' + ar + '"/><path class="pb" d="' + dNo + '"/><path class="pa" d="' + dOk + '"/>' +
     (isFinite(ys) ? '<line class="pm" x1="' + X(x0) + '" x2="' + X(x0) + '" y1="' + Y(ys) + '" y2="' + (H - 20) + '"/>' : '') +
-    S.alts.map(q => '<circle class="pe" cx="' + X(q.x[vi]) + '" cy="' + Y(val(M.run(q.x))) + '" r="4"/>').join('') +
+    P.alts.map(q => '<circle class="pe" cx="' + X(q.x) + '" cy="' + Y(q.y) + '" r="4"/>').join('') +
     (isFinite(ys) ? '<circle class="ph" cx="' + X(x0) + '" cy="' + Y(ys) + '" r="10"/><circle class="pd" cx="' + X(x0) + '" cy="' + Y(ys) + '" r="5"/>' : '') +
     '<text x="8" y="' + (H - 6) + '">' + fmt(a) + '</text><text x="' + (W - 8) + '" y="' + (H - 6) + '" text-anchor="end">' + fmt(b) + '</text><text x="' + X(x0) + '" y="' + (H - 6) + '" text-anchor="middle" style="fill:var(--acc);font-weight:700">' + fmt(x0) + '</text></svg>' +
     (dNo && M.obj ? '<div class="stat">dashed = breaks a rule</div>' : '') + '</div>';
 }
-return { plot };
+return { plotHtml };
 })();
 const __m_ui_verdict = (() => {
 'use strict';
 const { $, esc } = __m_ui_dom;
 const { fmt } = __m_ui_format;
-const { plot } = __m_ui_plot;
+const { plotHtml } = __m_ui_plot;
 const HEAD = {
   empty: ['Empty', 'One statement per line.'],
   calc: ['Nothing to solve', 'Every name has a value and every rule holds. Add “= ?” or a goal.'],
@@ -2353,7 +2523,7 @@ function infoNotes(M) {
   return out;
 }
 
-function verdict(M, SOL, pv) {
+function verdict(M, SOL, pv, plot) {
   const S = SOL, n = M.unk.length, st = S.status, good = st === 'solved' || st === 'optimal', H = HEAD[st];
   const tr = n && ['solved', 'optimal', 'infeasible', 'unbounded'].includes(st) ? TRUST[S.trust] : null;
   let verdictHtml = '<div class="vh"><span class="bs"><span class="badge ' + (good ? 'g' : st === 'infeasible' || st === 'false' ? 'b' : 'w') + '">' + (st === 'calc' ? 'arithmetic' : st) + '</span>' + (tr ? '<span class="badge ' + (S.trust === 'unproven' ? 'w' : 'g') + '">' + tr[0] + '</span>' : '') + '</span><span class="ms">' + (S.ms < 1 ? '<1' : Math.round(S.ms)) + ' ms</span></div><h2>' + (st === 'optimal' ? (M.obj.sign < 0 ? 'Maximum' : 'Minimum') : H[0]) + '</h2><p class="sub">' + (st === 'optimal' && !M.cons.length ? '' : H[1] + ' ') + (tr ? tr[1] : '') + '</p>';
@@ -2361,7 +2531,7 @@ function verdict(M, SOL, pv) {
   if (st === 'calc') { const i = M.out.map(r => r.k === 'def' || r.k === 'val').lastIndexOf(true); if (i >= 0) { const r = M.out[i]; verdictHtml += '<div class="big"><span>' + (r.k === 'def' ? esc(M.names[r.slot]) : 'line ' + (i + 1)) + '</span><b>' + fmt(r.k === 'def' ? S.E[r.slot] : r.f(S.E)) + '</b></div>'; } }
   if (n && st !== 'ask') verdictHtml += '<ul class="ans">' + M.unk.slice(0, 14).map((s, i) => '<li><button class="arow' + (i === Math.min(pv, n - 1) && n > 1 && st !== 'free' ? ' on' : '') + '" data-v="' + i + '"><span>' + esc(M.names[s]) + '</span><b>' + (st === 'free' ? '?' : (good ? '' : '≈ ') + fmt(S.x[i])) + (S.ranges && !S.unique ? '<small>' + fmt(S.ranges[i][0]) + ' to ' + fmt(S.ranges[i][1]) + '</small>' : '') + '</b></button></li>').join('') + '</ul>';
   if (S.alts.length) verdictHtml += '<div class="alts"><span class="cap">Also works</span>' + S.alts.map(a => '<span class="chip2">' + M.unk.map((s, i) => esc(M.names[s]) + ' = ' + fmt(a.x[i])).join(', ') + '</span>').join('') + '</div>';
-  verdictHtml += plot(M, SOL, pv);
+  verdictHtml += plotHtml(plot, M);
   const notes = [...S.notes, ...infoNotes(M).map(text => ({ text }))];
   if (notes.length) verdictHtml += '<ul class="notes">' + notes.map(t => '<li>' + esc(t.text === undefined ? t : t.text) + '</li>').join('') + '</ul>';
   if (S.method) verdictHtml += '<div class="stat">' + n + ' unknown' + (n === 1 ? '' : 's') + ' · ' + M.cons.length + ' rule' + (M.cons.length === 1 ? '' : 's') + ' · ' + S.runs + ' run' + (S.runs === 1 ? '' : 's') + ' · miss ' + S.resid.toExponential(1) + '<br>' + S.method + '</div>';
@@ -2381,6 +2551,181 @@ function menuHtml() {
 }
 return { menu };
 })();
+const __m_ui_solver_client = (() => {
+'use strict';
+const { fromJSON } = __m_engine_result;
+const SLOW_MS = 300;
+const READY_MS = 2000;
+const FALLBACK_NOTE = 'N_WORKER_FALLBACK';
+const FALLBACK_TEXT = 'Background solving is unavailable here, so long solves can pause typing.';
+
+const clock = {
+  setTimeout: (f, ms) => setTimeout(f, ms),
+  clearTimeout: id => clearTimeout(id),
+  now: () => Date.now()
+};
+
+function createSolverClient(options) {
+  const { makeWorker, fallback, onResult = () => {}, onPlot = () => {}, onProgress = () => {}, onSlow = () => {}, onError = () => {}, onNote = () => {} } = options;
+  const timers = options.timers ?? clock;
+  let worker = null;
+  let ready = false;
+  let fellBack = false;
+  let noted = false;
+  let latestSeq = 0;
+  let busy = false;
+  let slow = false;
+  let answered = 0;
+  let sentAt = 0;
+  let slowTimer = null;
+  let readyTimer = null;
+  let request = null;
+
+  const stopSlow = () => {
+    if (slowTimer !== null) timers.clearTimeout(slowTimer);
+    slowTimer = null;
+  };
+
+  const finish = () => {
+    busy = false;
+    slow = false;
+    stopSlow();
+  };
+
+  const receive = msg => {
+    if (msg.type === 'ready') {
+      ready = true;
+      if (readyTimer !== null) timers.clearTimeout(readyTimer);
+      readyTimer = null;
+      return;
+    }
+    if (msg.seq !== latestSeq) return;
+    if (msg.type === 'progress') {
+      if (slow) onProgress({ seq: msg.seq, work: msg.work });
+    } else if (msg.type === 'result') {
+      finish();
+      answered = msg.seq;
+      onResult({ seq: msg.seq, result: fromJSON(msg.json), lines: msg.lines, plot: msg.plot });
+    } else if (msg.type === 'plot') onPlot({ seq: msg.seq, plot: msg.plot });
+    else if (msg.type === 'error') {
+      finish();
+      onError({ seq: msg.seq, message: msg.message });
+    }
+  };
+
+  const viaFallback = msg => timers.setTimeout(() => fallback(msg, receive), 0);
+
+  const retire = () => {
+    if (worker !== null) worker.terminate();
+    worker = null;
+    ready = false;
+    if (readyTimer !== null) timers.clearTimeout(readyTimer);
+    readyTimer = null;
+  };
+
+  const enterFallback = () => {
+    if (fellBack) return;
+    fellBack = true;
+    retire();
+    if (!noted) {
+      noted = true;
+      onNote(FALLBACK_NOTE);
+    }
+    if (busy) viaFallback({ type: 'solve', seq: latestSeq, ...request });
+  };
+
+  const spawn = () => {
+    try {
+      worker = makeWorker();
+    } catch (e) {
+      worker = null;
+      enterFallback();
+      return;
+    }
+    ready = false;
+    worker.onmessage = event => receive(event.data);
+    worker.onerror = () => {
+      if (busy) {
+        finish();
+        onError({ seq: latestSeq, message: 'The solver stopped unexpectedly' });
+      }
+      retire();
+    };
+    readyTimer = timers.setTimeout(() => {
+      if (!ready) enterFallback();
+    }, READY_MS);
+  };
+
+  return {
+    start() {
+      if (!fellBack && worker === null) spawn();
+    },
+    solve(text, plotVar = 0) {
+      const wasBusy = busy;
+      latestSeq++;
+      request = { text, plotVar };
+      sentAt = timers.now();
+      busy = true;
+      slow = false;
+      stopSlow();
+      slowTimer = timers.setTimeout(() => {
+        if (busy) {
+          slow = true;
+          onSlow({ seq: latestSeq, since: sentAt });
+        }
+      }, SLOW_MS);
+      const msg = { type: 'solve', seq: latestSeq, text, plotVar };
+      if (fellBack) viaFallback(msg);
+      else {
+        if (worker !== null && wasBusy) retire();
+        if (worker === null) spawn();
+        if (!fellBack) worker.postMessage(msg);
+      }
+      return latestSeq;
+    },
+    plot(plotVar) {
+      if (answered !== latestSeq || latestSeq === 0) return false;
+      const msg = { type: 'plot', seq: latestSeq, plotVar };
+      if (fellBack) viaFallback(msg);
+      else if (worker !== null) worker.postMessage(msg);
+      else return false;
+      return true;
+    },
+    cancel() {
+      latestSeq++;
+      if (busy) retire();
+      finish();
+    },
+    terminate() {
+      stopSlow();
+      retire();
+    },
+    get mode() {
+      return fellBack ? 'fallback' : 'worker';
+    },
+    get seq() {
+      return latestSeq;
+    },
+    get busy() {
+      return busy;
+    }
+  };
+}
+return { SLOW_MS, READY_MS, FALLBACK_NOTE, FALLBACK_TEXT, createSolverClient };
+})();
+const __m_ui_worker_factory = (() => {
+'use strict';
+let embeddedUrl = null;
+
+function makeWorker() {
+  if (typeof PERFECT_CELL_SOURCE === 'string') {
+    if (embeddedUrl === null) embeddedUrl = URL.createObjectURL(new Blob([PERFECT_CELL_SOURCE], { type: 'text/javascript' }));
+    return new Worker(embeddedUrl);
+  }
+  return new Worker('src/worker.js', { type: 'module' });
+}
+return { makeWorker };
+})();
 const __m_ui_spec_dialog = (() => {
 'use strict';
 const { $ } = __m_ui_dom;
@@ -2399,33 +2744,69 @@ return { initSpec };
 const __m_main = (() => {
 'use strict';
 const { build, solve, toJSON, fromJSON, version, examples: EX, spec: SPEC } = __m_engine_index;
+const { handle } = __m_engine_protocol;
 const { $, store, esc, toast, copy } = __m_ui_dom;
 const { tint, play } = __m_ui_icon;
 const { ed, highlightHtml, numbersHtml, chipsHtml, caret } = __m_ui_editor;
 const { row, rowsHtml } = __m_ui_rows;
 const { verdict } = __m_ui_verdict;
 const { menu } = __m_ui_menus;
+const { createSolverClient, FALLBACK_NOTE, FALLBACK_TEXT } = __m_ui_solver_client;
+const { makeWorker } = __m_ui_worker_factory;
 const { initSpec } = __m_ui_spec_dialog;
-let M, SOL, timer, rowsH = [], pv = 0;
+let M, RM, SOL, LV, PLOT, pending, sheet, timer, rowsH = [], pv = 0, notes = [];
+
+const workText = work => work < 1e6 ? work + ' work units' : Math.round(work / 1e6) + ' million work units';
+
+function banner(text) {
+  $('notice').hidden = false;
+  $('notice').textContent = text;
+}
+
+function paint() {
+  rowsH = RM.out.map((R, i) => row(LV[i], i, RM));
+  $('res').innerHTML = rowsHtml(rowsH);
+  $('res').classList.remove('stale'); $('notice').hidden = true; $('verdict').classList.remove('stale'); play();
+  verdict(RM, SOL, pv, PLOT);
+}
+
+const client = createSolverClient({
+  makeWorker,
+  fallback: (msg, reply) => handle(msg, reply),
+  onResult: ({ result, lines, plot }) => {
+    if (pending !== M) return;
+    RM = pending;
+    SOL = notes.length ? { ...result, notes: [...result.notes, ...notes] } : result;
+    LV = lines;
+    PLOT = plot;
+    paint();
+    if (plot && plot.var !== Math.min(pv, RM.unk.length - 1)) client.plot(pv);
+  },
+  onPlot: ({ plot }) => {
+    PLOT = plot;
+    verdict(RM, SOL, pv, PLOT);
+  },
+  onSlow: () => banner('Still solving…'),
+  onProgress: ({ work }) => banner('Still solving… ' + workText(work)),
+  onError: ({ message }) => banner(message + (SOL ? ' Last good answer shown.' : '')),
+  onNote: code => { if (code === FALLBACK_NOTE) notes.push({ code, text: FALLBACK_TEXT }); }
+});
 
 function run() {
   if (M.err >= 0) {
+    client.cancel();
     rowsH = M.out.map((R, i) => R.k === 'err' ? '<span class="e">' + esc(R.err) + '</span>' : rowsH[i] || '');
     $('res').innerHTML = rowsHtml(rowsH);
-    $('notice').hidden = false; $('notice').textContent = 'Line ' + (M.err + 1) + ': ' + M.out[M.err].err + '.' + (SOL ? ' Last good answer shown.' : '');
+    banner('Line ' + (M.err + 1) + ': ' + M.out[M.err].err + '.' + (SOL ? ' Last good answer shown.' : ''));
     $('verdict').classList.add('stale'); return;
   }
-  SOL = solve(M);
-  const good = ['solved', 'optimal', 'calc'].includes(SOL.status);
-  rowsH = M.out.map((R, i) => row(R, i, good, M, SOL));
-  $('res').innerHTML = rowsHtml(rowsH);
-  $('res').classList.remove('stale'); $('notice').hidden = true; $('verdict').classList.remove('stale'); play();
-  verdict(M, SOL, pv);
+  pending = M;
+  client.solve(sheet, pv);
 }
 
 function update(now) {
   const text = ed.value; store.set('pc.sheet', text);
-  M = build(text);
+  M = build(text); sheet = text;
   $('hl').innerHTML = highlightHtml(M);
   $('nums').innerHTML = numbersHtml(M);
   $('res').classList.add('stale'); caret();
@@ -2447,20 +2828,22 @@ document.addEventListener('click', () => menu(false));
 document.addEventListener('keydown', e => e.key === 'Escape' && menu(false));
 $('exBtn').parentNode.addEventListener('keydown', e => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); if (!$('exMenu').classList.contains('open')) menu(true); const b = [...$('exMenu').children], i = b.indexOf(document.activeElement); b[i < 0 ? (d > 0 ? 0 : b.length - 1) : (i + d + b.length) % b.length].focus(); });
 $('res').addEventListener('click', e => { const s = e.target.closest('[data-c]'); if (s) copy(String(+(+s.dataset.c).toPrecision(12)), s.textContent.replace(/^[→≈▲▼]\s*/, '')); });
-$('vbody').addEventListener('click', e => { const b = e.target.closest('.arow'); if (b && M.unk.length > 1) { pv = +b.dataset.v; verdict(M, SOL, pv); } });
+$('vbody').addEventListener('click', e => { const b = e.target.closest('.arow'); if (b && RM.unk.length > 1) { pv = +b.dataset.v; if (!client.plot(pv)) verdict(RM, SOL, pv, PLOT); } });
 $('copyBtn').addEventListener('click', () => {
   if (!SOL || M.err >= 0 || SOL.status === 'free') return toast('Nothing to copy');
-  const t = M.unk.map((s, i) => M.names[s] + ' = ' + +SOL.x[i].toPrecision(10)).concat(M.obj ? [M.obj.label + ' = ' + +SOL.f.toPrecision(10)] : []).join('\n');
+  const t = RM.unk.map((s, i) => RM.names[s] + ' = ' + +SOL.x[i].toPrecision(10)).concat(RM.obj ? [RM.obj.label + ' = ' + +SOL.f.toPrecision(10)] : []).join('\n');
   t ? copy(t, 'answer') : toast('Nothing to copy');
 });
 ['theme', 'skin'].forEach(k => setLook(k, document.documentElement.dataset[k]));
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', tint);
 const saved = store.get('pc.sheet');
+client.start();
 load(saved == null ? EX[0].t : saved);
 initSpec(SPEC);
 window.PerfectCell = { build, solve, toJSON, fromJSON, version, examples: EX, spec: SPEC };
 return {  };
 })();
+}
 </script>
 </body>
 </html>
