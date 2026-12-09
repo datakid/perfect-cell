@@ -6,7 +6,7 @@ import { RESERVED } from '../parse/phrases.js';
 import { parse, ParseError } from '../parse/parser.js';
 import { children, resolveNames } from '../parse/ast.js';
 import { compileFloat } from '../eval/float.js';
-import { affine } from '../eval/affine.js';
+import { affine, affineExact } from '../eval/affine.js';
 import { classOf, worst } from '../classify/classify.js';
 
 const RELSET = new Set(['<=', '>=', '=<', '=>', '==', '=', '<', '>']);
@@ -266,5 +266,5 @@ function core(text, hints) {
   const g0 = unk.map((s, i) => guess.has(s) ? guess.get(s) : 1 + .137 * i), E0 = run(g0);
   cons.forEach(c => { const m = Math.max(1, Math.abs(c.l(E0)), Math.abs(c.r(E0))); c.s = isFinite(m) ? 1 / m : 1; });
   let sf = 1; if (obj) { const v = Math.abs(obj.f(E0)); if (isFinite(v) && v > 1) sf = 1 / v; }
-  return { lines, out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
+  return { lines, out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), affineExact: node => affineExact(node, ctx), inexactInput: () => Boolean(ctx.exact && ctx.exact.inexact), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
 }

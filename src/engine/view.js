@@ -1,0 +1,92 @@
+const GOOD = ['solved', 'optimal', 'calc'];
+const PLOTTED = ['solved', 'optimal', 'infeasible'];
+const STEPS = 96;
+const TIGHT = 1e-6;
+const WAS = 1e-9;
+
+function constraintView(M, E, c) {
+  const l = c.l(E);
+  const r = c.r(E);
+  const ok = M.holds(c, E);
+  return { l, r, op: c.op, ok, tight: Boolean(ok && c.op !== '=' && Math.abs(l - r) * c.s < TIGHT && M.unk.length) };
+}
+
+function unknownView(M, R, row, good) {
+  const v = R.E[row.slot];
+  if (R.status === 'free' || (!M.uset.has(row.slot) && !good)) return { k: 'unk', shown: 'unknown' };
+  const view = { k: 'unk', value: v, shown: good ? 'arrow' : 'approx' };
+  if (row.was != null && Math.abs(row.was - v) > WAS * (1 + Math.abs(v))) view.was = row.was;
+  return view;
+}
+
+function lineView(M, R, row, i, good) {
+  const E = R.E;
+  switch (row.k) {
+    case 'def':
+      return { k: 'def', value: E[row.slot] };
+    case 'val':
+      return { k: 'val', value: row.f(E) };
+    case 'decl':
+      return { k: 'decl', tag: row.tag };
+    case 'obj':
+      return M.obj && M.obj.line === i ? { k: 'obj', value: R.f, dir: M.obj.sign < 0 ? 1 : -1 } : { k: 'obj', superseded: true };
+    case 'unk':
+      return unknownView(M, R, row, good);
+    case 'con':
+      return { k: 'con', cons: row.cons.map(c => constraintView(M, E, c)) };
+    default:
+      return { k: row.k };
+  }
+}
+
+export function lineViews(M, R) {
+  const good = GOOD.includes(R.status);
+  return M.out.map((row, i) => {
+    const view = lineView(M, R, row, i, good);
+    const warning = M.diagnostics.find(d => d.line === i && d.severity === 'warning');
+    return warning && row.k !== 'err' ? { ...view, diag: warning } : view;
+  });
+}
+
+export function plotData(M, R, plotVar) {
+  const n = M.unk.length;
+  if (!n || !PLOTTED.includes(R.status)) return null;
+  const vi = Math.min(plotVar, n - 1);
+  const x0 = R.x[vi];
+  const xs = [x0, ...R.alts.map(a => a.x[vi])];
+  const lo = Math.min(...xs);
+  const hi = Math.max(...xs);
+  const pad = Math.max((hi - lo) * 0.6, Math.abs(x0) * 0.9, 1);
+  const a = lo - pad;
+  const b = hi + pad;
+  const equalities = M.cons.filter(c => c.op === '=');
+  const measure = E => {
+    if (M.obj) return M.obj.f(E);
+    if (equalities.length === 1) return equalities[0].l(E) - equalities[0].r(E);
+    return Math.hypot(...M.cons.map(c => {
+      const d = (c.l(E) - c.r(E)) * c.s;
+      return c.op === '=' ? d : Math.max(0, c.op === '<' ? d : -d);
+    }));
+  };
+  const points = [];
+  for (let i = 0; i <= STEPS; i++) {
+    const z = R.x.slice();
+    z[vi] = a + ((b - a) * i) / STEPS;
+    const E = M.run(z);
+    points.push({ x: z[vi], y: measure(E), ok: !M.obj || M.cons.every(c => M.holds(c, E)) });
+  }
+  if (points.filter(p => Number.isFinite(p.y)).length < 2) return null;
+  const what = M.obj ? M.obj.label : equalities.length === 1 ? 'left − right' : 'total miss';
+  const name = M.names[M.unk[vi]];
+  return {
+    var: vi,
+    name,
+    what,
+    label: what + ' as ' + name + ' moves',
+    points,
+    x0,
+    y0: measure(R.E),
+    alts: R.alts.map(q => ({ x: q.x[vi], y: measure(M.run(q.x)) })),
+    domain: [a, b]
+  };
+}
