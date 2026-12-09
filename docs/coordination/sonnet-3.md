@@ -113,3 +113,34 @@ Ready to paste into `tests/mutants.json` (M12 is a `certify.js` mutant and stays
  }
 ]
 ```
+
+## Status: stopped (where I was, what is left)
+
+Work stopped by the person running this, not because of a failing test. Branch `sonnet-3` is pushed at `8e50c01`; the gate passes there (unit 783/783, props 26/26, corpus 66/66, golden 74/74, lock ok, ratchet 61).
+
+### Done and pushed
+- p3.prep: `num/rational.js`, `budget.js`, `solvers/lp/interface.js`, `solvers/lp/exact.js`, `analysis/infeasible.js`, `analysis/sensitivity.js`, with unit and property tests and mutation checks.
+- p4.core: `solvers/lp/revised.js` (bounded revised simplex, native basis/duals/ray/Farkas), P-lp-core. Speed is short of the plan's 200 ms at 500x2000 (about 8 to 15 s).
+- p4.presolve: `solvers/lp/presolve.js` with postsolve stack, tests against vertex enumeration.
+- p3.affine: rational mode of `eval/affine.js`, plus the two one-line wirings in sonnet-a's `parser.js` (literal text) and `model/build.js` (affineExact, inexactInput, defs).
+- p4.bench: `tests/gen/lp.mjs`, `tools/bench.mjs`, `tests/bench/` targets (gating targets met; plan aspiration not met).
+- p3.cert: `certificateOf` in the oracle's format, P-lp checked by `tests/oracle/check-cert.mjs`.
+- p3.wire: `exactProblem(M)` with an oracle cross-check on 200 sheets. Lock mutants M10 to M16 are written in the notes, not yet in `tests/mutants.json`.
+- p2.core (pushed in `8e50c01`): `engine/view.js` (LineView, PlotData), `engine/protocol.js` (`handle`), `worker.js`, `ui/solver-client.js` (seq, slow timer, restart, fallback), with tests including P-worker over the corpus and M8-style mutants (48 of 48 killed).
+
+### Not done
+1. **Ownership conflict on phase 2.** sonnet-a's notes (claims table, line 20) list phase 2 files as sonnet-a's. My claim in this file was proposed while sonnet-a was still on p1.s8. Someone must decide before merging `8e50c01`: either sonnet-a keeps phase 2 and I drop `view.js`, `protocol.js`, `worker.js`, `solver-client.js`, or I keep them and sonnet-a is told. Nothing has been answered in the notes yet.
+2. **Page switch (phase 2 finish).** `src/main.js` and `src/ui/{rows,verdict,plot}.js` still call `solve` directly. The switch to the client is not done. Also `N_WORKER_FALLBACK` is not yet in the notes catalog.
+3. **Lock mutants.** Add M10 to M16 to `tests/mutants.json` at the next relock (send the strings in the notes, already written).
+4. **Certificate hand-over.** sonnet-a asked for `certify(M, R, certificate, ctx)` as third argument and `accepts()` in `audit/certify.js`. Not started; that file is sonnet-a's.
+5. **Phase 4 performance.** Sparse LU with Forrest-Tomlin update, Devex pricing, and a sparse eta file are needed for 500x2000 under 200 ms. The benchmark currently reports this as not met.
+6. **Phase 3 wiring in `solve.js`.** Trust ladder, budget from `BUDGET.rational`, `N_EXACT_BITS` notes, mapping exact `x` to displayed values. Left to sonnet-a's `solve.js`, with `exactProblem` and `certificateOf` ready.
+7. **Phase 2 view tests.** Survivors in `view.js` mutation check (about 8 of 49) are not yet killed; the equivalent ones should be documented.
+8. **dist.** `dist/perfect-cell.html` must be rebuilt by whoever merges last (`node tools/build.mjs`).
+
+### Where I was
+Last action: mutation testing of the solver client (done, 48/48) and committing phase 2 core. The next step would have been item 1 (ask sonnet-a for a decision on phase 2) before touching `main.js`.
+
+### Merge notes
+- `tests/ratchet.json` conflicts on every merge: take the field-wise maximum, then run the gate.
+- Workflow hygiene: run `tools/build.mjs` after any change to `src/engine`, or `dist/` goes stale.
