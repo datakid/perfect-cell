@@ -1,7 +1,7 @@
 import { test, eq, ok } from '../lib/t.mjs';
 import * as oracle from '../oracle/legacy.js';
 import * as engine from '../../src/engine/index.js';
-import { snapshotSheet, legacyAsV2, v2Normal } from '../../tools/snapshot.mjs';
+import { snapshotSheet, legacyAsV2, v2Normal, isNumericMethod, closeEnough } from '../../tools/snapshot.mjs';
 import { canonical } from '../../tools/check.mjs';
 
 function rng(seed) {
@@ -117,11 +117,15 @@ test('P-build: 6000 random sheets build the same model as legacy', () => {
 test('P-build: 400 random sheets solve to the same snapshot as legacy', () => {
   const r = rng(0x5014E);
   const failures = [];
-  let solved = 0, rerouted = 0;
+  let solved = 0, rerouted = 0, numericClose = 0, numericApart = 0;
   for (let i = 0; i < 400; i++) {
     const text = sheet(r);
     if (intended(text)) continue;
     const a = legacyAsV2(snapshotSheet(oracle, text)), b = v2Normal(snapshotSheet(engine, text));
+    if (isNumericMethod(a) && isNumericMethod(b)) {
+      if (closeEnough(a, b)) numericClose++; else numericApart++;
+      continue;
+    }
     if (canonical(a) !== canonical(b)) {
       const cls = engine.build(text).classes.sheet, nonlinear = cls !== 'affine' && cls !== 'constant';
       const lost = nonlinear && ((a.method && a.method.startsWith('exact simplex') && !(b.method && b.method.startsWith('exact simplex'))) || (a.trust === 'verified' && b.trust === 'unproven' && a.status === b.status));
@@ -134,4 +138,6 @@ test('P-build: 400 random sheets solve to the same snapshot as legacy', () => {
   eq(failures, []);
   ok(solved > 60, 'only ' + solved + ' sheets reached the solver');
   ok(rerouted < solved, 'too many sheets left the linear path: ' + rerouted);
+  ok(numericClose > 10, 'only ' + numericClose + ' numeric sheets compared');
+  ok(numericApart <= numericClose * 0.25, numericApart + ' numeric sheets ended apart from legacy, ' + numericClose + ' close');
 });

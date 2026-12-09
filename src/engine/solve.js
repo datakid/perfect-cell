@@ -1,5 +1,7 @@
 import { makeResult } from './result.js';
 import { certify } from './audit/certify.js';
+import { jacobian } from './eval/forward.js';
+import { gradient } from './eval/reverse.js';
 import { note } from './notes.js';
 import { BUDGET, EXP } from './constants.js';
 import { auglag, viol } from './solvers/auglag.js';
@@ -21,13 +23,24 @@ export function solve(M) {
   if (!n) { const E = M.run([]), bad = M.cons.some(c => !M.holds(c, E)); return fin(M.obj || (bad && M.ask) ? 'ask' : bad ? 'false' : 'calc', []); }
   if (!M.obj && !M.cons.length) return fin('free', M.g0);
   const nh = M.cons.filter(c => c.op === '=').length, cap = M.ints.length ? BUDGET.whole : BUDGET.start;
-  const mkC = (lo, hi) => x => {
-    R.work += sz;
-    const E = M.run(x), h = [], g = [];
-    for (const c of M.cons) { const v = (c.l(E) - c.r(E)) * c.s; c.op === '=' ? h.push(v) : g.push(c.op === '<' ? v : -v); }
-    for (let i = 0; i < n; i++) { if (lo[i] > -Infinity) g.push(lo[i] - x[i]); if (hi[i] < Infinity) g.push(x[i] - hi[i]); }
-    const f = M.obj ? M.obj.sign * M.obj.f(E) * M.sf : 0;
-    return { h, g, f, ok: isFinite(f) && h.every(isFinite) && g.every(isFinite) };
+  const mkC = (lo, hi) => {
+    const C = x => {
+      R.work += sz;
+      const E = M.run(x), h = [], g = [];
+      for (const c of M.cons) { const v = (c.l(E) - c.r(E)) * c.s; c.op === '=' ? h.push(v) : g.push(c.op === '<' ? v : -v); }
+      for (let i = 0; i < n; i++) { if (lo[i] > -Infinity) g.push(lo[i] - x[i]); if (hi[i] < Infinity) g.push(x[i] - hi[i]); }
+      const f = M.obj ? M.obj.sign * M.obj.f(E) * M.sf : 0;
+      return { h, g, f, ok: isFinite(f) && h.every(isFinite) && g.every(isFinite) };
+    };
+    C.d = x => {
+      const c = C(x), J = jacobian(M, x), dh = [], dg = [], unit = (i, k) => { const e = new Array(n).fill(0); e[i] = k; return e; };
+      for (const k of M.cons) { const r = J.row(k.la, k.ra, k.s); if (k.op === '=') dh.push(Array.from(r.g)); else dg.push(Array.from(r.g, v => (k.op === '<' ? v : -v))); }
+      for (let i = 0; i < n; i++) { if (lo[i] > -Infinity) dg.push(unit(i, -1)); if (hi[i] < Infinity) dg.push(unit(i, 1)); }
+      const df = M.obj ? gradient(M, x, M.obj.ast).g.map(v => v * M.obj.sign * M.sf) : new Array(n).fill(0);
+      const rows = [...dh, ...dg, df];
+      return { ...c, dh, dg, df, ok: c.ok && rows.every(r => r.every(isFinite)) };
+    };
+    return C;
   };
   const starts = (k, lo, hi, seed) => {
     let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, clamp = (v, i) => Math.min(hi[i], Math.max(lo[i], v)), a = [seed.map(clamp)];
@@ -42,7 +55,7 @@ export function solve(M) {
       R.runs++;
       let x, drift = false;
       if (M.obj) { const r = auglag(C, s0, nh, ng, Math.min(1e-9, T.feas / 10)); if (!r) continue; x = polish(C, r.x); drift = r.drift; }
-      else x = lm(z => { const c = C(z); return c.ok ? [...c.h, ...c.g.map(v => Math.max(0, v))] : [NaN]; }, s0);
+      else x = lm(z => { const c = C(z); return c.ok ? [...c.h, ...c.g.map(v => Math.max(0, v))] : [NaN]; }, s0, 90, z => { const d = C.d(z); if (!d.ok) return null; const rows = [...d.dh, ...d.dg.map((r, i) => d.g[i] > 0 ? r : r.map(() => 0))]; return z.map((_, j) => rows.map(r => r[j])); });
       const c = x && C(x); if (!c || !c.ok) continue;
       const q = { x, f: c.f, v: viol(c), drift };
       if (!near || q.v < near.v) near = q;

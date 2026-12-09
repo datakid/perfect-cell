@@ -1345,6 +1345,262 @@ function certify(M, R, certificate, ctx) {
 }
 return { certify };
 })();
+const __m_engine_eval_forward = (() => {
+'use strict';
+const zeros = n => new Float64Array(n);
+
+const lin = (n, a, ka, b, kb) => {
+  const g = zeros(n);
+  for (let i = 0; i < n; i++) g[i] = ka * a.g[i] + kb * b.g[i];
+  return g;
+};
+
+const scaled = (a, k) => {
+  const g = zeros(a.g.length);
+  for (let i = 0; i < g.length; i++) g[i] = a.g[i] * k;
+  return g;
+};
+
+const constant = d => d.g.every(v => v === 0);
+
+const slope = {
+  sqrt: x => 0.5 / Math.sqrt(x),
+  abs: x => Math.sign(x),
+  sin: x => Math.cos(x),
+  cos: x => -Math.sin(x),
+  tan: x => 1 / (Math.cos(x) * Math.cos(x)),
+  asin: x => 1 / Math.sqrt(1 - x * x),
+  acos: x => -1 / Math.sqrt(1 - x * x),
+  atan: x => 1 / (1 + x * x),
+  ln: x => 1 / x,
+  log: x => 1 / (x * Math.LN10),
+  exp: x => Math.exp(x),
+  round: () => 0,
+  floor: () => 0,
+  ceil: () => 0,
+  sign: () => 0
+};
+
+const VALUE = {
+  sqrt: Math.sqrt, abs: Math.abs, sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan,
+  ln: Math.log, log: Math.log10, exp: Math.exp, round: Math.round, floor: Math.floor, ceil: Math.ceil, sign: Math.sign
+};
+
+function dual(n, env, size) {
+  switch (n.t) {
+    case 'num':
+      return { v: n.v, g: zeros(size) };
+    case 'konst':
+      return { v: n.key === 'pi' ? Math.PI : Math.E, g: zeros(size) };
+    case 'var':
+    case 'ref':
+      return env[n.slot];
+    case 'neg': {
+      const a = dual(n.a, env, size);
+      return { v: -a.v, g: scaled(a, -1) };
+    }
+    case 'pct': {
+      const a = dual(n.a, env, size);
+      return { v: a.v / 100, g: scaled(a, 0.01) };
+    }
+    case 'add': {
+      const a = dual(n.a, env, size), b = dual(n.b, env, size);
+      return { v: a.v + b.v, g: lin(size, a, 1, b, 1) };
+    }
+    case 'sub': {
+      const a = dual(n.a, env, size), b = dual(n.b, env, size);
+      return { v: a.v - b.v, g: lin(size, a, 1, b, -1) };
+    }
+    case 'mul': {
+      const a = dual(n.a, env, size), b = dual(n.b, env, size);
+      return { v: a.v * b.v, g: lin(size, a, b.v, b, a.v) };
+    }
+    case 'div': {
+      const a = dual(n.a, env, size), b = dual(n.b, env, size), q = a.v / b.v;
+      return { v: q, g: lin(size, a, 1 / b.v, b, -q / b.v) };
+    }
+    case 'pow': {
+      const a = dual(n.a, env, size), b = dual(n.b, env, size), v = Math.pow(a.v, b.v);
+      if (b.v === 0 && constant(b)) return { v, g: zeros(size) };
+      if (constant(b)) return { v, g: scaled(a, b.v * Math.pow(a.v, b.v - 1)) };
+      return { v, g: lin(size, a, v * b.v / a.v, b, v * Math.log(a.v)) };
+    }
+    case 'call': {
+      const args = n.args.map(a => dual(a, env, size));
+      if (n.fn === 'min' || n.fn === 'max') {
+        let best = args[0];
+        for (const a of args) if (n.fn === 'min' ? a.v < best.v : a.v > best.v) best = a;
+        return { v: n.fn === 'min' ? Math.min(...args.map(a => a.v)) : Math.max(...args.map(a => a.v)), g: scaled(best, 1) };
+      }
+      const a = args[0];
+      return { v: VALUE[n.fn](a.v), g: scaled(a, slope[n.fn](a.v)) };
+    }
+    default:
+      throw new Error('cannot differentiate a ' + n.t + ' node');
+  }
+}
+
+function seed(M, x) {
+  const size = M.unk.length, env = new Array(M.names.length);
+  for (let s = 0; s < env.length; s++) env[s] = { v: 0, g: zeros(size) };
+  M.unk.forEach((s, i) => {
+    env[s] = { v: x[i], g: zeros(size) };
+    env[s].g[i] = 1;
+  });
+  for (const d of M.defs) env[d.slot] = dual(d.ast, env, size);
+  return env;
+}
+
+function jacobian(M, x) {
+  const size = M.unk.length, env = seed(M, x);
+  return {
+    env,
+    row: (la, ra, s) => {
+      const a = dual(la, env, size), b = dual(ra, env, size);
+      return { v: (a.v - b.v) * s, g: lin(size, a, s, b, -s) };
+    },
+    of: node => dual(node, env, size)
+  };
+}
+return { dual, seed, jacobian };
+})();
+const __m_engine_eval_reverse = (() => {
+'use strict';
+const VALUE = {
+  sqrt: Math.sqrt, abs: Math.abs, sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan,
+  ln: Math.log, log: Math.log10, exp: Math.exp, round: Math.round, floor: Math.floor, ceil: Math.ceil, sign: Math.sign
+};
+
+const DERIVATIVE = {
+  sqrt: (x, y) => 0.5 / y,
+  abs: x => Math.sign(x),
+  sin: x => Math.cos(x),
+  cos: x => -Math.sin(x),
+  tan: x => 1 / (Math.cos(x) * Math.cos(x)),
+  asin: x => 1 / Math.sqrt(1 - x * x),
+  acos: x => -1 / Math.sqrt(1 - x * x),
+  atan: x => 1 / (1 + x * x),
+  ln: x => 1 / x,
+  log: x => 1 / (x * Math.LN10),
+  exp: (x, y) => y,
+  round: () => 0,
+  floor: () => 0,
+  ceil: () => 0,
+  sign: () => 0
+};
+
+function forward(n, E, tape) {
+  let v;
+  switch (n.t) {
+    case 'num': v = n.v; break;
+    case 'konst': v = n.key === 'pi' ? Math.PI : Math.E; break;
+    case 'var':
+    case 'ref': v = E[n.slot]; break;
+    case 'neg': v = -forward(n.a, E, tape); break;
+    case 'pct': v = forward(n.a, E, tape) / 100; break;
+    case 'add': v = forward(n.a, E, tape) + forward(n.b, E, tape); break;
+    case 'sub': v = forward(n.a, E, tape) - forward(n.b, E, tape); break;
+    case 'mul': v = forward(n.a, E, tape) * forward(n.b, E, tape); break;
+    case 'div': v = forward(n.a, E, tape) / forward(n.b, E, tape); break;
+    case 'pow': v = Math.pow(forward(n.a, E, tape), forward(n.b, E, tape)); break;
+    case 'call': {
+      const args = n.args.map(a => forward(a, E, tape));
+      v = n.fn === 'min' ? Math.min(...args) : n.fn === 'max' ? Math.max(...args) : VALUE[n.fn](args[0]);
+      break;
+    }
+    default:
+      throw new Error('cannot differentiate a ' + n.t + ' node');
+  }
+  tape.set(n, v);
+  return v;
+}
+
+function varies(n, cx) {
+  if (cx.memo.has(n)) return cx.memo.get(n);
+  let yes;
+  if (n.t === 'var' || n.t === 'ref') yes = cx.dep.has(n.slot);
+  else if (n.t === 'call') yes = n.args.some(a => varies(a, cx));
+  else yes = [n.a, n.b].some(c => c && varies(c, cx));
+  cx.memo.set(n, yes);
+  return yes;
+}
+
+function backward(n, a, cx) {
+  const val = x => cx.tape.get(x), slots = cx.slots;
+  switch (n.t) {
+    case 'var':
+    case 'ref':
+      slots[n.slot] += a;
+      return;
+    case 'neg':
+      backward(n.a, -a, cx);
+      return;
+    case 'pct':
+      backward(n.a, a / 100, cx);
+      return;
+    case 'add':
+      backward(n.a, a, cx);
+      backward(n.b, a, cx);
+      return;
+    case 'sub':
+      backward(n.a, a, cx);
+      backward(n.b, -a, cx);
+      return;
+    case 'mul':
+      backward(n.a, a * val(n.b), cx);
+      backward(n.b, a * val(n.a), cx);
+      return;
+    case 'div': {
+      const q = val(n);
+      backward(n.a, a / val(n.b), cx);
+      backward(n.b, -a * q / val(n.b), cx);
+      return;
+    }
+    case 'pow': {
+      const x = val(n.a), y = val(n.b), v = val(n);
+      const constant = !varies(n.b, cx);
+      if (y === 0 && constant) return;
+      if (constant) {
+        backward(n.a, a * y * Math.pow(x, y - 1), cx);
+        return;
+      }
+      backward(n.a, a * v * y / x, cx);
+      backward(n.b, a * v * Math.log(x), cx);
+      return;
+    }
+    case 'call': {
+      if (n.fn === 'min' || n.fn === 'max') {
+        let best = 0;
+        n.args.forEach((arg, i) => { if (n.fn === 'min' ? val(arg) < val(n.args[best]) : val(arg) > val(n.args[best])) best = i; });
+        backward(n.args[best], a, cx);
+        return;
+      }
+      backward(n.args[0], a * DERIVATIVE[n.fn](val(n.args[0]), val(n)), cx);
+      return;
+    }
+    default:
+      return;
+  }
+}
+
+function gradient(M, x, root) {
+  const tape = new Map(), E = new Float64Array(M.names.length), dep = new Set(M.unk);
+  M.unk.forEach((s, i) => { E[s] = x[i]; });
+  const cx = { tape, slots: new Float64Array(M.names.length), dep, memo: new Map() };
+  for (const d of M.defs) {
+    E[d.slot] = forward(d.ast, E, tape);
+    if (varies(d.ast, cx)) dep.add(d.slot);
+  }
+  const value = forward(root, E, tape);
+  backward(root, 1, cx);
+  for (let i = M.defs.length - 1; i >= 0; i--) {
+    const d = M.defs[i];
+    if (cx.slots[d.slot] !== 0) backward(d.ast, cx.slots[d.slot], cx);
+  }
+  return { v: value, g: M.unk.map(s => cx.slots[s]) };
+}
+return { gradient };
+})();
 const __m_engine_notes = (() => {
 'use strict';
 function note(code, text, line) {
@@ -1378,9 +1634,13 @@ function grad(F, x) {
   return g;
 }
 
-function bfgs(F, x, maxIt, lim) {
+function bfgs(F, x, maxIt, lim, G = null) {
+  const slope = z => {
+    const e = G ? G(z) : null;
+    return e && e.every(isFinite) ? e : grad(F, z);
+  };
   const n = x.length, eye = () => x.map((_, i) => x.map((_, j) => +(i === j)));
-  let H = eye(), fx = F(x), g = grad(F, x);
+  let H = eye(), fx = F(x), g = slope(x);
   for (let it = 0; it < maxIt; it++) {
     let d = H.map(r => -dot(r, g)), sl = dot(d, g);
     if (!(sl < 0)) { H = eye(); d = g.map(v => -v); sl = -dot(g, g); }
@@ -1388,7 +1648,7 @@ function bfgs(F, x, maxIt, lim) {
     let a = 1, xn, fn;
     for (;;) { xn = x.map((v, i) => v + a * d[i]); fn = F(xn); if (fn <= fx + 1e-4 * a * sl) break; a *= .5; if (a < 1e-13) return x; }
     if (xn.some(v => Math.abs(v) > lim)) return xn;
-    const gn = grad(F, xn), s = xn.map((v, i) => v - x[i]), y = gn.map((v, i) => v - g[i]), sy = dot(s, y);
+    const gn = slope(xn), s = xn.map((v, i) => v - x[i]), y = gn.map((v, i) => v - g[i]), sy = dot(s, y);
     if (sy > 1e-16) { const Hy = H.map(r => dot(r, y)), k = (sy + dot(y, Hy)) / (sy * sy); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) H[i][j] += k * s[i] * s[j] - (Hy[i] * s[j] + s[i] * Hy[j]) / sy; }
     const tiny = Math.abs(fx - fn) <= 1e-15 * (1 + Math.abs(fx));
     x = xn; fx = fn; g = gn;
@@ -1409,7 +1669,15 @@ function auglag(C, x0, nh, ng, tol = 1e-9) {
   if (!C(x).ok) return null;
   for (let o = 0; o < 40; o++) {
     const F = z => { const c = C(z); if (!c.ok) return NaN; let s = c.f; for (let i = 0; i < nh; i++) s += lh[i] * c.h[i] + mu / 2 * c.h[i] * c.h[i]; for (let i = 0; i < ng; i++) { const q = Math.max(0, lg[i] + mu * c.g[i]); s += (q * q - lg[i] * lg[i]) / (2 * mu); } return s; };
-    const xn = bfgs(F, x, 120, lim), c = C(xn);
+    const G = C.d ? z => {
+      const d = C.d(z);
+      if (!d.ok) return null;
+      const out = d.df.slice();
+      for (let i = 0; i < nh; i++) { const k = lh[i] + mu * d.h[i]; for (let j = 0; j < out.length; j++) out[j] += k * d.dh[i][j]; }
+      for (let i = 0; i < ng; i++) { const q = Math.max(0, lg[i] + mu * d.g[i]); for (let j = 0; j < out.length; j++) out[j] += q * d.dg[i][j]; }
+      return out;
+    } : null;
+    const xn = bfgs(F, x, 120, lim, G), c = C(xn);
     if (!c.ok || xn.some(v => Math.abs(v) > lim)) { if (mu >= 1e10) return { x: xn, drift: true }; mu *= 10; continue; }
     dx = Math.max(...xn.map((v, i) => Math.abs(v - x[i]) / (1 + Math.abs(v)))); x = xn;
     const v = viol(c);
@@ -1426,12 +1694,15 @@ return { viol, auglag };
 const __m_engine_solvers_lm = (() => {
 'use strict';
 const { dot, linsolve } = __m_engine_num_linalg;
-function lm(R, x0, maxIt = 90) {
+function lm(R, x0, maxIt = 90, Jf = null) {
   let x = x0.slice(), r = R(x), c = dot(r, r), lam = 1e-3; const n = x.length;
   if (!isFinite(c)) return null;
   for (let it = 0; it < maxIt && c > 1e-26; it++) {
-    const J = [];
-    for (let j = 0; j < n; j++) { const h = 1e-7 * Math.max(1, Math.abs(x[j])), xs = x.slice(); xs[j] += h; const rj = R(xs); J.push(r.map((v, i) => (rj[i] - v) / h)); }
+    let J = Jf ? Jf(x) : null;
+    if (!J || !J.every(col => col.every(isFinite))) {
+      J = [];
+      for (let j = 0; j < n; j++) { const h = 1e-7 * Math.max(1, Math.abs(x[j])), xs = x.slice(); xs[j] += h; const rj = R(xs); J.push(r.map((v, i) => (rj[i] - v) / h)); }
+    }
     const A = [], g = [];
     for (let a = 0; a < n; a++) { g.push(-dot(J[a], r)); A.push(J.map(Jb => dot(J[a], Jb))); }
     let moved = false;
@@ -1600,7 +1871,13 @@ const { lm } = __m_engine_solvers_lm;
 function polish(C, x) {
   const c = C(x), act = c.g.map(g => g > -1e-5);
   if (!c.h.length && !act.some(Boolean)) return x;
-  const xp = lm(z => { const q = C(z); return q.ok ? [...q.h, ...q.g.filter((_, i) => act[i])] : [NaN]; }, x, 40), cp = xp && C(xp);
+  const Jf = C.d ? z => {
+    const d = C.d(z);
+    if (!d.ok) return null;
+    const rows = [...d.dh, ...d.dg.filter((_, i) => act[i])];
+    return z.map((_, j) => rows.map(r => r[j]));
+  } : null;
+  const xp = lm(z => { const q = C(z); return q.ok ? [...q.h, ...q.g.filter((_, i) => act[i])] : [NaN]; }, x, 40, Jf), cp = xp && C(xp);
   return cp && cp.ok && viol(cp) <= Math.max(1e-10, viol(c)) && cp.f <= c.f + 1e-5 * (1 + Math.abs(c.f)) ? xp : x;
 }
 return { polish };
@@ -1609,6 +1886,8 @@ const __m_engine_solve = (() => {
 'use strict';
 const { makeResult } = __m_engine_result;
 const { certify } = __m_engine_audit_certify;
+const { jacobian } = __m_engine_eval_forward;
+const { gradient } = __m_engine_eval_reverse;
 const { note } = __m_engine_notes;
 const { BUDGET, EXP } = __m_engine_constants;
 const { auglag, viol } = __m_engine_solvers_auglag;
@@ -1629,13 +1908,24 @@ function solve(M) {
   if (!n) { const E = M.run([]), bad = M.cons.some(c => !M.holds(c, E)); return fin(M.obj || (bad && M.ask) ? 'ask' : bad ? 'false' : 'calc', []); }
   if (!M.obj && !M.cons.length) return fin('free', M.g0);
   const nh = M.cons.filter(c => c.op === '=').length, cap = M.ints.length ? BUDGET.whole : BUDGET.start;
-  const mkC = (lo, hi) => x => {
-    R.work += sz;
-    const E = M.run(x), h = [], g = [];
-    for (const c of M.cons) { const v = (c.l(E) - c.r(E)) * c.s; c.op === '=' ? h.push(v) : g.push(c.op === '<' ? v : -v); }
-    for (let i = 0; i < n; i++) { if (lo[i] > -Infinity) g.push(lo[i] - x[i]); if (hi[i] < Infinity) g.push(x[i] - hi[i]); }
-    const f = M.obj ? M.obj.sign * M.obj.f(E) * M.sf : 0;
-    return { h, g, f, ok: isFinite(f) && h.every(isFinite) && g.every(isFinite) };
+  const mkC = (lo, hi) => {
+    const C = x => {
+      R.work += sz;
+      const E = M.run(x), h = [], g = [];
+      for (const c of M.cons) { const v = (c.l(E) - c.r(E)) * c.s; c.op === '=' ? h.push(v) : g.push(c.op === '<' ? v : -v); }
+      for (let i = 0; i < n; i++) { if (lo[i] > -Infinity) g.push(lo[i] - x[i]); if (hi[i] < Infinity) g.push(x[i] - hi[i]); }
+      const f = M.obj ? M.obj.sign * M.obj.f(E) * M.sf : 0;
+      return { h, g, f, ok: isFinite(f) && h.every(isFinite) && g.every(isFinite) };
+    };
+    C.d = x => {
+      const c = C(x), J = jacobian(M, x), dh = [], dg = [], unit = (i, k) => { const e = new Array(n).fill(0); e[i] = k; return e; };
+      for (const k of M.cons) { const r = J.row(k.la, k.ra, k.s); if (k.op === '=') dh.push(Array.from(r.g)); else dg.push(Array.from(r.g, v => (k.op === '<' ? v : -v))); }
+      for (let i = 0; i < n; i++) { if (lo[i] > -Infinity) dg.push(unit(i, -1)); if (hi[i] < Infinity) dg.push(unit(i, 1)); }
+      const df = M.obj ? gradient(M, x, M.obj.ast).g.map(v => v * M.obj.sign * M.sf) : new Array(n).fill(0);
+      const rows = [...dh, ...dg, df];
+      return { ...c, dh, dg, df, ok: c.ok && rows.every(r => r.every(isFinite)) };
+    };
+    return C;
   };
   const starts = (k, lo, hi, seed) => {
     let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, clamp = (v, i) => Math.min(hi[i], Math.max(lo[i], v)), a = [seed.map(clamp)];
@@ -1650,7 +1940,7 @@ function solve(M) {
       R.runs++;
       let x, drift = false;
       if (M.obj) { const r = auglag(C, s0, nh, ng, Math.min(1e-9, T.feas / 10)); if (!r) continue; x = polish(C, r.x); drift = r.drift; }
-      else x = lm(z => { const c = C(z); return c.ok ? [...c.h, ...c.g.map(v => Math.max(0, v))] : [NaN]; }, s0);
+      else x = lm(z => { const c = C(z); return c.ok ? [...c.h, ...c.g.map(v => Math.max(0, v))] : [NaN]; }, s0, 90, z => { const d = C.d(z); if (!d.ok) return null; const rows = [...d.dh, ...d.dg.map((r, i) => d.g[i] > 0 ? r : r.map(() => 0))]; return z.map((_, j) => rows.map(r => r[j])); });
       const c = x && C(x); if (!c || !c.ok) continue;
       const q = { x, f: c.f, v: viol(c), drift };
       if (!near || q.v < near.v) near = q;
