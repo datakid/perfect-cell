@@ -6,6 +6,8 @@ import { RESERVED } from '../parse/phrases.js';
 import { parse, ParseError } from '../parse/parser.js';
 import { children, resolveNames } from '../parse/ast.js';
 import { compileFloat } from '../eval/float.js';
+import { affine } from '../eval/affine.js';
+import { classOf, worst } from '../classify/classify.js';
 
 const RELSET = new Set(['<=', '>=', '=<', '=>', '==', '=', '<', '>']);
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -63,7 +65,7 @@ function compile(tokens, S, line, known) {
     ids.add(slot);
     return { t: 'var', s: n.s, line, slot };
   });
-  return { f: compileFloat(tree), ids };
+  return { f: compileFloat(tree), ids, ast: tree };
 }
 
 const expanded = p => ({ tokens: p.tokens && expandPhrases(p.tokens), expr: p.expr && expandPhrases(p.expr), rel: p.rel && expandPhrases(p.rel), guess: p.guess && expandPhrases(p.guess) });
@@ -133,7 +135,7 @@ function core(text, hints) {
     if (q.ops.length === 0) return { k: 'val', f: side(q, 0, line).f };
     if (q.ops.length === 1 && /^=+$/.test(q.ops[0].v) && single(q.parts[0])) {
       const nm = q.parts[0][0].text, key = nm.toLowerCase(), e = side(q, 1, line), s = S.slot(key, nm), at = [q.parts[0][0].from, q.parts[0][0].to];
-      if (!defs.has(s) && !want.has(key)) { defs.set(s, { slot: s, f: e.f, ids: e.ids, line, span: at }); return { k: 'def', slot: s }; }
+      if (!defs.has(s) && !want.has(key)) { defs.set(s, { slot: s, f: e.f, ids: e.ids, line, span: at, ast: e.ast }); return { k: 'def', slot: s }; }
       if (want.has(key) && !e.ids.size && !guess.has(s)) { const v = e.f([]); guess.set(s, v); return { k: 'unk', slot: s, was: v }; }
       if (defs.has(s) && !want.has(key) && !(P[line].vary || []).length) redefs.push({ s, line, at, nm, first: defs.get(s).line, rhs: e.ids });
     }
@@ -144,7 +146,7 @@ function core(text, hints) {
         strict = true;
         note(diag('I_STRICT_AS_NONSTRICT', line, q.ops[j].from, q.ops[j].to));
       }
-      made.push({ op: o || '=', l: a.f, r: b.f, ids: new Set([...a.ids, ...b.ids]), line, s: 1 });
+      made.push({ op: o || '=', l: a.f, r: b.f, la: a.ast, ra: b.ast, ids: new Set([...a.ids, ...b.ids]), line, s: 1 });
     }
     cons.push(...made);
     return { k: 'con', cons: made };
@@ -190,7 +192,7 @@ function core(text, hints) {
         if (p.rel) rel(X[i].rel, i);
         const e = compile(X[i].expr, S, i, known);
         if (obj) note(diag('W_GOAL_SUPERSEDED', obj.line, obj.span[0], obj.span[1], { n: i + 1 }));
-        obj = { sign: p.dir, f: e.f, ids: e.ids, line: i, label: p.label, span: spanOf(X[i].expr) };
+        obj = { sign: p.dir, f: e.f, ids: e.ids, ast: e.ast, line: i, label: p.label, span: spanOf(X[i].expr) };
         R = { k: 'obj' };
       }
       else if (p.k === 'rel') R = rel(X[i].tokens, i);
@@ -225,7 +227,7 @@ function core(text, hints) {
   const visit = s => {
     const d = defs.get(s); if (!d) return;
     const q = st.get(s); if (q === 2) return;
-    if (q === 1) { defs.delete(s); cons.push({ op: '=', l: E => E[s], r: d.f, ids: new Set([...d.ids, s]), line: d.line, s: 1 }); out[d.line] = { k: 'unk', slot: s }; note(diag('I_CYCLE_AS_EQUATION', d.line, d.span[0], d.span[1])); return; }
+    if (q === 1) { defs.delete(s); cons.push({ op: '=', l: E => E[s], r: d.f, la: { t: 'var', slot: s }, ra: d.ast, ids: new Set([...d.ids, s]), line: d.line, s: 1 }); out[d.line] = { k: 'unk', slot: s }; note(diag('I_CYCLE_AS_EQUATION', d.line, d.span[0], d.span[1])); return; }
     st.set(s, 1); d.ids.forEach(visit); st.set(s, 2);
     if (defs.has(s)) order.push(d);
   };
@@ -256,8 +258,13 @@ function core(text, hints) {
     }
   }
   diagnostics.sort((a, b) => a.line - b.line || a.from - b.from);
+  const unkIndex = new Map(unk.map((s, i) => [s, i]));
+  let zero = null;
+  const ctx = { defs, memo: new Map(), forms: new Map(), unkIndex, value: node => compileFloat(node)(zero || (zero = run(unk.map(() => 0)))) };
+  const byCons = cons.map(c => worst(classOf(c.la, ctx), classOf(c.ra, ctx))), byObj = obj ? classOf(obj.ast, ctx) : null;
+  const classes = { cons: byCons, obj: byObj, sheet: worst(...byCons, byObj || 'constant') };
   const g0 = unk.map((s, i) => guess.has(s) ? guess.get(s) : 1 + .137 * i), E0 = run(g0);
   cons.forEach(c => { const m = Math.max(1, Math.abs(c.l(E0)), Math.abs(c.r(E0))); c.s = isFinite(m) ? 1 / m : 1; });
   let sf = 1; if (obj) { const v = Math.abs(obj.f(E0)); if (isFinite(v) && v > 1) sf = 1 / v; }
-  return { lines, out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, err: out.findIndex(r => r.k === 'err') };
+  return { lines, out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
 }

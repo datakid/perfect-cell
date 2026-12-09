@@ -1,4 +1,6 @@
-import { setTrust } from './result.js';
+import { makeResult } from './result.js';
+import { certify } from './audit/certify.js';
+import { note } from './notes.js';
 import { BUDGET, EXP } from './constants.js';
 import { auglag, viol } from './solvers/auglag.js';
 import { lm } from './solvers/lm.js';
@@ -8,9 +10,13 @@ import { polish } from './solvers/numeric.js';
 
 export function solve(M) {
   const t0 = performance.now(), n = M.unk.length, R = { alts: [], notes: [], nodes: 0, runs: 0, work: 0 }, T = M.tol, sz = M.names.length + M.cons.length + 1;
-  if (T.set) R.notes.push('Tolerance set: rules within ' + EXP(T.feas) + ', whole numbers and audit within ' + EXP(T.audit) + '.');
+  if (T.set) R.notes.push(note('N_TOLERANCE_SET', 'Tolerance set: rules within ' + EXP(T.feas) + ', whole numbers and audit within ' + EXP(T.audit) + '.'));
   const audit = x => { const E = M.run(x); let v = 0; for (const c of M.cons) { const d = (c.l(E) - c.r(E)) * c.s; v = Math.max(v, c.op === '=' ? Math.abs(d) : c.op === '<' ? d : -d); } for (const i of M.ints) v = Math.max(v, Math.abs(x[i] - Math.round(x[i]))); return v; };
-  const fin = (status, x) => { R.status = status; R.x = x; R.E = M.run(x); R.f = M.obj ? M.obj.f(R.E) : null; R.resid = audit(x); setTrust(R, R.trust || (status === 'solved' ? 'verified' : 'local')); R.ms = performance.now() - t0; return R; };
+  const fin = (status, x) => {
+    const out = makeResult(M, R, status, x, M.run(x), performance.now() - t0);
+    certify(M, out, null, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: false, sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: T.set > 0 });
+    return out;
+  };
   if (!M.lines.some(l => l.trim())) return fin('empty', []);
   if (!n) { const E = M.run([]), bad = M.cons.some(c => !M.holds(c, E)); return fin(M.obj || (bad && M.ask) ? 'ask' : bad ? 'false' : 'calc', []); }
   if (!M.obj && !M.cons.length) return fin('free', M.g0);
@@ -52,20 +58,20 @@ export function solve(M) {
   if (L) {
     const r = M.ints.length ? milp(L, M.ints, R, T) : simplex(L.A, L.ops, L.b, L.c, T.feas, R);
     if (r && r.status !== 'infeasible' && (r.status === 'unbounded' || audit(r.x) <= T.audit)) {
-      R.method = 'exact simplex' + (M.ints.length ? ' + branch & bound' : ''); setTrust(R, r.cut || (M.ints.length && r.status === 'unbounded') ? 'local' : 'proven'); R.runs = 1;
-      if (M.ints.length && r.status === 'optimal') R.notes.push(r.cut ? 'Search stopped early after ' + R.nodes + ' sub-problems. A better whole-number answer may exist.' : 'Whole numbers proven by branch and bound across ' + R.nodes + ' sub-problems.');
+      R.method = 'exact simplex' + (M.ints.length ? ' + branch & bound' : ''); R.legacy = r.cut || (M.ints.length && r.status === 'unbounded') ? 'local' : 'proven'; R.cut = !!r.cut; R.runs = 1;
+      if (M.ints.length && r.status === 'optimal') R.notes.push(r.cut ? note('N_WHOLE_CUT', 'Search stopped early after ' + R.nodes + ' sub-problems. A better whole-number answer may exist.') : note('N_WHOLE_PROVEN', 'Whole numbers proven by branch and bound across ' + R.nodes + ' sub-problems.'));
       if (r.status === 'optimal' && !M.obj && !M.ints.length && n <= 8) {
         R.ranges = M.unk.map((_, j) => [1, -1].map(d => { const c = Array(n).fill(0); c[j] = d; const q = simplex(L.A, L.ops, L.b, c, T.feas, R); return q && q.status === 'optimal' ? q.x[j] : -d * Infinity; }));
         R.unique = R.ranges.every(q => q[1] - q[0] <= 1e-7 * (1 + Math.abs(q[0])));
-        R.notes.push(R.unique ? 'Unique answer.' : 'Many answers fit. Each name shows its full range.');
+        R.notes.push(R.unique ? note('N_UNIQUE', 'Unique answer.') : note('N_MANY', 'Many answers fit. Each name shows its full range.'));
       }
       return fin(r.status === 'unbounded' ? 'unbounded' : M.obj ? 'optimal' : 'solved', r.x);
     }
-    if (r && r.status === 'infeasible') { setTrust(R, 'proven'); R.proof = r.frac ? 'Feasible with fractions. No whole-number answer exists.' : 'These linear rules contradict each other.'; }
+    if (r && r.status === 'infeasible') { R.legacy = 'proven'; R.proof = r.frac ? 'Feasible with fractions. No whole-number answer exists.' : 'These linear rules contradict each other.'; }
     R.nodes = 0;
   }
   const root = relax(inf(-Infinity), inf(Infinity), M.obj ? (n <= 2 ? 8 : 5) : (n <= 3 ? 20 : 10), M.g0);
-  if (R.proof && !M.ints.length && root.ok) { R.proof = null; setTrust(R, null); }
+  if (R.proof && !M.ints.length && root.ok) { R.proof = null; R.legacy = null; }
   let res = root;
   if (M.ints.length && root.ok && !root.drift && !R.proof) {
     let best = null; const wb = R.work;
@@ -80,13 +86,13 @@ export function solve(M) {
     };
     bb(inf(-Infinity), inf(Infinity), root);
     res = best || { ...root, ok: false, drift: false };
-    R.notes.push(best ? 'Whole numbers found by branch and bound across ' + R.nodes + ' sub-problems.' : 'Feasible with fractions. No whole-number answer found.');
+    R.notes.push(best ? note('N_WHOLE_FOUND', 'Whole numbers found by branch and bound across ' + R.nodes + ' sub-problems.') : note('N_WHOLE_NONE', 'Feasible with fractions. No whole-number answer found.'));
   }
   R.alts = res.alts || [];
   R.method = (M.obj ? 'augmented Lagrangian + BFGS' : 'Levenberg–Marquardt') + (M.ints.length ? ' + branch & bound' : '');
-  if (res.ok && M.obj && !M.ints.length) R.notes.push(res.agree + ' of ' + res.tried + ' starting points reached this value.');
-  if (R.proof) R.notes.push(R.proof);
-  if (res.ok && !M.obj && nh < n && !M.ints.length && !R.proof) R.notes.push(n + ' unknowns, ' + nh + ' equation' + (nh === 1 ? '' : 's') + ': many answers fit. Showing the one nearest the start.');
+  if (res.ok && M.obj && !M.ints.length) R.notes.push(note('N_STARTS_AGREE', res.agree + ' of ' + res.tried + ' starting points reached this value.'));
+  if (R.proof) R.notes.push(note(R.proof.startsWith('Feasible') ? 'N_PROOF_FRACTIONS' : 'N_PROOF_CONTRADICT', R.proof));
+  if (res.ok && !M.obj && nh < n && !M.ints.length && !R.proof) R.notes.push(note('N_UNDERDETERMINED', n + ' unknowns, ' + nh + ' equation' + (nh === 1 ? '' : 's') + ': many answers fit. Showing the one nearest the start.'));
   return fin(R.proof ? 'infeasible' : !res.ok ? (res.drift ? 'unbounded' : 'infeasible') : res.drift ? 'unbounded' : M.obj ? 'optimal' : 'solved', res.x);
 }
 

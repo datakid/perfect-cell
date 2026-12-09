@@ -1,4 +1,4 @@
-import { build, solve, linear, simplex, milp, examples as EX, spec as SPEC } from './engine/index.js';
+import { build, solve, toJSON, fromJSON, version, examples as EX, spec as SPEC } from './engine/index.js';
 import { $, store, esc, toast, copy } from './ui/dom.js';
 import { tint, play } from './ui/icon.js';
 import { ed, highlightHtml, numbersHtml, chipsHtml, caret } from './ui/editor.js';
@@ -59,4 +59,4 @@ matchMedia('(prefers-color-scheme:dark)').addEventListener('change', tint);
 const saved = store.get('pc.sheet');
 load(saved == null ? EX[0].t : saved);
 initSpec(SPEC);
-window.PerfectCell = { build, solve, linear, simplex, milp, examples: EX, spec: SPEC };
+window.PerfectCell = { build, solve, toJSON, fromJSON, version, examples: EX, spec: SPEC };

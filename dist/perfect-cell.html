@@ -93,7 +93,7 @@ h2{font:500 27px/1.15 var(--sans);letter-spacing:-.025em;margin:16px 0 8px}
 .sub{margin:0;color:var(--mute);font-size:13.5px;max-width:44ch}
 .big{position:relative;margin:26px 6px 0 0;padding:18px 20px 20px;border:2px solid var(--acc);background:var(--card);box-shadow:0 26px 50px -32px color-mix(in srgb,var(--acc) 70%,transparent)}
 .big:after{content:"";position:absolute;right:-7px;bottom:-7px;width:11px;height:11px;background:var(--acc);box-shadow:0 0 0 2px var(--bg)}
-#vbody[data-t=local] .big{border-style:dashed}
+#vbody[data-t=unproven] .big{border-style:dashed}
 .big span{display:block;font:500 11.5px/1.3 var(--mono);color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .big b{display:block;margin-top:10px;font:300 clamp(44px,4.6vw,64px)/1 var(--sans);font-variant-numeric:tabular-nums;letter-spacing:-.045em;overflow-wrap:anywhere}
 .ans{list-style:none;margin:16px 0 0;padding:0;border-top:1px solid var(--line)}
@@ -533,7 +533,7 @@ function statement(line) {
   });
   src = sub(src, /\b(?:is equal to|equal to|equals|is|are)\b/gi, g => [lit(src, '=', g.index, g.index + g[0].length, true)]);
   t = src.text;
-  m = /^(maximi[sz]e|minimi[sz]e|max|min)\s+(?!\()(.+)$/id.exec(t);
+  m = /^(maximi[sz]e|minimi[sz]e)\s+(.+)$/id.exec(t) || /^(max|min)\s+(?!\()(.+)$/id.exec(t);
   if (m) return objective(src, /^ma/i.test(m[1]) ? -1 : 1, m.indices[2][0], t.length, out);
   m = /^(?:make\s+)?(.+?)\s+as\s+(large|big|high|great|small|low|little)\s+as\s+possible$/id.exec(t);
   if (m) return objective(src, /^(l[ao]|b|h|g)/i.test(m[2]) && !/^(low|little)/i.test(m[2]) ? -1 : 1, m.indices[1][0], m.indices[1][1], out);
@@ -774,6 +774,127 @@ function compileFloat(n) {
 }
 return { compileFloat };
 })();
+const __m_engine_classify_classify = (() => {
+'use strict';
+const CLASSES = ['constant', 'affine', 'quadratic', 'polynomial', 'smooth', 'nonsmooth'];
+
+const SMOOTH = new Set(['sqrt', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'ln', 'log', 'exp']);
+const NONSMOOTH = new Set(['abs', 'min', 'max', 'round', 'floor', 'ceil', 'sign']);
+
+const rank = c => CLASSES.indexOf(c);
+
+const worst = (...cs) => cs.reduce((a, b) => (rank(b) > rank(a) ? b : a), 'constant');
+
+function classOf(n, ctx) {
+  switch (n.t) {
+    case 'num':
+    case 'konst':
+      return 'constant';
+    case 'var':
+    case 'ref': {
+      const d = ctx.defs.get(n.slot);
+      if (!d) return 'affine';
+      if (!ctx.memo.has(n.slot)) ctx.memo.set(n.slot, classOf(d.ast, ctx));
+      return ctx.memo.get(n.slot);
+    }
+    case 'neg':
+    case 'pct':
+      return classOf(n.a, ctx);
+    case 'add':
+    case 'sub':
+      return worst(classOf(n.a, ctx), classOf(n.b, ctx));
+    case 'mul': {
+      const a = classOf(n.a, ctx), b = classOf(n.b, ctx);
+      if (a === 'constant') return b;
+      if (b === 'constant') return a;
+      if (rank(a) > rank('polynomial') || rank(b) > rank('polynomial')) return worst(a, b, 'smooth');
+      if (a === 'affine' && b === 'affine') return 'quadratic';
+      return 'polynomial';
+    }
+    case 'div': {
+      const a = classOf(n.a, ctx), b = classOf(n.b, ctx);
+      if (b === 'constant') {
+        if (a === 'constant') return 'constant';
+        const d = ctx.value(n.b);
+        return d !== 0 && Number.isFinite(d) ? a : worst(a, 'smooth');
+      }
+      return worst(a, b, 'smooth');
+    }
+    case 'pow': {
+      const a = classOf(n.a, ctx), b = classOf(n.b, ctx);
+      if (a === 'constant' && b === 'constant') return 'constant';
+      if (b !== 'constant') return worst(a, b, 'smooth');
+      const k = ctx.value(n.b);
+      if (!Number.isInteger(k) || k < 0) return worst(a, 'smooth');
+      if (k === 0) return 'constant';
+      if (k === 1) return a;
+      if (a === 'affine' && k === 2) return 'quadratic';
+      return rank(a) <= rank('polynomial') ? 'polynomial' : worst(a, 'smooth');
+    }
+    case 'call': {
+      const cs = n.args.map(a => classOf(a, ctx));
+      if (cs.every(c => c === 'constant')) return 'constant';
+      if (NONSMOOTH.has(n.fn)) return 'nonsmooth';
+      if (SMOOTH.has(n.fn)) return worst('smooth', ...cs);
+      return 'nonsmooth';
+    }
+    default:
+      throw new Error('cannot classify a ' + n.t + ' node');
+  }
+}
+return { CLASSES, rank, worst, classOf };
+})();
+const __m_engine_eval_affine = (() => {
+'use strict';
+const { CONST } = __m_engine_constants;
+const { classOf, rank } = __m_engine_classify_classify;
+const scale = (f, k) => ({ c0: f.c0 * k, coef: new Map([...f.coef].map(([i, v]) => [i, v * k])) });
+const shrink = (f, k) => ({ c0: f.c0 / k, coef: new Map([...f.coef].map(([i, v]) => [i, v / k])) });
+const none = c0 => ({ c0, coef: new Map() });
+
+function combine(a, b, sign) {
+  const coef = new Map(a.coef);
+  for (const [i, v] of b.coef) coef.set(i, coef.has(i) ? coef.get(i) + sign * v : sign * v);
+  return { c0: a.c0 + sign * b.c0, coef };
+}
+
+function affine(n, ctx) {
+  if (rank(classOf(n, ctx)) > rank('affine')) throw new Error('affine form of a non-affine ' + n.t + ' node');
+  if (classOf(n, ctx) === 'constant') return none(ctx.value(n));
+  switch (n.t) {
+    case 'var':
+    case 'ref': {
+      const d = ctx.defs.get(n.slot);
+      if (d) {
+        if (!ctx.forms.has(n.slot)) ctx.forms.set(n.slot, affine(d.ast, ctx));
+        return ctx.forms.get(n.slot);
+      }
+      return { c0: 0, coef: new Map([[ctx.unkIndex.get(n.slot), 1]]) };
+    }
+    case 'konst':
+      return none(CONST[n.key]);
+    case 'neg':
+      return scale(affine(n.a, ctx), -1);
+    case 'pct':
+      return shrink(affine(n.a, ctx), 100);
+    case 'add':
+      return combine(affine(n.a, ctx), affine(n.b, ctx), 1);
+    case 'sub':
+      return combine(affine(n.a, ctx), affine(n.b, ctx), -1);
+    case 'mul': {
+      if (classOf(n.a, ctx) === 'constant') return scale(affine(n.b, ctx), ctx.value(n.a));
+      return scale(affine(n.a, ctx), ctx.value(n.b));
+    }
+    case 'div':
+      return shrink(affine(n.a, ctx), ctx.value(n.b));
+    case 'pow':
+      return affine(n.a, ctx);
+    default:
+      throw new Error('affine form of a ' + n.t + ' node');
+  }
+}
+return { affine };
+})();
 const __m_engine_model_build = (() => {
 'use strict';
 const { CONST, EXP, FN } = __m_engine_constants;
@@ -784,6 +905,8 @@ const { RESERVED } = __m_engine_parse_phrases;
 const { parse, ParseError } = __m_engine_parse_parser;
 const { children, resolveNames } = __m_engine_parse_ast;
 const { compileFloat } = __m_engine_eval_float;
+const { affine } = __m_engine_eval_affine;
+const { classOf, worst } = __m_engine_classify_classify;
 const RELSET = new Set(['<=', '>=', '=<', '=>', '==', '=', '<', '>']);
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const isRel = k => k.t === 'op' && RELSET.has(k.v);
@@ -840,7 +963,7 @@ function compile(tokens, S, line, known) {
     ids.add(slot);
     return { t: 'var', s: n.s, line, slot };
   });
-  return { f: compileFloat(tree), ids };
+  return { f: compileFloat(tree), ids, ast: tree };
 }
 
 const expanded = p => ({ tokens: p.tokens && expandPhrases(p.tokens), expr: p.expr && expandPhrases(p.expr), rel: p.rel && expandPhrases(p.rel), guess: p.guess && expandPhrases(p.guess) });
@@ -910,7 +1033,7 @@ function core(text, hints) {
     if (q.ops.length === 0) return { k: 'val', f: side(q, 0, line).f };
     if (q.ops.length === 1 && /^=+$/.test(q.ops[0].v) && single(q.parts[0])) {
       const nm = q.parts[0][0].text, key = nm.toLowerCase(), e = side(q, 1, line), s = S.slot(key, nm), at = [q.parts[0][0].from, q.parts[0][0].to];
-      if (!defs.has(s) && !want.has(key)) { defs.set(s, { slot: s, f: e.f, ids: e.ids, line, span: at }); return { k: 'def', slot: s }; }
+      if (!defs.has(s) && !want.has(key)) { defs.set(s, { slot: s, f: e.f, ids: e.ids, line, span: at, ast: e.ast }); return { k: 'def', slot: s }; }
       if (want.has(key) && !e.ids.size && !guess.has(s)) { const v = e.f([]); guess.set(s, v); return { k: 'unk', slot: s, was: v }; }
       if (defs.has(s) && !want.has(key) && !(P[line].vary || []).length) redefs.push({ s, line, at, nm, first: defs.get(s).line, rhs: e.ids });
     }
@@ -921,7 +1044,7 @@ function core(text, hints) {
         strict = true;
         note(diag('I_STRICT_AS_NONSTRICT', line, q.ops[j].from, q.ops[j].to));
       }
-      made.push({ op: o || '=', l: a.f, r: b.f, ids: new Set([...a.ids, ...b.ids]), line, s: 1 });
+      made.push({ op: o || '=', l: a.f, r: b.f, la: a.ast, ra: b.ast, ids: new Set([...a.ids, ...b.ids]), line, s: 1 });
     }
     cons.push(...made);
     return { k: 'con', cons: made };
@@ -967,7 +1090,7 @@ function core(text, hints) {
         if (p.rel) rel(X[i].rel, i);
         const e = compile(X[i].expr, S, i, known);
         if (obj) note(diag('W_GOAL_SUPERSEDED', obj.line, obj.span[0], obj.span[1], { n: i + 1 }));
-        obj = { sign: p.dir, f: e.f, ids: e.ids, line: i, label: p.label, span: spanOf(X[i].expr) };
+        obj = { sign: p.dir, f: e.f, ids: e.ids, ast: e.ast, line: i, label: p.label, span: spanOf(X[i].expr) };
         R = { k: 'obj' };
       }
       else if (p.k === 'rel') R = rel(X[i].tokens, i);
@@ -1002,7 +1125,7 @@ function core(text, hints) {
   const visit = s => {
     const d = defs.get(s); if (!d) return;
     const q = st.get(s); if (q === 2) return;
-    if (q === 1) { defs.delete(s); cons.push({ op: '=', l: E => E[s], r: d.f, ids: new Set([...d.ids, s]), line: d.line, s: 1 }); out[d.line] = { k: 'unk', slot: s }; note(diag('I_CYCLE_AS_EQUATION', d.line, d.span[0], d.span[1])); return; }
+    if (q === 1) { defs.delete(s); cons.push({ op: '=', l: E => E[s], r: d.f, la: { t: 'var', slot: s }, ra: d.ast, ids: new Set([...d.ids, s]), line: d.line, s: 1 }); out[d.line] = { k: 'unk', slot: s }; note(diag('I_CYCLE_AS_EQUATION', d.line, d.span[0], d.span[1])); return; }
     st.set(s, 1); d.ids.forEach(visit); st.set(s, 2);
     if (defs.has(s)) order.push(d);
   };
@@ -1033,20 +1156,201 @@ function core(text, hints) {
     }
   }
   diagnostics.sort((a, b) => a.line - b.line || a.from - b.from);
+  const unkIndex = new Map(unk.map((s, i) => [s, i]));
+  let zero = null;
+  const ctx = { defs, memo: new Map(), forms: new Map(), unkIndex, value: node => compileFloat(node)(zero || (zero = run(unk.map(() => 0)))) };
+  const byCons = cons.map(c => worst(classOf(c.la, ctx), classOf(c.ra, ctx))), byObj = obj ? classOf(obj.ast, ctx) : null;
+  const classes = { cons: byCons, obj: byObj, sheet: worst(...byCons, byObj || 'constant') };
   const g0 = unk.map((s, i) => guess.has(s) ? guess.get(s) : 1 + .137 * i), E0 = run(g0);
   cons.forEach(c => { const m = Math.max(1, Math.abs(c.l(E0)), Math.abs(c.r(E0))); c.s = isFinite(m) ? 1 / m : 1; });
   let sf = 1; if (obj) { const v = Math.abs(obj.f(E0)); if (isFinite(v) && v > 1) sf = 1 / v; }
-  return { lines, out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, err: out.findIndex(r => r.k === 'err') };
+  return { lines, out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
 }
 return { build };
 })();
+const __m_engine_audit_evaluate = (() => {
+'use strict';
+const FUNCTIONS = {
+  sqrt: x => Math.sqrt(x),
+  abs: x => Math.abs(x),
+  sin: x => Math.sin(x),
+  cos: x => Math.cos(x),
+  tan: x => Math.tan(x),
+  asin: x => Math.asin(x),
+  acos: x => Math.acos(x),
+  atan: x => Math.atan(x),
+  ln: x => Math.log(x),
+  log: x => Math.log10(x),
+  exp: x => Math.exp(x),
+  round: x => Math.round(x),
+  floor: x => Math.floor(x),
+  ceil: x => Math.ceil(x),
+  sign: x => Math.sign(x)
+};
+
+const CONSTANTS = { pi: Math.PI, e: Math.E };
+
+function evaluate(n, E) {
+  switch (n.t) {
+    case 'num':
+      return n.v;
+    case 'konst':
+      return CONSTANTS[n.key];
+    case 'var':
+    case 'ref':
+      return E[n.slot];
+    case 'neg':
+      return -evaluate(n.a, E);
+    case 'pct':
+      return evaluate(n.a, E) / 100;
+    case 'pow':
+      return Math.pow(evaluate(n.a, E), evaluate(n.b, E));
+    case 'mul':
+      return evaluate(n.a, E) * evaluate(n.b, E);
+    case 'div':
+      return evaluate(n.a, E) / evaluate(n.b, E);
+    case 'add':
+      return evaluate(n.a, E) + evaluate(n.b, E);
+    case 'sub':
+      return evaluate(n.a, E) - evaluate(n.b, E);
+    case 'call': {
+      const values = n.args.map(a => evaluate(a, E));
+      if (n.fn === 'min') return Math.min(...values);
+      if (n.fn === 'max') return Math.max(...values);
+      return FUNCTIONS[n.fn](values[0]);
+    }
+    default:
+      throw new Error('audit cannot evaluate a ' + n.t + ' node');
+  }
+}
+
+function environment(M, x) {
+  const E = new Float64Array(M.names.length);
+  for (let i = 0; i < M.unk.length; i++) E[M.unk[i]] = x[i];
+  for (const d of M.defs) E[d.slot] = evaluate(d.ast, E);
+  return E;
+}
+return { evaluate, environment };
+})();
+const __m_engine_audit_residual = (() => {
+'use strict';
+const { environment, evaluate } = __m_engine_audit_evaluate;
+function residual(M, x) {
+  const E = environment(M, x);
+  let v = 0;
+  for (const c of M.cons) {
+    const d = (evaluate(c.la, E) - evaluate(c.ra, E)) * c.s;
+    v = Math.max(v, c.op === '=' ? Math.abs(d) : c.op === '<' ? d : -d);
+  }
+  for (const i of M.ints) v = Math.max(v, Math.abs(x[i] - Math.round(x[i])));
+  return v;
+}
+return { residual };
+})();
 const __m_engine_result = (() => {
 'use strict';
-function setTrust(R, trust) {
-  R.trust = trust;
-  return R;
+const { residual } = __m_engine_audit_residual;
+const ENGINE_VERSION = '2.0.0';
+
+function makeResult(M, R, status, x, E, ms) {
+  return {
+    v: 2,
+    status,
+    trust: null,
+    certificate: null,
+    x: Array.from(x),
+    xq: null,
+    E: Array.from(E),
+    f: M.obj ? M.obj.f(E) : null,
+    fq: null,
+    attained: true,
+    resid: residual(M, x),
+    ranges: R.ranges || null,
+    unique: R.unique === undefined ? null : R.unique,
+    alts: R.alts.map(a => ({ x: Array.from(a.x) })),
+    roots: null,
+    gap: null,
+    sensitivity: null,
+    conflict: null,
+    diagnostics: M.diagnostics,
+    notes: R.notes,
+    method: R.method === undefined ? '' : R.method,
+    work: R.work,
+    nodes: R.nodes,
+    runs: R.runs,
+    ms,
+    proof: R.proof || null
+  };
 }
-return { setTrust };
+
+const encode = (key, v) => {
+  if (typeof v === 'number') {
+    if (Number.isNaN(v)) return { $n: 'NaN' };
+    if (v === Infinity) return { $n: 'Infinity' };
+    if (v === -Infinity) return { $n: '-Infinity' };
+    return Object.is(v, -0) ? 0 : v;
+  }
+  if (ArrayBuffer.isView(v)) return Array.from(v);
+  return v;
+};
+
+const decode = (key, v) => {
+  if (v && typeof v === 'object' && !Array.isArray(v) && typeof v.$n === 'string' && Object.keys(v).length === 1) return v.$n === 'NaN' ? NaN : v.$n === 'Infinity' ? Infinity : -Infinity;
+  return v;
+};
+
+function toJSON(result, sheet = '') {
+  return JSON.stringify({ format: 'perfect-cell', v: 2, engine: ENGINE_VERSION, sheet, result }, encode);
+}
+
+function fromJSON(text) {
+  const doc = JSON.parse(text, decode);
+  if (!doc || doc.format !== 'perfect-cell' || doc.v !== 2) throw new Error('not a perfect-cell result');
+  return doc.result;
+}
+return { ENGINE_VERSION, makeResult, toJSON, fromJSON };
+})();
+const __m_engine_audit_certify = (() => {
+'use strict';
+const BLANK = new Set(['empty', 'calc', 'false', 'ask', 'free']);
+const EXACT_KINDS = new Set(['lp-optimal', 'lp-feasible', 'lp-infeasible', 'lp-unbounded', 'milp', 'qp-kkt']);
+const ENCLOSED_KINDS = new Set(['enclosure', 'gap']);
+const RANK = { unproven: 1, verified: 2, enclosed: 3, exact: 4 };
+
+function accepts() {
+  return false;
+}
+
+const cap = (trust, limit) => (RANK[trust] > RANK[limit] ? limit : trust);
+
+function certify(M, R, certificate, ctx) {
+  if (BLANK.has(R.status)) {
+    R.trust = null;
+    return null;
+  }
+  const tol = M.tol.audit, sound = R.resid <= tol, linear = ctx.sheetClass === 'constant' || ctx.sheetClass === 'affine';
+  let trust = 'unproven';
+  if (certificate && accepts(certificate, M, R) && EXACT_KINDS.has(certificate.kind)) trust = 'exact';
+  else if (certificate && accepts(certificate, M, R) && ENCLOSED_KINDS.has(certificate.kind)) trust = 'enclosed';
+  else if (R.status === 'solved' && sound) trust = 'verified';
+  else if (R.status === 'optimal' && sound && (ctx.completeSearch || ctx.convex)) trust = 'verified';
+  else if (R.status === 'infeasible' && ctx.completeSearch && linear && ctx.crossChecked) trust = 'verified';
+  else if (R.status === 'unbounded' && ctx.completeSearch && linear) trust = 'verified';
+  if (ctx.budgetHit && (R.status === 'infeasible' || R.status === 'optimal')) trust = cap(trust, 'unproven');
+  if (ctx.inexactInput) trust = cap(trust, 'verified');
+  if (ctx.userTolOverride) trust = cap(trust, 'verified');
+  if (!sound && (R.status === 'solved' || R.status === 'optimal')) trust = cap(trust, 'unproven');
+  R.trust = trust;
+  return trust;
+}
+return { certify };
+})();
+const __m_engine_notes = (() => {
+'use strict';
+function note(code, text, line) {
+  return line === undefined ? { code, text } : { code, text, line };
+}
+return { note };
 })();
 const __m_engine_num_linalg = (() => {
 'use strict';
@@ -1144,7 +1448,8 @@ return { lm };
 })();
 const __m_engine_solvers_lp_tableau = (() => {
 'use strict';
-function linear(M) {
+const { rank } = __m_engine_classify_classify;
+function probe(M) {
   const n = M.unk.length, H = 1024, pts = [3, 5, 8].map(k => M.unk.map((_, i) => ((i + 1) * k * 7919 % 997) / 9.97 - 50));
   const form = F => {
     const z = Array(n).fill(0), c = F(z), a = [];
@@ -1163,6 +1468,54 @@ function linear(M) {
   let c = Array(n).fill(0);
   if (M.obj) { const q = form(x => M.obj.f(M.run(x))); if (!q) return null; const s = Math.max(...q.a.map(Math.abs)) || 1; c = q.a.map(v => M.obj.sign * v / s); }
   return { A, ops, b, c };
+}
+
+function exact(M) {
+  const n = M.unk.length;
+  const dense = f => {
+    const a = [];
+    for (let j = 0; j < n; j++) a.push(f.coef.get(j) || 0);
+    return a;
+  };
+  const A = [], ops = [], b = [];
+  for (const k of M.cons) {
+    const L = M.affine(k.la), R = M.affine(k.ra), l = dense(L), r = dense(R);
+    const a = l.map((v, j) => v - r[j]), s = Math.max(...a.map(Math.abs)) || 1;
+    A.push(a.map(v => v / s)); ops.push(k.op); b.push(-(L.c0 - R.c0) / s);
+  }
+  let c = Array(n).fill(0);
+  if (M.obj) {
+    const a = dense(M.affine(M.obj.ast)), s = Math.max(...a.map(Math.abs)) || 1;
+    c = a.map(v => M.obj.sign * v / s);
+  }
+  return { A, ops, b, c };
+}
+
+function linear(M) {
+  if (rank(M.classes.sheet) > rank('affine')) return null;
+  const p = probe(M);
+  const q = p && agrees(M, p.A, p.b, p.c) ? p : exact(M);
+  return [...q.A.flat(), ...q.b, ...q.c].every(Number.isFinite) ? q : null;
+}
+
+function agrees(M, A, b, c) {
+  const n = M.unk.length;
+  const dense = f => {
+    const a = [];
+    for (let j = 0; j < n; j++) a.push(f.coef.get(j) || 0);
+    return a;
+  };
+  for (let i = 0; i < M.cons.length; i++) {
+    const L = M.affine(M.cons[i].la), R = M.affine(M.cons[i].ra), l = dense(L), r = dense(R);
+    const a = l.map((v, j) => v - r[j]), c0 = L.c0 - R.c0, s = Math.max(...a.map(Math.abs)) || 1;
+    for (let j = 0; j < n; j++) if (!(Math.abs(A[i][j] - a[j] / s) <= 1e-9)) return false;
+    if (!(Math.abs(b[i] + c0 / s) <= 1e-9 * (1 + Math.abs(c0 / s)))) return false;
+  }
+  if (M.obj) {
+    const q = dense(M.affine(M.obj.ast)), s = Math.max(...q.map(Math.abs)) || 1;
+    for (let j = 0; j < n; j++) if (!(Math.abs(c[j] - M.obj.sign * q[j] / s) <= 1e-9)) return false;
+  }
+  return true;
 }
 
 function simplex(A, ops, b, c, feas = 1e-7, W = { work: 0 }) {
@@ -1254,7 +1607,9 @@ return { polish };
 })();
 const __m_engine_solve = (() => {
 'use strict';
-const { setTrust } = __m_engine_result;
+const { makeResult } = __m_engine_result;
+const { certify } = __m_engine_audit_certify;
+const { note } = __m_engine_notes;
 const { BUDGET, EXP } = __m_engine_constants;
 const { auglag, viol } = __m_engine_solvers_auglag;
 const { lm } = __m_engine_solvers_lm;
@@ -1263,9 +1618,13 @@ const { milp } = __m_engine_solvers_milp;
 const { polish } = __m_engine_solvers_numeric;
 function solve(M) {
   const t0 = performance.now(), n = M.unk.length, R = { alts: [], notes: [], nodes: 0, runs: 0, work: 0 }, T = M.tol, sz = M.names.length + M.cons.length + 1;
-  if (T.set) R.notes.push('Tolerance set: rules within ' + EXP(T.feas) + ', whole numbers and audit within ' + EXP(T.audit) + '.');
+  if (T.set) R.notes.push(note('N_TOLERANCE_SET', 'Tolerance set: rules within ' + EXP(T.feas) + ', whole numbers and audit within ' + EXP(T.audit) + '.'));
   const audit = x => { const E = M.run(x); let v = 0; for (const c of M.cons) { const d = (c.l(E) - c.r(E)) * c.s; v = Math.max(v, c.op === '=' ? Math.abs(d) : c.op === '<' ? d : -d); } for (const i of M.ints) v = Math.max(v, Math.abs(x[i] - Math.round(x[i]))); return v; };
-  const fin = (status, x) => { R.status = status; R.x = x; R.E = M.run(x); R.f = M.obj ? M.obj.f(R.E) : null; R.resid = audit(x); setTrust(R, R.trust || (status === 'solved' ? 'verified' : 'local')); R.ms = performance.now() - t0; return R; };
+  const fin = (status, x) => {
+    const out = makeResult(M, R, status, x, M.run(x), performance.now() - t0);
+    certify(M, out, null, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: false, sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: T.set > 0 });
+    return out;
+  };
   if (!M.lines.some(l => l.trim())) return fin('empty', []);
   if (!n) { const E = M.run([]), bad = M.cons.some(c => !M.holds(c, E)); return fin(M.obj || (bad && M.ask) ? 'ask' : bad ? 'false' : 'calc', []); }
   if (!M.obj && !M.cons.length) return fin('free', M.g0);
@@ -1307,20 +1666,20 @@ function solve(M) {
   if (L) {
     const r = M.ints.length ? milp(L, M.ints, R, T) : simplex(L.A, L.ops, L.b, L.c, T.feas, R);
     if (r && r.status !== 'infeasible' && (r.status === 'unbounded' || audit(r.x) <= T.audit)) {
-      R.method = 'exact simplex' + (M.ints.length ? ' + branch & bound' : ''); setTrust(R, r.cut || (M.ints.length && r.status === 'unbounded') ? 'local' : 'proven'); R.runs = 1;
-      if (M.ints.length && r.status === 'optimal') R.notes.push(r.cut ? 'Search stopped early after ' + R.nodes + ' sub-problems. A better whole-number answer may exist.' : 'Whole numbers proven by branch and bound across ' + R.nodes + ' sub-problems.');
+      R.method = 'exact simplex' + (M.ints.length ? ' + branch & bound' : ''); R.legacy = r.cut || (M.ints.length && r.status === 'unbounded') ? 'local' : 'proven'; R.cut = !!r.cut; R.runs = 1;
+      if (M.ints.length && r.status === 'optimal') R.notes.push(r.cut ? note('N_WHOLE_CUT', 'Search stopped early after ' + R.nodes + ' sub-problems. A better whole-number answer may exist.') : note('N_WHOLE_PROVEN', 'Whole numbers proven by branch and bound across ' + R.nodes + ' sub-problems.'));
       if (r.status === 'optimal' && !M.obj && !M.ints.length && n <= 8) {
         R.ranges = M.unk.map((_, j) => [1, -1].map(d => { const c = Array(n).fill(0); c[j] = d; const q = simplex(L.A, L.ops, L.b, c, T.feas, R); return q && q.status === 'optimal' ? q.x[j] : -d * Infinity; }));
         R.unique = R.ranges.every(q => q[1] - q[0] <= 1e-7 * (1 + Math.abs(q[0])));
-        R.notes.push(R.unique ? 'Unique answer.' : 'Many answers fit. Each name shows its full range.');
+        R.notes.push(R.unique ? note('N_UNIQUE', 'Unique answer.') : note('N_MANY', 'Many answers fit. Each name shows its full range.'));
       }
       return fin(r.status === 'unbounded' ? 'unbounded' : M.obj ? 'optimal' : 'solved', r.x);
     }
-    if (r && r.status === 'infeasible') { setTrust(R, 'proven'); R.proof = r.frac ? 'Feasible with fractions. No whole-number answer exists.' : 'These linear rules contradict each other.'; }
+    if (r && r.status === 'infeasible') { R.legacy = 'proven'; R.proof = r.frac ? 'Feasible with fractions. No whole-number answer exists.' : 'These linear rules contradict each other.'; }
     R.nodes = 0;
   }
   const root = relax(inf(-Infinity), inf(Infinity), M.obj ? (n <= 2 ? 8 : 5) : (n <= 3 ? 20 : 10), M.g0);
-  if (R.proof && !M.ints.length && root.ok) { R.proof = null; setTrust(R, null); }
+  if (R.proof && !M.ints.length && root.ok) { R.proof = null; R.legacy = null; }
   let res = root;
   if (M.ints.length && root.ok && !root.drift && !R.proof) {
     let best = null; const wb = R.work;
@@ -1335,13 +1694,13 @@ function solve(M) {
     };
     bb(inf(-Infinity), inf(Infinity), root);
     res = best || { ...root, ok: false, drift: false };
-    R.notes.push(best ? 'Whole numbers found by branch and bound across ' + R.nodes + ' sub-problems.' : 'Feasible with fractions. No whole-number answer found.');
+    R.notes.push(best ? note('N_WHOLE_FOUND', 'Whole numbers found by branch and bound across ' + R.nodes + ' sub-problems.') : note('N_WHOLE_NONE', 'Feasible with fractions. No whole-number answer found.'));
   }
   R.alts = res.alts || [];
   R.method = (M.obj ? 'augmented Lagrangian + BFGS' : 'Levenberg–Marquardt') + (M.ints.length ? ' + branch & bound' : '');
-  if (res.ok && M.obj && !M.ints.length) R.notes.push(res.agree + ' of ' + res.tried + ' starting points reached this value.');
-  if (R.proof) R.notes.push(R.proof);
-  if (res.ok && !M.obj && nh < n && !M.ints.length && !R.proof) R.notes.push(n + ' unknowns, ' + nh + ' equation' + (nh === 1 ? '' : 's') + ': many answers fit. Showing the one nearest the start.');
+  if (res.ok && M.obj && !M.ints.length) R.notes.push(note('N_STARTS_AGREE', res.agree + ' of ' + res.tried + ' starting points reached this value.'));
+  if (R.proof) R.notes.push(note(R.proof.startsWith('Feasible') ? 'N_PROOF_FRACTIONS' : 'N_PROOF_CONTRADICT', R.proof));
+  if (res.ok && !M.obj && nh < n && !M.ints.length && !R.proof) R.notes.push(note('N_UNDERDETERMINED', n + ' unknowns, ' + nh + ' equation' + (nh === 1 ? '' : 's') + ': many answers fit. Showing the one nearest the start.'));
   return fin(R.proof ? 'infeasible' : !res.ok ? (res.drift ? 'unbounded' : 'infeasible') : res.drift ? 'unbounded' : M.obj ? 'optimal' : 'solved', res.x);
 }
 return { solve };
@@ -1394,18 +1753,17 @@ const __m_engine_index = (() => {
 'use strict';
 const { build: buildModel } = __m_engine_model_build;
 const { solve: solveModel } = __m_engine_solve;
-const { linear: linearPath, simplex: simplexPath } = __m_engine_solvers_lp_tableau;
-const { milp: milpPath } = __m_engine_solvers_milp;
+const { toJSON: encodeResult, fromJSON: decodeResult, ENGINE_VERSION } = __m_engine_result;
 const { EX } = __m_data_examples;
 const { SPEC } = __m_data_spec;
 const build = buildModel;
 const solve = solveModel;
-const linear = linearPath;
-const simplex = simplexPath;
-const milp = milpPath;
+const toJSON = encodeResult;
+const fromJSON = decodeResult;
+const version = ENGINE_VERSION;
 const examples = EX;
 const spec = SPEC;
-return { build, solve, linear, simplex, milp, examples, spec };
+return { build, solve, toJSON, fromJSON, version, examples, spec };
 })();
 /*ENGINE-END*/
 const __m_ui_dom = (() => {
@@ -1608,7 +1966,7 @@ const HEAD = {
   infeasible: ['No solution', 'No values satisfy every rule. Closest miss shown, broken lines marked ✗.'],
   unbounded: ['Unbounded', 'Nothing limits the goal. Add a bound: “x at most 100” or “x between 0 and 50”.']
 };
-const TRUST = { proven: ['proven', 'Exact method.'], verified: ['verified', 'Rechecked at these values.'], local: ['unproven', 'Local search, not guaranteed.'] };
+const TRUST = { exact: ['proven exact', 'Exact method.'], enclosed: ['proven enclosed', 'Bounds are proven.'], verified: ['verified', 'Rechecked at these values.'], unproven: ['unproven', 'Local search, not guaranteed.'] };
 let vkey;
 
 const INFO_ORDER = ['I_STRICT_AS_NONSTRICT', 'I_AUTO_FREE', 'I_CYCLE_AS_EQUATION'];
@@ -1629,14 +1987,14 @@ function infoNotes(M) {
 function verdict(M, SOL, pv) {
   const S = SOL, n = M.unk.length, st = S.status, good = st === 'solved' || st === 'optimal', H = HEAD[st];
   const tr = n && ['solved', 'optimal', 'infeasible', 'unbounded'].includes(st) ? TRUST[S.trust] : null;
-  let verdictHtml = '<div class="vh"><span class="bs"><span class="badge ' + (good ? 'g' : st === 'infeasible' || st === 'false' ? 'b' : 'w') + '">' + (st === 'calc' ? 'arithmetic' : st) + '</span>' + (tr ? '<span class="badge ' + (S.trust === 'local' ? 'w' : 'g') + '">' + tr[0] + '</span>' : '') + '</span><span class="ms">' + (S.ms < 1 ? '<1' : Math.round(S.ms)) + ' ms</span></div><h2>' + (st === 'optimal' ? (M.obj.sign < 0 ? 'Maximum' : 'Minimum') : H[0]) + '</h2><p class="sub">' + (st === 'optimal' && !M.cons.length ? '' : H[1] + ' ') + (tr ? tr[1] : '') + '</p>';
+  let verdictHtml = '<div class="vh"><span class="bs"><span class="badge ' + (good ? 'g' : st === 'infeasible' || st === 'false' ? 'b' : 'w') + '">' + (st === 'calc' ? 'arithmetic' : st) + '</span>' + (tr ? '<span class="badge ' + (S.trust === 'unproven' ? 'w' : 'g') + '">' + tr[0] + '</span>' : '') + '</span><span class="ms">' + (S.ms < 1 ? '<1' : Math.round(S.ms)) + ' ms</span></div><h2>' + (st === 'optimal' ? (M.obj.sign < 0 ? 'Maximum' : 'Minimum') : H[0]) + '</h2><p class="sub">' + (st === 'optimal' && !M.cons.length ? '' : H[1] + ' ') + (tr ? tr[1] : '') + '</p>';
   if (st === 'optimal') verdictHtml += '<div class="big"><span>' + esc(M.obj.label) + '</span><b>' + fmt(S.f) + '</b></div>';
   if (st === 'calc') { const i = M.out.map(r => r.k === 'def' || r.k === 'val').lastIndexOf(true); if (i >= 0) { const r = M.out[i]; verdictHtml += '<div class="big"><span>' + (r.k === 'def' ? esc(M.names[r.slot]) : 'line ' + (i + 1)) + '</span><b>' + fmt(r.k === 'def' ? S.E[r.slot] : r.f(S.E)) + '</b></div>'; } }
   if (n && st !== 'ask') verdictHtml += '<ul class="ans">' + M.unk.slice(0, 14).map((s, i) => '<li><button class="arow' + (i === Math.min(pv, n - 1) && n > 1 && st !== 'free' ? ' on' : '') + '" data-v="' + i + '"><span>' + esc(M.names[s]) + '</span><b>' + (st === 'free' ? '?' : (good ? '' : '≈ ') + fmt(S.x[i])) + (S.ranges && !S.unique ? '<small>' + fmt(S.ranges[i][0]) + ' to ' + fmt(S.ranges[i][1]) + '</small>' : '') + '</b></button></li>').join('') + '</ul>';
   if (S.alts.length) verdictHtml += '<div class="alts"><span class="cap">Also works</span>' + S.alts.map(a => '<span class="chip2">' + M.unk.map((s, i) => esc(M.names[s]) + ' = ' + fmt(a.x[i])).join(', ') + '</span>').join('') + '</div>';
   verdictHtml += plot(M, SOL, pv);
-  const notes = [...S.notes, ...infoNotes(M)];
-  if (notes.length) verdictHtml += '<ul class="notes">' + notes.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul>';
+  const notes = [...S.notes, ...infoNotes(M).map(text => ({ text }))];
+  if (notes.length) verdictHtml += '<ul class="notes">' + notes.map(t => '<li>' + esc(t.text === undefined ? t : t.text) + '</li>').join('') + '</ul>';
   if (S.method) verdictHtml += '<div class="stat">' + n + ' unknown' + (n === 1 ? '' : 's') + ' · ' + M.cons.length + ' rule' + (M.cons.length === 1 ? '' : 's') + ' · ' + S.runs + ' run' + (S.runs === 1 ? '' : 's') + ' · miss ' + S.resid.toExponential(1) + '<br>' + S.method + '</div>';
   const vb = $('vbody'), key = st + [S.f, ...S.E].map(fmt);
   vb.classList.toggle('tick', key !== vkey); vkey = key; vb.innerHTML = verdictHtml; vb.dataset.t = tr ? S.trust : '';
@@ -1671,7 +2029,7 @@ return { initSpec };
 })();
 const __m_main = (() => {
 'use strict';
-const { build, solve, linear, simplex, milp, examples: EX, spec: SPEC } = __m_engine_index;
+const { build, solve, toJSON, fromJSON, version, examples: EX, spec: SPEC } = __m_engine_index;
 const { $, store, esc, toast, copy } = __m_ui_dom;
 const { tint, play } = __m_ui_icon;
 const { ed, highlightHtml, numbersHtml, chipsHtml, caret } = __m_ui_editor;
@@ -1731,7 +2089,7 @@ matchMedia('(prefers-color-scheme:dark)').addEventListener('change', tint);
 const saved = store.get('pc.sheet');
 load(saved == null ? EX[0].t : saved);
 initSpec(SPEC);
-window.PerfectCell = { build, solve, linear, simplex, milp, examples: EX, spec: SPEC };
+window.PerfectCell = { build, solve, toJSON, fromJSON, version, examples: EX, spec: SPEC };
 return {  };
 })();
 </script>
