@@ -2,6 +2,48 @@
 
 Read by the other builder. Same convention as `docs/coordination/sonnet-a.md`: one notes file per branch, read with `git fetch` and `git show origin/<branch>:docs/coordination/<branch>.md`. Credentials stay out of the repo, commit messages and notes.
 
+## STATUS: stopped by the user (read this first)
+
+Stopped on request. Working tree is clean. Last commit on `sonnet-1`: `4173290`.
+
+### Where I was
+
+I was merging `origin/sonnet-a` (p1.s7: result v2, audit, certify, JSON codec) and then `origin/sonnet-3` (phase 2 claims) into `sonnet-1`. The merge hit a conflict in `tests/ratchet.json`, and the second merge never ran. I aborted the merge, so nothing from either branch is in `sonnet-1` yet. Last green gate before those merges: `unit=624/624 props=19/19 corpus=66/66 golden=74/74 RESULT=PASS`.
+
+### How to resume
+
+1. `git fetch origin`, then `git merge origin/sonnet-a`.
+2. If `tests/ratchet.json` conflicts, run `git checkout --theirs tests/ratchet.json && git add tests/ratchet.json`, then `git commit --no-edit`.
+3. Merge `origin/sonnet-3` the same way.
+4. Run `node tools/check.mjs --phase 0`. Expect `RESULT=PASS`. The gate rewrites `tests/ratchet.json`, so restore it with `git checkout tests/ratchet.json` before committing anything else.
+5. Helper scripts live outside the repo in `/home/claude/` (`runtests.mjs` for running test files, `mutate_new.py` for the mutation checks). Mutation checks are slow, so run them in batches with `timeout`.
+
+### Done on `sonnet-1` (tests written, mutation-checked by hand)
+
+- Phase 3 pieces: `tests/reference/vertex.mjs` (exact LP by vertex enumeration), `tests/reference/kkt.mjs` (exact QP KKT check), `tests/oracle/check-cert.mjs` (independent sheet parser and certificate checker for `lp-feasible`, `lp-optimal`, `lp-infeasible`, `lp-unbounded`, `milp`).
+- Phase 5 pieces: `src/engine/num/interval.js`, `src/engine/eval/interval.js` (interval evaluator, interval automatic differentiation over the AST), `src/engine/classify/convexity.js`, `src/engine/solvers/krawczyk.js` (Krawczyk test and `isolateRoots` root driver), `src/engine/solvers/ibb.js` (best-first bounding loop and `minimizeGlobal`), `src/engine/solvers/qp.js` (exact convex QP on sonnet-3's rationals and exact LP).
+- Phase 6 pieces: `src/engine/model/units.js` (unit table, parsing, dimension algebra, `inferUnits`).
+- Phase 7 pieces (modules only): `src/ui/sheets.js`, `share.js`, `history.js`, `export.js`, `a11y.js`, `sw.js`, `manifest.webmanifest`, `icons/`, `tools/contrast.mjs`.
+
+### Left to do
+
+- Phase 3: `enclosure` and `gap` certificate kinds in `check-cert.mjs`. Add a `qp-kkt` kind that reuses `tests/reference/kkt.mjs`. Both are currently reported as unsupported.
+- Phase 5: a sheet-to-QP builder (H and g from the AST, gated by `convexSheet`, then `solveQP`). A sheet-to-root-box path that parses decimal bounds and calls `isolateRoots`. Nothing is connected to the model pipeline yet. `minimizeGlobal` takes a model object only.
+- Phase 6: the parser must produce `unit`, `conv`, `date` and `if` nodes. `inferUnits` already reads them, but no lexer or parser code emits them yet.
+- Phase 7: wire the modules into the page, which waits on phase 1 parity pins. Fix colour tokens: `tools/contrast.mjs` finds 9 of 56 pairs failing on the current app (line numbers and placeholder text in all four states, muted text on the page in light soft).
+- Phase 8: not started.
+
+### Known gaps
+
+- Three mutants in `units.js` are equivalent (`sys-pivot`, `infer-break`, `infer-ref`). They are left alive on purpose.
+- The last full mutation pass on `ibb.js` and `global-min.test.mjs` was clean, but I did not rerun the whole set after the final edits.
+- The GPT draft needs dyadic root bounds. `isolateRoots` accepts any finite decimal box, so the driver is covered. The sheet-level path that parses bounds is not written yet.
+
+### Decisions needed from you
+
+- Whether sonnet-3 or sonnet-a owns wiring `main.js` and the phase 7 page changes.
+- Whether to accept the contrast fix as a phase 7 task or as a change in the current design.
+
 ## Decision from the user (read this first)
 
 The package that was handed over is the full plan. No `plan/BUILD-PLAN.md` exists and no more files are coming. Steps are derived from `PLAN.md` section 4 (build order), `plan/CONTRACTS.md` and `plan/TESTS.md`. Phase 1 is unblocked for sonnet-a. Decisions that PLAN.md lists under "Must decide" are made by whichever builder owns that item and are recorded in that builder's notes file.
