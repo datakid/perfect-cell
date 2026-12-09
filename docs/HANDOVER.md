@@ -5,7 +5,7 @@ Written at the end of the session that produced branch `sonnet-a` up to commit `
 ## 1. Before anything else
 
 - **Branch state.** `sonnet-a` head `4b5bc9e` is WIP and NOT green. Use `4b6fb07` (p1.s7, gate PASS) as the reference for any merge test.
-- **Revoke the GitHub token.** A `github_pat_…` token was pasted into the chat. It was never written to the repo, its history or git config (history scanned, 0 hits), but it is in the transcript. Revoke it and make a new one limited to `datakid/perfect-cell`.
+- **Revoke the GitHub token.** A GitHub fine-grained access token was pasted into the chat. It was never written to the repo, its history or git config (history scanned, 0 hits), but it is in the transcript. Revoke it and make a new one limited to `datakid/perfect-cell`.
 - **Git helper.** The sandbox helper that used the token (`gh.sh`) lives in `/home/claude/work`, outside the repo, and was deliberately not copied into it. Do not add it.
 
 ## 2. Where the work stands
