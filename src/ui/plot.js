@@ -38,5 +38,5 @@ export function plotHtml(P, M) {
     P.alts.map(q => '<circle class="pe" cx="' + X(q.x) + '" cy="' + Y(q.y) + '" r="4"/>').join('') +
     (isFinite(ys) ? '<circle class="ph" cx="' + X(x0) + '" cy="' + Y(ys) + '" r="10"/><circle class="pd" cx="' + X(x0) + '" cy="' + Y(ys) + '" r="5"/>' : '') +
     '<text x="8" y="' + (H - 6) + '">' + fmt(a) + '</text><text x="' + (W - 8) + '" y="' + (H - 6) + '" text-anchor="end">' + fmt(b) + '</text><text x="' + X(x0) + '" y="' + (H - 6) + '" text-anchor="middle" style="fill:var(--acc);font-weight:700">' + fmt(x0) + '</text></svg>' +
-    (dNo && M.obj ? '<div class="stat">dashed = breaks a rule</div>' : '') + '</div>';
+    (dNo ? '<div class="stat">dashed = breaks a rule</div>' : '') + '</div>';
 }

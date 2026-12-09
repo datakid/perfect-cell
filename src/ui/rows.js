@@ -36,7 +36,7 @@ function cell(view) {
 
 export function row(view, i, M) {
   const text = M.diagnostics.filter(d => d.line === i && d.severity === 'warning').map(d => d.message).join('; ');
-  return cell(view) + (text && view.k !== 'err' ? '<span class="wm" title="' + esc(text) + '"> · ' + esc(text) + '</span>' : '');
+  return cell(view) + (text ? '<span class="wm" title="' + esc(text) + '"> · ' + esc(text) + '</span>' : '');
 }
 
 export function rowsHtml(rowsH) {

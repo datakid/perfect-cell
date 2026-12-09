@@ -1975,6 +1975,23 @@ function polish(C, x) {
 }
 return { polish };
 })();
+const __m_engine_progress = (() => {
+'use strict';
+const { Budget } = __m_engine_budget;
+function meterWork(R, onProgress) {
+  const meter = new Budget(Infinity, onProgress);
+  Object.defineProperty(R, 'work', {
+    enumerable: true,
+    get: () => meter.work,
+    set: v => {
+      const added = v - meter.work;
+      if (added > 0 && Number.isFinite(added)) meter.charge(added);
+      else meter.work = v;
+    }
+  });
+}
+return { meterWork };
+})();
 const __m_engine_solve = (() => {
 'use strict';
 const { makeResult } = __m_engine_result;
@@ -1986,8 +2003,10 @@ const { lm } = __m_engine_solvers_lm;
 const { linear, simplex } = __m_engine_solvers_lp_tableau;
 const { milp } = __m_engine_solvers_milp;
 const { polish } = __m_engine_solvers_numeric;
-function solve(M) {
+const { meterWork } = __m_engine_progress;
+function solve(M, options = {}) {
   const t0 = performance.now(), n = M.unk.length, R = { alts: [], notes: [], nodes: 0, runs: 0, work: 0 }, T = M.tol, sz = M.names.length + M.cons.length + 1;
+  if (options.onProgress) meterWork(R, options.onProgress);
   if (T.set) R.notes.push(note('N_TOLERANCE_SET', 'Tolerance set: rules within ' + EXP(T.feas) + ', whole numbers and audit within ' + EXP(T.audit) + '.'));
   const audit = x => { const E = M.run(x); let v = 0; for (const c of M.cons) { const d = (c.l(E) - c.r(E)) * c.s; v = Math.max(v, c.op === '=' ? Math.abs(d) : c.op === '<' ? d : -d); } for (const i of M.ints) v = Math.max(v, Math.abs(x[i] - Math.round(x[i]))); return v; };
   const fin = (status, x) => {
@@ -2436,7 +2455,7 @@ function cell(view) {
 
 function row(view, i, M) {
   const text = M.diagnostics.filter(d => d.line === i && d.severity === 'warning').map(d => d.message).join('; ');
-  return cell(view) + (text && view.k !== 'err' ? '<span class="wm" title="' + esc(text) + '"> · ' + esc(text) + '</span>' : '');
+  return cell(view) + (text ? '<span class="wm" title="' + esc(text) + '"> · ' + esc(text) + '</span>' : '');
 }
 
 function rowsHtml(rowsH) {
@@ -2485,7 +2504,7 @@ function plotHtml(P, M) {
     P.alts.map(q => '<circle class="pe" cx="' + X(q.x) + '" cy="' + Y(q.y) + '" r="4"/>').join('') +
     (isFinite(ys) ? '<circle class="ph" cx="' + X(x0) + '" cy="' + Y(ys) + '" r="10"/><circle class="pd" cx="' + X(x0) + '" cy="' + Y(ys) + '" r="5"/>' : '') +
     '<text x="8" y="' + (H - 6) + '">' + fmt(a) + '</text><text x="' + (W - 8) + '" y="' + (H - 6) + '" text-anchor="end">' + fmt(b) + '</text><text x="' + X(x0) + '" y="' + (H - 6) + '" text-anchor="middle" style="fill:var(--acc);font-weight:700">' + fmt(x0) + '</text></svg>' +
-    (dNo && M.obj ? '<div class="stat">dashed = breaks a rule</div>' : '') + '</div>';
+    (dNo ? '<div class="stat">dashed = breaks a rule</div>' : '') + '</div>';
 }
 return { plotHtml };
 })();
@@ -2756,7 +2775,7 @@ const { makeWorker } = __m_ui_worker_factory;
 const { initSpec } = __m_ui_spec_dialog;
 let M, RM, SOL, LV, PLOT, pending, sheet, timer, rowsH = [], pv = 0, notes = [];
 
-const workText = work => work < 1e6 ? work + ' work units' : Math.round(work / 1e6) + ' million work units';
+const workText = work => Math.round(work / 1e6) + ' million work units';
 
 function banner(text) {
   $('notice').hidden = false;

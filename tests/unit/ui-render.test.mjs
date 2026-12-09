@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 function sheets() {
-  const out = [...examples.map(e => e.t)];
+  const out = [...examples.map(e => e.t), ...FLAT];
   const dir = join(ROOT, 'tests', 'corpus');
   for (const file of readdirSync(dir)) {
     if (!file.endsWith('.json') || file.startsWith('known')) continue;
@@ -21,6 +21,8 @@ function sheets() {
   for (const part of readFileSync(join(ROOT, 'tests', 'golden', 'sheets.txt'), 'utf8').split(/^=== .*\n/m)) if (part.trim()) out.push(part);
   return out;
 }
+
+const FLAT = ['x between 0 and 1\nminimize 7', 'minimize 0.0000001 * (x - 3)^2', 'minimize 1e-13 * (x - 3)^2', 'x + y = 4\nminimize 0 * x'];
 
 const GOOD = ['solved', 'optimal', 'calc'];
 

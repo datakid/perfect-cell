@@ -12,7 +12,7 @@ import { initSpec } from './ui/spec-dialog.js';
 
 let M, RM, SOL, LV, PLOT, pending, sheet, timer, rowsH = [], pv = 0, notes = [];
 
-const workText = work => work < 1e6 ? work + ' work units' : Math.round(work / 1e6) + ' million work units';
+const workText = work => Math.round(work / 1e6) + ' million work units';
 
 function banner(text) {
   $('notice').hidden = false;
