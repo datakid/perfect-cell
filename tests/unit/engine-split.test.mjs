@@ -33,7 +33,7 @@ test('the engine gives the oracle answer on every corpus sheet it was not meant 
     if (known.has(c.id)) continue;
     const x = project(a.run(c.sheet)), y = project(b.run(c.sheet));
     eq(y.status, x.status, c.id);
-    if (x.status === 'solved' || x.status === 'optimal' || x.status === 'calc') for (const k of Object.keys(x.values)) ok(Math.abs(y.values[k] - x.values[k]) <= 1e-6 * Math.max(1, Math.abs(x.values[k])), c.id + ' ' + k + ': ' + y.values[k] + ' vs ' + x.values[k]);
+    if (x.status === 'solved' || x.status === 'optimal' || x.status === 'calc') for (const k of c.values ? Object.keys(c.values) : Object.keys(x.values)) ok(Math.abs(y.values[k] - x.values[k]) <= 1e-6 * Math.max(1, Math.abs(x.values[k])), c.id + ' ' + k + ': ' + y.values[k] + ' vs ' + x.values[k]);
   }
 });
 

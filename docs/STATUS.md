@@ -127,34 +127,38 @@ Decisions:
 - `toJSON(result, sheet)` takes the sheet text as an optional second argument because a Result does not hold its sheet; `fromJSON` returns the Result.
 - A `solved` answer after a cut whole-number search is `verified` (its point passes the audit), where the legacy label was `local`.
 
-## Phase 1 step 8 (WIP, not done)
+## Phase 1 step 8: exact derivatives on the numeric path
 
-Stopped by the user before completion. The repo is saved at this commit in a non-green state.
+Done. Gate at this commit: lint ok, unit 192/192, props 10/10, corpus 66/66 (expected-fail 5), golden 74/74, lock ok. `node tools/check.mjs --browser` 4/4 (Playwright reached through an untracked `node_modules` symlink to the global install; `check.mjs` itself still reports SKIPPED, see Needs human 2).
 
-Built: `eval/forward.js` (forward-mode dual numbers, a value and a gradient per slot, `jacobian(M, x)`), `eval/reverse.js` (reverse-mode tape, `gradient(M, x, root)`, constant exponents decided by dependence on the unknowns), and the wiring: `lm(R, x0, maxIt, Jf)` takes an analytic Jacobian and falls back to finite differences when it is missing or not finite; `bfgs(F, x, maxIt, lim, G)` does the same for the gradient; the augmented Lagrangian and the polish step take analytic derivatives built in `mkC` (`C.d`). Unit tests `tests/unit/derivatives.test.mjs` and property tests `tests/props/deriv.test.mjs` (forward vs reverse within 1e-12, both vs central differences within 1e-5) pass.
+Built earlier: `eval/forward.js`, `eval/reverse.js`, analytic Jacobians and gradients in `lm`, `bfgs`, the augmented Lagrangian and the polish step (`C.d` in `mkC`), with fallback to finite differences when a derivative is missing or not finite.
 
-Not green. Last run before stopping: 184 passed, 2 failed. The two failures are the numeric differential checks below.
+Found and fixed while judging the numeric answers against independent evidence (the independent audit `audit/residual.js` and `audit/evaluate.js`), not against legacy agreement:
 
-Loosened during step 8. These are NOT accepted. Each must be reverted or justified against an independent reference:
+- Wrong `unbounded` for infeasible sheets. A run that drifted without ever reaching a feasible point was labelled `unbounded` (sheet 152 of the random set: `b = 10 b - pi` forces b = pi/9 > 0, the rule needs b < 0). Now a sheet with no feasible point found is `infeasible`; `unbounded` needs a feasible drift. The legacy engine made the same mistake: six of the seven sheets of that kind that I checked by hand were infeasible. No locked sheet reaches that branch.
+- BFGS crawl. With exact gradients a constant slope gives y = 0, so H is never updated and every step has length 1: 40 outer times 120 inner iterations moved exactly 4800, and the run was then mislabelled drift (`maximize x` with `x^2 + y^2 <= 1e12` gave `unbounded` where legacy gave `optimal` at 1e6). Legacy only converged through finite-difference noise. `bfgs.js` now (a) lengthens the first step while it keeps paying, (b) rejects any trial point whose gradient is unusable, (c) resets to steepest descent once when the line search collapses.
+- Witness check for `unbounded` (`solve.js`). After an objective sheet ends `optimal`, the engine looks for a feasible point whose goal is at least 500, 5e5 and 5e8 times better (coordinate probes first, then LM on the constraints plus a target row), each accepted only if the independent residual is within `tol.audit`. Three witnesses make the answer `unbounded` (trust stays `unproven`). Whole-number sheets are included; their witnesses must pass the integrality rows of the audit. This is a decision of the step owner: the plan documents do not specify how the numeric path decides `unbounded`.
+- Finite-difference retry. A start that ends infeasible with exact derivatives is run again with finite differences (`relax` in `solve.js`). Without it `2 * Units ^ z =< a + 100%` with `pi = 1 b ^ .5 + x` was reported infeasible: the exact derivative of `b ^ .5` at b of about 1.9e-30 is 3.6e14, which freezes LM, and legacy found a feasible point.
 
-1. Golden comparison with the oracle (`tests/unit/engine-split.test.mjs`): numeric-method sheets are compared with `closeEnough` (status identical, x and f within 1e-6 relative) instead of exact equality. TESTS.md 3.4 gives `close` strength to these sheets after exact derivatives, so this one is spec-backed. I also applied it to live oracle runs, which the spec does not ask for.
-2. Random sheets vs oracle (`tests/props/build.test.mjs`): I added an allowance that up to 25% of numeric-method sheets may end apart from legacy (`numericApart <= numericClose * 0.25`). The 25% is my number, not the spec's. The last run had 37 apart and 76 close, so this check fails.
-3. Status changes on those random numeric sheets. In the tabulation, 37 sheets were apart: 21 infeasible to infeasible with a different x, 8 unbounded to unbounded, 5 solved to solved, 2 optimal to optimal, and 1 infeasible to unbounded. The last one changes the answer, not just its accuracy. It has not been investigated.
-4. Corpus differential (`tests/unit/engine-split.test.mjs`): values are compared at 1e-6 only for solved, optimal and calc. This compares x for cases with non-unique answers (`lp-014`, `adv-006`), where legacy and the new engine can legitimately pick different points. That is a test-design error, not a tolerance question.
+The four loosened items:
 
-Earlier widenings, also to review, not defended here:
-- Chromium parity: pixel tolerance raised from 8 to 64 after one observation of 22 differing pixels (`tests/browser/legacy-parity.test.mjs`).
-- Chromium parity: legacy trust words and explanation text are mapped to the new ones before comparing (proven to verified, exact method to rechecked). This follows the trust table of CONTRACTS 3.3, but it is still a mapping in the test.
-- Chromium parity: one sheet with an intended behaviour change was removed from the parity list.
+1. Golden comparison with the oracle (`engine-split.test.mjs`): `closeEnough` (status identical, x and f within 1e-6 relative) is applied to the 74 golden sheets only. Spec-backed (TESTS.md 3.4). Kept.
+2. The 25% allowance in `tests/props/build.test.mjs`: removed. `P-build` no longer compares numeric sheets for closeness. A new property, `P-solve`, judges 1500 random sheets (3 seeds, 500 each) with the independent audit: the engine may have no more answers whose own point fails the audit than legacy, and no more answers refuted by the other side's audit-feasible point than legacy. Counts on those 1500: unsound 7 engine vs 10 legacy, refuted 3 vs 8. On 2784 numeric sheets (3 seeds, 3000 each): unsound 33 vs 52, refuted 12 vs 61. "Refuted" means: the answer is `optimal` and the other side has a feasible point with a better goal by more than 1e-6 relative, or the answer is `infeasible` and the other side is `solved` or `optimal` with a feasible point.
+3. The infeasible to unbounded sheet: investigated (first bullet above). Every other status change on the random numeric sheets was judged by the audit. I checked the first nine optimal to unbounded changes by hand: all nine were the new engine right (a free name that only appears in the goal). After the witness check there are 46 of 2784, each carrying a feasible point that passes the independent audit with a far better goal, which refutes legacy's `optimal`.
+4. Corpus differential: compares only the values a case declares as determined (`c.values`). `adv-006` has a flat optimal face (any x from 5000 to 10000), which was the test-design error.
 
-Needed before step 8 can be marked done:
-- Judge numeric answers against the independent references (`tests/reference/hp.mjs` for high precision, `tests/reference/brute.mjs` for small whole-number sheets), not against legacy agreement.
-- Find the infeasible-to-unbounded sheet and decide which answer is right.
-- Remove non-unique cases from the x comparison.
-- Choose a tolerance from the reference accuracy and write that reasoning here.
-- Revert or justify each item above.
+Chromium parity (`tests/browser/legacy-parity.test.mjs`):
 
-Last green commit on this branch: 4b6fb07 (p1.s7: gate PASS, unit 171, props 7, corpus 66/66, golden 74/74).
+- Steps whose result names the augmented Lagrangian or LM are compared with numbers within 1e-6 relative (absolute floor 1e-6), SVG path points within 0.11 (one rounding step of 0.1), and the same skeleton of text. All other steps stay exact. The curve and the residual line (`.plot svg`, `.stat`) are hidden in the screenshots of those steps only, since they are compared in the DOM. Cause: exact derivatives give 10.583333333333334 (the exact optimum, 127/12) where legacy gave 10.583333332832511.
+- The pixel limit stays at 64. I tried to restore 8: legacy against a second legacy run differs by 2 to 5 pixels in the editor on three steps (nondeterminism), and legacy against dist or modules differs by up to 43 pixels in a strip at y 22 to 23, x 829 to 991 on the steps after "pick example 3" (not reproduced in isolation) and by 2 pixels at y 73 on the text-only sheets 9 to 13. None of these steps is on the numeric path. This noise predates step 8; its cause is not found.
+- Still the earlier mappings of legacy trust words and one removed sheet, unchanged and not re-defended here.
+
+Known limitations of the numeric path, not fixed (all `unproven`):
+
+- About 4 of 2784 random sheets where legacy said `unbounded` correctly and the new engine says `optimal` at a flat tail of a singular objective, for example `b = 100 - price`, `price = Units * b`, `maximize 2 / 4.5 / Units`.
+- `b = 100 + min(price)`, `x = y / price * y`, `minimize exp(4.5 ^ e) >= 10`, `price = ? 100`, `e = (z)`: the true answer is `optimal` at z = ln(ln 10) / ln 4.5; the augmented Lagrangian runs into the flat tail of `exp(4.5 ^ z)` where the constraint gradient vanishes, and all three finite starts end `infeasible`. Legacy found it from 1 of 5 starts. Capping the first BFGS step at the scale of the iterate did not help (refuted 31 to 33), so it was dropped.
+
+Last green commit before this one: 4b6fb07.
 
 ## Needs human
 

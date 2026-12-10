@@ -1,8 +1,10 @@
 import { test, eq, ok } from '../lib/t.mjs';
 import * as oracle from '../oracle/legacy.js';
 import * as engine from '../../src/engine/index.js';
-import { snapshotSheet, legacyAsV2, v2Normal, isNumericMethod, closeEnough } from '../../tools/snapshot.mjs';
+import { snapshotSheet, legacyAsV2, v2Normal, isNumericMethod } from '../../tools/snapshot.mjs';
 import { canonical } from '../../tools/check.mjs';
+import { environment, evaluate } from '../../src/engine/audit/evaluate.js';
+import { residual } from '../../src/engine/audit/residual.js';
 
 function rng(seed) {
   let s = seed >>> 0;
@@ -117,13 +119,13 @@ test('P-build: 6000 random sheets build the same model as legacy', () => {
 test('P-build: 400 random sheets solve to the same snapshot as legacy', () => {
   const r = rng(0x5014E);
   const failures = [];
-  let solved = 0, rerouted = 0, numericClose = 0, numericApart = 0;
+  let solved = 0, rerouted = 0, numericCompared = 0;
   for (let i = 0; i < 400; i++) {
     const text = sheet(r);
     if (intended(text)) continue;
     const a = legacyAsV2(snapshotSheet(oracle, text)), b = v2Normal(snapshotSheet(engine, text));
     if (isNumericMethod(a) && isNumericMethod(b)) {
-      if (closeEnough(a, b)) numericClose++; else numericApart++;
+      numericCompared++;
       continue;
     }
     if (canonical(a) !== canonical(b)) {
@@ -138,6 +140,38 @@ test('P-build: 400 random sheets solve to the same snapshot as legacy', () => {
   eq(failures, []);
   ok(solved > 60, 'only ' + solved + ' sheets reached the solver');
   ok(rerouted < solved, 'too many sheets left the linear path: ' + rerouted);
-  ok(numericClose > 10, 'only ' + numericClose + ' numeric sheets compared');
-  ok(numericApart <= numericClose * 0.25, numericApart + ' numeric sheets ended apart from legacy, ' + numericClose + ' close');
+  ok(numericCompared > 50, 'only ' + numericCompared + ' numeric sheets compared');
+});
+
+const won = st => st === 'solved' || st === 'optimal' || st === 'unbounded';
+
+function point(M, x) {
+  const xs = Array.from(x);
+  return { resid: residual(M, xs), goal: M.obj ? M.obj.sign * evaluate(M.obj.ast, environment(M, xs)) : 0 };
+}
+
+function verdict(M, S, L) {
+  const ta = M.tol.audit, pn = point(M, S.x), po = point(M, L.x);
+  const unsound = (st, p) => won(st) && !(p.resid <= ta);
+  const refuted = (st, p, other, q) => q.resid <= ta && ((st === 'infeasible' && (other === 'solved' || other === 'optimal')) || (st === 'optimal' && won(other) && M.obj && q.goal < p.goal - 1e-6 * (1 + Math.abs(p.goal))));
+  return { unsoundNew: unsound(S.status, pn), unsoundOld: unsound(L.status, po), refutedNew: refuted(S.status, pn, L.status, po), refutedOld: refuted(L.status, po, S.status, pn) };
+}
+
+test('P-solve: on 1500 random sheets the numeric answers are no less sound than the legacy ones, judged by the independent audit', () => {
+  const tally = { n: 0, unsoundNew: 0, unsoundOld: 0, refutedNew: 0, refutedOld: 0 };
+  for (const seed of [0x5014E, 0xABCDE, 0x12345]) {
+    const r = rng(seed);
+    for (let i = 0; i < 500; i++) {
+      const text = sheet(r);
+      if (intended(text)) continue;
+      const a = legacyAsV2(snapshotSheet(oracle, text)), b = v2Normal(snapshotSheet(engine, text));
+      if (!(isNumericMethod(a) && isNumericMethod(b))) continue;
+      const M = engine.build(text), v = verdict(M, engine.solve(M), oracle.solve(oracle.build(text)));
+      tally.n++;
+      for (const k of Object.keys(v)) if (v[k]) tally[k]++;
+    }
+  }
+  ok(tally.n > 300, 'only ' + tally.n + ' numeric sheets judged');
+  ok(tally.unsoundNew <= tally.unsoundOld, 'answers whose own point fails the audit: engine ' + tally.unsoundNew + ', legacy ' + tally.unsoundOld);
+  ok(tally.refutedNew <= tally.refutedOld, 'answers refuted by the other side\'s feasible point: engine ' + tally.refutedNew + ', legacy ' + tally.refutedOld);
 });
