@@ -191,3 +191,60 @@ test('plotData: the answer marker height equals the curve height at the answer',
   const nearest = p.points.reduce((best, q) => (Math.abs(q.x - p.x0) < Math.abs(best.x - p.x0) ? q : best));
   ok(Math.abs(nearest.x - p.x0) <= (p.domain[1] - p.domain[0]) / 96);
 });
+
+const fakeRule = (l, r, op = '<', s = 1) => ({ l: () => l, r: () => r, op, s });
+const fakeModel = (out, extra = {}) => ({ out, unk: [0], uset: new Set([0]), obj: null, cons: [], diagnostics: [], holds: () => true, names: ['x'], run: z => z.slice(), ...extra });
+
+test('lineViews: a rule is tight only when its gap, scaled, is below 1e-6, and never an equality or a sheet without unknowns', () => {
+  const gap = (g, extra = {}) => lineViews(fakeModel([{ k: 'con', cons: [fakeRule(g, 0)] }], extra), { status: 'solved', E: [0] })[0].cons[0].tight;
+  eq(gap(5e-7), true);
+  eq(gap(1e-6), false);
+  eq(gap(2e-6), false);
+  eq(gap(5e-7, { unk: [] }), false);
+  const scaled = lineViews(fakeModel([{ k: 'con', cons: [fakeRule(5e-7, 0, '<', 4)] }]), { status: 'solved', E: [0] })[0].cons[0].tight;
+  eq(scaled, false);
+  const equality = lineViews(fakeModel([{ k: 'con', cons: [fakeRule(0, 0, '=')] }]), { status: 'solved', E: [0] })[0].cons[0].tight;
+  eq(equality, false);
+});
+
+test('lineViews: the previous value is shown only when it moved by more than 1e-9 of the value plus one', () => {
+  const was = (previous, value = 1) => lineViews(fakeModel([{ k: 'unk', slot: 0, was: previous }]), { status: 'solved', E: [value] })[0].was;
+  eq(was(1 + 3e-9), 1 + 3e-9);
+  eq(was(1 + 1.5e-9), undefined);
+  eq(was(null), undefined);
+  eq(was(1e9 + 1, 1e9), undefined);
+  eq(was(1e9 + 5, 1e9), 1e9 + 5);
+});
+
+test('lineViews: an unknown that is in no rule is shown as unknown unless the sheet is solved, and in a free sheet always', () => {
+  const shown = (status, uset) => lineViews(fakeModel([{ k: 'unk', slot: 0 }], { uset }), { status, E: [2] })[0].shown;
+  eq(shown('solved', new Set([0])), 'arrow');
+  eq(shown('infeasible', new Set([0])), 'approx');
+  eq(shown('infeasible', new Set()), 'unknown');
+  eq(shown('solved', new Set()), 'arrow');
+  eq(shown('free', new Set([0])), 'unknown');
+});
+
+const plotModel = (f, extra = {}) => fakeModel([], { obj: { f, label: 'g', sign: 1, line: 0 }, ...extra });
+
+test('plotData: a curve with a single finite point is not drawn, and two are', () => {
+  const only = plotModel(E => (E[0] === 0 ? 1 : NaN));
+  eq(plotData(only, { status: 'solved', x: [0], E: [0], alts: [] }, 0), null);
+  const two = plotModel(E => (Math.abs(E[0]) <= 0.03 ? 1 : NaN));
+  const drawn = plotData(two, { status: 'solved', x: [0], E: [0], alts: [] }, 0);
+  eq(drawn.points.filter(p => Number.isFinite(p.y)).length, 3);
+});
+
+test('plotData: the height of the marked solution and of every other answer is the measure at that answer', () => {
+  const M = plotModel(E => E[0] * 2);
+  const p = plotData(M, { status: 'solved', x: [1], E: [100], alts: [{ x: [3] }, { x: [-2] }] }, 0);
+  eq(p.y0, 200);
+  eq(p.alts, [{ x: 3, y: 6 }, { x: -2, y: -4 }]);
+  eq(p.x0, 1);
+});
+
+test('plotData: no unknowns, or a status that has no curve, gives nothing', () => {
+  const M = plotModel(E => 1, { unk: [] });
+  eq(plotData(M, { status: 'solved', x: [], E: [], alts: [] }, 0), null);
+  eq(plotData(plotModel(E => 1), { status: 'unbounded', x: [0], E: [0], alts: [] }, 0), null);
+});

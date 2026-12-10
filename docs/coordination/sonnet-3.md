@@ -133,7 +133,7 @@ Branch `sonnet-3` is pushed. Gate on it: unit 803/803, props 26/26, corpus 66/66
 3. Certificate hand-over: `accepts()` in `audit/certify.js` returns false; sonnet-a asked for `certify(M, R, certificate, ctx)` with an independent rational checker that imports nothing from `eval/`, `solvers/` or `num/`. Not started.
 4. Phase 3 wiring in `solve.js`: trust ladder, `BUDGET.rational`, `N_EXACT_BITS`, mapping the exact `x` to displayed values. `exactProblem` and `certificateOf` are ready.
 5. Phase 4 speed: 500 x 2000 in 200 ms is not met (about 8 to 15 s). Needs sparse LU with Forrest-Tomlin updates, Devex pricing and a sparse eta file; the gating bench targets are met.
-6. Survivors of the `view.js` mutation check (about 8 of 49) are not yet killed or documented as equivalent.
+6. `view.js` mutation check: 28 mutants, all killed except the one equivalent (`measure(R.E)` against `measure(M.run(R.x))`, the same value by construction of the result).
 7. `dist/perfect-cell.html` must be rebuilt by whoever merges last (`node tools/build.mjs`; `--check` tells whether it is current).
 
 ### Where I was
