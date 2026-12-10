@@ -121,6 +121,7 @@ export function initPhase7({ ed, seed, get, setText, toast, copy }) {
     region: live,
     resultForLine: i => {
       const el = $('res').children[i];
+      if ($('res').classList.contains('stale') && !(el && el.querySelector('.e'))) return null;
       const t = el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
       return t || null;
     }

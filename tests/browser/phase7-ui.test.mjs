@@ -276,3 +276,71 @@ test('the hosted build installs its worker, precaches the page and reloads offli
     server.close();
   }
 });
+
+test('the page never scrolls sideways and every menu and control stays inside the screen from phone to desktop', async () => {
+  await withServer(async (browser, url) => {
+    for (const width of [320, 360, 390, 768, 1200]) {
+      const ctx = await browser.newContext({ viewport: { width, height: 800 }, reducedMotion: 'reduce' });
+      const page = await ctx.newPage();
+      await page.goto(url);
+      await page.waitForTimeout(250);
+      const measure = ids => page.evaluate(ids => {
+        const de = document.documentElement;
+        const outside = ids.filter(id => {
+          const r = document.getElementById(id).getBoundingClientRect();
+          return r.left < -0.5 || r.right > de.clientWidth + 0.5;
+        });
+        return { over: de.scrollWidth - de.clientWidth, outside };
+      }, ids);
+      const seen = { closed: await measure(['theme', 'skin', 'shBtn', 'exportBtn', 'shareBtn', 'specBtn', 'copyBtn']) };
+      for (const [button, menu] of [['exBtn', 'exMenu'], ['shBtn', 'shMenu'], ['exportBtn', 'exportMenu']]) {
+        await page.click('#' + button);
+        seen[button] = await measure([menu]);
+        await page.keyboard.press('Escape');
+      }
+      const clean = { over: 0, outside: [] };
+      eq([width, seen], [width, { closed: clean, exBtn: clean, shBtn: clean, exportBtn: clean }]);
+      await ctx.close();
+    }
+  });
+});
+
+test('during a slow solve export and announcements never pair the new text with the old result', async () => {
+  await withServer(async (browser, url) => {
+    const ctx = await newContext(browser);
+    await ctx.addInitScript(() => {
+      const post = Worker.prototype.postMessage;
+      Worker.prototype.postMessage = function (...args) {
+        const delay = window.__slow || 0;
+        if (delay && args[0] && args[0].type === 'solve') setTimeout(() => post.apply(this, args), delay);
+        else post.apply(this, args);
+      };
+    });
+    const { page, errors } = await openPage(ctx, url);
+    const oldText = 'a + b = 10\na * b = 21';
+    const newText = 'x + y = 4\nx - y = 2';
+    await page.fill('#ed', oldText);
+    await page.waitForTimeout(900);
+    ok((await page.textContent('#vlive')).startsWith('Solved'));
+    const before = await page.textContent('#live');
+    await page.evaluate(() => { window.__slow = 1500; });
+    await page.fill('#ed', newText);
+    await page.waitForTimeout(300);
+    await page.keyboard.press('ArrowUp');
+    await page.waitForTimeout(400);
+    eq(await page.textContent('#live'), before);
+    const stale = await download(page, 'csv');
+    ok(stale.text.includes('"a + b = 10"') && !stale.text.includes('x + y = 4'), stale.text);
+    await page.waitForTimeout(2200);
+    await page.focus('#ed');
+    await page.waitForTimeout(400);
+    const live = await page.textContent('#live');
+    ok(/^Line [12]: /.test(live) && !live.includes('10 = 10') && !live.includes('21 = 21'), live);
+    const fresh = await download(page, 'csv');
+    ok(fresh.text.includes('"x + y = 4"') && !fresh.text.includes('a + b = 10'), fresh.text);
+    const json = JSON.parse((await download(page, 'json')).text);
+    eq(json.sheet, newText);
+    eq(errors, []);
+    await ctx.close();
+  });
+});
