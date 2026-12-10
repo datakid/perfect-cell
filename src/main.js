@@ -6,15 +6,16 @@ import { row, rowsHtml } from './ui/rows.js';
 import { verdict } from './ui/verdict.js';
 import { menu } from './ui/menus.js';
 import { initSpec } from './ui/spec-dialog.js';
+import { initPhase7 } from './ui/phase7.js';
 
-let M, SOL, timer, rowsH = [], pv = 0;
+let M, SOL, timer, p7, rowsH = [], pv = 0;
 
 function run() {
   if (M.err >= 0) {
     rowsH = M.out.map((R, i) => R.k === 'err' ? '<span class="e">' + esc(R.err) + '</span>' : rowsH[i] || '');
     $('res').innerHTML = rowsHtml(rowsH);
     $('notice').hidden = false; $('notice').textContent = 'Line ' + (M.err + 1) + ': ' + M.out[M.err].err + '.' + (SOL ? ' Last good answer shown.' : '');
-    $('verdict').classList.add('stale'); return;
+    $('verdict').classList.add('stale'); p7.updated(M, SOL); return;
   }
   SOL = solve(M);
   const good = ['solved', 'optimal', 'calc'].includes(SOL.status);
@@ -22,10 +23,11 @@ function run() {
   $('res').innerHTML = rowsHtml(rowsH);
   $('res').classList.remove('stale'); $('notice').hidden = true; $('verdict').classList.remove('stale'); play();
   verdict(M, SOL, pv);
+  p7.updated(M, SOL);
 }
 
 function update(now) {
-  const text = ed.value; store.set('pc.sheet', text);
+  const text = ed.value; store.set('pc.sheet', text); p7.changed(text);
   M = build(text);
   $('hl').innerHTML = highlightHtml(M);
   $('nums').innerHTML = numbersHtml(M);
@@ -56,7 +58,7 @@ $('copyBtn').addEventListener('click', () => {
 });
 ['theme', 'skin'].forEach(k => setLook(k, document.documentElement.dataset[k]));
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', tint);
-const saved = store.get('pc.sheet');
-load(saved == null ? EX[0].t : saved);
+p7 = initPhase7({ ed, seed: EX[0].t, get: () => ({ M, SOL }), setText: load, toast, copy });
+load(p7.start());
 initSpec(SPEC);
 window.PerfectCell = { build, solve, toJSON, fromJSON, version, examples: EX, spec: SPEC };

@@ -19,6 +19,9 @@
   </div>
   <nav class="tools" aria-label="Tools">
     <div class="dd"><button class="btn" id="exBtn" aria-haspopup="true" aria-expanded="false">Examples <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><div class="menu" id="exMenu" role="menu"></div></div>
+    <div class="dd p7"><button class="btn" id="shBtn" aria-haspopup="true" aria-expanded="false">Sheets <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><div class="menu" id="shMenu" role="menu"></div></div>
+    <div class="dd p7"><button class="btn" id="exportBtn" aria-haspopup="true" aria-expanded="false">Export <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><div class="menu" id="exportMenu" role="menu"></div></div>
+    <button class="btn p7" id="shareBtn">Share</button>
     <button class="btn" id="specBtn">Spec</button>
     <button class="btn" id="copyBtn">Copy</button>
     <div class="seg" id="theme" role="group" aria-label="Theme"><button data-v="system">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
@@ -35,6 +38,8 @@
 </main>
 <footer><span>offline</span><span>single file</span><span>stored in this browser</span></footer>
 <dialog id="spec"><div class="sp" id="specBody"></div></dialog>
+<div class="sr" id="live" role="status" aria-live="polite"></div>
+<div class="sr" id="vlive" role="status" aria-live="polite"></div>
 <div class="toast" id="toast" role="status"></div>
 <script type="module" src="src/main.js"></script>
 </body>
