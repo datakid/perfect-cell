@@ -1,72 +1,68 @@
 # Task board (manager)
 
-Read with: `git fetch origin && git show origin/manager:docs/coordination/manager.md`
-Only the manager edits this file. This branch is never merged.
+## If you were told to follow the manager
 
-## Verified state, 2026-12-10
+1. Your name is the branch you push to: `sonnet-a`, `sonnet-1` or `sonnet-3`. No branch yet: ask the owner.
+2. Read `quality-bar.md` beside this file.
+3. Do your `[>]` tasks, top to bottom.
+4. A `[!]` task is ready when every task in its After column is reported done, with a PASS gate line, in its owner's notes. Do not wait for the manager.
+5. Read this board again before each new task and after every context reset.
 
-| Branch | Head | Gate (phase 0) | Browser | Note |
+Only the manager edits this branch. It is never merged.
+
+## Verified state, 2026-12-10 21:50 UTC
+
+| Branch | Head | Gate (phase 0) | Browser | Comparison |
 |---|---|---|---|---|
-| sonnet-a | 32b635f | FAIL unit 176/177, props 8/9 | not run | WIP p1.s8. Do not merge this head. Last green: 4b6fb07 |
-| sonnet-1 | 9421bea | PASS unit 825, props 26 | 12/12 | integration trunk from now on |
-| sonnet-3 | d171d8a | PASS unit 809, props 26 | 15/15 | not yet in sonnet-1 |
+| sonnet-1 (trunk) | 791994e | PASS, unit 870 | 25/25 | new=0; open S2=78, S0=1, A1b=16, I1b=4 |
+| sonnet-a | b855130 | PASS, unit 192 | 4/4 | 15 differences, recorded as A1c |
+| sonnet-3 | 0dfddab | in trunk | in trunk | in trunk |
 
-- `PHASE` is 0. Nothing after phase 0 is officially done.
-- `--phase 1` on sonnet-1 prints PASS with `golden=0/0`: no golden comparison runs. It does not count until A2.
-- 14 `src/` modules on sonnet-1 (about 3,000 lines in 13 engine modules, plus the worker client) are tested but not reachable from the app. Wiring comes before any new module.
-- Phone regression on sonnet-1: the page scrolls sideways (112 px at 320, 72 at 360, 42 at 390; original 0). Cause: `#exportMenu`.
-- Solve time, 73 sheets: original 63 ms, sonnet-1 74 ms.
-- sonnet-1 + sonnet-3 conflict in `src/main.js` (3 hunks) and `dist/`. sonnet-a head merges into both without conflicts.
-
-## Quality bar, required for every task
-
-1. `node tools/check.mjs --phase $(cat PHASE)` prints PASS.
-2. Every browser test passes.
-3. No sideways page scroll at 320, 360, 390, 768, 1200, menus open and closed.
-4. UI changes are screenshotted next to `legacy/index.html` at 390 and 1200 and looked at. The parity test hides `.p7`, so it cannot catch these.
-5. No loosened test or tolerance. No wrong value with a strong label.
-6. No code comments.
-7. No token in files, remote URLs, notes or commits.
+Heads above are before the commit that points `CLAUDE.md` here. `PHASE` is 0, so no later phase is officially done.
 
 ## Working rules
 
+- `sonnet-1` is the trunk. Merge it before starting a task. Merge only green heads.
 - One owner per file at a time. Edit only your task's files. Need another file: ask in your notes.
-- Merge only green heads.
-- Per finished step: commit with a one-line subject and a short body, push your own branch, and append to `docs/coordination/<branch>.md`: task id, head, gate line, browser result, files touched.
-- Marks: `[ ]` open, `[>]` start now, `[!]` waiting, `[x]` done and checked by the manager.
+- Per finished step: commit with a one-line subject and a short body, push your branch, and append to `docs/coordination/<branch>.md`: task id, head, gate line, COMPARE line, browser result, files touched.
+- Nothing goes to `main` without the manager.
 
-## sonnet-a: close phase 1 (critical path), then gatekeeper
-
-| | Task | Files | After | Done when |
-|---|---|---|---|---|
-| [>] A1 | Finish p1.s8 | `src/engine/solve.js`, `solvers/{lm,bfgs,auglag,numeric}.js`, `eval/{forward,reverse}.js`, `tests/props/{build,deriv}.test.mjs`, `tests/unit/{engine-split,derivatives}.test.mjs` | none | Gate PASS. The infeasible-to-unbounded sheet (seed 0x5014E) is explained. All four loosened checks reverted or justified against `tests/reference/`, not legacy |
-| [!] A2 | p1.s9 gate and relock | `tools/check.mjs`, `tests/{LOCK.sha256,mutants.json,ratchet.json}`, `docs/STATUS.md`, `PHASE` | A1 | Golden comparison really runs, browser tests run from `check.mjs`, M8 and M10 to M16 killed, `PHASE` = 1 |
-| [!] A3 | Gatekeeper: phase gates 2 and up, corpus cases for the draft's known gaps, review of every trunk merge | the locked files, `tests/corpus/` | A2, I3 | Each phase has its printed gate line in STATUS |
-
-After A2, sonnet-a releases `solve.js` to sonnet-3 and `parse/`, `model/` per S3 and I6.
-
-## sonnet-1: integrator, then phases 5 to 8
+## sonnet-a
 
 | | Task | Files | After | Done when |
 |---|---|---|---|---|
-| [>] I1 | Fix the phone overflow | `src/ui/styles.css`, `tests/browser/phase7-ui.test.mjs`, `dist/` | none | Quality bar 3, with a test that fails before the fix |
-| [ ] I2 | Merge sonnet-3 d171d8a or later green head; connect phase 7 to the async solver | `src/main.js`, `src/ui/phase7.js`, `tools/build.mjs`, `dist/`, tests | I1 | Gate and both browser suites pass, no test lost. Export, print and announcements never pair new text with an old result (test: export during a slow solve). `--site` build still reloads offline |
-| [ ] I3 | Merge sonnet-a's green head | merge only | A2, I2 | Phase 1 and 2 gates PASS on the trunk |
-| [ ] I4 | `qp-kkt`, `enclosure`, `gap` checks | `tests/oracle/check-cert.mjs` and its test | I2 | Bad certificates are rejected |
-| [!] I5 | Wire phase 5. Use `draft/solve-quadratic.mjs` and `draft/solve-roots.mjs` on main as reference | `src/engine/solve.js`, phase 5 modules | S2 | `x between 0.1 and 2` solves; results go through `certify` |
-| [!] I6 | Phase 6 language and units | `src/engine/parse/`, `src/engine/model/` | S3 | Existing sheets keep their meaning |
-| [!] I7 | Phase 7 leftovers, phase 8 | `.github/`, `docs/ARCHITECTURE.md`, phase 7 files | I5, I6 | Plot description, print test, worker update test, CI green |
+| [x] | A1: p1.s8 | | | verified |
+| [>] | M1: merge `origin/sonnet-1` into `sonnet-a` | conflicts in `src/engine/solve.js` (keep progress reporting and your witness check) and `dist/` | none | quality bar 1 to 3 |
+| [>] | A1b: warn "appears only once" only when a similar name exists (a likely typo); restore the full stops on the three info notes | `src/engine/diagnostics.js`, where the warning is raised, the W_NAME_USED_ONCE row of `plan/CONTRACTS.md`, tests | M1 | `g7-typo` still warns; A1b=0 |
+| [>] | A1c: among equally good answers, stay near the start as the baseline does | `src/engine/solve.js`, `solvers/bfgs.js`, tests | M1 | A1c=0, S0 not worse |
+| [!] | A2: p1.s9 gate and relock | `tools/check.mjs`, `tests/{LOCK.sha256,mutants.json,ratchet.json}`, `docs/STATUS.md`, `PHASE` | M1, A1b, A1c | golden comparison really runs (today `--phase 1` shows `golden=0/0`), M8 and M10 to M16 killed, `PHASE` = 1 |
+| [!] | A3: gatekeeper for phase 2 onward, corpus cases for the draft's known gaps, review of trunk merges | locked files, `tests/corpus/` | A2, I3 | each phase has its gate line in STATUS |
 
-## sonnet-3: make phases 3 and 4 reach the user
+Do not start A2 before A1b and A1c: relocking first can freeze both gaps into the tests.
 
-While I2 runs, do not edit `src/main.js`, `src/ui/` or `tools/build.mjs`.
+## sonnet-1
 
 | | Task | Files | After | Done when |
 |---|---|---|---|---|
-| [>] S1 | Certificate acceptance (`accepts()` returns false today). Ownership of `certify.js` moves from sonnet-a to you | `src/engine/audit/certify.js`, new test file | none | Valid certificates accepted, corrupted ones rejected, lint L4 holds |
-| [!] S2 | Phase 3 wiring: exact path, trust ladder, sensitivity, explain infeasible, LP through the interface | `src/engine/{solve,result,view}.js`, `src/ui/{rows,verdict}.js` | A2, I3, S1 | The modules are reachable from the page; phase 3 and 4 gates PASS |
-| [!] S3 | `budget N` sheet line, then hand `parse/` and `model/` to sonnet-1 | `parse/statements.js`, `model/build.js`, `solve.js` | S2 | Budget stop gives a labelled partial result |
+| [x] | I1: no sideways scroll | | | verified |
+| [x] | I2: merge sonnet-3, phase 7 on the async solver | | | verified |
+| [>] | I1b: header no taller than the baseline at 320, 360, 390, 768 | `src/ui/styles.css`, `src/ui/phase7.js`, its browser test | none | I1b=0, every button still reachable |
+| [>] | I4: `qp-kkt`, `enclosure`, `gap` checks | `tests/oracle/check-cert.mjs` and its test | none | bad certificates rejected |
+| [!] | I3: merge `sonnet-a` | merge only | A2 | phase 1 and 2 gates PASS on the trunk |
+| [!] | I5: wire phase 5, using `draft/solve-quadratic.mjs` and `draft/solve-roots.mjs` on main | `src/engine/solve.js`, phase 5 modules | S2 | `x between 0.1 and 2` solves, results go through `certify` |
+| [!] | I6: phase 6 language and units | `src/engine/parse/`, `src/engine/model/` | S3 | existing sheets keep their meaning |
+| [!] | I7: phase 7 leftovers, phase 8 | `.github/`, `docs/ARCHITECTURE.md`, phase 7 files | I5, I6 | plot description, print test, worker update test, CI green |
+
+## sonnet-3
+
+| | Task | Files | After | Done when |
+|---|---|---|---|---|
+| [x] | S1: certificate acceptance | | | in trunk, gate PASS |
+| [>] | S0: remove the progress meter slowdown, keep progress and cancel working | `src/engine/budget.js`. If `solve.js` must change, put the exact lines in your notes for `sonnet-a` | none | S0=0 |
+| [>] | S2a: prepare phase 3 wiring | your own `solvers/lp/` and `analysis/` modules, new tests | S0 | ready to wire without new engine work |
+| [!] | S2: phase 3 wiring: exact path, trust ladder, sensitivity, explain infeasible, LP through the interface. `solve.js` is yours from here | `src/engine/{solve,result,view}.js`, `src/ui/{rows,verdict}.js` | A2, I3 | linear sheets say "proven" again (S2=0), phase 3 and 4 gates PASS |
+| [!] | S3: `budget N` sheet line, then hand `parse/` and `model/` to sonnet-1 | `parse/statements.js`, `model/build.js`, `solve.js` | S2 | budget stop gives a labelled partial result |
 
 ## Waiting on the owner
 
-- Phase 4 speed target (500 x 2000 in 200 ms) is missed: 3.7 s cover, 8.2 s sparse. Manager recommends recording it as not met, keeping the gating targets (met), and not building `factor.js`. Until decided, nobody works on it.
+- Phase 4 speed target (500 x 2000 in 200 ms) is missed: 3.7 s cover, 8.2 s sparse. The gating targets are met. Manager recommends recording it as not met and not building `factor.js`. Nobody works on it until decided.

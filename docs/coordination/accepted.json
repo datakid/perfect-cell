@@ -1,0 +1,412 @@
+{
+ "accepted": [
+  {
+   "id": "tol5",
+   "field": "rows",
+   "new": "1|Tolerance must be a number from 1e-12 to 1e-3"
+  },
+  {
+   "id": "tol5",
+   "field": "notice",
+   "new": "Line 2: Tolerance must be a number from 1e-12 to 1e-3. Last good answer shown."
+  },
+  {
+   "id": "tol6",
+   "field": "rows",
+   "new": "1|Tolerance already set on line 1"
+  },
+  {
+   "id": "tol6",
+   "field": "notice",
+   "new": "Line 2: Tolerance already set on line 1. Last good answer shown."
+  },
+  {
+   "id": "g1-kink",
+   "field": "badge",
+   "new": "optimal|unproven"
+  },
+  {
+   "id": "g1-kink",
+   "field": "big",
+   "new": "y 5,000"
+  },
+  {
+   "id": "g1-kink",
+   "field": "answers",
+   "new": "y 5,000|x 5,000.094"
+  },
+  {
+   "id": "g1-kink",
+   "field": "notes",
+   "new": "8 of 8 starting points reached this value."
+  },
+  {
+   "id": "g1-kink",
+   "field": "rows",
+   "new": "✓ 5,000 ≤ 5,000tight · x appears only once|▲ 5,000"
+  },
+  {
+   "id": "g1-kink",
+   "field": "plot",
+   "new": "yes"
+  },
+  {
+   "id": "g7-sqr",
+   "field": "badge",
+   "new": "arithmetic"
+  },
+  {
+   "id": "g7-sqr",
+   "field": "big",
+   "new": "a 1"
+  },
+  {
+   "id": "g7-sqr",
+   "field": "answers",
+   "new": ""
+  },
+  {
+   "id": "g7-sqr",
+   "field": "notes",
+   "new": ""
+  },
+  {
+   "id": "g7-sqr",
+   "field": "rows",
+   "new": "Unknown function sqr"
+  },
+  {
+   "id": "g7-sqr",
+   "field": "plot",
+   "new": "no"
+  },
+  {
+   "id": "g7-sqr",
+   "field": "notice",
+   "new": "Line 1: Unknown function sqr. Last good answer shown."
+  },
+  {
+   "id": "g7-cur",
+   "field": "rows",
+   "new": "5 · Currency symbol ignored until units are on|15"
+  },
+  {
+   "id": "g7-above",
+   "field": "rows",
+   "new": "“above” is a keyword|“above” is a keyword"
+  },
+  {
+   "id": "g7-above",
+   "field": "notice",
+   "new": "Line 1: “above” is a keyword. Last good answer shown."
+  },
+  {
+   "id": "g7-typo",
+   "field": "rows",
+   "new": "10|100 · pirce appears only once|▲ 100|✓ 100 ≤ 100tight"
+  },
+  {
+   "id": "g7-arity",
+   "field": "big",
+   "new": "a 1"
+  },
+  {
+   "id": "g7-arity",
+   "field": "rows",
+   "new": "sqrt takes 1 argument(s)"
+  },
+  {
+   "id": "g7-arity",
+   "field": "notice",
+   "new": "Line 1: sqrt takes 1 argument(s). Last good answer shown."
+  },
+  {
+   "id": "ph-redefine",
+   "field": "notes",
+   "new": "Unique answer.|Nothing marked free. Moved x, the only input involved"
+  },
+  {
+   "id": "ph-redefine",
+   "field": "rows",
+   "new": "→ 2was 1|✓ 2 = 2 · x already has a value on line 1; this line is a rule"
+  },
+  {
+   "id": "ph-two-goals",
+   "field": "rows",
+   "new": "superseded · Replaced by the goal on line 2|▼ 0|✓ 0 ≤ 0tight ✓ 0 ≤ 3"
+  },
+  {
+   "id": "adv-001",
+   "field": "badge",
+   "new": "optimal|unproven"
+  },
+  {
+   "id": "adv-001",
+   "field": "big",
+   "new": "y 5,000"
+  },
+  {
+   "id": "adv-001",
+   "field": "answers",
+   "new": "y 5,000|x 5,000.094"
+  },
+  {
+   "id": "adv-001",
+   "field": "notes",
+   "new": "8 of 8 starting points reached this value."
+  },
+  {
+   "id": "adv-001",
+   "field": "rows",
+   "new": "✓ 5,000 ≤ 5,000tight · x appears only once|▲ 5,000"
+  },
+  {
+   "id": "adv-001",
+   "field": "plot",
+   "new": "yes"
+  },
+  {
+   "id": "adv-002",
+   "field": "badge",
+   "new": "optimal|unproven"
+  },
+  {
+   "id": "adv-002",
+   "field": "answers",
+   "new": "y 10|x 9.55229"
+  },
+  {
+   "id": "adv-002",
+   "field": "notes",
+   "new": "8 of 8 starting points reached this value."
+  },
+  {
+   "id": "adv-002",
+   "field": "rows",
+   "new": "✓ 10 ≤ 2,990.448|✓ 10 ≤ 10tight|▲ 10|✓ 0 ≤ 9.55229 ✓ 9.55229 ≤ 6,000"
+  },
+  {
+   "id": "adv-004",
+   "field": "badge",
+   "new": "optimal|unproven"
+  },
+  {
+   "id": "adv-004",
+   "field": "big",
+   "new": "(x^2 - 4)^2 + 0.1 x −0.200156"
+  },
+  {
+   "id": "adv-004",
+   "field": "answers",
+   "new": "x −2.003118"
+  },
+  {
+   "id": "adv-004",
+   "field": "notes",
+   "new": "3 of 8 starting points reached this value."
+  },
+  {
+   "id": "adv-004",
+   "field": "rows",
+   "new": "▼ −0.200156"
+  },
+  {
+   "id": "adv-004",
+   "field": "plot",
+   "new": "yes"
+  },
+  {
+   "id": "g1-kink",
+   "field": "rows",
+   "new": "✓ 5,000 ≤ 5,000tight|▲ 5,000"
+  },
+  {
+   "id": "adv-001",
+   "field": "rows",
+   "new": "✓ 5,000 ≤ 5,000tight|▲ 5,000"
+  },
+  {
+   "id": "root-007",
+   "field": "answers",
+   "new": "x ≈ −5.3477e−9"
+  }
+ ],
+ "open": [
+  {
+   "task": "S2",
+   "field": "badge",
+   "replace": [
+    "proven",
+    "verified"
+   ]
+  },
+  {
+   "task": "A1b",
+   "field": "notes",
+   "dropStops": true
+  },
+  {
+   "task": "I1",
+   "field": "overflow"
+  },
+  {
+   "task": "I1",
+   "field": "header"
+  },
+  {
+   "task": "S0",
+   "field": "time",
+   "id": "det-knapsack"
+  },
+  {
+   "task": "A1b",
+   "id": "ph-row-divided",
+   "field": "rows",
+   "new": "✓ 3 = 3 · x appears only once"
+  },
+  {
+   "task": "A1b",
+   "id": "ph-row-squared",
+   "field": "rows",
+   "new": "✓ 36 = 36 · x appears only once|2"
+  },
+  {
+   "task": "A1b",
+   "id": "ph-implicit-paren",
+   "field": "rows",
+   "new": "✓ 10 = 10 · x appears only once"
+  },
+  {
+   "task": "A1b",
+   "id": "ph-implicit-adjacent",
+   "field": "rows",
+   "new": "3|✓ 12 = 12 · b appears only once"
+  },
+  {
+   "task": "A1b",
+   "id": "ph-implicit-coef",
+   "field": "rows",
+   "new": "✓ 10 = 10 · x appears only once"
+  },
+  {
+   "task": "A1b",
+   "id": "ph-cycle",
+   "field": "notes",
+   "new": "Unique answer.|Circular definition solved as an equation"
+  },
+  {
+   "task": "A1b",
+   "id": "nlp-003",
+   "field": "rows",
+   "new": "▼ 0 · x appears only once; y appears only once"
+  },
+  {
+   "task": "A1b",
+   "id": "nlp-006",
+   "field": "rows",
+   "new": "▼ 0 · y appears only once"
+  },
+  {
+   "task": "A1b",
+   "id": "root-004",
+   "field": "rows",
+   "new": "✓ 5 = 5 · x appears only once"
+  },
+  {
+   "task": "A1b",
+   "id": "root-007",
+   "field": "rows",
+   "new": "✗ 0 = −1 · x appears only once"
+  },
+  {
+   "task": "A1b",
+   "id": "root-010",
+   "field": "rows",
+   "new": "✓ 1 = 1 · x appears only once"
+  },
+  {
+   "task": "A1c",
+   "id": "det-chain",
+   "field": "time",
+   "new": "352 ms"
+  },
+  {
+   "task": "A1c",
+   "id": "det-wholecurve",
+   "field": "notes",
+   "new": "Whole numbers found by branch and bound across 27 sub-problems."
+  },
+  {
+   "task": "A1c",
+   "id": "det-wholecurve",
+   "field": "time",
+   "new": "712 ms"
+  },
+  {
+   "task": "A1c",
+   "id": "g1-kink",
+   "field": "answers",
+   "new": "y 5,000|x 5,016.982"
+  },
+  {
+   "task": "A1c",
+   "id": "adv-001",
+   "field": "answers",
+   "new": "y 5,000|x 5,016.982"
+  },
+  {
+   "task": "A1c",
+   "id": "adv-002",
+   "field": "answers",
+   "new": "y 10|x 28.31992"
+  },
+  {
+   "task": "A1c",
+   "id": "adv-002",
+   "field": "rows",
+   "new": "✓ 10 ≤ 2,971.68|✓ 10 ≤ 10tight|▲ 10|✓ 0 ≤ 28.31992 ✓ 28.31992 ≤ 6,000"
+  },
+  {
+   "task": "A1c",
+   "id": "adv-004",
+   "field": "notes",
+   "new": "4 of 8 starting points reached this value."
+  },
+  {
+   "task": "A1c",
+   "id": "adv-006",
+   "field": "answers",
+   "new": "y 5,000|x 5,016.982"
+  },
+  {
+   "task": "A1c",
+   "id": "adv-006",
+   "field": "rows",
+   "new": "✓ 5,000 ≤ 5,000tight|▲ 5,000|✓ −10,000 ≤ 5,016.982 ✓ 5,016.982 ≤ 10,000"
+  },
+  {
+   "task": "A1c",
+   "id": "adv-007",
+   "field": "answers",
+   "new": "y 2|x 3.82212"
+  },
+  {
+   "task": "A1c",
+   "id": "adv-007",
+   "field": "rows",
+   "new": "✓ 2 ≤ 2tight|▲ 2|✓ 3.82212 ≤ 5"
+  },
+  {
+   "task": "A1c",
+   "id": "adv-008",
+   "field": "answers",
+   "new": "y 5,000|x 5,016.982"
+  },
+  {
+   "task": "A1c",
+   "id": "adv-008",
+   "field": "rows",
+   "new": "✓ 5,000 ≤ 5,000tight|✓ 0 ≤ 5,016.982 ✓ 5,016.982 ≤ 10,000|▲ 5,000"
+  }
+ ]
+}
