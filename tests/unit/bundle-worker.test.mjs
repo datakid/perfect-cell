@@ -3,7 +3,7 @@ import vm from 'node:vm';
 import { bundle } from '../../tools/build.mjs';
 import { build, solve, toJSON, fromJSON } from '../../src/engine/index.js';
 import { lineViews, plotData } from '../../src/engine/view.js';
-import { makeWorker } from '../../src/ui/worker-factory.js';
+import { makeWorker } from '../../src/ui/solver-client.js';
 
 const ROOT = new URL('../..', import.meta.url).pathname;
 const PRICE = 'price = 12\ncost = 4.50\nunits = 1000 - 60 * price\nprofit = (price - cost) * units\nmaximize profit by changing price';

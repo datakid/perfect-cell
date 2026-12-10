@@ -851,7 +851,20 @@ function metering() {
 function charge(units) {
   if (active !== null) active.charge(units);
 }
-return { PROGRESS_STEP, Budget, useBudget, withBudget, metering, charge };
+
+function meterWork(R, onProgress) {
+  const meter = new Budget(Infinity, onProgress);
+  Object.defineProperty(R, 'work', {
+    enumerable: true,
+    get: () => meter.work,
+    set: v => {
+      const added = v - meter.work;
+      if (added > 0 && Number.isFinite(added)) meter.charge(added);
+      else meter.work = v;
+    }
+  });
+}
+return { PROGRESS_STEP, Budget, useBudget, withBudget, metering, charge, meterWork };
 })();
 const __m_engine_num_rational = (() => {
 'use strict';
@@ -1983,23 +1996,6 @@ function polish(C, x) {
 }
 return { polish };
 })();
-const __m_engine_progress = (() => {
-'use strict';
-const { Budget } = __m_engine_budget;
-function meterWork(R, onProgress) {
-  const meter = new Budget(Infinity, onProgress);
-  Object.defineProperty(R, 'work', {
-    enumerable: true,
-    get: () => meter.work,
-    set: v => {
-      const added = v - meter.work;
-      if (added > 0 && Number.isFinite(added)) meter.charge(added);
-      else meter.work = v;
-    }
-  });
-}
-return { meterWork };
-})();
 const __m_engine_solve = (() => {
 'use strict';
 const { makeResult } = __m_engine_result;
@@ -2011,7 +2007,7 @@ const { lm } = __m_engine_solvers_lm;
 const { linear, simplex } = __m_engine_solvers_lp_tableau;
 const { milp } = __m_engine_solvers_milp;
 const { polish } = __m_engine_solvers_numeric;
-const { meterWork } = __m_engine_progress;
+const { meterWork } = __m_engine_budget;
 function solve(M, options = {}) {
   const t0 = performance.now(), n = M.unk.length, R = { alts: [], notes: [], nodes: 0, runs: 0, work: 0 }, T = M.tol, sz = M.names.length + M.cons.length + 1;
   if (options.onProgress) meterWork(R, options.onProgress);
@@ -2592,6 +2588,16 @@ const clock = {
   now: () => Date.now()
 };
 
+let embeddedUrl = null;
+
+function makeWorker() {
+  if (typeof PERFECT_CELL_SOURCE === 'string') {
+    if (embeddedUrl === null) embeddedUrl = URL.createObjectURL(new Blob([PERFECT_CELL_SOURCE], { type: 'text/javascript' }));
+    return new Worker(embeddedUrl);
+  }
+  return new Worker('src/worker.js', { type: 'module' });
+}
+
 function createSolverClient(options) {
   const { makeWorker, fallback, onResult = () => {}, onPlot = () => {}, onProgress = () => {}, onSlow = () => {}, onError = () => {}, onNote = () => {} } = options;
   const timers = options.timers ?? clock;
@@ -2738,20 +2744,7 @@ function createSolverClient(options) {
     }
   };
 }
-return { SLOW_MS, READY_MS, FALLBACK_NOTE, FALLBACK_TEXT, createSolverClient };
-})();
-const __m_ui_worker_factory = (() => {
-'use strict';
-let embeddedUrl = null;
-
-function makeWorker() {
-  if (typeof PERFECT_CELL_SOURCE === 'string') {
-    if (embeddedUrl === null) embeddedUrl = URL.createObjectURL(new Blob([PERFECT_CELL_SOURCE], { type: 'text/javascript' }));
-    return new Worker(embeddedUrl);
-  }
-  return new Worker('src/worker.js', { type: 'module' });
-}
-return { makeWorker };
+return { SLOW_MS, READY_MS, FALLBACK_NOTE, FALLBACK_TEXT, makeWorker, createSolverClient };
 })();
 const __m_ui_spec_dialog = (() => {
 'use strict';
@@ -3569,8 +3562,7 @@ const { ed, highlightHtml, numbersHtml, chipsHtml, caret } = __m_ui_editor;
 const { row, rowsHtml } = __m_ui_rows;
 const { verdict } = __m_ui_verdict;
 const { menu } = __m_ui_menus;
-const { createSolverClient, FALLBACK_NOTE, FALLBACK_TEXT } = __m_ui_solver_client;
-const { makeWorker } = __m_ui_worker_factory;
+const { createSolverClient, makeWorker, FALLBACK_NOTE, FALLBACK_TEXT } = __m_ui_solver_client;
 const { initSpec } = __m_ui_spec_dialog;
 const { initPhase7 } = __m_ui_phase7;
 let M, RM, SOL, LV, PLOT, RT, pending, sheet, timer, p7, rowsH = [], pv = 0, notes = [];

@@ -6,8 +6,7 @@ import { ed, highlightHtml, numbersHtml, chipsHtml, caret } from './ui/editor.js
 import { row, rowsHtml } from './ui/rows.js';
 import { verdict } from './ui/verdict.js';
 import { menu } from './ui/menus.js';
-import { createSolverClient, FALLBACK_NOTE, FALLBACK_TEXT } from './ui/solver-client.js';
-import { makeWorker } from './ui/worker-factory.js';
+import { createSolverClient, makeWorker, FALLBACK_NOTE, FALLBACK_TEXT } from './ui/solver-client.js';
 import { initSpec } from './ui/spec-dialog.js';
 import { initPhase7 } from './ui/phase7.js';
 
