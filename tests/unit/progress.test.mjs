@@ -1,8 +1,7 @@
 import { test, eq, ok } from '../lib/t.mjs';
 import { build, solve, toJSON } from '../../src/engine/index.js';
-import { meterWork } from '../../src/engine/progress.js';
 import { handle } from '../../src/engine/protocol.js';
-import { PROGRESS_STEP } from '../../src/engine/budget.js';
+import { PROGRESS_STEP, meterWork } from '../../src/engine/budget.js';
 
 const ROS = 'minimize ' + Array.from({ length: 29 }, (_, i) => '(1 - v' + i + ')^2 + 100*(v' + (i + 1) + ' - v' + i + '^2)^2').join(' + ');
 const withoutMs = (R, text) => {

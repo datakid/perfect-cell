@@ -341,48 +341,72 @@ class Search {
     return this.factor.btran(w);
   }
 
-  entering(cost, y, upto) {
+  reduced(cost, upto, y = this.duals(cost)) {
+    const d = new Float64Array(upto);
+    for (let j = 0; j < upto; j++) if (this.pos[j] < 0) d[j] = cost[j] - this.sys.dot(j, y);
+    return d;
+  }
+
+  price(d, w, upto) {
     const { lo, hi } = this.sys;
-    let best = null;
+    let best = -1;
+    let size = 0;
     for (let j = 0; j < upto; j++) {
       if (this.pos[j] >= 0) continue;
-      const d = cost[j] - this.sys.dot(j, y);
+      const dj = d[j];
       const free = lo[j] === -Infinity && hi[j] === Infinity;
-      const attractive = free ? Math.abs(d) > OPT_TOL : this.upper[j] ? d > OPT_TOL : d < -OPT_TOL;
+      const attractive = free ? Math.abs(dj) > OPT_TOL : this.upper[j] ? dj > OPT_TOL : dj < -OPT_TOL;
       if (!attractive) continue;
-      if (this.bland) return { j, dir: d < 0 ? 1 : -1 };
-      if (best === null || Math.abs(d) > best.size) best = { j, dir: d < 0 ? 1 : -1, size: Math.abs(d) };
+      if (this.bland) return { j, dir: dj < 0 ? 1 : -1 };
+      const score = (dj * dj) / w[j];
+      if (score > size) {
+        size = score;
+        best = j;
+      }
     }
-    return best;
+    return best < 0 ? null : { j: best, dir: d[best] < 0 ? 1 : -1 };
+  }
+
+  pivotRow(row, e, d, w, upto, alpha, unit) {
+    unit.fill(0);
+    unit[row] = 1;
+    const rho = this.factor.btran(unit);
+    const ar = alpha[row];
+    const theta = d[e] / ar;
+    const we = w[e];
+    const leaving = this.head[row];
+    for (let j = 0; j < upto; j++) {
+      if (this.pos[j] >= 0) continue;
+      const arj = this.sys.dot(j, rho);
+      d[j] -= theta * arj;
+      const ratio = arj / ar;
+      const grown = ratio * ratio * we;
+      if (grown > w[j]) w[j] = grown;
+    }
+    if (leaving < upto) {
+      d[leaving] = -theta;
+      w[leaving] = Math.max(we / (ar * ar), 1);
+    }
   }
 
   blocking(alpha, dir) {
     const { lo, hi, m } = this.sys;
+    const room = p => (dir * alpha[p] > 0 ? this.beta[p] - lo[this.head[p]] : hi[this.head[p]] - this.beta[p]);
     let limit = Infinity;
     for (let p = 0; p < m; p++) {
-      const a = alpha[p];
-      if (Math.abs(a) <= PIVOT_TOL) continue;
-      const h = this.head[p];
-      const rate = dir * a;
-      const room = rate > 0 ? this.beta[p] - lo[h] : hi[h] - this.beta[p];
-      if (!Number.isFinite(room)) continue;
-      const step = (Math.max(room, 0) + FEAS_TOL) / Math.abs(rate);
-      if (step < limit) limit = step;
+      const r = room(p);
+      if (Math.abs(alpha[p]) > PIVOT_TOL && Number.isFinite(r)) limit = Math.min(limit, (Math.max(r, 0) + FEAS_TOL) / Math.abs(alpha[p]));
     }
     let row = -1;
     let size = 0;
     let exact = 0;
     for (let p = 0; p < m; p++) {
-      const a = alpha[p];
-      if (Math.abs(a) <= PIVOT_TOL) continue;
-      const h = this.head[p];
-      const rate = dir * a;
-      const room = rate > 0 ? this.beta[p] - lo[h] : hi[h] - this.beta[p];
-      if (!Number.isFinite(room)) continue;
-      const step = Math.max(room, 0) / Math.abs(rate);
+      const r = room(p);
+      const mag = Math.abs(alpha[p]);
+      if (mag <= PIVOT_TOL || !Number.isFinite(r)) continue;
+      const step = Math.max(r, 0) / mag;
       if (step > limit) continue;
-      const mag = Math.abs(a);
-      if (mag > size || (this.bland && row >= 0 && h < this.head[row])) {
+      if (mag > size || (this.bland && row >= 0 && this.head[p] < this.head[row])) {
         size = mag;
         row = p;
         exact = step;
@@ -442,12 +466,19 @@ class Search {
   run(cost, upto) {
     const { m } = this.sys;
     const column = new Float64Array(m);
+    const unit = new Float64Array(m);
+    let d = this.reduced(cost, upto);
+    let w = new Float64Array(upto).fill(1);
     for (;;) {
       if (this.budget.exhausted) return { status: 'limit', reason: 'budget' };
-      const y = this.duals(cost);
-      const pick = this.entering(cost, y, upto);
+      let pick = this.price(d, w, upto);
       this.work(this.sys.cols.start[this.sys.n] + this.factor.k * this.factor.k + m);
-      if (!pick) return { status: 'optimal', y };
+      if (!pick) {
+        const y = this.duals(cost);
+        d = this.reduced(cost, upto, y);
+        pick = this.price(d, w, upto);
+        if (!pick) return { status: 'optimal', y };
+      }
       const { j: e, dir } = pick;
       const alpha = this.factor.ftran(this.sys.column(e, column));
       const hit = this.blocking(alpha, dir);
@@ -465,11 +496,15 @@ class Search {
       this.advance(alpha, dir, hit.step);
       const moved = this.val[e] + dir * hit.step;
       const h = this.head[hit.row];
+      this.pivotRow(hit.row, e, d, w, upto, alpha, unit);
       this.swap(hit.row, e, moved, hit.falling ? { bound: this.sys.lo[h], upper: 0 } : { bound: this.sys.hi[h], upper: 1 });
       this.factor.update(hit.row, alpha);
       this.stall = hit.step <= 1e-12 ? this.stall + 1 : 0;
       this.bland = this.stall > this.stallLimit;
-      if (this.factor.etas.length >= REFACTOR_EVERY && !this.refactor()) return { status: 'limit', reason: 'numerics' };
+      if (this.factor.etas.length >= REFACTOR_EVERY) {
+        if (!this.refactor()) return { status: 'limit', reason: 'numerics' };
+        d = this.reduced(cost, upto);
+      }
     }
   }
 

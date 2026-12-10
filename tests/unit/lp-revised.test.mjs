@@ -340,10 +340,10 @@ const run = (p, extra = {}) => solveRevised({ ...p, budget: new Budget(Infinity)
 
 test('revised: pivot counts of fixed problems are pinned, so pricing, tie-breaking and bound flips cannot drift unnoticed', () => {
   const small = run(feasibleLP(rng(7), 40, 80, 0.2));
-  eq([small.status, small.iterations], ['optimal', 158]);
+  eq([small.status, small.iterations], ['optimal', 104]);
   const large = run(feasibleLP(rng(99), 60, 200, 0.1));
-  eq([large.status, large.iterations], ['optimal', 405]);
-  eq(run(kleeMinty(8)).iterations, 15);
+  eq([large.status, large.iterations], ['optimal', 361]);
+  eq(run(kleeMinty(8)).iterations, 39);
 });
 
 test('revised: a long run of degenerate pivots switches to Bland pricing, which finishes at the same optimum with more pivots', () => {
@@ -390,8 +390,8 @@ test('revised: right-hand sides in the hundreds of billions that are not exact i
 
 test('revised: Bland pricing starts only after a long run of degenerate pivots, and nondegenerate pivots reset the count', () => {
   const big = degenerateLP(100, 72, 119);
-  eq(run(big).iterations, 65);
-  eq(run(feasibleLP(rng(99), 60, 200, 0.1), { stall: 5 }).iterations, 405);
+  eq(run(big).iterations, 47);
+  eq(run(feasibleLP(rng(99), 60, 200, 0.1), { stall: 5 }).iterations, 361);
 });
 
 test('revised: the budget is polled before every pivot and ends the solve at once', () => {

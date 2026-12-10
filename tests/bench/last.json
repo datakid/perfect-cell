@@ -19,13 +19,13 @@
       "m": 65,
       "status": "optimal",
       "objective": 744,
-      "ms": 72,
+      "ms": 75,
       "runs": [
-        118,
-        72,
-        29
+        133,
+        75,
+        35
       ],
-      "withoutPresolveMs": 23,
+      "withoutPresolveMs": 28,
       "tableauMs": null,
       "agreesWithoutPresolve": true,
       "agreesWithTableau": null,
@@ -43,13 +43,13 @@
       "m": 625,
       "status": "optimal",
       "objective": 13344,
-      "ms": 609,
+      "ms": 463,
       "runs": [
-        632,
-        609,
-        579
+        494,
+        463,
+        432
       ],
-      "withoutPresolveMs": 539,
+      "withoutPresolveMs": 368,
       "tableauMs": null,
       "agreesWithoutPresolve": true,
       "agreesWithTableau": null,
@@ -67,15 +67,15 @@
       "n": 100,
       "m": 300,
       "status": "optimal",
-      "objective": 517.6257692176415,
-      "ms": 92,
+      "objective": 517.6257692176417,
+      "ms": 77,
       "runs": [
-        100,
-        92,
-        66
+        87,
+        77,
+        41
       ],
-      "withoutPresolveMs": 63,
-      "tableauMs": 1266,
+      "withoutPresolveMs": 41,
+      "tableauMs": 1349,
       "agreesWithoutPresolve": true,
       "agreesWithTableau": true,
       "limit": 250,
@@ -92,14 +92,14 @@
       "n": 200,
       "m": 600,
       "status": "optimal",
-      "objective": 932.2149006667737,
-      "ms": 309,
+      "objective": 932.2149006667736,
+      "ms": 193,
       "runs": [
-        316,
-        304,
-        309
+        193,
+        198,
+        190
       ],
-      "withoutPresolveMs": 293,
+      "withoutPresolveMs": 174,
       "tableauMs": null,
       "agreesWithoutPresolve": true,
       "agreesWithTableau": null,
@@ -117,15 +117,15 @@
       "n": 100,
       "m": 400,
       "status": "optimal",
-      "objective": -594.4604345863903,
-      "ms": 98,
+      "objective": -594.4604345863897,
+      "ms": 84,
       "runs": [
-        98,
-        98,
-        110
+        84,
+        84,
+        109
       ],
-      "withoutPresolveMs": 94,
-      "tableauMs": 5210,
+      "withoutPresolveMs": 78,
+      "tableauMs": 5846,
       "agreesWithoutPresolve": true,
       "agreesWithTableau": true,
       "limit": 300,
@@ -142,14 +142,14 @@
       "n": 200,
       "m": 800,
       "status": "optimal",
-      "objective": 472.64825958773383,
-      "ms": 564,
+      "objective": 472.6482595877344,
+      "ms": 528,
       "runs": [
-        565,
-        555,
-        564
+        528,
+        517,
+        538
       ],
-      "withoutPresolveMs": 527,
+      "withoutPresolveMs": 521,
       "tableauMs": null,
       "agreesWithoutPresolve": true,
       "agreesWithTableau": null,
@@ -166,15 +166,15 @@
       "n": 60,
       "m": 80,
       "status": "optimal",
-      "objective": -507.35587274564193,
+      "objective": -507.3558727456423,
       "ms": 14,
       "runs": [
-        18,
+        19,
         14,
-        8
+        9
       ],
       "withoutPresolveMs": 6,
-      "tableauMs": 158,
+      "tableauMs": 175,
       "agreesWithoutPresolve": true,
       "agreesWithTableau": true,
       "limit": 50,
@@ -195,10 +195,10 @@
       "runs": [
         2,
         2,
-        4
+        8
       ],
       "withoutPresolveMs": 0,
-      "tableauMs": 81,
+      "tableauMs": 92,
       "agreesWithoutPresolve": true,
       "agreesWithTableau": true,
       "limit": 50,
@@ -217,12 +217,12 @@
       "n": 500,
       "m": 2000,
       "status": "optimal",
-      "objective": 2801.1225578252506,
-      "ms": 8377,
+      "objective": 2801.122557825251,
+      "ms": 3671,
       "runs": [
-        8377
+        3671
       ],
-      "withoutPresolveMs": 8329,
+      "withoutPresolveMs": 3579,
       "tableauMs": null,
       "agreesWithoutPresolve": true,
       "agreesWithTableau": null,
@@ -240,12 +240,12 @@
       "n": 500,
       "m": 2000,
       "status": "optimal",
-      "objective": -568.5780137771967,
-      "ms": 15068,
+      "objective": -568.5780137771898,
+      "ms": 8182,
       "runs": [
-        15068
+        8182
       ],
-      "withoutPresolveMs": 15074,
+      "withoutPresolveMs": 8053,
       "tableauMs": null,
       "agreesWithoutPresolve": true,
       "agreesWithTableau": null,

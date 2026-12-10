@@ -64,3 +64,16 @@ export function metering() {
 export function charge(units) {
   if (active !== null) active.charge(units);
 }
+
+export function meterWork(R, onProgress) {
+  const meter = new Budget(Infinity, onProgress);
+  Object.defineProperty(R, 'work', {
+    enumerable: true,
+    get: () => meter.work,
+    set: v => {
+      const added = v - meter.work;
+      if (added > 0 && Number.isFinite(added)) meter.charge(added);
+      else meter.work = v;
+    }
+  });
+}
