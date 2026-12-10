@@ -326,24 +326,6 @@
   },
   {
    "task": "A1c",
-   "id": "det-chain",
-   "field": "time",
-   "new": "352 ms"
-  },
-  {
-   "task": "A1c",
-   "id": "det-wholecurve",
-   "field": "notes",
-   "new": "Whole numbers found by branch and bound across 27 sub-problems."
-  },
-  {
-   "task": "A1c",
-   "id": "det-wholecurve",
-   "field": "time",
-   "new": "712 ms"
-  },
-  {
-   "task": "A1c",
    "id": "g1-kink",
    "field": "answers",
    "new": "y 5,000|x 5,016.982"
@@ -407,6 +389,22 @@
    "id": "adv-008",
    "field": "rows",
    "new": "✓ 5,000 ≤ 5,000tight|✓ 0 ≤ 5,016.982 ✓ 5,016.982 ≤ 10,000|▲ 5,000"
+  },
+  {
+   "task": "A1d",
+   "field": "time",
+   "id": "det-wholecurve"
+  },
+  {
+   "task": "A1d",
+   "field": "time",
+   "id": "det-chain"
+  },
+  {
+   "task": "A1d",
+   "id": "det-wholecurve",
+   "field": "notes",
+   "new": "Whole numbers found by branch and bound across 27 sub-problems."
   }
  ]
 }

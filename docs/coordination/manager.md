@@ -15,7 +15,7 @@ Only the manager edits this branch. It is never merged.
 | Branch | Head | Gate (phase 0) | Browser | Comparison |
 |---|---|---|---|---|
 | sonnet-1 (trunk) | 791994e | PASS, unit 870 | 25/25 | new=0; open S2=78, S0=1, A1b=16, I1b=4 |
-| sonnet-a | b855130 | PASS, unit 192 | 4/4 | 15 differences, recorded as A1c |
+| sonnet-a | b855130 | PASS, unit 192 | 4/4 | differences recorded as A1c and A1d |
 | sonnet-3 | 0dfddab | in trunk | in trunk | in trunk |
 
 Heads above are before the commit that points `CLAUDE.md` here. `PHASE` is 0, so no later phase is officially done.
@@ -35,10 +35,11 @@ Heads above are before the commit that points `CLAUDE.md` here. `PHASE` is 0, so
 | [>] | M1: merge `origin/sonnet-1` into `sonnet-a` | conflicts in `src/engine/solve.js` (keep progress reporting and your witness check) and `dist/` | none | quality bar 1 to 3 |
 | [>] | A1b: warn "appears only once" only when a similar name exists (a likely typo); restore the full stops on the three info notes | `src/engine/diagnostics.js`, where the warning is raised, the W_NAME_USED_ONCE row of `plan/CONTRACTS.md`, tests | M1 | `g7-typo` still warns; A1b=0 |
 | [>] | A1c: among equally good answers, stay near the start as the baseline does | `src/engine/solve.js`, `solvers/bfgs.js`, tests | M1 | A1c=0, S0 not worse |
-| [!] | A2: p1.s9 gate and relock | `tools/check.mjs`, `tests/{LOCK.sha256,mutants.json,ratchet.json}`, `docs/STATUS.md`, `PHASE` | M1, A1b, A1c | golden comparison really runs (today `--phase 1` shows `golden=0/0`), M8 and M10 to M16 killed, `PHASE` = 1 |
+| [>] | A1d: heavy whole-number sheets take longer than the baseline (`det-wholecurve` 715 ms against 351, `det-chain` 352 against 246). Cause not confirmed; look at the witness check first | `src/engine/solve.js`, `solvers/bfgs.js` | none | A1d=0; any part caused by the progress meter belongs to S0 |
+| [!] | A2: p1.s9 gate and relock | `tools/check.mjs`, `tests/{LOCK.sha256,mutants.json,ratchet.json}`, `docs/STATUS.md`, `PHASE` | M1, A1b, A1c, A1d | golden comparison really runs (today `--phase 1` shows `golden=0/0`), M8 and M10 to M16 killed, `PHASE` = 1 |
 | [!] | A3: gatekeeper for phase 2 onward, corpus cases for the draft's known gaps, review of trunk merges | locked files, `tests/corpus/` | A2, I3 | each phase has its gate line in STATUS |
 
-Do not start A2 before A1b and A1c: relocking first can freeze both gaps into the tests.
+Do not start A2 before A1b, A1c and A1d: relocking first can freeze these gaps into the tests.
 
 ## sonnet-1
 

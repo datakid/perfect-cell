@@ -37,3 +37,4 @@ Only the manager signs off. It needs `compare.mjs --release` to print PASS (`ope
 | A1b | "appears only once" on ordinary sheets; three notes lost their full stop |
 | A1c | On sheets with many equally good answers, `sonnet-a` picks points far from the start (x = 28.3, baseline 0) |
 | I1b | The header is taller than the baseline at 320, 360, 390 and 768 |
+| A1d | On `sonnet-a`, `det-wholecurve` and `det-chain` answer 1.4 to 2 times slower than the baseline |
