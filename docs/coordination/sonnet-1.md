@@ -153,3 +153,15 @@ Merging the two branches needs no relock: unit and property tests are discovered
 
 - `qp.js` waits for `src/engine/num/rational.js` from sonnet-3 (now available) and for the model classes of phase 1. The `enclosure` and `gap` certificates and the checker for them wait for the result codec.
 - Wiring the phase 7 modules into the page, the phase 6 lexer and parser changes (`unit`, `conv` nodes, `if`, lists) and phase 8 documentation and CI wait until phases 1 and 2 settle.
+
+## Manager log
+
+### I1 phone overflow, I2 phase 7 on the async solver (head deb3d88)
+
+- Gate: `unit=870/870 props=26/26 corpus=66/66 golden=74/74 lock=ok ratchet=61>=61 RESULT=PASS`. Browser: 25/25 (legacy parity 4, diagnostics 1, worker 9, phase 7 11).
+- Merged: sonnet-3 up to `0dfddab` (p2.page, p4.devex, S1). Not merged: sonnet-a `b855130` (waits for A2 and I3 on the board).
+- I1: cause was `.dd{position:relative}` with `.menu{left:0}` below 900px, so each menu hung off its own button and the later ones ran past the screen (112 px at 320, 72 at 360, 42 at 390). Below 700px the menus now anchor to the tools row. Test: `the page never scrolls sideways and every menu and control stays inside the screen`, widths 320, 360, 390, 768, 1200, menus closed and open; it failed before the fix with over=112 at 320.
+- I2: `main.js` gives phase 7 the rendered model, its result and the sheet that produced them, so CSV, JSON and print never use newer text with an older result. Line announcements skip rows left over from an older solve and still read error rows. Answer rows keep focus when the plot arrives late. Tests: `during a slow solve export and announcements never pair the new text with the old result` (worker postMessage delayed by 1.5 s); a mutant that announces stale rows is caught; `the hosted build installs its worker, precaches the page and reloads offline` passes.
+- Quality bar 4: side-by-side screenshots of `legacy/index.html` and the page at 390 and 1200, menu closed and with Export open, were looked at. At 1200 the only differences are the three added buttons and slightly darker line numbers. At 390 the added buttons push Auto, Light, Dark to a second row, which adds one row of height.
+- Files touched: `src/main.js`, `src/ui/phase7.js`, `src/ui/styles.css`, `tests/browser/phase7-ui.test.mjs`, `tests/unit/bundle-worker.test.mjs` (fake page now has `MutationObserver`, `URLSearchParams`, `window.location`, `document.querySelector`), `dist/perfect-cell.html`.
+- Seen once and not reproduced in three reruns: legacy parity step `spec dialog` differed by 70 pixels against the limit of 64. Nothing was loosened.
