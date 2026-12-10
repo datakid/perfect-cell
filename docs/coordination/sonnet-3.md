@@ -161,3 +161,12 @@ Last action: mutation battery of the page orchestration in `src/main.js` through
 ### Quality bar 3 and 4 for the earlier page work (checked by sonnet-3 on 660cd7b)
 - Sideways scroll, legacy, modular page and dist at 320, 360, 390, 768, 1200: 0 px everywhere. Modular page with the examples menu open at the same widths: 0 px.
 - Screenshots of `legacy/index.html` next to the modular page at 390 and 1200 with the default sheet, looked at: same layout, same numbers, same plot, same chips.
+
+### S2 preparation (no repository file changed; measured with a scratch script on sonnet-1 trunk 791994e)
+- Trunk gate on 791994e from my checkout: unit 870/870, props 26/26, corpus 66/66, golden 74/74, PASS. sonnet-1 has merged my work up to 0dfddab (S1 included); my branch now equals the trunk.
+- Method: every example, golden and corpus sheet (147). 97 are linear by the AST, 17 of those have whole numbers (stay on the current path), 80 were solved twice: by `solve()` as it is, and by `exactProblem` + `solveExact` + `certificateOf` + `certify`.
+- Values: 64 compared, 0 differ by more than 1e-6 relative. Statuses: 16 differ, all of them sheets without unknowns (`calc`, `empty`: the early exits of `solve()` must stay first) and the tolerance sheet `x = ?` with `tolerance 1e-3` (old `solved`, exact `infeasible`: this is the §9.5 case, exact first, then the numeric run with `userTolOverride`, trust at most `verified`, note `N_TOL_OVERRIDES_EXACT`).
+- Trust: 61 of the 64 reach `exact`. The other three are the same sheet (examples[1], golden ex2, root-006, the loan with `(1 + rate)^-months`, months = 360): the power is past the 64 cap of `eval/affine.js`, so the value enters as a double, `inexactInput` caps it at `verified`, and the checker in `certify.js` refuses the power as well. That is the specified behaviour, not a bug.
+- Time: all 80 sheets, current path 33 ms, exact path 17 ms in total.
+- Open question for the owner (only if the loan example should read `proven exact`): raise the exponent cap from 64 to about 512 in `eval/affine.js` and `certify.js` under a bit-length budget; the numbers stay below 10 000 bits. Not done, it changes a number in `plan/CONTRACTS.md` section 9.1.
+- What S2 needs from others: A2 and I3 on the board, then `solve.js` released (sonnet-a's p1.s8 head b855130 changed `solve.js` on the numeric path only; the LP branch it will touch is the `relax`/`linear`/`simplex` part).
