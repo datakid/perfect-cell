@@ -7,9 +7,11 @@ import { lm } from './solvers/lm.js';
 import { linear, simplex } from './solvers/lp/tableau.js';
 import { milp } from './solvers/milp.js';
 import { polish } from './solvers/numeric.js';
+import { meterWork } from './progress.js';
 
-export function solve(M) {
+export function solve(M, options = {}) {
   const t0 = performance.now(), n = M.unk.length, R = { alts: [], notes: [], nodes: 0, runs: 0, work: 0 }, T = M.tol, sz = M.names.length + M.cons.length + 1;
+  if (options.onProgress) meterWork(R, options.onProgress);
   if (T.set) R.notes.push(note('N_TOLERANCE_SET', 'Tolerance set: rules within ' + EXP(T.feas) + ', whole numbers and audit within ' + EXP(T.audit) + '.'));
   const audit = x => { const E = M.run(x); let v = 0; for (const c of M.cons) { const d = (c.l(E) - c.r(E)) * c.s; v = Math.max(v, c.op === '=' ? Math.abs(d) : c.op === '<' ? d : -d); } for (const i of M.ints) v = Math.max(v, Math.abs(x[i] - Math.round(x[i]))); return v; };
   const fin = (status, x) => {

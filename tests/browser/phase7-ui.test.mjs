@@ -195,6 +195,7 @@ test('line and verdict announcements and keyboard access to the answer rows', as
     const before = await page.innerHTML('#vbody');
     await page.focus('#vbody .arow[data-v="1"]');
     await page.keyboard.press('Enter');
+    await page.waitForTimeout(500);
     const after = await page.innerHTML('#vbody');
     ok(before !== after);
     eq(await page.evaluate(() => document.activeElement.dataset.v), '1');

@@ -137,16 +137,36 @@ export function initPhase7({ ed, seed, get, setText, toast, copy }) {
     }
   };
 
+  let restore = null;
+  let restoreTimer = null;
+  const refocus = () => {
+    if (restore === null) return;
+    const next = $('vbody').querySelector('.arow[data-v="' + restore + '"]');
+    if (next && document.activeElement !== next) next.focus();
+  };
+
+  new MutationObserver(() => {
+    mark();
+    refocus();
+  }).observe($('vbody'), { childList: true, subtree: true });
+
+  document.addEventListener('focusin', e => {
+    if (!$('vbody').contains(e.target)) restore = null;
+  });
+
   $('vbody').addEventListener('keydown', e => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     const el = e.target.closest('.arow');
     if (!el) return;
     e.preventDefault();
-    const v = el.dataset.v;
+    restore = el.dataset.v;
+    clearTimeout(restoreTimer);
+    restoreTimer = setTimeout(() => {
+      restore = null;
+    }, 1500);
     el.click();
     mark();
-    const next = $('vbody').querySelector('.arow[data-v="' + v + '"]');
-    if (next) next.focus();
+    refocus();
   });
   $('vbody').addEventListener('click', mark);
 
@@ -223,8 +243,7 @@ export function initPhase7({ ed, seed, get, setText, toast, copy }) {
 
   const exportAction = b => {
     flush();
-    const { M, SOL } = get();
-    const text = ed.value;
+    const { M, SOL, text } = get();
     const name = sheets.active.name;
     if (b.dataset.a === 'csv') {
       downloadFile(document, { name: fileName(name, 'csv'), type: 'text/csv;charset=utf-8', text: '\ufeff' + exportCSV(resultRows(text, linesFor(M, SOL))) });

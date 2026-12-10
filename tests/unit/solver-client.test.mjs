@@ -359,3 +359,60 @@ test('client: errors from a sheet that does not build come back through the erro
   ok(h.log.errors[0].message.startsWith('Line 1: '));
   eq(h.client.busy, false);
 });
+
+test('client: cancel drops a result still on its way and leaves the client idle', () => {
+  const h = harness();
+  const seq = h.client.solve(PRICE);
+  h.workers[0].say({ type: 'ready' });
+  h.client.cancel();
+  eq(h.client.busy, false);
+  h.workers[0].say(resultMessage(seq));
+  eq(h.log.results, []);
+});
+
+test('client: cancel of a running solve ends that worker and the next solve starts a fresh one', () => {
+  const h = harness();
+  h.client.solve(PRICE);
+  h.client.cancel();
+  eq(h.workers[0].terminated, true);
+  eq(h.client.seq, 2);
+  const seq = h.client.solve('x = 1');
+  eq(seq, 3);
+  eq(h.workers.length, 2);
+  eq(h.workers[1].sent, [{ type: 'solve', seq: 3, text: 'x = 1', plotVar: 0 }]);
+});
+
+test('client: cancel of an idle client keeps its worker, and nothing can be re-plotted until the next solve', () => {
+  const h = harness();
+  const seq = h.client.solve(PRICE);
+  h.workers[0].say({ type: 'ready' });
+  h.workers[0].say(resultMessage(seq));
+  eq(h.client.plot(0), true);
+  h.client.cancel();
+  eq(h.workers[0].terminated, false);
+  eq(h.client.plot(0), false);
+  const next = h.client.solve(PRICE);
+  h.workers[0].say(resultMessage(next));
+  eq(h.client.plot(0), true);
+});
+
+test('client: cancel stops the slow timer, so no slow notice follows it', () => {
+  const h = harness();
+  h.client.solve(PRICE);
+  h.advance(SLOW_MS - 10);
+  h.client.cancel();
+  h.advance(SLOW_MS * 3);
+  eq(h.log.slow, []);
+  eq(h.pending(), 0);
+});
+
+test('client: progress after a cancel is dropped', () => {
+  const h = harness();
+  const seq = h.client.solve(PRICE);
+  h.advance(SLOW_MS + 1);
+  h.workers[0].say({ type: 'progress', seq, work: 4194304 });
+  eq(h.log.progress.length, 1);
+  h.client.cancel();
+  h.workers[0].say({ type: 'progress', seq, work: 8388608 });
+  eq(h.log.progress.length, 1);
+});

@@ -44,7 +44,7 @@ export function lineViews(M, R) {
   return M.out.map((row, i) => {
     const view = lineView(M, R, row, i, good);
     const warning = M.diagnostics.find(d => d.line === i && d.severity === 'warning');
-    return warning && row.k !== 'err' ? { ...view, diag: warning } : view;
+    return warning ? { ...view, diag: warning } : view;
   });
 }
 
