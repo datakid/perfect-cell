@@ -405,6 +405,11 @@
    "id": "det-wholecurve",
    "field": "notes",
    "new": "Whole numbers found by branch and bound across 27 sub-problems."
+  },
+  {
+   "task": "A1d",
+   "field": "time",
+   "id": "adv-005"
   }
  ]
 }

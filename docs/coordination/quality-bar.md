@@ -20,7 +20,7 @@ node tools/build.mjs
 node /tmp/pcm/docs/coordination/compare.mjs
 ```
 
-It takes about 3 minutes. It checks what is on screen for 140 sheets, time to answer, header height and sideways scroll at five widths, and page errors. It does not check colour, spacing, motion, keyboard use or print; rule 4 and the browser tests cover those.
+It takes about 3 minutes. Timings vary with machine load, so rerun once before acting on a lone `time` line. It checks what is on screen for 140 sheets, time to answer, header height and sideways scroll at five widths, and page errors. It does not check colour, spacing, motion, keyboard use or print; rule 4 and the browser tests cover those.
 
 `NEW` lines are regressions until the manager says otherwise. If one is an intended change, put it in your notes with the reason, keep it off the trunk and carry on with your next task. Only the manager edits `accepted.json`.
 
