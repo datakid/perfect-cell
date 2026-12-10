@@ -53,7 +53,7 @@ test('the caps apply after the table, in order', () => {
   eq(t('unbounded', 0, { completeSearch: true, budgetHit: true }), 'verified');
 });
 
-test('a certificate that is not accepted changes nothing, and none is accepted before phase 3', () => {
+test('a certificate that is not accepted changes nothing', () => {
   const c = { kind: 'lp-optimal' };
   eq(t('optimal', 0, { completeSearch: true }, c), 'verified');
   eq(t('optimal', 0, {}, c), 'unproven');

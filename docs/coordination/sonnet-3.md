@@ -143,3 +143,17 @@ Last action: mutation battery of the page orchestration in `src/main.js` through
 ### Merge notes
 - `tests/ratchet.json` conflicts on every merge: take the field-wise maximum, then run the gate.
 - Workflow hygiene: run `tools/build.mjs` after any change to `src/engine`, or `dist/` goes stale.
+
+## Manager log (sonnet-3)
+
+### S1 certificate acceptance, done, waiting for the manager's check
+- Files: `src/engine/audit/certify.js` (now owned by sonnet-3), `tests/unit/certify-exact.test.mjs` (new), `tests/unit/certify.test.mjs` (one test title changed, body unchanged), `dist/` rebuilt because `certify.js` is bundled.
+- Gate: `--phase 0` PASS, unit 828/828, props 26/26, corpus 66/66, golden 74/74, lint ok (L4 holds: `certify.js` imports nothing). Browser: 15/15.
+- What `accepts()` does: re-reads the rows and the goal from the model's own ASTs with its own BigInt rationals (names and definitions expanded, `%`, `/` and `^` of constants, products only with a constant side), then checks the certificate: `lp-feasible` (point satisfies every row), `lp-optimal` (feasible point, dual signs by row sense, `A^T y = c`, `c.x = b.y`), `lp-unbounded` (feasible point, ray keeps every row, `c.ray < 0`), `lp-infeasible` (Farkas vector, either sign convention, signs by row sense, `sum u.a = 0`, `sum u.b` of the refuting sign). The kind must match the status (a solved sheet takes `lp-feasible` or `lp-optimal`), the displayed point must equal the proved point to 1e-9 relative, whole-number sheets, constants like pi, products of unknowns, fractional powers and every other kind (`milp`, `qp-kkt`, `enclosure`, `gap`) are refused, so they fall back to the float rules. A model or result it cannot read is a refusal.
+- Checks: 600 random sheets reach `exact` and the oracle (`tests/oracle/check-cert.mjs`) accepts each certificate; on 1800 tampered certificates the checker and the oracle give the same verdict every time; 51 mutants of the checker, 50 killed, the survivor is the catch-all version of the error handler (lint L8 forbids it anyway).
+- Not wired: `solve.js` does not pass certificates yet (S2, after A2 and I3). Nothing changes for the user until then.
+- Merge: only `dist/` will conflict; rebuild it with `node tools/build.mjs`.
+
+### Earlier steps (already pushed before the board)
+- p2.page, p2.progress, p2.tests, p2.view, p4.devex: see the step log above. Heads: c52e3da, f8d55b6, c98d7c8, 1a9c429, d171d8a. Gate and browser results as in the manager's table for d171d8a (unit 809, props 26, browser 15/15).
+- p4 speed: waiting on the owner as the board says; nothing more is done on it.
