@@ -1,3 +1,15 @@
+# Follow the manager
+
+A manager directs this repo. Before anything else, before each new task, and after every context reset:
+
+    git fetch origin
+    git show origin/manager:docs/coordination/manager.md
+    git show origin/manager:docs/coordination/quality-bar.md
+
+Do what the board says for your branch. Where the board differs from the rest of this file, the board wins.
+
+---
+
 # CLAUDE.md: standing orders for the builder agent
 
 You are finishing Perfect Cell. Read these files in this order before you touch anything, and again after any context reset:
