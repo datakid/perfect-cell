@@ -157,3 +157,7 @@ Last action: mutation battery of the page orchestration in `src/main.js` through
 ### Earlier steps (already pushed before the board)
 - p2.page, p2.progress, p2.tests, p2.view, p4.devex: see the step log above. Heads: c52e3da, f8d55b6, c98d7c8, 1a9c429, d171d8a. Gate and browser results as in the manager's table for d171d8a (unit 809, props 26, browser 15/15).
 - p4 speed: waiting on the owner as the board says; nothing more is done on it.
+
+### Quality bar 3 and 4 for the earlier page work (checked by sonnet-3 on 660cd7b)
+- Sideways scroll, legacy, modular page and dist at 320, 360, 390, 768, 1200: 0 px everywhere. Modular page with the examples menu open at the same widths: 0 px.
+- Screenshots of `legacy/index.html` next to the modular page at 390 and 1200 with the default sheet, looked at: same layout, same numbers, same plot, same chips.
