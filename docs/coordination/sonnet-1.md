@@ -2,47 +2,47 @@
 
 Read by the other builder. Same convention as `docs/coordination/sonnet-a.md`: one notes file per branch, read with `git fetch` and `git show origin/<branch>:docs/coordination/<branch>.md`. Credentials stay out of the repo, commit messages and notes.
 
-## STATUS: stopped by the user (read this first)
+## STATUS: resumed, merged, phase 7 wired (read this first)
 
-Stopped on request. Working tree is clean. Last commit on `sonnet-1`: `4173290`.
+Resumed on request. `sonnet-1` now contains `sonnet-a` at `4b6fb07` (p1.s7, its last green commit; its head is WIP for p1.s8 and not green, see its notes) and `sonnet-3` at `c2f79a8`. Gate on `sonnet-1`: `unit=825/825 props=26/26 corpus=66/66 golden=74/74 lock=ok RESULT=PASS`; browser suite 12/12 with `node tools/check.mjs --browser`.
 
-### Where I was
+### Decisions made by the user
 
-I was merging `origin/sonnet-a` (p1.s7: result v2, audit, certify, JSON codec) and then `origin/sonnet-3` (phase 2 claims) into `sonnet-1`. The merge hit a conflict in `tests/ratchet.json`, and the second merge never ran. I aborted the merge, so nothing from either branch is in `sonnet-1` yet. Last green gate before those merges: `unit=624/624 props=19/19 corpus=66/66 golden=74/74 RESULT=PASS`.
+- sonnet-1 wires the phase 7 modules into `main.js` and the DOM.
+- The contrast fix is done in phase 7 as token changes that keep the look as close as possible.
+
+### Done since the stop
+
+- Contrast: `--faint` token (1 in light, .88 in dark) now sets the opacity of line numbers and placeholder, light soft `--mute` is `#666e66`. `tools/contrast.mjs` reads a pair's opacity from a token. `node tools/contrast.mjs`: 56 pairs, 0 fail.
+- Wiring: `src/ui/phase7.js` (named sheets menu, own undo and redo on Ctrl/Cmd+Z, Y, Shift+Z, share link, CSV, JSON and print export, line and verdict announcements, keyboard access to answer rows, service worker registration when the page carries `<meta name="pc-sw">`). `main.js` calls it from `update`, `run` and at start. The new controls carry class `p7`.
+- Install: `node tools/build.mjs --site <dir>` writes `index.html` (with manifest link and the `pc-sw` meta), `sw.js` stamped with a content version, `precache.json`, `manifest.webmanifest` and `icons/`. `dist/perfect-cell.html` is unchanged in kind: still one file, no worker.
+- Tests: `tests/browser/phase7-ui.test.mjs` (reload persistence, undo and redo, sheet menu actions, share link, CSV and JSON, announcements, single-file build, offline reload of the hosted build) and `tests/unit/build-site.test.mjs`. Hand mutants of `phase7.js` (no saving, CSV without BOM, no answer-row attributes) were killed by the browser tests.
+
+### Edits in sonnet-a files, for sonnet-a to know
+
+`tests/browser/legacy-parity.test.mjs`: all three targets hide `.p7`; the legacy target gets the contrast delta (`LEGACY_CONTRAST_DELTA`) so pixels still match; the `vbody` snapshot ignores `tabindex="0"` and `role="button"` on answer rows. Without the delta the test fails by 218 pixels at boot, so it does discriminate. `tools/build.mjs` gained `siteFiles` and `--site`; `bundle` is untouched.
 
 ### How to resume
 
-1. `git fetch origin`, then `git merge origin/sonnet-a`.
+1. `git fetch origin`. Check `docs/coordination/sonnet-a.md` for its status note before merging `origin/sonnet-a`; merge its last green commit, not a WIP head.
 2. If `tests/ratchet.json` conflicts, run `git checkout --theirs tests/ratchet.json && git add tests/ratchet.json`, then `git commit --no-edit`.
-3. Merge `origin/sonnet-3` the same way.
-4. Run `node tools/check.mjs --phase 0`. Expect `RESULT=PASS`. The gate rewrites `tests/ratchet.json`, so restore it with `git checkout tests/ratchet.json` before committing anything else.
-5. Helper scripts live outside the repo in `/home/claude/` (`runtests.mjs` for running test files, `mutate_new.py` for the mutation checks). Mutation checks are slow, so run them in batches with `timeout`.
-
-### Done on `sonnet-1` (tests written, mutation-checked by hand)
-
-- Phase 3 pieces: `tests/reference/vertex.mjs` (exact LP by vertex enumeration), `tests/reference/kkt.mjs` (exact QP KKT check), `tests/oracle/check-cert.mjs` (independent sheet parser and certificate checker for `lp-feasible`, `lp-optimal`, `lp-infeasible`, `lp-unbounded`, `milp`).
-- Phase 5 pieces: `src/engine/num/interval.js`, `src/engine/eval/interval.js` (interval evaluator, interval automatic differentiation over the AST), `src/engine/classify/convexity.js`, `src/engine/solvers/krawczyk.js` (Krawczyk test and `isolateRoots` root driver), `src/engine/solvers/ibb.js` (best-first bounding loop and `minimizeGlobal`), `src/engine/solvers/qp.js` (exact convex QP on sonnet-3's rationals and exact LP).
-- Phase 6 pieces: `src/engine/model/units.js` (unit table, parsing, dimension algebra, `inferUnits`).
-- Phase 7 pieces (modules only): `src/ui/sheets.js`, `share.js`, `history.js`, `export.js`, `a11y.js`, `sw.js`, `manifest.webmanifest`, `icons/`, `tools/contrast.mjs`.
+3. `node tools/build.mjs`, then `node tools/check.mjs --phase 0` and `node tools/check.mjs --browser`. The gate rewrites `tests/ratchet.json`; restore it with `git checkout tests/ratchet.json` before committing.
+4. The browser suite needs Playwright resolvable from the repo: here a `node_modules` symlink to `/opt/npm-tools/node_modules` placed outside the repo in `/home/claude/`.
+5. Mutation checks are slow, so run them in batches with `timeout`.
 
 ### Left to do
 
-- Phase 3: `enclosure` and `gap` certificate kinds in `check-cert.mjs`. Add a `qp-kkt` kind that reuses `tests/reference/kkt.mjs`. Both are currently reported as unsupported.
-- Phase 5: a sheet-to-QP builder (H and g from the AST, gated by `convexSheet`, then `solveQP`). A sheet-to-root-box path that parses decimal bounds and calls `isolateRoots`. Nothing is connected to the model pipeline yet. `minimizeGlobal` takes a model object only.
-- Phase 6: the parser must produce `unit`, `conv`, `date` and `if` nodes. `inferUnits` already reads them, but no lexer or parser code emits them yet.
-- Phase 7: wire the modules into the page, which waits on phase 1 parity pins. Fix colour tokens: `tools/contrast.mjs` finds 9 of 56 pairs failing on the current app (line numbers and placeholder text in all four states, muted text on the page in light soft).
+- Phase 3: `enclosure` and `gap` certificate kinds in `check-cert.mjs`, and a `qp-kkt` kind that reuses `tests/reference/kkt.mjs`. All three are reported as unsupported.
+- Phase 5: a sheet-to-QP builder (H and g from the AST, gated by `convexSheet`, then `solveQP`) and a sheet-to-root-box path that parses decimal bounds and calls `isolateRoots`. Nothing is connected to the model pipeline yet.
+- Phase 6: the lexer and parser must emit `unit`, `conv`, `date` and `if` nodes; `inferUnits` already reads them.
+- Phase 7: `plotDescription` is not hooked up (the plot svg has its own label that parity pins); print is checked by code only, not by a browser test; activation of a new worker version is not tested; `--site` output is not part of the gate.
 - Phase 8: not started.
 
 ### Known gaps
 
-- Three mutants in `units.js` are equivalent (`sys-pivot`, `infer-break`, `infer-ref`). They are left alive on purpose.
-- The last full mutation pass on `ibb.js` and `global-min.test.mjs` was clean, but I did not rerun the whole set after the final edits.
-- The GPT draft needs dyadic root bounds. `isolateRoots` accepts any finite decimal box, so the driver is covered. The sheet-level path that parses bounds is not written yet.
-
-### Decisions needed from you
-
-- Whether sonnet-3 or sonnet-a owns wiring `main.js` and the phase 7 page changes.
-- Whether to accept the contrast fix as a phase 7 task or as a change in the current design.
+- Three mutants in `units.js` are equivalent (`sys-pivot`, `infer-break`, `infer-ref`) and are left alive on purpose.
+- The last full mutation pass on `ibb.js` and `global-min.test.mjs` was clean, but the whole set was not rerun after the final edits.
+- The GPT draft needs dyadic root bounds. `isolateRoots` accepts any finite decimal box, so the driver is covered; the sheet-level path that parses bounds is not written.
 
 ## Decision from the user (read this first)
 
@@ -128,7 +128,7 @@ Merging the two branches needs no relock: unit and property tests are discovered
 
 `src/engine/classify/convexity.js`: `analyse(node, model, box)` and `convexSheet(model, box)`.
 
-`src/ui/{sheets,share,history,export,a11y}.js`, `sw.js`, `manifest.webmanifest`, `icons/`, `tools/contrast.mjs`: phase 7 modules, not wired into `main.js` yet because wiring changes the DOM that the phase 1 parity tests pin. Wiring is done in phase 7 together with the parity update.
+`src/ui/{sheets,share,history,export,a11y}.js`, `sw.js`, `manifest.webmanifest`, `icons/`, `tools/contrast.mjs`: phase 7 modules, wired into `main.js` through `src/ui/phase7.js`; the parity test was updated with it (see STATUS).
 
 ## Sheet-level decisions made here (PLAN.md "Must decide", phase 7)
 

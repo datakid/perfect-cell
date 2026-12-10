@@ -225,3 +225,53 @@ test('the single file build runs the same controls without errors', async () => 
     await browser.close();
   }
 });
+
+test('the hosted build installs its worker, precaches the page and reloads offline', async () => {
+  const { mkdtempSync, writeFileSync, mkdirSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { dirname } = await import('node:path');
+  const { siteFiles } = await import('../../tools/build.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'site-'));
+  const { version, files } = siteFiles(ROOT);
+  for (const [name, data] of files) {
+    mkdirSync(dirname(join(dir, name)), { recursive: true });
+    writeFileSync(join(dir, name), data);
+  }
+  const { chromium } = require('playwright');
+  const server = await serve(0, dir);
+  const browser = await chromium.launch();
+  try {
+    const base = 'http://127.0.0.1:' + server.address().port + '/';
+    const ctx = await newContext(browser);
+    const { page, errors } = await openPage(ctx, base);
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    let cached = [];
+    for (let i = 0; i < 40 && cached.length < 5; i++) {
+      cached = await page.evaluate(async () => {
+        const out = [];
+        for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) out.push(k + ' ' + r.url);
+        return out;
+      });
+      if (cached.length < 5) await page.waitForTimeout(100);
+    }
+    eq(cached.length, 5);
+    ok(cached.every(c => c.includes(version)), cached.join('\n'));
+    const manifest = await page.evaluate(async () => (await fetch(document.querySelector('link[rel=manifest]').href)).json());
+    eq(manifest.name, 'Perfect Cell');
+    await page.reload();
+    await page.waitForTimeout(300);
+    ok(await page.evaluate(() => Boolean(navigator.serviceWorker.controller)));
+    await ctx.setOffline(true);
+    await page.reload();
+    await page.waitForTimeout(300);
+    await page.fill('#ed', 'x + y = 10\nx - y = 2');
+    await page.waitForTimeout(500);
+    ok((await page.textContent('#vbody')).length > 20);
+    eq(await page.evaluate(() => document.title), 'Perfect Cell');
+    eq(errors, []);
+    await ctx.close();
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});

@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, posix } from 'node:path';
 import vm from 'node:vm';
@@ -97,7 +98,35 @@ export function engineFromDist(html) {
   return new vm.Script(source + '\n;' + idOf('src/engine/index.js') + ';').runInContext(context);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+const DEV_VERSION = "const VERSION = 'dev';";
+const SITE_ASSETS = ['manifest.webmanifest', 'icons/icon.svg', 'icons/maskable.svg'];
+
+export function siteFiles(root = ROOT, html = bundle(root).html) {
+  if (!html.includes('</head>')) throw new Error('index.html has no head to extend');
+  const page = html.replace('</head>', () => '<link rel="manifest" href="manifest.webmanifest">\n<meta name="pc-sw" content="sw.js">\n</head>');
+  const worker = readFileSync(join(root, 'sw.js'), 'utf8');
+  if (worker.split(DEV_VERSION).length !== 2) throw new Error('sw.js must carry its version exactly once');
+  const files = new Map([['index.html', page]]);
+  for (const name of SITE_ASSETS) files.set(name, readFileSync(join(root, name)));
+  const hash = createHash('sha256');
+  for (const name of [...files.keys()].sort()) hash.update(name).update('\0').update(files.get(name)).update('\0');
+  const version = hash.update(worker).digest('hex').slice(0, 12);
+  const listed = ['./', ...files.keys()];
+  files.set('sw.js', worker.replace(DEV_VERSION, () => "const VERSION = '" + version + "';"));
+  files.set('precache.json', JSON.stringify({ version, files: listed }, null, 2) + '\n');
+  return { version, files };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes('--site')) {
+  const dir = process.argv[process.argv.indexOf('--site') + 1];
+  if (!dir || dir.startsWith('--')) throw new Error('--site needs a target folder');
+  const { version, files } = siteFiles(ROOT);
+  for (const [name, data] of files) {
+    mkdirSync(dirname(join(dir, name)), { recursive: true });
+    writeFileSync(join(dir, name), data);
+  }
+  process.stdout.write('wrote ' + files.size + ' files to ' + dir + ' (version ' + version + ')\n');
+} else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { html } = bundle(ROOT);
   const target = join(ROOT, 'dist', 'perfect-cell.html');
   if (process.argv.includes('--check')) {

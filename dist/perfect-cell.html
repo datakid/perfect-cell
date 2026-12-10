@@ -3244,6 +3244,12 @@ function initPhase7({ ed, seed, get, setText, toast, copy }) {
       toast('Opened shared sheet');
     }
   });
+  const worker = document.querySelector('meta[name="pc-sw"]');
+  if (worker && 'serviceWorker' in navigator && /^https?:$/.test(window.location.protocol)) {
+    const register = () => navigator.serviceWorker.register(worker.content).catch(() => {});
+    if (document.readyState === 'complete') register();
+    else window.addEventListener('load', register);
+  }
   window.addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flush());
 
