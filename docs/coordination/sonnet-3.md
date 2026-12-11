@@ -170,3 +170,14 @@ Last action: mutation battery of the page orchestration in `src/main.js` through
 - Time: all 80 sheets, current path 33 ms, exact path 17 ms in total.
 - Open question for the owner (only if the loan example should read `proven exact`): raise the exponent cap from 64 to about 512 in `eval/affine.js` and `certify.js` under a bit-length budget; the numbers stay below 10 000 bits. Not done, it changes a number in `plan/CONTRACTS.md` section 9.1.
 - What S2 needs from others: A2 and I3 on the board, then `solve.js` released (sonnet-a's p1.s8 head b855130 changed `solve.js` on the numeric path only; the LP branch it will touch is the `relax`/`linear`/`simplex` part).
+
+### S2 step 1 of 4: tolerance rule, loan sheets, bit cap, exact work (c1e0594)
+- Gate PASS: unit 924/924, props 29/29, corpus 66/66, golden 74/74, lint ok. Browser 25/25. COMPARE sheets=140 accepted=104 open=21 new=1; OPEN BY TASK S2=17 I1=4 (S2 was 20, A1d is gone after the merge). The one new line is `tol4 notes`, see below.
+- Files: `src/engine/solve.js` (tolerance rule, `N_EXACT_BITS`, `EXACT_WORK` 2e6 to 3e7), `src/engine/audit/certify.js` (powers), `src/engine/eval/affine.js` (`MAX_POWER` 64 to 512; the number is not in CONTRACTS), tests `solve-exact` (new), `certify-exact`, `affine-exact`, `certify`, `engine-split`.
+- tol2 now exact: a tolerance line caps trust only in the case of section 9.5 (exact says infeasible, the numeric run finds a point within tolerance). Before, any tolerance line capped at verified.
+- tol4 stays verified by contract and now carries `N_TOL_OVERRIDES_EXACT` (`Exactly infeasible; within tolerance 1e−3 at these values`). Manager: this is the `tol4 notes` NEW line; please add it to `accepted.json`. `engine-split.test.mjs` tolerates exactly that note on tol4 and asserts it is there once.
+- ex2 and root-006 (the loan) are proven exact, in about 25 ms. The cap of 512 keeps (1 + rate)^-360 exact (4046 bits, under the 4096-bit cap). The checker takes negative exponents and one BigInt power with a 20000-bit bound.
+- `N_EXACT_BITS` (`Numbers grew too large for the exact check, so this answer is verified, not proven exact.`) is emitted once when the exact run stops on the 4096-bit cap. The wording is mine; section 9.3 only names the code.
+- Exact work: dense LPs inside the 2500-cell guard need up to 1.3e7 units (about 100 ms) with whole-number coefficients, up to 2e8 with nine-digit decimals; at 3e7 the first group is exact and the second stays verified. Worst case added per solve about 0.3 s, in the worker.
+- Changed old tests: `certify.test.mjs` `x = 1, tolerance 1e-5, x + y = 4` verified to exact (follows section 9.5, same step); `affine-exact.test.mjs` pins 512/513 instead of 64/65.
+- Mutants of the new code: 21, 18 killed; survivors are `status !== 'infeasible'` against `solved || optimal` (the same set) and `M.ints.length ||` (no effect until whole-number certificates, step 2).
