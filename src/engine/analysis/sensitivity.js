@@ -167,3 +167,39 @@ export function rulePrices(problem, result, options = {}) {
   }
   return { prices, solves: ctx.solves, complete };
 }
+
+export function plainNumber(v) {
+  if (!isFinite(v)) return v !== v ? 'undefined' : v > 0 ? '∞' : '−∞';
+  if (Math.abs(v) < 1e-9) return '0';
+  if (Math.abs(v) >= 1e12 || Math.abs(v) < 1e-5) return v.toExponential(4).replace('e+', 'e').replace(/-/g, '−');
+  return (+v.toPrecision(7)).toLocaleString('en-US', { maximumFractionDigits: 7 }).replace('-', '−');
+}
+
+const bound = (q, infinity) => (q === null ? infinity : Q.toNumber(q));
+
+export function sensitivityOf(M, problem, result, options = {}) {
+  if (!M.obj) return null;
+  const found = rulePrices(problem, result, options);
+  if (!found) return null;
+  const maximise = M.obj.sign < 0;
+  const own = q => (maximise ? Q.neg(q) : q);
+  const rules = [];
+  for (const p of found.prices) {
+    const price = own(p.price);
+    const below = maximise ? Q.neg(p.up) : p.down;
+    const above = maximise ? Q.neg(p.down) : p.up;
+    if (Q.isZero(price) && Q.isZero(below) && Q.isZero(above)) continue;
+    const range = [bound(p.range[0], -Infinity), bound(p.range[1], Infinity)];
+    const number = Q.toNumber(price);
+    const line = M.cons[p.row].line;
+    const rule = { line, row: p.row, price: number, priceQ: problem.inexact ? null : Q.toString(price) };
+    if (p.degenerate) {
+      rule.down = Q.toNumber(below);
+      rule.up = Q.toNumber(above);
+    }
+    rule.range = range;
+    rule.sentence = 'One more on line ' + (line + 1) + ' ' + (number >= 0 ? 'adds ' : 'removes ') + plainNumber(Math.abs(number)) + ' ' + M.obj.label + '. Holds from ' + plainNumber(range[0]) + ' to ' + plainNumber(range[1]);
+    rules.push(rule);
+  }
+  return { rules, inputs: [] };
+}
