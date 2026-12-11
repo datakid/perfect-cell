@@ -1,3 +1,5 @@
+import { isPSD } from '../reference/kkt.mjs';
+
 const gcd = (a, b) => {
   a = a < 0n ? -a : a;
   b = b < 0n ? -b : b;
@@ -43,9 +45,9 @@ const IDENT = /^[A-Za-z_]\w*$/;
 const RELRE = /(<=|>=|=<|=>|==|=|<|>)/;
 const NAMES = text => text.split(/[\s,]+/).filter(Boolean).map(n => n.toLowerCase());
 
-function tokenize(text) {
+function tokenize(text, powers) {
   const out = [];
-  const re = /\s*(?:(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)|([A-Za-z_]\w*)|([-+*/()]))/y;
+  const re = powers ? /\s*(?:(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)|([A-Za-z_]\w*)|([-+*/()^]))/y : /\s*(?:(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)|([A-Za-z_]\w*)|([-+*/()]))/y;
   let pos = 0;
   while (pos < text.length) {
     re.lastIndex = pos;
@@ -60,8 +62,8 @@ function tokenize(text) {
   return out;
 }
 
-function parseExpression(text, slot) {
-  const tokens = tokenize(text);
+function parseExpression(text, slot, powers = false) {
+  const tokens = tokenize(text, powers);
   let i = 0;
   const peek = () => tokens[i];
   const take = () => tokens[i++];
@@ -82,7 +84,17 @@ function parseExpression(text, slot) {
       const a = unary();
       return p.v === '-' ? { t: 'neg', a } : a;
     }
-    return primary();
+    return power();
+  };
+  const power = () => {
+    const a = primary();
+    if (!powers || !peek() || peek().t !== 'op' || peek().v !== '^') return a;
+    take();
+    let s = 1;
+    if (peek() && peek().t === 'op' && (peek().v === '-' || peek().v === '+')) s = take().v === '-' ? -1 : 1;
+    const e = take();
+    if (!e || e.t !== 'num' || e.v[1] !== 1n || e.v[0] > 12n) throw new Unsupported('a power must be a whole number up to 12');
+    return { t: 'pow', a, n: Number(e.v[0]) * s };
   };
   const primary = () => {
     const p = take();
@@ -155,91 +167,101 @@ function affineOf(ast, resolve) {
   return go(ast);
 }
 
+function parseSheet(text, powers) {
+  const lines = text.split('\n').map(prepare);
+  const names = [], index = new Map(), defs = new Map(), items = [], ints = new Set();
+  const slot = name => {
+    if (!index.has(name)) {
+      index.set(name, names.length);
+      names.push(name);
+    }
+    return index.get(name);
+  };
+  for (const p of lines) {
+    if (p.k === 'none') continue;
+    if (p.k === 'int') {
+      p.names.forEach(n => ints.add(slot(n)));
+      continue;
+    }
+    if (p.k === 'obj') {
+      if (RELRE.test(p.t)) throw new Unsupported('goal with a relation');
+      items.push({ k: 'obj', dir: p.dir, ast: parseExpression(p.t, slot, powers) });
+      continue;
+    }
+    const parts = p.t.split(RELRE);
+    if (parts.length === 1) {
+      parseExpression(p.t, slot, powers);
+      continue;
+    }
+    if (parts.length === 3 && /^=+$/.test(parts[1]) && IDENT.test(parts[0].trim())) {
+      const key = parts[0].trim().toLowerCase();
+      const rhs = parseExpression(parts[2], slot, powers);
+      const s = slot(key);
+      if (!defs.has(s)) {
+        defs.set(s, rhs);
+        continue;
+      }
+    }
+    const asts = parts.filter((_, j) => j % 2 === 0).map(x => parseExpression(x, slot, powers));
+    const ops = [];
+    for (let j = 1; j < parts.length; j += 2) {
+      const o = parts[j].replace(/=/g, '');
+      ops.push(o === '<' ? '<=' : o === '>' ? '>=' : '=');
+    }
+    items.push({ k: 'rel', asts, ops });
+  }
+  const unknown = names.map((_, s) => s).filter(s => !defs.has(s));
+  if (!unknown.length) throw new Unsupported('no unknowns (auto-free is not checked)');
+  const column = new Map(unknown.map((s, i) => [s, i]));
+  return { names, index, defs, items, ints, unknown, column };
+}
+
 export function analyseSheet(text) {
   try {
-    const lines = text.split('\n').map(prepare);
-    const names = [], index = new Map(), defs = new Map(), items = [], ints = new Set();
-    const slot = name => {
-      if (!index.has(name)) {
-        index.set(name, names.length);
-        names.push(name);
-      }
-      return index.get(name);
-    };
-    for (const p of lines) {
-      if (p.k === 'none') continue;
-      if (p.k === 'int') {
-        p.names.forEach(n => ints.add(slot(n)));
-        continue;
-      }
-      if (p.k === 'obj') {
-        if (RELRE.test(p.t)) throw new Unsupported('goal with a relation');
-        items.push({ k: 'obj', dir: p.dir, ast: parseExpression(p.t, slot) });
-        continue;
-      }
-      const parts = p.t.split(RELRE);
-      if (parts.length === 1) {
-        parseExpression(p.t, slot);
-        continue;
-      }
-      if (parts.length === 3 && /^=+$/.test(parts[1]) && IDENT.test(parts[0].trim())) {
-        const key = parts[0].trim().toLowerCase();
-        const rhs = parseExpression(parts[2], slot);
-        const s = slot(key);
-        if (!defs.has(s)) {
-          defs.set(s, rhs);
-          continue;
-        }
-      }
-      const asts = parts.filter((_, j) => j % 2 === 0).map(x => parseExpression(x, slot));
-      const ops = [];
-      for (let j = 1; j < parts.length; j += 2) {
-        const o = parts[j].replace(/=/g, '');
-        ops.push(o === '<' ? '<=' : o === '>' ? '>=' : '=');
-      }
-      items.push({ k: 'rel', asts, ops });
-    }
-    const unknown = names.map((_, s) => s).filter(s => !defs.has(s));
-    if (!unknown.length) throw new Unsupported('no unknowns (auto-free is not checked)');
-    const column = new Map(unknown.map((s, i) => [s, i]));
-    const n = unknown.length, memo = new Map(), state = new Map();
-    const unit = j => ({ terms: new Map([[j, ONE]]), c: ZERO });
-    const resolve = name => {
-      const s = index.get(name);
-      if (!defs.has(s)) return unit(column.get(s));
-      if (state.get(s) === 1) throw new Unsupported('circular definition');
-      if (!memo.has(s)) {
-        state.set(s, 1);
-        memo.set(s, affineOf(defs.get(s), resolve));
-        state.set(s, 2);
-      }
-      return memo.get(s);
-    };
-    const vector = f => Array.from({ length: n }, (_, j) => f.terms.get(j) || ZERO);
-    const rows = [];
-    let c = Array(n).fill(ZERO), goal = false, constant = ZERO;
-    for (const item of items) {
-      if (item.k === 'obj') {
-        const f = affineOf(item.ast, resolve);
-        const sgn = item.dir === 1 ? ONE : neg(ONE);
-        c = vector(f).map(v => mul(v, sgn));
-        constant = mul(f.c, sgn);
-        goal = true;
-        continue;
-      }
-      const fs = item.asts.map(a => affineOf(a, resolve));
-      item.ops.forEach((op, j) => {
-        const l = fs[j], r = fs[j + 1];
-        const terms = new Map(l.terms);
-        for (const [k, v] of r.terms) terms.set(k, sub(terms.get(k) || ZERO, v));
-        rows.push({ a: vector({ terms }), op, b: neg(sub(l.c, r.c)) });
-      });
-    }
-    return { ok: true, names: unknown.map(s => names[s]), n, rows, c, constant, goal, ints: unknown.map((s, i) => (ints.has(s) ? i : -1)).filter(i => i >= 0) };
+    return affineModel(parseSheet(text, false), true);
   } catch (error) {
     if (error instanceof Unsupported) return { ok: false, unsupported: true, reason: error.message };
     throw error;
   }
+}
+
+function affineModel(parsed, withObjective) {
+  const { names, index, defs, items, ints, unknown, column } = parsed;
+  const n = unknown.length, memo = new Map(), state = new Map();
+  const unit = j => ({ terms: new Map([[j, ONE]]), c: ZERO });
+  const resolve = name => {
+    const s = index.get(name);
+    if (!defs.has(s)) return unit(column.get(s));
+    if (state.get(s) === 1) throw new Unsupported('circular definition');
+    if (!memo.has(s)) {
+      state.set(s, 1);
+      memo.set(s, affineOf(defs.get(s), resolve));
+      state.set(s, 2);
+    }
+    return memo.get(s);
+  };
+  const vector = f => Array.from({ length: n }, (_, j) => f.terms.get(j) || ZERO);
+  const rows = [];
+  let c = Array(n).fill(ZERO), goal = false, constant = ZERO;
+  for (const item of items) {
+    if (item.k === 'obj') {
+      if (!withObjective) continue;
+      const f = affineOf(item.ast, resolve);
+      const sgn = item.dir === 1 ? ONE : neg(ONE);
+      c = vector(f).map(v => mul(v, sgn));
+      constant = mul(f.c, sgn);
+      goal = true;
+      continue;
+    }
+    const fs = item.asts.map(a => affineOf(a, resolve));
+    item.ops.forEach((op, j) => {
+      const l = fs[j], r = fs[j + 1];
+      const terms = new Map(l.terms);
+      for (const [k, v] of r.terms) terms.set(k, sub(terms.get(k) || ZERO, v));
+      rows.push({ a: vector({ terms }), op, b: neg(sub(l.c, r.c)) });
+    });
+  }
+  return { ok: true, names: unknown.map(s => names[s]), n, rows, c, constant, goal, ints: unknown.map((s, i) => (ints.has(s) ? i : -1)).filter(i => i >= 0) };
 }
 
 const ok = () => ({ ok: true });
@@ -427,7 +449,336 @@ function checkMilp(model, cert) {
   return covers(whole, model.ints.length) ? ok() : fail('the leaves do not cover every whole point');
 }
 
+class Indeterminate extends Error {}
+
+const cmp = (a, b) => sign(sub(a, b));
+const minQ = (a, b) => (cmp(a, b) <= 0 ? a : b);
+const maxQ = (a, b) => (cmp(a, b) >= 0 ? a : b);
+const qpow = (q, n) => {
+  let r = ONE;
+  for (let i = 0; i < n; i++) r = mul(r, q);
+  return r;
+};
+const iadd = (a, b) => [add(a[0], b[0]), add(a[1], b[1])];
+const isub = (a, b) => [sub(a[0], b[1]), sub(a[1], b[0])];
+const ineg = a => [neg(a[1]), neg(a[0])];
+const imul = (a, b) => {
+  const p = [mul(a[0], b[0]), mul(a[0], b[1]), mul(a[1], b[0]), mul(a[1], b[1])];
+  return [p.reduce(minQ), p.reduce(maxQ)];
+};
+const idiv = (a, b) => {
+  if (sign(b[0]) <= 0 && sign(b[1]) >= 0) throw new Indeterminate('division by an interval that contains 0');
+  return imul(a, [div(ONE, b[1]), div(ONE, b[0])]);
+};
+const ipow = (a, n) => {
+  if (n === 0) return [ONE, ONE];
+  if (n < 0) return idiv([ONE, ONE], ipow(a, -n));
+  if (n % 2 === 1 || sign(a[0]) >= 0) return [qpow(a[0], n), qpow(a[1], n)];
+  if (sign(a[1]) <= 0) return [qpow(a[1], n), qpow(a[0], n)];
+  return [ZERO, maxQ(qpow(a[0], n), qpow(a[1], n))];
+};
+
+const exactAlgebra = {
+  num: q => q,
+  add,
+  sub,
+  neg,
+  mul,
+  div,
+  pow: (a, n) => (n >= 0 ? qpow(a, n) : div(ONE, qpow(a, -n)))
+};
+
+const degreeAlgebra = {
+  num: () => 0,
+  add: Math.max,
+  sub: Math.max,
+  neg: a => a,
+  mul: (a, b) => a + b,
+  div: (a, b) => {
+    if (b !== 0) throw new Unsupported('division by an unknown expression');
+    return a;
+  },
+  pow: (a, n) => {
+    if (n < 0 && a !== 0) throw new Unsupported('negative power of an unknown expression');
+    return a * Math.abs(n);
+  }
+};
+
+const dualAlgebra = k => {
+  const zero = () => Array.from({ length: k }, () => [ZERO, ZERO]);
+  return {
+    num: q => ({ v: [q, q], d: zero() }),
+    add: (a, b) => ({ v: iadd(a.v, b.v), d: a.d.map((x, i) => iadd(x, b.d[i])) }),
+    sub: (a, b) => ({ v: isub(a.v, b.v), d: a.d.map((x, i) => isub(x, b.d[i])) }),
+    neg: a => ({ v: ineg(a.v), d: a.d.map(ineg) }),
+    mul: (a, b) => ({ v: imul(a.v, b.v), d: a.d.map((x, i) => iadd(imul(x, b.v), imul(a.v, b.d[i]))) }),
+    div: (a, b) => {
+      const v = idiv(a.v, b.v);
+      return { v, d: a.d.map((x, i) => idiv(isub(x, imul(v, b.d[i])), b.v)) };
+    },
+    pow: (a, n) => {
+      if (n === 0) return { v: [ONE, ONE], d: zero() };
+      const f = [[BigInt(n), 1n], [BigInt(n), 1n]];
+      const slope = imul(f, ipow(a.v, n - 1));
+      return { v: ipow(a.v, n), d: a.d.map(x => imul(slope, x)) };
+    }
+  };
+};
+
+function evaluator(parsed, algebra) {
+  const { index, defs, column } = parsed;
+  return (ast, inputs) => {
+    const memo = new Map(), state = new Map();
+    const go = node => {
+      switch (node.t) {
+        case 'num': return algebra.num(node.v);
+        case 'name': {
+          const s = index.get(node.v);
+          if (!defs.has(s)) return inputs[column.get(s)];
+          if (memo.has(s)) return memo.get(s);
+          if (state.get(s) === 1) throw new Unsupported('circular definition');
+          state.set(s, 1);
+          const value = go(defs.get(s));
+          state.set(s, 2);
+          memo.set(s, value);
+          return value;
+        }
+        case 'neg': return algebra.neg(go(node.a));
+        case 'add': return algebra.add(go(node.a), go(node.b));
+        case 'sub': return algebra.sub(go(node.a), go(node.b));
+        case 'mul': return algebra.mul(go(node.a), go(node.b));
+        case 'div': return algebra.div(go(node.a), go(node.b));
+        case 'pow': return algebra.pow(go(node.a), node.n);
+        default: throw new Unsupported('bad node');
+      }
+    };
+    return go(ast);
+  };
+}
+
+function guard(text, build) {
+  try {
+    return build(parseSheet(text, true));
+  } catch (error) {
+    if (error instanceof Unsupported) return { ok: false, unsupported: true, reason: error.message };
+    throw error;
+  }
+}
+
+function singleGoal(parsed, what) {
+  if (parsed.ints.size) throw new Unsupported('whole-number unknowns are not checked for ' + what);
+  const goals = parsed.items.filter(i => i.k === 'obj');
+  if (goals.length !== 1) throw new Unsupported(what + ' needs exactly one goal');
+  return goals[0];
+}
+
+function analyseQP(text) {
+  return guard(text, parsed => {
+    const goal = singleGoal(parsed, 'a QP certificate');
+    const n = parsed.unknown.length;
+    if (evaluator(parsed, degreeAlgebra)(goal.ast, Array(n).fill(1)) > 2) throw new Unsupported('the goal is not a polynomial of degree 2 or less');
+    const base = affineModel(parsed, false);
+    const f = evaluator(parsed, exactAlgebra);
+    const sgn = goal.dir === 1 ? ONE : neg(ONE);
+    const unit = (j, v) => Array.from({ length: n }, (_, i) => (i === j ? v : ZERO));
+    const at = x => mul(f(goal.ast, x), sgn);
+    const c0 = at(Array(n).fill(ZERO));
+    const plus = Array.from({ length: n }, (_, j) => at(unit(j, ONE)));
+    const minus = Array.from({ length: n }, (_, j) => at(unit(j, neg(ONE))));
+    const g = plus.map((p, j) => mul(sub(p, minus[j]), [1n, 2n]));
+    const H = Array.from({ length: n }, () => Array(n).fill(ZERO));
+    for (let i = 0; i < n; i++) {
+      H[i][i] = sub(add(plus[i], minus[i]), mul(c0, [2n, 1n]));
+      for (let j = 0; j < i; j++) {
+        const both = at(unit(i, ONE).map((v, k) => (k === j ? ONE : v)));
+        H[i][j] = H[j][i] = add(sub(sub(both, plus[i]), plus[j]), c0);
+      }
+    }
+    return { ...base, H, g };
+  });
+}
+
+function analyseSystem(text) {
+  return guard(text, parsed => {
+    if (parsed.ints.size) throw new Unsupported('whole-number unknowns are not checked for an enclosure');
+    if (parsed.items.some(i => i.k === 'obj')) throw new Unsupported('an enclosure is checked for equations, not for a goal');
+    const equations = [];
+    for (const item of parsed.items) {
+      if (item.ops.some(op => op !== '=')) throw new Unsupported('an enclosure is checked for equations only');
+      item.ops.forEach((_, j) => equations.push({ l: item.asts[j], r: item.asts[j + 1] }));
+    }
+    const n = parsed.unknown.length;
+    if (equations.length !== n) throw new Unsupported('an enclosure needs as many equations as unknowns');
+    return { ok: true, parsed, n, equations, names: parsed.unknown.map(s => parsed.names[s]) };
+  });
+}
+
+function analyseMinimum(text) {
+  return guard(text, parsed => {
+    const goal = singleGoal(parsed, 'a gap certificate');
+    if (parsed.items.some(i => i.k === 'rel')) throw new Unsupported('a gap certificate is checked for a goal over a box, without other rows');
+    return { ok: true, parsed, n: parsed.unknown.length, goal, names: parsed.unknown.map(s => parsed.names[s]) };
+  });
+}
+
+const qText = q => (q[1] === 1n ? String(q[0]) : q[0] + '/' + q[1]);
+
+function checkQP(model, cert) {
+  const { n, rows, H, g } = model;
+  const x = vectorOf(cert.x, n, 'x');
+  const lam = vectorOf(cert.lam, rows.length, 'lam');
+  if (!Array.isArray(cert.H) || cert.H.length !== n || cert.H.some(r => !Array.isArray(r) || r.length !== n)) return fail('H must be a matrix with ' + n + ' rows and columns');
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) if (cmp(parseQ(cert.H[i][j]), H[i][j]) !== 0) return fail('H differs from the sheet at (' + i + ', ' + j + ')');
+  }
+  if (cert.psd !== 'exact') return fail("psd must be 'exact'");
+  const bad = primalFeasible(model, x, bounded(null, n));
+  if (bad) return fail(bad);
+  const slack = rows.map(r => sub(dot(r.a, x), r.b));
+  for (let i = 0; i < rows.length; i++) {
+    const op = rows[i].op, s = sign(lam[i]);
+    if (op === '<=' && s > 0) return fail('lam[' + i + '] must not be positive for a <= row');
+    if (op === '>=' && s < 0) return fail('lam[' + i + '] must not be negative for a >= row');
+    if (s !== 0 && sign(slack[i]) !== 0) return fail('lam[' + i + '] is not zero but row ' + i + ' is not tight');
+  }
+  if (!Array.isArray(cert.active) || cert.active.some(i => !Number.isInteger(i) || i < 0 || i >= rows.length)) return fail('active must list row numbers');
+  for (const i of cert.active) if (sign(slack[i]) !== 0) return fail('row ' + i + ' is listed as active but is not tight');
+  for (let i = 0; i < rows.length; i++) {
+    if (sign(lam[i]) !== 0 && rows[i].op !== '=' && !cert.active.includes(i)) return fail('row ' + i + ' has a multiplier but is not listed as active');
+  }
+  for (let j = 0; j < n; j++) {
+    let r = add(dot(H[j], x), g[j]);
+    for (let i = 0; i < rows.length; i++) r = sub(r, mul(lam[i], rows[i].a[j]));
+    if (sign(r) !== 0) return fail('stationarity fails for x[' + j + ']');
+  }
+  if (!isPSD(H.map(r => r.map(qText)))) return fail('H is not positive semidefinite');
+  return ok();
+}
+
+function inverse(M) {
+  const n = M.length;
+  const A = M.map((row, i) => [...row, ...Array.from({ length: n }, (_, j) => (i === j ? ONE : ZERO))]);
+  for (let c = 0; c < n; c++) {
+    let p = c;
+    while (p < n && sign(A[p][c]) === 0) p++;
+    if (p === n) return null;
+    [A[c], A[p]] = [A[p], A[c]];
+    const d = A[c][c];
+    A[c] = A[c].map(v => div(v, d));
+    for (let i = 0; i < n; i++) {
+      if (i === c || sign(A[i][c]) === 0) continue;
+      const f = A[i][c];
+      A[i] = A[i].map((v, k) => sub(v, mul(f, A[c][k])));
+    }
+  }
+  return A.map(row => row.slice(n));
+}
+
+function checkEnclosure(model, cert) {
+  const { parsed, n, equations } = model;
+  if (!Array.isArray(cert.boxes) || !cert.boxes.length) return fail('boxes must be a non-empty list');
+  const dual = dualAlgebra(n);
+  const run = evaluator(parsed, dual);
+  const system = point => equations.map(e => dual.sub(run(e.l, point), run(e.r, point)));
+  const seat = ints => ints.map((v, j) => ({ v, d: Array.from({ length: n }, (_, k) => (k === j ? [ONE, ONE] : [ZERO, ZERO])) }));
+  const boxes = cert.boxes.map((b, k) => {
+    const lo = vectorOf(b && b.lo, n, 'box ' + k + ' lo'), hi = vectorOf(b && b.hi, n, 'box ' + k + ' hi');
+    return lo.map((l, j) => [l, hi[j]]);
+  });
+  for (let k = 0; k < boxes.length; k++) {
+    const X = boxes[k];
+    if (X.some(([l, h]) => cmp(l, h) >= 0)) return fail('box ' + k + ' has no interior');
+    for (let m = 0; m < k; m++) {
+      if (X.every(([l, h], j) => cmp(maxQ(l, boxes[m][j][0]), minQ(h, boxes[m][j][1])) < 0)) return fail('boxes ' + m + ' and ' + k + ' overlap');
+    }
+    try {
+      const mid = X.map(([l, h]) => mul(add(l, h), [1n, 2n]));
+      const F0 = system(seat(mid.map(m => [m, m])));
+      const f0 = F0.map(f => f.v[0]);
+      const C = inverse(F0.map(f => f.d.map(d => d[0])));
+      if (!C) return fail('the Jacobian at the midpoint of box ' + k + ' is singular');
+      const J = system(seat(X)).map(f => f.d);
+      for (let i = 0; i < n; i++) {
+        let K = [sub(mid[i], dot(C[i], f0)), sub(mid[i], dot(C[i], f0))];
+        for (let j = 0; j < n; j++) {
+          let m = i === j ? [ONE, ONE] : [ZERO, ZERO];
+          for (let r = 0; r < n; r++) m = isub(m, imul([C[i][r], C[i][r]], J[r][j]));
+          K = iadd(K, imul(m, [sub(X[j][0], mid[j]), sub(X[j][1], mid[j])]));
+        }
+        if (cmp(K[0], X[i][0]) <= 0 || cmp(K[1], X[i][1]) >= 0) return fail('box ' + k + ' does not pass the Krawczyk test in x[' + i + ']');
+      }
+    } catch (error) {
+      if (error instanceof Indeterminate) return fail('box ' + k + ': ' + error.message);
+      throw error;
+    }
+  }
+  return ok();
+}
+
+function checkGap(model, cert, options) {
+  const { parsed, n, goal } = model;
+  for (const key of ['lower', 'upper']) if (typeof cert[key] !== 'number' || !Number.isFinite(cert[key])) return fail(key + ' must be a finite number');
+  const lower = parseQ(cert.lower), upper = parseQ(cert.upper);
+  if (cmp(lower, upper) > 0) return fail('lower is above upper');
+  const box = cert.box;
+  const lo = vectorOf(box && box.lo, n, 'box.lo'), hi = vectorOf(box && box.hi, n, 'box.hi');
+  if (lo.some((l, j) => cmp(l, hi[j]) > 0)) return fail('the box is empty');
+  const xu = vectorOf(cert.xUpper, n, 'xUpper');
+  if (xu.some((v, j) => cmp(v, lo[j]) < 0 || cmp(v, hi[j]) > 0)) return fail('xUpper is outside the box');
+  const sgn = goal.dir === 1 ? ONE : neg(ONE);
+  const exact = evaluator(parsed, exactAlgebra);
+  const valueAt = x => mul(exact(goal.ast, x), sgn);
+  if (cmp(valueAt(xu), upper) > 0) return fail('the value at xUpper is above upper');
+  const interval = evaluator(parsed, dualAlgebra(0));
+  const limit = options.maxBoxes || 20000;
+  const stack = [lo.map((l, j) => [l, hi[j]])];
+  let seen = 0;
+  while (stack.length) {
+    const X = stack.pop();
+    if (++seen > limit) return fail('lower is not proven within ' + limit + ' boxes');
+    let bound = null;
+    try {
+      const v = interval(goal.ast, X.map(I => ({ v: I, d: [] }))).v;
+      bound = sign(sgn) > 0 ? v[0] : neg(v[1]);
+    } catch (error) {
+      if (!(error instanceof Indeterminate)) throw error;
+    }
+    if (bound !== null && cmp(bound, lower) >= 0) continue;
+    const mid = X.map(([l, h]) => mul(add(l, h), [1n, 2n]));
+    if (cmp(valueAt(mid), lower) < 0) return fail('the goal is below lower at a point of the box');
+    let widest = 0;
+    X.forEach(([l, h], j) => {
+      if (cmp(sub(h, l), sub(X[widest][1], X[widest][0])) > 0) widest = j;
+    });
+    if (sign(sub(X[widest][1], X[widest][0])) === 0) return fail('lower is not proven at a single point of the box');
+    const left = X.map(I => I.slice()), right = X.map(I => I.slice());
+    left[widest][1] = mid[widest];
+    right[widest][0] = mid[widest];
+    stack.push(right, left);
+  }
+  return ok();
+}
+
+const NONLINEAR = { 'qp-kkt': analyseQP, enclosure: analyseSystem, gap: analyseMinimum };
+
+function checkNonlinear(sheet, cert, options) {
+  const model = NONLINEAR[cert.kind](sheet);
+  if (!model.ok) return { ok: false, unsupported: true, reason: model.reason };
+  if (options.names && (options.names.length !== model.n || options.names.some((nm, i) => nm.toLowerCase() !== model.names[i]))) {
+    return fail('unknown order differs: ' + model.names.join(','));
+  }
+  try {
+    if (cert.kind === 'qp-kkt') return checkQP(model, cert);
+    if (cert.kind === 'enclosure') return checkEnclosure(model, cert);
+    return checkGap(model, cert, options);
+  } catch (error) {
+    if (error instanceof TypeError || error instanceof RangeError) return fail(error.message);
+    throw error;
+  }
+}
+
 export function checkCertificate(sheet, cert, options = {}) {
+  if (cert && Object.hasOwn(NONLINEAR, cert.kind)) return checkNonlinear(sheet, cert, options);
   const model = analyseSheet(sheet);
   if (!model.ok) return { ok: false, unsupported: true, reason: model.reason };
   if (options.names && (options.names.length !== model.n || options.names.some((nm, i) => nm.toLowerCase() !== model.names[i]))) {
