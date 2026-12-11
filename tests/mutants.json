@@ -710,7 +710,7 @@
   "id": "M109",
   "phase": 1,
   "file": "src/engine/solvers/bfgs.js",
-  "find": "if (a === 1) for (let k = 0; k < 60; k++) {",
+  "find": "if (G && a === 1) for (let k = 0; k < 60; k++) {",
   "replace": "if (false) for (let k = 0; k < 60; k++) {"
  },
  {
@@ -773,7 +773,91 @@
   "id": "M119",
   "phase": 1,
   "file": "src/engine/solve.js",
-  "find": "if (!q || q.v > T.feas) { const q2",
-  "replace": "if (false) { const q2"
+  "find": ".slice(0, retries)",
+  "replace": ".slice(0, 0)"
+ },
+ {
+  "id": "M122",
+  "phase": 1,
+  "file": "src/engine/solve.js",
+  "find": "bb(l, h, relax(l, h, 2, r.x))",
+  "replace": "bb(l, h, relax(l, h, 2, r.x, 3))"
+ },
+ {
+  "id": "M125",
+  "phase": 1,
+  "file": "src/engine/solvers/bfgs.js",
+  "find": "if (G && a < 1e-4 && !plain && !retried)",
+  "replace": "if (a < 1e-4 && !plain && !retried)"
+ },
+ {
+  "id": "M126",
+  "phase": 1,
+  "file": "src/engine/solvers/bfgs.js",
+  "find": "if (G && a === 1) for (let k = 0; k < 60; k++) {",
+  "replace": "if (a === 1) for (let k = 0; k < 60; k++) {"
+ },
+ {
+  "id": "M8",
+  "phase": 2,
+  "file": "src/ui/solver-client.js",
+  "find": "    if (msg.seq !== latestSeq) return;\n",
+  "replace": ""
+ },
+ {
+  "id": "M10",
+  "phase": 3,
+  "file": "src/engine/num/rational.js",
+  "find": "const h = gcd(t, g);",
+  "replace": "const h = ONE;"
+ },
+ {
+  "id": "M11",
+  "phase": 3,
+  "file": "src/engine/solvers/lp/exact.js",
+  "find": "if (atLo ? Q.sign(d) < 0 : atHi ? Q.sign(d) > 0 : !Q.isZero(d)) return false;",
+  "replace": "if (atLo ? Q.sign(d) < 0 : atHi ? Q.sign(d) > 0 : false) return false;"
+ },
+ {
+  "id": "M13",
+  "phase": 3,
+  "file": "src/engine/analysis/infeasible.js",
+  "find": "  for (const line of kept) {\n    const trial = new Set(kept);\n    trial.delete(line);\n    if (verdict(ctx, problem, owners, trial) !== 'feasible') return null;\n  }\n",
+  "replace": ""
+ },
+ {
+  "id": "M14",
+  "phase": 3,
+  "file": "src/engine/analysis/sensitivity.js",
+  "find": "const up = side(ctx, problem, i, 1, result.f);",
+  "replace": "const up = F.y[i];"
+ },
+ {
+  "id": "M15",
+  "phase": 4,
+  "file": "src/engine/solvers/lp/presolve.js",
+  "find": "for (const step of stack) if (step.kind === 'fixed') x[step.col] = step.value;",
+  "replace": "for (const step of stack) if (step.kind === 'fixed') continue;"
+ },
+ {
+  "id": "M16",
+  "phase": 4,
+  "file": "src/engine/solvers/lp/revised.js",
+  "find": "return this.residual() <= RESIDUAL_TOL;",
+  "replace": "return true;"
+ },
+ {
+  "id": "M12",
+  "phase": 3,
+  "file": "src/engine/audit/certify.js",
+  "find": "return proves(problemOf(M), certificate) && agrees(M, R, certificate);",
+  "replace": "return proves(problemOf(M), certificate);"
+ },
+ {
+  "id": "M12b",
+  "phase": 3,
+  "file": "src/engine/audit/certify.js",
+  "find": "if (ctx.inexactInput) trust = cap(trust, 'verified');",
+  "replace": ""
  }
 ]

@@ -168,7 +168,7 @@ Changes to the locked tools (old and new sha256):
 
 - `tools/check.mjs`: `2d267c3072f2bded16afa9a032a150b1b5d0643f6f8737020e0eeba2bf2169b7` to `1fe0b837d136d5d431dbfe3cf47c815c660f63379549379543593f92795a5ec5`. Adds `engineGoldenFailures` (the 74 golden sheets against `tests/golden/phase0.json`: exact sheets bit for bit, numeric sheets at `close`, the allowed sheets by their listed facts only, legacy `proven` accepted as `exact` or `verified` below phase 3), `parityFailures` (corpus cases up to the phase and the golden sheets, run through `src/` and through the engine section of `dist` in a `vm`, `ms` excluded, reported as `PARITY <id>`), and Playwright lookup with `createRequire`.
 - `tools/mutate.mjs`: `c22111db3091dd609e00a646f0a08f0900b89e438f35d43ca05bd7bef7f4dd3f` to `eb1f96755080b092590c5edf43e95b033ffdb9d694a39dd07ea4c6523acd9131`. The runner now rebuilds `dist` in the throw-away copy. Without it every mutant in `src/` made `dist` stale and was killed by the stale-dist test and by parity, whatever the other tests did.
-- `tools/snapshot.mjs`: now locked, `check.mjs` depends on its helpers. New hash `c04e5fd324eca346eb7e8013769c38f91cd959c3870884f3bc973da38a31aa1e`.
+- `tools/snapshot.mjs`: now locked, `check.mjs` depends on its helpers. New hash `c04e5fd324eca346eb7e8013769c38f91cd959c3870884f3bc973da38a31aa1e`. Trunk then added one line to `v2Normal` (`exact` trust compares as `verified`, since trunk proves linear results exactly); relocked after merging trunk, new hash `703cc68567226eb342c63a16b8aab86754154e0376b0b848b923b46d515c6f45`.
 - `tests/mutants.json`: `37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570` to `9830517e52f08d208102f1958f5990041252006a9e4c86543241809ccd3a7310`. 111 mutants, all phase 1.
 
 Mutants. The 95 hand mutations of the earlier batteries (`docs/handover/scripts/battery*.sh`) were parsed; six no longer match the source and are dropped. 32 mutants were added for step 8 (derivative rules in `eval/forward.js` and `eval/reverse.js`, the BFGS changes, the numeric status logic in `solve.js`). Each was run against a green baseline through the real runner (unit suite as a first filter, then the full gate for the survivors). A first pass that reported everything killed was invalid: the tools had been edited without a relock, so the gate failed on the lock alone. 105 were killed by the tests that existed; six survived the full gate and were killed by new tests (`bfgs`: a point where no slope can be taken is never the answer, the first step past the limit stops; `diagnostics`: the auto-free note names the first failing rule; `linear-path`: a percentage is divided by 100, and the affine form wins over a disagreeing probe). Ten mutants are not listed, on purpose:
@@ -177,6 +177,21 @@ Mutants. The 95 hand mutations of the earlier batteries (`docs/handover/scripts/
 - Needing contrived data: M117, M121 (the witness check with one level, or not cleared when a later level fails, differ only on a sheet where a point 500 times better exists but none 5e5 times better), M120 (taking a worse retry result).
 
 The full `--mutate` run was not repeated end to end after the last test was added (about 55 minutes on one core); the kills above are individual runs, and tests were only added since.
+
+## A1d: heavy whole-number sheets slower than the baseline
+
+Cause, measured with the deterministic work counters of `solve` (not wall time) against the oracle on `det-wholecurve`, `det-chain` and `adv-005`: before the fix the engine needed 1.65, 1.28 and 2.1 times the baseline's work. Two parts:
+
+- The exact-derivative retry in `relax` (after the baseline path failed) ran for every failed start of every branch-and-bound node, and most nodes of a whole-number search are infeasible, so every start failed and was run twice. It is now run only at the root relaxation, from the three failed starts closest to feasible, and stops at the first success. It is kept because it rescues a case the baseline path calls infeasible (`maximize a * x`, `x >= 1`, `x ^ 2 <= 50`, which is unbounded).
+- The witness check ran its Levenberg-Marquardt search from three starts with 90 iterations on every `optimal` answer, which doubled the cost of a cheap sheet (`det-chain`). It now runs from the reported point only, with 25 iterations; the coordinate probes come first and are unchanged.
+
+After the fix the work is 1.01, 1.04 and 1.02 times the baseline's; the audit judge counts on 1500 random sheets are unchanged (engine 8 unsound against 10, refuted 1 against 5 or 6). `tests/unit/work.test.mjs` keeps the three sheets within 10% of the baseline's work.
+
+Mutants: M109 and M119 rewritten for the changed code; M122 (retry in the nodes), M125 and M126 (the exact-path guards of the line-search reset and expansion) added, all killed. Not listed: the retry order and the stop at the first success only change the cost on sheets where a retry succeeds, no sheet in the tests separates them. `tests/mutants.json` relocked, `9830517e52f08d208102f1958f5990041252006a9e4c86543241809ccd3a7310` to `099c9ed59cd478ee1d5c6f1caa7d317517e3e122827c2721fd1f595b8ffee730`, 114 mutants.
+
+## A2: the lock list
+
+`tests/mutants.json` now also lists sonnet-3's M10, M11, M13 to M16 (strings from `docs/coordination/sonnet-3.md`, phases 3 and 4 as given there), M8 (the client paints without the sequence check, phase 2, `src/ui/solver-client.js`) and two `certify.js` mutants: M12 (an exact certificate is accepted without checking that it belongs to the result, `agrees` dropped) and M12b (the cap to `verified` for inexact input removed), both phase 3. Each was run against the merged tree and all nine are killed by the unit suite. 123 mutants in all. `tests/mutants.json` relocked, `099c9ed59cd478ee1d5c6f1caa7d317517e3e122827c2721fd1f595b8ffee730` to `ce099556ab0d13aab43fcfbf9a7d3580ab384a4bfcce26e1f5e54f12a6a2df7e`.
 
 ## Needs human
 
