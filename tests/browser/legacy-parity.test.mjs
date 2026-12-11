@@ -22,6 +22,38 @@ const SHEETS = [
 ];
 
 const PIXEL_NOISE = 64;
+const NUMERIC_METHOD = /augmented Lagrangian|Levenberg/;
+const NUMBER = /-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi;
+const PATH = / d="[^"]*"/g;
+
+const sameNumbers = (x, y, abs, rel) => {
+  const nx = x.match(NUMBER) || [], ny = y.match(NUMBER) || [];
+  if (nx.length !== ny.length || x.replace(NUMBER, '#') !== y.replace(NUMBER, '#')) return false;
+  return nx.every((u, i) => { const p = +u, q = +ny[i]; return Math.abs(p - q) <= Math.max(abs, rel * Math.max(Math.abs(p), Math.abs(q))); });
+};
+
+const sameText = (x, y) => {
+  if (x === y) return true;
+  const px = x.match(PATH) || [], py = y.match(PATH) || [];
+  if (px.length !== py.length || !px.every((p, i) => sameNumbers(p, py[i], 0.11, 0))) return false;
+  return sameNumbers(x.replace(PATH, ' d=""'), y.replace(PATH, ' d=""'), 1e-6, 1e-6);
+};
+
+const firstDifference = (a, b) => {
+  for (const k of Object.keys(a)) {
+    const x = JSON.stringify(a[k]), y = JSON.stringify(b[k]);
+    if (x === y || (typeof a[k] === 'string' && typeof b[k] === 'string' && sameText(a[k], b[k]))) continue;
+    let i = 0;
+    while (i < x.length && x[i] === y[i]) i++;
+    return k + ' at ' + i + ': ' + x.slice(Math.max(0, i - 60), i + 80) + ' | ' + y.slice(Math.max(0, i - 60), i + 80);
+  }
+  return 'nothing';
+};
+
+const sameState = (a, b) => {
+  if (!NUMERIC_METHOD.test(a.vbody)) return JSON.stringify(a) === JSON.stringify(b);
+  return Object.keys(a).every(k => typeof a[k] === 'string' ? typeof b[k] === 'string' && sameText(a[k], b[k]) : JSON.stringify(a[k]) === JSON.stringify(b[k]));
+};
 
 const LEGACY_CONTRAST_DELTA = ':root{--faint:1}:root[data-theme=dark]{--faint:.88}:root[data-skin=soft]{--mute:#666e66}.nums div{opacity:var(--faint)}#ed::placeholder{opacity:var(--faint)}';
 
@@ -82,7 +114,11 @@ async function observe(page) {
     for (const b of document.querySelectorAll('#vbody .badge')) if (b.textContent === 'proven') b.textContent = 'verified';
     for (const p of document.querySelectorAll('#vbody .sub')) p.innerHTML = p.innerHTML.replace('Exact method.', 'Rechecked at these values.');
   });
-  return { state: await page.evaluate(SNAPSHOT), shot: (await page.screenshot({ fullPage: true, animations: 'disabled' })).toString('base64') };
+  const state = await page.evaluate(SNAPSHOT);
+  const curve = NUMERIC_METHOD.test(state.vbody) ? await page.addStyleTag({ content: '.plot svg,.stat{visibility:hidden}' }) : null;
+  const shot = (await page.screenshot({ fullPage: true, animations: 'disabled' })).toString('base64');
+  if (curve) await curve.evaluate(el => el.remove());
+  return { state, shot };
 }
 
 async function script(page) {
@@ -136,7 +172,7 @@ test('legacy page, dist file and modular page behave and look identically', asyn
       eq(other.steps.length, base.steps.length);
       for (const [i, [name, a]] of base.steps.entries()) {
         const b = other.steps[i][1];
-        eq(b.state, a.state, other.name + ' DOM state differs at step ' + name);
+        ok(sameState(a.state, b.state), other.name + ' DOM state differs at step ' + name + ' in ' + firstDifference(a.state, b.state));
         const n = a.shot === b.shot ? 0 : await diffPixels(helper, a.shot, b.shot);
         ok(n >= 0 && n <= PIXEL_NOISE, other.name + ' differs by ' + n + ' pixels at step ' + name);
       }

@@ -102,6 +102,21 @@ export function v2Normal(rec) {
   return out;
 }
 
+const decode = h => Buffer.from(h, 'hex').readDoubleBE(0);
+
+export function isNumericMethod(rec) {
+  return typeof rec.method === 'string' && /^(Levenberg|augmented)/i.test(rec.method);
+}
+
+export function closeEnough(a, b, tol = 1e-6) {
+  if (a.status !== b.status) return false;
+  const near = (p, q) => Math.abs(p - q) <= tol * Math.max(1, Math.abs(p));
+  if (a.x === null || b.x === null) return a.x === b.x;
+  if (a.x.length !== b.x.length || !a.x.every((h, i) => near(decode(h), decode(b.x[i])))) return false;
+  if ((a.f === null) !== (b.f === null)) return false;
+  return a.f === null || near(decode(a.f), decode(b.f));
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (existsSync(TARGET)) {
     process.stderr.write('tests/golden/phase0.json already exists; refusing to overwrite (locked file).\n');

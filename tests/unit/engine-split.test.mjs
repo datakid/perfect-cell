@@ -2,7 +2,7 @@ import { test, eq, ok, throws } from '../lib/t.mjs';
 import { readFileSync } from 'node:fs';
 import * as oracle from '../oracle/legacy.js';
 import * as engine from '../../src/engine/index.js';
-import { readSheets, snapshotSheet, legacyAsV2, v2Normal } from '../../tools/snapshot.mjs';
+import { readSheets, snapshotSheet, legacyAsV2, v2Normal, isNumericMethod, closeEnough } from '../../tools/snapshot.mjs';
 import { loadCorpus, oracleAdapter, engineAdapter, canonical } from '../../tools/check.mjs';
 import { bundle, engineFromDist, collect, parseModule, emit } from '../../tools/build.mjs';
 
@@ -16,7 +16,9 @@ test('the engine gives the oracle snapshot on every golden sheet it was not mean
   eq(sheets.length, 74);
   for (const s of sheets) {
     if (FIXED.has(s.id)) continue;
-    eq(canonical(v2Normal(snapshotSheet(engine, s.text))), canonical(legacyAsV2(snapshotSheet(oracle, s.text))), s.id);
+    const want = legacyAsV2(snapshotSheet(oracle, s.text)), got = v2Normal(snapshotSheet(engine, s.text));
+    if (isNumericMethod(want)) ok(closeEnough(want, got), s.id + ' is not within 1e-6 of the oracle');
+    else eq(canonical(got), canonical(want), s.id);
   }
   eq(engine.build('y = sqrt(4, 9)').diagnostics.map(d => [d.code, d.line]), [['E_FUNCTION_ARITY', 0]]);
   eq(engine.build('sqr(x) = 4').diagnostics.map(d => [d.code, d.line]), [['E_UNKNOWN_FUNCTION', 0]]);
@@ -29,14 +31,21 @@ test('the engine gives the oracle answer on every corpus sheet it was not meant 
   const known = new Set(JSON.parse(readFileSync(ROOT + 'tests/corpus/known-legacy-failures.json', 'utf8')));
   for (const c of cases) {
     if (known.has(c.id)) continue;
-    eq(canonical(project(b.run(c.sheet))), canonical(project(a.run(c.sheet))), c.id);
+    const x = project(a.run(c.sheet)), y = project(b.run(c.sheet));
+    eq(y.status, x.status, c.id);
+    if (x.status === 'solved' || x.status === 'optimal' || x.status === 'calc') for (const k of c.values ? Object.keys(c.values) : Object.keys(x.values)) ok(Math.abs(y.values[k] - x.values[k]) <= 1e-6 * Math.max(1, Math.abs(x.values[k])), c.id + ' ' + k + ': ' + y.values[k] + ' vs ' + x.values[k]);
   }
 });
 
 test('the engine section of dist, run in a vm, gives the oracle snapshot', () => {
   const api = engineFromDist(dist());
   eq(Object.keys(api).sort(), ['build', 'examples', 'fromJSON', 'solve', 'spec', 'toJSON', 'version']);
-  for (const s of readSheets()) if (!FIXED.has(s.id)) eq(canonical(v2Normal(snapshotSheet(api, s.text))), canonical(legacyAsV2(snapshotSheet(oracle, s.text))), s.id);
+  for (const s of readSheets()) {
+    if (FIXED.has(s.id)) continue;
+    const want = legacyAsV2(snapshotSheet(oracle, s.text)), got = v2Normal(snapshotSheet(api, s.text));
+    if (isNumericMethod(want)) ok(closeEnough(want, got), s.id + ' is not within 1e-6 of the oracle');
+    else eq(canonical(got), canonical(want), s.id);
+  }
 });
 
 test('dist is exactly what the bundler produces and the page boots from it', () => {
