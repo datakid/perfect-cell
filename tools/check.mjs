@@ -2,9 +2,11 @@ import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from '
 import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join, relative } from 'node:path';
+import { createRequire } from 'node:module';
 import { count, run } from '../tests/lib/t.mjs';
 import { extractLegacy } from './extract-legacy.mjs';
-import { readSheets, snapshotSheet, hex } from './snapshot.mjs';
+import { readSheets, snapshotSheet, hex, legacyAsV2, v2Normal, isNumericMethod, closeEnough as snapshotClose } from './snapshot.mjs';
+import { engineFromDist } from './build.mjs';
 import { value as hpValue } from '../tests/reference/hp.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -12,7 +14,7 @@ const RANK = { exact: 4, enclosed: 3, verified: 2, unproven: 1 };
 const LEGACY_TRUST = { proven: 'exact', verified: 'verified', local: 'unproven' };
 const EXACT_FAMILIES = new Set(['lp', 'lpd', 'milp', 'qp', 'inf', 'sens']);
 const LOCKED_FIELDS = ['id', 'family', 'sheet', 'expect', 'valuesWhen', 'trust', 'mustNot', 'values', 'valuesQ', 'valuesExpr', 'f', 'fExpr', 'tol', 'diagnostics', 'noDiagnostics', 'extra', 'phase', 'severity'];
-const LOCKED_FILES = ['legacy/index.html', 'tests/oracle/legacy.js', 'tests/golden/phase0.json', 'tests/golden/allowed.json', 'tests/lib/t.mjs', 'tools/check.mjs', 'tools/lint.mjs', 'tools/mutate.mjs', 'tests/mutants.json'];
+const LOCKED_FILES = ['legacy/index.html', 'tests/oracle/legacy.js', 'tests/golden/phase0.json', 'tests/golden/allowed.json', 'tests/lib/t.mjs', 'tools/check.mjs', 'tools/lint.mjs', 'tools/mutate.mjs', 'tools/snapshot.mjs', 'tests/mutants.json'];
 const FAMILY_ORDER = ['lp', 'lpd', 'milp', 'root', 'nlp', 'qp', 'cvx', 'trap', 'adv', 'err', 'inf', 'sens', 'unit', 'lang', 'words'];
 
 const rel = (root, p) => relative(root, p).split('\\').join('/');
@@ -237,6 +239,66 @@ export function goldenFailures(oracle, root = ROOT) {
   return { ok, total: sheets.length, bad };
 }
 
+function allowedFailures(engine, sheet, fact) {
+  const M = engine.build(sheet.text), diags = M.diagnostics || [], bad = [];
+  const need = (kind, code) => {
+    const d = diags.find(x => x.code === code && x.line + 1 === fact.line && (kind === 'any' || x.severity === kind));
+    if (!d) bad.push('has no ' + code + ' on line ' + fact.line);
+    return d;
+  };
+  if (fact.error) need('error', fact.error);
+  if (fact.warning) {
+    const d = need('warning', fact.warning);
+    if (d && fact.fixInsert !== undefined && !(d.fix && d.fix.insert === fact.fixInsert)) bad.push('fix does not insert ' + fact.fixInsert);
+  }
+  if (fact.status || fact.residMax) {
+    const R = M.err >= 0 ? null : engine.solve(M);
+    if (!R) { bad.push('does not solve'); return bad; }
+    if (fact.status && R.status !== fact.status) bad.push('status is ' + R.status + ', want ' + fact.status);
+    if (fact.trustNot && fact.trustNot.includes(R.trust)) bad.push('trust is ' + R.trust);
+    for (const [n, v] of Object.entries(fact.values || {})) {
+      const i = M.names.findIndex(x => x.toLowerCase() === n);
+      if (i < 0 || !(Math.abs(R.E[i] - v) <= 1e-6 * Math.max(1, Math.abs(v)))) bad.push(n + ' is ' + (i < 0 ? 'missing' : R.E[i]) + ', want ' + v);
+    }
+    if (fact.residMax === 'tol.audit' && !(R.resid <= M.tol.audit)) bad.push('residual ' + R.resid + ' exceeds tol.audit');
+    if (fact.ifTrust && !['unproven', fact.ifTrust].includes(R.trust)) bad.push('trust is ' + R.trust);
+  }
+  return bad;
+}
+
+export function engineGoldenFailures(engine, root = ROOT, phase = 1) {
+  const data = JSON.parse(readFileSync(join(root, 'tests', 'golden', 'phase0.json'), 'utf8'));
+  const allowed = JSON.parse(readFileSync(join(root, 'tests', 'golden', 'allowed.json'), 'utf8'));
+  const sheets = readSheets(root);
+  const bad = [];
+  let ok = 0;
+  for (const s of sheets) {
+    const snap = data.sheets[s.id];
+    if (!snap) { bad.push('GOLDEN ' + s.id + ' has no snapshot'); continue; }
+    let problems;
+    if (allowed[s.id]) problems = allowedFailures(engine, s, allowed[s.id]);
+    else {
+      const want = legacyAsV2(snap), got = v2Normal(snapshotSheet(engine, s.text));
+      if (phase < 3 && snap.trust === 'proven' && got.trust === 'exact') got.trust = want.trust;
+      const same = isNumericMethod(want) ? snapshotClose(want, got) : canonical(got) === canonical(want);
+      problems = same ? [] : ['differs from the snapshot'];
+    }
+    if (problems.length === 0) ok++;
+    else bad.push('GOLDEN ' + s.id + ' ' + problems[0]);
+  }
+  return { ok, total: sheets.length, bad };
+}
+
+export function parityFailures(a, b, cases) {
+  const record = (engine, text) => {
+    const M = engine.build(text);
+    if (M.err >= 0) return { err: M.err, diagnostics: M.diagnostics || [] };
+    const { ms, ...rest } = engine.solve(M);
+    return { err: -1, diagnostics: M.diagnostics || [], result: rest };
+  };
+  return cases.filter(c => canonical(record(a, c.sheet)) !== canonical(record(b, c.sheet))).map(c => 'PARITY ' + c.id);
+}
+
 export async function importTests(dir, prefix) {
   const out = { files: 0, count: 0, bad: [] };
   if (!existsSync(dir)) return out;
@@ -305,7 +367,20 @@ export async function check({ root = ROOT, phase = 0, flags = {} } = {}) {
     if (!known.includes('adv-001')) fail.push('KNOWN-FAILURES must contain adv-001');
   }
   let golden = { ok: 0, total: 0, bad: [] };
+  let parity = phase === 0 ? 'na' : 'missing';
   if (phase === 0) golden = goldenFailures(oracle, root);
+  else if (!engineMissing) {
+    const engine = await import(pathToFileURL(join(root, 'src', 'engine', 'index.js')).href);
+    golden = engineGoldenFailures(engine, root, phase);
+    const distPath = join(root, 'dist', 'perfect-cell.html');
+    if (!existsSync(distPath)) fail.push('PARITY dist/perfect-cell.html does not exist');
+    else {
+      const sheets = readSheets(root).map(s => ({ id: 'golden:' + s.id, sheet: s.text }));
+      const bad = parityFailures(engine, engineFromDist(readFileSync(distPath, 'utf8')), [...cases.filter(c => c.phase <= phase), ...sheets]);
+      fail.push(...bad);
+      parity = bad.length ? 'FAIL' : 'ok';
+    }
+  }
   fail.push(...golden.bad);
   const extractOk = existsSync(join(root, 'tests', 'oracle', 'legacy.js')) && readFileSync(join(root, 'tests', 'oracle', 'legacy.js'), 'utf8') === extractLegacy(readFileSync(join(root, 'legacy', 'index.html'), 'utf8'));
   if (!extractOk) fail.push('ORACLE tests/oracle/legacy.js is not the extraction of legacy/index.html');
@@ -315,8 +390,6 @@ export async function check({ root = ROOT, phase = 0, flags = {} } = {}) {
   const now = { corpusPass: corpus.pass, corpusTotal: corpus.total, unit: unit.res.pass };
   const ratchetBad = ratchetFailures(before, now);
   fail.push(...ratchetBad);
-  const parity = phase === 0 ? 'na' : engineMissing ? 'missing' : 'ok';
-  if (phase > 0 && parity !== 'ok') fail.push('PARITY dist/perfect-cell.html is checked from phase 1 on');
   const pass = fail.length === 0;
   const summary = 'CHECK phase=' + phase + ' lint=' + (lintOk ? 'ok' : 'FAIL') +
     ' unit=' + unit.res.pass + '/' + (unit.res.pass + unit.res.fail) +
@@ -422,7 +495,7 @@ async function browser() {
     return 0;
   }
   try {
-    await import('playwright');
+    createRequire(import.meta.url).resolve('playwright');
   } catch (e) {
     process.stdout.write('BROWSER SKIPPED: playwright not installed\n');
     return 3;

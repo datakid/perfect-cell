@@ -1,1 +1,779 @@
-[]
+[
+ {
+  "id": "M001",
+  "phase": 1,
+  "file": "src/engine/parse/statements.js",
+  "find": "(?:make\\s+)?(.+?)",
+  "replace": "(?:make\\s+)(.+?)"
+ },
+ {
+  "id": "M002",
+  "phase": 1,
+  "file": "src/engine/parse/statements.js",
+  "find": "m.indices[2][0], t.length, out)",
+  "replace": "m.indices[2][0] + 1, t.length, out)"
+ },
+ {
+  "id": "M003",
+  "phase": 1,
+  "file": "src/engine/parse/statements.js",
+  "find": "k: 'ask', name: m[1].toLowerCase()",
+  "replace": "k: 'ask', name: m[1]"
+ },
+ {
+  "id": "M004",
+  "phase": 1,
+  "file": "src/engine/parse/statements.js",
+  "find": "if (m[0].toLowerCase() === 'and') continue;",
+  "replace": "if (m[0] === 'and') continue;"
+ },
+ {
+  "id": "M005",
+  "phase": 1,
+  "file": "src/engine/parse/statements.js",
+  "find": "src = keep(src, 0, m[1].length);",
+  "replace": "src = keep(src, 0, m[1].length + 1);"
+ },
+ {
+  "id": "M006",
+  "phase": 1,
+  "file": "src/engine/parse/statements.js",
+  "find": "if (q.length === 3) return { k: 'obj'",
+  "replace": "if (q.length === 2) return { k: 'obj'"
+ },
+ {
+  "id": "M007",
+  "phase": 1,
+  "file": "src/engine/parse/phrases.js",
+  "find": "\\bplus\\b",
+  "replace": "\\bplux\\b"
+ },
+ {
+  "id": "M008",
+  "phase": 1,
+  "file": "src/engine/parse/phrases.js",
+  "find": "(?:is |are )?(?:greater than or equal to",
+  "replace": "(?:greater than or equal to"
+ },
+ {
+  "id": "M009",
+  "phase": 1,
+  "file": "src/engine/parse/phrases.js",
+  "find": "[/\\s*\\bcubed\\b/gi, '^3']",
+  "replace": "[/\\bcubed\\b/gi, '^3']"
+ },
+ {
+  "id": "M010",
+  "phase": 1,
+  "file": "src/engine/parse/phrases.js",
+  "find": "const lead = code.length - code.trimStart().length;",
+  "replace": "const lead = 0;"
+ },
+ {
+  "id": "M011",
+  "phase": 1,
+  "file": "src/engine/parse/lexer.js",
+  "find": "if (/\\s/.test(text[i])) { i++; continue; }",
+  "replace": "if (text[i] === ' ') { i++; continue; }"
+ },
+ {
+  "id": "M012",
+  "phase": 1,
+  "file": "src/engine/parse/lexer.js",
+  "find": "PAIRS.has(text.slice(i, i + 2))",
+  "replace": "false"
+ },
+ {
+  "id": "M013",
+  "phase": 1,
+  "file": "src/engine/parse/parser.js",
+  "find": "if (eat('^')) {",
+  "replace": "if (false) {"
+ },
+ {
+  "id": "M014",
+  "phase": 1,
+  "file": "src/engine/parse/parser.js",
+  "find": "const b = unary();\n      return node('pow'",
+  "replace": "const b = power();\n      return node('pow'"
+ },
+ {
+  "id": "M015",
+  "phase": 1,
+  "file": "src/engine/parse/parser.js",
+  "find": "eat('+');\n    return power();",
+  "replace": "return power();"
+ },
+ {
+  "id": "M016",
+  "phase": 1,
+  "file": "src/engine/parse/parser.js",
+  "find": "for (let k = tokens[p]; op(k, '%'); k = tokens[p]) {",
+  "replace": "for (let k = tokens[p]; false; k = tokens[p]) {"
+ },
+ {
+  "id": "M017",
+  "phase": 1,
+  "file": "src/engine/parse/parser.js",
+  "find": "(op(prev, ')') && k.t === 'num')",
+  "replace": "false"
+ },
+ {
+  "id": "M018",
+  "phase": 1,
+  "file": "src/engine/parse/parser.js",
+  "find": "(prev.t === 'num' || op(prev, ')') || op(prev, '%')) && k.t === 'name'",
+  "replace": "(prev.t === 'num' || op(prev, ')')) && k.t === 'name'"
+ },
+ {
+  "id": "M019",
+  "phase": 1,
+  "file": "src/engine/parse/parser.js",
+  "find": "const n = MULTI.has(key) ? args.length >= 1 : args.length === 1;",
+  "replace": "const n = true;"
+ },
+ {
+  "id": "M020",
+  "phase": 1,
+  "file": "src/engine/parse/parser.js",
+  "find": "prev.t === 'name' && prev.to === k.from && a.t === 'name'",
+  "replace": "prev.t === 'name' && a.t === 'name'"
+ },
+ {
+  "id": "M021",
+  "phase": 1,
+  "file": "src/engine/parse/parser.js",
+  "find": "if (k.t === 'name' && prev.t === 'name') throw",
+  "replace": "if (false) throw"
+ },
+ {
+  "id": "M022",
+  "phase": 1,
+  "file": "src/engine/parse/parser.js",
+  "find": "const end = tokens.length ? tokens[tokens.length - 1].to : 0;",
+  "replace": "const end = 0;"
+ },
+ {
+  "id": "M023",
+  "phase": 1,
+  "file": "src/engine/parse/parser.js",
+  "find": "a = node('pct', [a.s[0], k.to], line, { a });",
+  "replace": "a = node('pct', [a.s[0], k.from], line, { a });"
+ },
+ {
+  "id": "M024",
+  "phase": 1,
+  "file": "src/engine/parse/parser.js",
+  "find": "'<=', '>=', '=<', '=>', '=='",
+  "replace": "'<='"
+ },
+ {
+  "id": "M025",
+  "phase": 1,
+  "file": "src/engine/eval/float.js",
+  "find": "return E => x(E) / 100;",
+  "replace": "return E => x(E) * 0.01;"
+ },
+ {
+  "id": "M026",
+  "phase": 1,
+  "file": "src/engine/eval/float.js",
+  "find": "return E => Math.pow(a(E), b(E));",
+  "replace": "return E => a(E) ** b(E) + 0;"
+ },
+ {
+  "id": "M027",
+  "phase": 1,
+  "file": "src/engine/eval/float.js",
+  "find": "return E => x(E) - b(E);",
+  "replace": "return E => x(E) + -b(E) + 0;"
+ },
+ {
+  "id": "M028",
+  "phase": 1,
+  "file": "src/engine/eval/float.js",
+  "find": "return E => f(...a.map(g => g(E)));",
+  "replace": "return E => f(a[0](E));"
+ },
+ {
+  "id": "M029",
+  "phase": 1,
+  "file": "src/engine/parse/ast.js",
+  "find": "if (n.a) out.a = resolveNames(n.a, fn);\n  if (n.b) out.b = resolveNames(n.b, fn);",
+  "replace": "if (n.b) out.b = resolveNames(n.b, fn);\n  if (n.a) out.a = resolveNames(n.a, fn);"
+ },
+ {
+  "id": "M030",
+  "phase": 1,
+  "file": "src/engine/model/build.js",
+  "find": "if (q.ops.length === 1 && single(q.parts[0])) S.claimed.add(q.parts[0][0].text.toLowerCase());",
+  "replace": ""
+ },
+ {
+  "id": "M031",
+  "phase": 1,
+  "file": "src/engine/model/build.js",
+  "find": "if (p.k === 'ask') want.add(p.name);",
+  "replace": ""
+ },
+ {
+  "id": "M032",
+  "phase": 1,
+  "file": "src/engine/model/build.js",
+  "find": "if (e.ids.size) throw new ParseError('E_GUESS_NOT_NUMBER'",
+  "replace": "if (e.ids.size > 99) throw new ParseError('E_GUESS_NOT_NUMBER'"
+ },
+ {
+  "id": "M033",
+  "phase": 1,
+  "file": "src/engine/model/build.js",
+  "find": "if (tol.set) throw new ParseError('E_TOLERANCE_TWICE'",
+  "replace": "if (tol.set > 1) throw new ParseError('E_TOLERANCE_TWICE'"
+ },
+ {
+  "id": "M034",
+  "phase": 1,
+  "file": "src/engine/model/build.js",
+  "find": "tol.whole = tol.audit = 10 * v;",
+  "replace": "tol.whole = tol.audit = 9 * v;"
+ },
+ {
+  "id": "M035",
+  "phase": 1,
+  "file": "src/engine/model/build.js",
+  "find": "if (p.rel) rel(X[i].rel, i);",
+  "replace": "if (false) rel(X[i].rel, i);"
+ },
+ {
+  "id": "M036",
+  "phase": 1,
+  "file": "src/engine/model/build.js",
+  "find": "if (has(FN, key) && open(tokens[i + 1])) continue;",
+  "replace": "if (has(FN, key)) continue;"
+ },
+ {
+  "id": "M037",
+  "phase": 1,
+  "file": "src/engine/model/build.js",
+  "find": "if (!S.claimed.has(key) && has(CONST, key)) continue;",
+  "replace": "if (has(CONST, key)) continue;"
+ },
+ {
+  "id": "M038",
+  "phase": 1,
+  "file": "src/engine/model/build.js",
+  "find": "if (!o) throw new ParseError('E_UNFINISHED'",
+  "replace": "if (false) throw new ParseError('E_UNFINISHED'"
+ },
+ {
+  "id": "M039",
+  "phase": 1,
+  "file": "src/engine/model/build.js",
+  "find": "(p.vary || []).forEach(n => want.add(n));",
+  "replace": ""
+ },
+ {
+  "id": "M040",
+  "phase": 1,
+  "file": "src/engine/model/build.js",
+  "find": "facts.plain.get(o.key) !== 1",
+  "replace": "facts.plain.get(o.key) !== 2"
+ },
+ {
+  "id": "M041",
+  "phase": 1,
+  "file": "src/engine/model/build.js",
+  "find": "S.claimed.has(o.key) || has(CONST, o.key)",
+  "replace": "has(CONST, o.key)"
+ },
+ {
+  "id": "M042",
+  "phase": 1,
+  "file": "src/engine/model/build.js",
+  "find": "if (!diagnostics.some(d => d.severity === 'error')) {",
+  "replace": "if (true) {"
+ },
+ {
+  "id": "M043",
+  "phase": 1,
+  "file": "src/engine/model/build.js",
+  "find": "const known = key => facts.plain.has(key) || S.claimed.has(key);",
+  "replace": "const known = key => facts.plain.has(key);"
+ },
+ {
+  "id": "M044",
+  "phase": 1,
+  "file": "src/engine/model/build.js",
+  "find": "if (n.t === 'mul' && n.callLike) return visit(n.b, line);",
+  "replace": "if (false) return visit(n.b, line);"
+ },
+ {
+  "id": "M045",
+  "phase": 1,
+  "file": "src/engine/model/build.js",
+  "find": "if (obj) note(diag('W_GOAL_SUPERSEDED'",
+  "replace": "if (false) note(diag('W_GOAL_SUPERSEDED'"
+ },
+ {
+  "id": "M046",
+  "phase": 1,
+  "file": "src/engine/model/build.js",
+  "find": "if (core(candidate, false).err < 0)",
+  "replace": "if (true)"
+ },
+ {
+  "id": "M047",
+  "phase": 1,
+  "file": "src/engine/model/build.js",
+  "find": "const d = (hints && reserved(i)) ||",
+  "replace": "const d = (false && reserved(i)) ||"
+ },
+ {
+  "id": "M048",
+  "phase": 1,
+  "file": "src/engine/model/build.js",
+  "find": "if (v === '<' || v === '>') {\n        strict = true;",
+  "replace": "if (v === '<') {\n        strict = true;"
+ },
+ {
+  "id": "M049",
+  "phase": 1,
+  "file": "src/engine/model/build.js",
+  "find": "note(diag('I_CYCLE_AS_EQUATION', d.line, d.span[0], d.span[1]));",
+  "replace": ""
+ },
+ {
+  "id": "M050",
+  "phase": 1,
+  "file": "src/engine/model/build.js",
+  "find": "const at = obj ? obj : cons.find(c => !holds(c, E)) || cons[0]",
+  "replace": "const at = obj ? obj : cons[0]"
+ },
+ {
+  "id": "M051",
+  "phase": 1,
+  "file": "src/engine/model/build.js",
+  "find": "if (e.code === 'E_TOLERANCE_TWICE') return fix('Delete line', i, 0, lines[i].length, '');",
+  "replace": ""
+ },
+ {
+  "id": "M052",
+  "phase": 1,
+  "file": "src/engine/model/build.js",
+  "find": "while (end > 0 && /\\s/.test(line[end - 1])) end--;",
+  "replace": ""
+ },
+ {
+  "id": "M053",
+  "phase": 1,
+  "file": "src/engine/diagnostics.js",
+  "find": "const limit = w.length <= 4 ? 1 : 2;",
+  "replace": "const limit = 2;"
+ },
+ {
+  "id": "M054",
+  "phase": 1,
+  "file": "src/engine/diagnostics.js",
+  "find": "if (lc === w) continue;",
+  "replace": ""
+ },
+ {
+  "id": "M055",
+  "phase": 1,
+  "file": "src/engine/diagnostics.js",
+  "find": "return best <= limit && found.length === 1 ? found[0] : null;",
+  "replace": "return best <= limit ? found[0] : null;"
+ },
+ {
+  "id": "M056",
+  "phase": 1,
+  "file": "src/engine/diagnostics.js",
+  "find": "if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);",
+  "replace": ""
+ },
+ {
+  "id": "M057",
+  "phase": 1,
+  "file": "src/engine/classify/classify.js",
+  "find": "if (a === 'affine' && b === 'affine') return 'quadratic';",
+  "replace": "if (a === 'affine' && b === 'affine') return 'affine';"
+ },
+ {
+  "id": "M058",
+  "phase": 1,
+  "file": "src/engine/classify/classify.js",
+  "find": "return d !== 0 && Number.isFinite(d) ? a : worst(a, 'smooth');",
+  "replace": "return a;"
+ },
+ {
+  "id": "M059",
+  "phase": 1,
+  "file": "src/engine/classify/classify.js",
+  "find": "if (a === 'affine' && k === 2) return 'quadratic';",
+  "replace": "if (a === 'affine' && k === 2) return 'affine';"
+ },
+ {
+  "id": "M060",
+  "phase": 1,
+  "file": "src/engine/classify/classify.js",
+  "find": "if (!Number.isInteger(k) || k < 0) return worst(a, 'smooth');",
+  "replace": "if (k < 0) return worst(a, 'smooth');"
+ },
+ {
+  "id": "M061",
+  "phase": 1,
+  "file": "src/engine/classify/classify.js",
+  "find": "if (NONSMOOTH.has(n.fn)) return 'nonsmooth';",
+  "replace": "if (NONSMOOTH.has(n.fn)) return 'smooth';"
+ },
+ {
+  "id": "M062",
+  "phase": 1,
+  "file": "src/engine/classify/classify.js",
+  "find": "if (cs.every(c => c === 'constant')) return 'constant';",
+  "replace": "if (cs.length === 0) return 'constant';"
+ },
+ {
+  "id": "M063",
+  "phase": 1,
+  "file": "src/engine/classify/classify.js",
+  "find": "if (a === 'constant') return b;\n      if (b === 'constant') return a;",
+  "replace": "if (a === 'constant') return b;"
+ },
+ {
+  "id": "M064",
+  "phase": 1,
+  "file": "src/engine/classify/classify.js",
+  "find": "if (b !== 'constant') return worst(a, b, 'smooth');",
+  "replace": "if (b !== 'constant') return a;"
+ },
+ {
+  "id": "M065",
+  "phase": 1,
+  "file": "src/engine/eval/affine.js",
+  "find": "return shrink(affine(n.a, ctx), 100);",
+  "replace": "return scale(affine(n.a, ctx), 0.01);"
+ },
+ {
+  "id": "M066",
+  "phase": 1,
+  "file": "src/engine/eval/affine.js",
+  "find": "return combine(affine(n.a, ctx), affine(n.b, ctx), -1);",
+  "replace": "return combine(affine(n.a, ctx), affine(n.b, ctx), 1);"
+ },
+ {
+  "id": "M068",
+  "phase": 1,
+  "file": "src/engine/solvers/lp/tableau.js",
+  "find": "if (rank(M.classes.sheet) > rank('affine')) return null;",
+  "replace": ""
+ },
+ {
+  "id": "M069",
+  "phase": 1,
+  "file": "src/engine/solvers/lp/tableau.js",
+  "find": "const q = p && agrees(M, p.A, p.b, p.c) ? p : exact(M);",
+  "replace": "const q = p || exact(M);"
+ },
+ {
+  "id": "M070",
+  "phase": 1,
+  "file": "src/engine/solvers/lp/tableau.js",
+  "find": "const q = p && agrees(M, p.A, p.b, p.c) ? p : exact(M);",
+  "replace": "const q = exact(M);"
+ },
+ {
+  "id": "M071",
+  "phase": 1,
+  "file": "src/engine/solvers/lp/tableau.js",
+  "find": "if (!(Math.abs(b[i] + c0 / s) <= 1e-9 * (1 + Math.abs(c0 / s)))) return false;",
+  "replace": ""
+ },
+ {
+  "id": "M073",
+  "phase": 1,
+  "file": "src/engine/audit/certify.js",
+  "find": "(ctx.completeSearch || ctx.convex)",
+  "replace": "(ctx.completeSearch && ctx.convex)"
+ },
+ {
+  "id": "M074",
+  "phase": 1,
+  "file": "src/engine/audit/certify.js",
+  "find": "R.status === 'infeasible' && ctx.completeSearch && linear && ctx.crossChecked",
+  "replace": "R.status === 'infeasible' && ctx.completeSearch && ctx.crossChecked"
+ },
+ {
+  "id": "M075",
+  "phase": 1,
+  "file": "src/engine/audit/certify.js",
+  "find": "R.status === 'infeasible' && ctx.completeSearch && linear && ctx.crossChecked",
+  "replace": "R.status === 'infeasible' && ctx.completeSearch && linear"
+ },
+ {
+  "id": "M076",
+  "phase": 1,
+  "file": "src/engine/audit/certify.js",
+  "find": "else if (R.status === 'unbounded' && ctx.completeSearch && linear) trust = 'verified';",
+  "replace": "else if (R.status === 'unbounded' && ctx.completeSearch) trust = 'verified';"
+ },
+ {
+  "id": "M077",
+  "phase": 1,
+  "file": "src/engine/audit/certify.js",
+  "find": "if (ctx.budgetHit && (R.status === 'infeasible' || R.status === 'optimal')) trust = cap(trust, 'unproven');",
+  "replace": ""
+ },
+ {
+  "id": "M080",
+  "phase": 1,
+  "file": "src/engine/audit/certify.js",
+  "find": "const BLANK = new Set(['empty', 'calc', 'false', 'ask', 'free']);",
+  "replace": "const BLANK = new Set(['empty', 'false', 'ask', 'free']);"
+ },
+ {
+  "id": "M081",
+  "phase": 1,
+  "file": "src/engine/audit/residual.js",
+  "find": "for (const i of M.ints) v = Math.max(v, Math.abs(x[i] - Math.round(x[i])));",
+  "replace": ""
+ },
+ {
+  "id": "M082",
+  "phase": 1,
+  "file": "src/engine/audit/residual.js",
+  "find": "c.op === '=' ? Math.abs(d) : c.op === '<' ? d : -d",
+  "replace": "c.op === '=' ? Math.abs(d) : c.op === '<' ? -d : d"
+ },
+ {
+  "id": "M083",
+  "phase": 1,
+  "file": "src/engine/audit/evaluate.js",
+  "find": "return evaluate(n.a, E) / 100;",
+  "replace": "return evaluate(n.a, E) * 0.01;"
+ },
+ {
+  "id": "M084",
+  "phase": 1,
+  "file": "src/engine/audit/evaluate.js",
+  "find": "for (const d of M.defs) E[d.slot] = evaluate(d.ast, E);",
+  "replace": ""
+ },
+ {
+  "id": "M086",
+  "phase": 1,
+  "file": "src/engine/result.js",
+  "find": "alts: R.alts.map(a => ({ x: Array.from(a.x) })),",
+  "replace": "alts: R.alts,"
+ },
+ {
+  "id": "M088",
+  "phase": 1,
+  "file": "src/engine/solve.js",
+  "find": "completeSearch: R.legacy === 'proven',",
+  "replace": "completeSearch: true,"
+ },
+ {
+  "id": "M090",
+  "phase": 1,
+  "file": "src/engine/eval/forward.js",
+  "find": "return { v: -a.v, g: scaled(a, -1) };",
+  "replace": "return { v: -a.v, g: scaled(a, 1) };"
+ },
+ {
+  "id": "M091",
+  "phase": 1,
+  "file": "src/engine/eval/forward.js",
+  "find": "g: scaled(a, 0.01) };",
+  "replace": "g: scaled(a, 0.1) };"
+ },
+ {
+  "id": "M092",
+  "phase": 1,
+  "file": "src/engine/eval/forward.js",
+  "find": "g: lin(size, a, 1, b, -1) };",
+  "replace": "g: lin(size, a, 1, b, 1) };"
+ },
+ {
+  "id": "M093",
+  "phase": 1,
+  "file": "src/engine/eval/forward.js",
+  "find": "g: lin(size, a, b.v, b, a.v) };",
+  "replace": "g: lin(size, a, a.v, b, b.v) };"
+ },
+ {
+  "id": "M094",
+  "phase": 1,
+  "file": "src/engine/eval/forward.js",
+  "find": "g: lin(size, a, 1 / b.v, b, -q / b.v) };",
+  "replace": "g: lin(size, a, 1 / b.v, b, q / b.v) };"
+ },
+ {
+  "id": "M095",
+  "phase": 1,
+  "file": "src/engine/eval/forward.js",
+  "find": "scaled(a, b.v * Math.pow(a.v, b.v - 1))",
+  "replace": "scaled(a, b.v * Math.pow(a.v, b.v))"
+ },
+ {
+  "id": "M096",
+  "phase": 1,
+  "file": "src/engine/eval/forward.js",
+  "find": "b, v * Math.log(a.v)) };",
+  "replace": "b, v * Math.log10(a.v)) };"
+ },
+ {
+  "id": "M097",
+  "phase": 1,
+  "file": "src/engine/eval/forward.js",
+  "find": "sqrt: x => 0.5 / Math.sqrt(x),",
+  "replace": "sqrt: x => 1 / Math.sqrt(x),"
+ },
+ {
+  "id": "M098",
+  "phase": 1,
+  "file": "src/engine/eval/forward.js",
+  "find": "cos: x => -Math.sin(x),",
+  "replace": "cos: x => Math.sin(x),"
+ },
+ {
+  "id": "M099",
+  "phase": 1,
+  "file": "src/engine/eval/forward.js",
+  "find": "log: x => 1 / (x * Math.LN10),",
+  "replace": "log: x => 1 / x,"
+ },
+ {
+  "id": "M100",
+  "phase": 1,
+  "file": "src/engine/eval/forward.js",
+  "find": "n.fn === 'min' ? a.v < best.v : a.v > best.v",
+  "replace": "n.fn === 'min' ? a.v > best.v : a.v > best.v"
+ },
+ {
+  "id": "M101",
+  "phase": 1,
+  "file": "src/engine/eval/reverse.js",
+  "find": "backward(n.a, -a, cx);\n      return;\n    case 'pct':",
+  "replace": "backward(n.a, a, cx);\n      return;\n    case 'pct':"
+ },
+ {
+  "id": "M102",
+  "phase": 1,
+  "file": "src/engine/eval/reverse.js",
+  "find": "backward(n.a, a / 100, cx);",
+  "replace": "backward(n.a, a / 10, cx);"
+ },
+ {
+  "id": "M103",
+  "phase": 1,
+  "file": "src/engine/eval/reverse.js",
+  "find": "backward(n.b, -a, cx);\n      return;\n    case 'mul':",
+  "replace": "backward(n.b, a, cx);\n      return;\n    case 'mul':"
+ },
+ {
+  "id": "M104",
+  "phase": 1,
+  "file": "src/engine/eval/reverse.js",
+  "find": "backward(n.a, a * val(n.b), cx);\n      backward(n.b, a * val(n.a), cx);",
+  "replace": "backward(n.a, a * val(n.a), cx);\n      backward(n.b, a * val(n.b), cx);"
+ },
+ {
+  "id": "M105",
+  "phase": 1,
+  "file": "src/engine/eval/reverse.js",
+  "find": "backward(n.b, -a * q / val(n.b), cx);",
+  "replace": "backward(n.b, a * q / val(n.b), cx);"
+ },
+ {
+  "id": "M106",
+  "phase": 1,
+  "file": "src/engine/eval/reverse.js",
+  "find": "a * y * Math.pow(x, y - 1)",
+  "replace": "a * y * Math.pow(x, y)"
+ },
+ {
+  "id": "M107",
+  "phase": 1,
+  "file": "src/engine/eval/reverse.js",
+  "find": "backward(n.b, a * v * Math.log(x), cx);",
+  "replace": "backward(n.b, a * v * Math.log10(x), cx);"
+ },
+ {
+  "id": "M108",
+  "phase": 1,
+  "file": "src/engine/eval/reverse.js",
+  "find": "n.fn === 'min' ? val(arg) < val(n.args[best]) : val(arg) > val(n.args[best])",
+  "replace": "n.fn === 'min' ? val(arg) > val(n.args[best]) : val(arg) > val(n.args[best])"
+ },
+ {
+  "id": "M109",
+  "phase": 1,
+  "file": "src/engine/solvers/bfgs.js",
+  "find": "if (a === 1) for (let k = 0; k < 60; k++) {",
+  "replace": "if (false) for (let k = 0; k < 60; k++) {"
+ },
+ {
+  "id": "M110",
+  "phase": 1,
+  "file": "src/engine/solvers/bfgs.js",
+  "find": "if (!gt.every(isFinite)) break;\n",
+  "replace": "\n"
+ },
+ {
+  "id": "M111",
+  "phase": 1,
+  "file": "src/engine/solvers/bfgs.js",
+  "find": "if (gn.every(isFinite)) break;",
+  "replace": "break;"
+ },
+ {
+  "id": "M112",
+  "phase": 1,
+  "file": "src/engine/solvers/bfgs.js",
+  "find": "a < 1e-4 && !plain && !retried",
+  "replace": "false"
+ },
+ {
+  "id": "M113",
+  "phase": 1,
+  "file": "src/engine/solvers/bfgs.js",
+  "find": " && ft < fn)) break;",
+  "replace": "))break;"
+ },
+ {
+  "id": "M114",
+  "phase": 1,
+  "file": "src/engine/solvers/bfgs.js",
+  "find": "a *= 2; xn = xt; fn = ft; gn = gt;\n      if (xn.some(v => Math.abs(v) > lim)) return xn;",
+  "replace": "a *= 2; xn = xt; fn = ft; gn = gt;"
+ },
+ {
+  "id": "M115",
+  "phase": 1,
+  "file": "src/engine/solve.js",
+  "find": "R.proof || !res.ok ? 'infeasible' : res.drift ? 'unbounded'",
+  "replace": "R.proof ? 'infeasible' : !res.ok ? (res.drift ? 'unbounded' : 'infeasible') : res.drift ? 'unbounded'"
+ },
+ {
+  "id": "M116",
+  "phase": 1,
+  "file": "src/engine/solve.js",
+  "find": "const target = f0 - 0.5 * 10 ** (3 * k)",
+  "replace": "const target = f0 - 10 ** (3 * k)"
+ },
+ {
+  "id": "M118",
+  "phase": 1,
+  "file": "src/engine/solve.js",
+  "find": "&& residual(M, z) <= T.audit; };",
+  "replace": "; };"
+ },
+ {
+  "id": "M119",
+  "phase": 1,
+  "file": "src/engine/solve.js",
+  "find": "if (!q || q.v > T.feas) { const q2",
+  "replace": "if (false) { const q2"
+ }
+]
