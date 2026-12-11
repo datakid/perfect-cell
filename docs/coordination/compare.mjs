@@ -59,7 +59,7 @@ const screen = page => page.evaluate(() => {
   const all = q => [...document.querySelectorAll(q)].map(e => e.innerText.trim().replace(/\s+/g, ' ')).filter(Boolean).join('|');
   const notice = document.querySelector('#notice');
   return {
-    badge: all('#vbody .badge'), big: all('#vbody .big'), answers: all('#vbody .ans li'), notes: all('#vbody .notes li'),
+    badge: all('#vbody .badge'), big: all('#vbody .big'), answers: all('#vbody .ans li'), notes: all('#vbody > ul.notes > li:not(.why)'),
     rows: all('#res > *'), plot: document.querySelector('#vbody svg') ? 'yes' : 'no', notice: notice.hidden ? '' : notice.innerText.trim(),
   };
 });

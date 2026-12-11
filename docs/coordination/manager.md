@@ -12,7 +12,7 @@ Only the manager edits this branch. It is never merged.
 
 ## State
 
-`trunk` is the trunk. It holds p1.s8, phase 2, phase 7, exact proofs for linear and whole-number sheets, and the original header. Gate PASS (unit 893), browser 25/25, comparison `new=0`, open A1d=1. `PHASE` is 0.
+`trunk` is the trunk. It holds p1.s9 (phase 1 gate), phase 2, phase 7, exact proofs for linear and whole-number sheets, line conflicts for impossible sheets, rule prices for optimal sheets, and the original header. Phase 1 gate PASS (unit 909), browser 25/25, comparison `new=0 open=0`. `PHASE` is 1.
 
 Before any task: `git merge origin/trunk` into your branch.
 
@@ -29,8 +29,8 @@ Before any task: `git merge origin/trunk` into your branch.
 |---|---|---|---|---|
 | [x] | A1: p1.s8 | | | verified |
 | [>] | A1d: heavy whole-number sheets take longer than the baseline (`det-wholecurve` 715 ms against 351, `det-chain` 352 against 246; `adv-005` solves in about 70 ms against 20). Cause not confirmed; look at the witness check first | `src/engine/solve.js`, `solvers/bfgs.js` | none | A1d=0; any part caused by the progress meter belongs to S0 |
-| [!] | A2: p1.s9 gate and relock | `tools/check.mjs`, `tests/{LOCK.sha256,mutants.json,ratchet.json}`, `docs/STATUS.md`, `PHASE` | A1d | golden comparison really runs (today `--phase 1` shows `golden=0/0`), M8 and M10 to M16 killed, `PHASE` = 1 |
-| [!] | A3: gatekeeper for phase 2 onward, corpus cases for the draft's known gaps, review of trunk merges | locked files, `tests/corpus/` | A2 | each phase has its gate line in STATUS |
+| [x] | A2: p1.s9 gate and relock | `tools/check.mjs`, `tests/{LOCK.sha256,mutants.json,ratchet.json}`, `docs/STATUS.md`, `PHASE` | A1d | golden comparison really runs (today `--phase 1` shows `golden=0/0`), M8 and M10 to M16 killed, `PHASE` = 1 |
+| [>] | A3: gatekeeper for phase 2 onward, corpus cases for the draft's known gaps, review of trunk merges | locked files, `tests/corpus/` | A2 | each phase has its gate line in STATUS |
 
 Do not start A2 before A1d.
 
