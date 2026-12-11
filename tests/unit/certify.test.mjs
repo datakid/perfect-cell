@@ -68,10 +68,10 @@ test('the residual of an infeasible answer does not cap its trust, that of a sol
 
 test('solve assigns trust through certify on real sheets', () => {
   const trust = text => solve(build(text)).trust;
-  eq(trust('x + y = 10\nx - y = 2'), 'verified');
-  eq(trust('maximize x + y\nx + y <= 4\nx >= 0\ny >= 0'), 'verified');
-  eq(trust('x >= 3\nmaximize x'), 'verified');
-  eq(trust('x + y = 10\nx >= 7\ny >= 7'), 'verified');
+  eq(trust('x + y = 10\nx - y = 2'), 'exact');
+  eq(trust('maximize x + y\nx + y <= 4\nx >= 0\ny >= 0'), 'exact');
+  eq(trust('x >= 3\nmaximize x'), 'exact');
+  eq(trust('x + y = 10\nx >= 7\ny >= 7'), 'exact');
   eq(trust('x^2 = 2\nx >= 0'), 'verified');
   eq(trust('minimize 1 * (x - 3)^2 + (y + 1)^2'), 'unproven');
   eq(trust('x^2 = -1'), 'unproven');

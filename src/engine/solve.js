@@ -9,8 +9,22 @@ import { lm } from './solvers/lm.js';
 import { linear, simplex } from './solvers/lp/tableau.js';
 import { milp } from './solvers/milp.js';
 import { polish } from './solvers/numeric.js';
-import { meterWork } from './budget.js';
+import { meterWork, Budget } from './budget.js';
+import { exactProblem, solveExact, certificateOf } from './solvers/lp/exact.js';
 import { residual } from './audit/residual.js';
+
+const EXACT_WORK = 2e6;
+
+function exactCertificate(M) {
+  const problem = exactProblem(M);
+  if (!problem || problem.inexact || problem.n * problem.rows.length > 2500) return null;
+  try {
+    return certificateOf(problem, solveExact(problem, new Budget(EXACT_WORK)));
+  } catch (e) {
+    if (e instanceof RangeError) return null;
+    throw e;
+  }
+}
 
 export function solve(M, options = {}) {
   const t0 = performance.now(), n = M.unk.length, R = { alts: [], notes: [], nodes: 0, runs: 0, work: 0 }, T = M.tol, sz = M.names.length + M.cons.length + 1;
@@ -19,7 +33,7 @@ export function solve(M, options = {}) {
   const audit = x => { const E = M.run(x); let v = 0; for (const c of M.cons) { const d = (c.l(E) - c.r(E)) * c.s; v = Math.max(v, c.op === '=' ? Math.abs(d) : c.op === '<' ? d : -d); } for (const i of M.ints) v = Math.max(v, Math.abs(x[i] - Math.round(x[i]))); return v; };
   const fin = (status, x) => {
     const out = makeResult(M, R, status, x, M.run(x), performance.now() - t0);
-    certify(M, out, null, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: false, sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: T.set > 0 });
+    certify(M, out, R.legacy === 'proven' && !M.ints.length ? exactCertificate(M) : null, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: false, sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: T.set > 0 });
     return out;
   };
   if (!M.lines.some(l => l.trim())) return fin('empty', []);

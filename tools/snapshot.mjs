@@ -97,6 +97,7 @@ export function legacyAsV2(rec) {
 
 export function v2Normal(rec) {
   const out = { ...rec };
+  if (out.trust === 'exact') out.trust = 'verified';
   if (out.err) out.err = { line: out.err.line };
   if (out.notes) out.notes = out.notes.filter(n => !MOVED.test(n));
   return out;
