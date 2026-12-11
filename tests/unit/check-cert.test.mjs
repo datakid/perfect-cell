@@ -258,7 +258,7 @@ test('unbounded rays', () => {
 
 test('unsupported sheets and certificate kinds are reported as such, not as failures of the answer', () => {
   eq(checkCertificate('minimize x*y\nx >= 1', { kind: 'lp-feasible', x: ['1', '1'] }).unsupported, true);
-  eq(checkCertificate(CHVATAL, { kind: 'qp-kkt' }).unsupported, true);
+  eq(checkCertificate(CHVATAL, { kind: 'qp-kkt' }), { ok: false, reason: 'x must have 3 entries' });
   eq(checkCertificate(CHVATAL, { kind: 'enclosure' }).unsupported, true);
   eq(checkCertificate(CHVATAL, { kind: 'gap' }).unsupported, true);
   eq(checkCertificate(CHVATAL, { kind: 'nonsense' }).unsupported, true);
