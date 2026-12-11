@@ -189,6 +189,10 @@ After the fix the work is 1.01, 1.04 and 1.02 times the baseline's; the audit ju
 
 Mutants: M109 and M119 rewritten for the changed code; M122 (retry in the nodes), M125 and M126 (the exact-path guards of the line-search reset and expansion) added, all killed. Not listed: the retry order and the stop at the first success only change the cost on sheets where a retry succeeds, no sheet in the tests separates them. `tests/mutants.json` relocked, `9830517e52f08d208102f1958f5990041252006a9e4c86543241809ccd3a7310` to `099c9ed59cd478ee1d5c6f1caa7d317517e3e122827c2721fd1f595b8ffee730`, 114 mutants.
 
+## A2: the lock list
+
+`tests/mutants.json` now also lists sonnet-3's M10, M11, M13 to M16 (strings from `docs/coordination/sonnet-3.md`, phases 3 and 4 as given there), M8 (the client paints without the sequence check, phase 2, `src/ui/solver-client.js`) and two `certify.js` mutants: M12 (an exact certificate is accepted without checking that it belongs to the result, `agrees` dropped) and M12b (the cap to `verified` for inexact input removed), both phase 3. Each was run against the merged tree and all nine are killed by the unit suite. 123 mutants in all. `tests/mutants.json` relocked, `099c9ed59cd478ee1d5c6f1caa7d317517e3e122827c2721fd1f595b8ffee730` to `ce099556ab0d13aab43fcfbf9a7d3580ab384a4bfcce26e1f5e54f12a6a2df7e`.
+
 ## Needs human
 
 1. Resolved: the user confirmed, in the notes of `sonnet-1`, that `plan/BUILD-PLAN.md` does not exist and no more files are coming. The step order derived from `PLAN.md` section 4, `CONTRACTS.md` and `TESTS.md` stands. Decisions that `PLAN.md` lists under "Must decide" are made by the builder who owns that item and written in that builder's notes file.
