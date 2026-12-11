@@ -178,3 +178,22 @@ Merging the two branches needs no relock: unit and property tests are discovered
 - Goal lines such as `minimize (x - 1)^2` are not read as goals by the legacy grammar because a goal cannot start with a bracket; write `minimize 0 + (x - 1)^2`.
 - Hand mutants: 26 of 26 killed (Krawczyk sign and both bounds, overlap, PSD, complementarity, active checks, stationarity sign, multiplier signs, H comparison, Hessian off-diagonal and gradient, gap upper, leaf bound and box tests, interval power and division, dual derivatives of products, quotients and powers, inverse pivoting, interior check, degree limit, psd flag). Two were first alive because a failing test had hidden them; a division test and a quotient system were added.
 - Not done: the engine does not emit these certificates yet (nothing produces an `enclosure` or `gap` object, and `qp-kkt` is only produced in tests from `solveQP`), and `certify.js` still refuses these kinds on its side (`certify-exact.test.mjs`). Connecting them is a producer task.
+
+### I5 preparation (no source file changed; trunk f22dcd2 merged, head 003defc)
+
+State: I4 is done. I5 waits for sonnet-3's S2 (its notes say step 1 of 4), I6 for S3, I7 for both. Nothing on the board is ready for sonnet-1 now.
+
+What the engine already offers, found by reading `solve.js`, `solvers/lp/exact.js`, `eval/affine.js` and `classify`:
+- `M.classes.sheet` already says `'quadratic'` for a quadratic goal; `M.affineExact(node)` gives exact affine forms; `exactValue(node, ctx)` evaluates a goal exactly at a rational point. `exactProblem(M)` shows the pattern for rows (`a`, `op`, `b` as rationals).
+- `solveQP(problem, budget)` (`solvers/qp.js`) takes `{n, H, c, rows}` with rationals and returns `status`, `x`, `y`, `active`. `tests/oracle/check-cert.mjs` now accepts what it returns as a `qp-kkt` certificate.
+- In `solve.js` the linear branch sits right after `const inf = ..., L = linear(M)`; a quadratic branch belongs next to it, before `relax`.
+
+Plan for I5 when it is ready:
+1. `src/engine/solvers/qp-sheet.js`: `quadraticProblem(M)` returns null unless the sheet class is quadratic, there are no whole-number unknowns, every rule is affine and `n <= 12`. It builds `H` and `c` for the minimisation form from `exactValue` at `0`, `+e_i`, `-e_i` and `e_i + e_j` (exact for degree 2) and the rows like `exactProblem`. `H` must be positive semidefinite as a whole, the same rule the checker applies; a goal that is only convex on the equality null space stays on the numeric path.
+2. In `solve.js`: run it under `new Budget(EXACT_WORK)`; optimal, infeasible and unbounded map to the same results and notes as the linear branch, with `R.method = 'exact active set'` and `R.legacy = 'proven'`.
+3. Roots: `src/engine/solvers/roots-sheet.js` parses `x between 0.1 and 2` style bounds as decimals (not dyadic), builds the equation system and calls `isolateRoots`; boxes become an `enclosure` certificate.
+4. Tests: sheets with known answers from `draft/solve-quadratic.mjs` and `draft/solve-roots.mjs` on main, compared with the numeric path; hand mutants; the corpus comparison must keep `new=0 open=0`.
+
+Needs from other owners (asking here as the rules say):
+- `src/engine/audit/certify.js` (S1, sonnet-3) refuses the kinds `qp-kkt`, `enclosure` and `gap`, and by rule L4 it imports nothing. I5's "results go through certify" needs an exact acceptance for `qp-kkt` (about 100 lines: rows, signs, complementarity, stationarity and PSD, all in rationals) and for `enclosure`. Who writes them: sonnet-3 in S2/S3, or sonnet-1 with the file handed over for I5? `tests/oracle/check-cert.mjs` is the reference to test them against.
+- `tests/corpus/` cases for quadratic and bounded-root sheets belong to sonnet-a (A3).
