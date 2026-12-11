@@ -55,6 +55,8 @@ const sameState = (a, b) => {
   return Object.keys(a).every(k => typeof a[k] === 'string' ? typeof b[k] === 'string' && sameText(a[k], b[k]) : JSON.stringify(a[k]) === JSON.stringify(b[k]));
 };
 
+const LEGACY_CONTRAST_DELTA = ':root{--faint:1}:root[data-theme=dark]{--faint:.88}:root[data-skin=soft]{--mute:#666e66}.nums div{opacity:var(--faint)}#ed::placeholder{opacity:var(--faint)}';
+
 const diffPixels = (page, x, y) => page.evaluate(async ([x, y]) => {
   const load = s => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = 'data:image/png;base64,' + s; });
   const [i1, i2] = await Promise.all([load(x), load(y)]);
@@ -80,9 +82,9 @@ const SNAPSHOT = () => {
     resClass: q('res').className,
     hl: q('hl').innerHTML,
     nums: q('nums').innerHTML,
-    vbody: q('vbody').innerHTML.replace(/<span class="ms">[^<]*<\/span>/g, '').replace(/(treated as ≤ and ≥|the only input involved)\.<\/li>/g, '$1</li>').replace(/>proven</g, '>verified<').replace(/Exact method\./g, 'Rechecked at these values.'),
+    vbody: q('vbody').innerHTML.replace(/ (tabindex="0"|role="button")/g, '').replace(/<span class="ms">[^<]*<\/span>/g, '').replace(/(treated as ≤ and ≥|the only input involved)\.<\/li>/g, '$1</li>').replace(/>proven( exact)?</g, '>verified<').replace(/Exact method\./g, 'Rechecked at these values.'),
     vbodyClass: q('vbody').className,
-    vdata: { proven: 'verified', local: 'unproven' }[q('vbody').dataset.t] || q('vbody').dataset.t || '',
+    vdata: { proven: 'verified', exact: 'verified', local: 'unproven' }[q('vbody').dataset.t] || q('vbody').dataset.t || '',
     verdictClass: q('verdict').className,
     notice: [q('notice').hidden, q('notice').textContent],
     root: [document.documentElement.className, document.documentElement.dataset.theme, document.documentElement.dataset.skin],
@@ -100,7 +102,8 @@ async function open(browser, url) {
   page.on('pageerror', e => errors.push('pageerror ' + e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push('console ' + m.text()); });
   await page.goto(url);
-  await page.addStyleTag({ content: '.ms{display:none!important}*{caret-color:transparent!important}' });
+  await page.addStyleTag({ content: '.ms{display:none!important}.p7{display:none!important}*{caret-color:transparent!important}' });
+  if (url.includes('/legacy/')) await page.addStyleTag({ content: LEGACY_CONTRAST_DELTA });
   await page.waitForTimeout(250);
   return { ctx, page, errors };
 }
@@ -108,7 +111,7 @@ async function open(browser, url) {
 async function observe(page) {
   await page.waitForTimeout(260);
   await page.evaluate(() => {
-    for (const b of document.querySelectorAll('#vbody .badge')) if (b.textContent === 'proven') b.textContent = 'verified';
+    for (const b of document.querySelectorAll('#vbody .badge')) if (b.textContent === 'proven' || b.textContent === 'proven exact') b.textContent = 'verified';
     for (const p of document.querySelectorAll('#vbody .sub')) p.innerHTML = p.innerHTML.replace('Exact method.', 'Rechecked at these values.');
   });
   const state = await page.evaluate(SNAPSHOT);

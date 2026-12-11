@@ -1,0 +1,169 @@
+import { Q } from '../num/rational.js';
+import { solveExact, slackBounds } from '../solvers/lp/exact.js';
+
+const ZERO = Q.from(0);
+const ONE = Q.from(1);
+const TWO = Q.from(2);
+export const MAX_SOLVES = 200;
+const HALVINGS = 10;
+
+const sum = (terms, f) => terms.reduce((s, t, k) => (Q.isZero(t) ? s : Q.add(s, f(t, k))), ZERO);
+
+function invert(M) {
+  const m = M.length;
+  const A = M.map((row, i) => [...row, ...Array.from({ length: m }, (_, j) => (i === j ? ONE : ZERO))]);
+  for (let c = 0; c < m; c++) {
+    let p = c;
+    while (p < m && Q.isZero(A[p][c])) p++;
+    if (p === m) return null;
+    [A[c], A[p]] = [A[p], A[c]];
+    const inv = Q.div(ONE, A[c][c]);
+    A[c] = A[c].map(v => (Q.isZero(v) ? v : Q.mul(v, inv)));
+    for (let i = 0; i < m; i++) {
+      if (i === c) continue;
+      const f = A[i][c];
+      A[i] = A[i].map((v, j) => (Q.isZero(A[c][j]) ? v : Q.sub(v, Q.mul(f, A[c][j]))));
+    }
+  }
+  return A.map(r => r.slice(m));
+}
+
+const times = (M, v) => M.map(row => sum(row, (a, k) => Q.mul(a, v[k])));
+
+function transposed(M) {
+  return M.length ? M[0].map((_, j) => M.map(row => row[j])) : [];
+}
+
+function column(problem, j) {
+  const n = problem.n;
+  return problem.rows.map((r, i) => (j < n ? r.a[j] : i === j - n ? ONE : ZERO));
+}
+
+function bounds(problem) {
+  const slacks = problem.rows.map(r => slackBounds(r.op));
+  return { lo: [...problem.lo, ...slacks.map(s => s.lo)], hi: [...problem.hi, ...slacks.map(s => s.hi)] };
+}
+
+function frame(problem, result) {
+  if (!result || result.status !== 'optimal' || !result.basis) return null;
+  const { n, rows } = problem;
+  const m = rows.length;
+  const { head, atUpper } = result.basis;
+  if (head.length !== m) return null;
+  const binv = invert(Array.from({ length: m }, (_, i) => head.map(h => column(problem, h)[i])));
+  if (!binv) return null;
+  const { lo, hi } = bounds(problem);
+  const basic = new Set(head);
+  const held = Array.from({ length: n + m }, (_, j) => {
+    if (basic.has(j)) return ZERO;
+    return atUpper[j] ? hi[j] : lo[j] ?? ZERO;
+  });
+  const rest = rows.map(r => Q.sub(r.b, sum(held.slice(0, n), (v, j) => Q.mul(r.a[j], v))));
+  const beta = times(binv, rest);
+  const cost = [...problem.c, ...rows.map(() => ZERO)];
+  const y = times(transposed(binv), head.map(h => cost[h]));
+  const consistent = head.every((h, i) => h >= n || Q.cmp(beta[i], result.x[h]) === 0) && y.every((v, i) => Q.cmp(v, result.y[i]) === 0);
+  return consistent ? { binv, beta, y, head, basic, held, lo, hi, cost, atUpper } : null;
+}
+
+function interval(F, shift) {
+  let low = null;
+  let high = null;
+  F.head.forEach((h, i) => {
+    const w = shift[i];
+    if (Q.isZero(w)) return;
+    const toLo = F.lo[h] === null ? null : Q.div(Q.sub(F.lo[h], F.beta[i]), w);
+    const toHi = F.hi[h] === null ? null : Q.div(Q.sub(F.hi[h], F.beta[i]), w);
+    const [floor, ceil] = Q.sign(w) > 0 ? [toLo, toHi] : [toHi, toLo];
+    if (floor !== null && (low === null || Q.cmp(floor, low) > 0)) low = floor;
+    if (ceil !== null && (high === null || Q.cmp(ceil, high) < 0)) high = ceil;
+  });
+  return [low, high];
+}
+
+export function rhsRanging(problem, result, direction) {
+  const F = frame(problem, result);
+  if (!F || direction.length !== problem.rows.length) return null;
+  return { slope: sum(F.y, (v, i) => Q.mul(v, direction[i])), range: interval(F, times(F.binv, direction)) };
+}
+
+export function costRanging(problem, result, direction) {
+  const F = frame(problem, result);
+  if (!F || direction.length !== problem.n) return null;
+  const { n, rows } = problem;
+  const cols = Array.from({ length: n + rows.length }, (_, j) => column(problem, j));
+  const dc = [...direction, ...rows.map(() => ZERO)];
+  const yd = times(transposed(F.binv), F.head.map(h => dc[h]));
+  let low = null;
+  let high = null;
+  const raise = edge => {
+    if (low === null || Q.cmp(edge, low) > 0) low = edge;
+  };
+  const lower = edge => {
+    if (high === null || Q.cmp(edge, high) < 0) high = edge;
+  };
+  for (let j = 0; j < n + rows.length; j++) {
+    const fixed = F.lo[j] !== null && F.hi[j] !== null && Q.cmp(F.lo[j], F.hi[j]) === 0;
+    if (fixed) continue;
+    const delta = Q.sub(dc[j], sum(yd, (v, i) => Q.mul(v, cols[j][i])));
+    if (Q.isZero(delta)) continue;
+    const reduced = Q.sub(F.cost[j], sum(F.y, (v, i) => Q.mul(v, cols[j][i])));
+    const edge = Q.neg(Q.div(reduced, delta));
+    if (F.lo[j] === null && F.hi[j] === null) {
+      raise(edge);
+      lower(edge);
+    } else if (F.atUpper[j] === (Q.sign(delta) > 0)) lower(edge);
+    else raise(edge);
+  }
+  return { slope: sum(result.x, (v, j) => Q.mul(v, direction[j])), range: [low, high] };
+}
+
+function withRhs(problem, i, value) {
+  return { ...problem, rows: problem.rows.map((r, k) => (k === i ? { ...r, b: value } : r)) };
+}
+
+function side(ctx, problem, i, sign, f0) {
+  const b0 = problem.rows[i].b;
+  const scale = Q.cmp(Q.abs(b0), ONE) > 0 ? Q.abs(b0) : ONE;
+  let step = Q.div(scale, Q.from(16));
+  const probe = h => {
+    if (ctx.solves >= ctx.limit) return 'stop';
+    ctx.solves++;
+    const r = solveExact(withRhs(problem, i, sign > 0 ? Q.add(b0, h) : Q.sub(b0, h)), ctx.budget);
+    return r.status === 'optimal' ? Q.div(Q.sub(r.f, f0), sign > 0 ? h : Q.neg(h)) : r.status === 'limit' ? 'stop' : null;
+  };
+  for (let k = 0; k < HALVINGS; k++) {
+    const half = Q.div(step, TWO);
+    const full = probe(step);
+    const mid = full === null ? null : probe(half);
+    if (full === 'stop' || mid === 'stop') return 'stop';
+    if (mid !== null && Q.cmp(full, mid) === 0) return full;
+    step = half;
+  }
+  return null;
+}
+
+export function rulePrices(problem, result, options = {}) {
+  const F = frame(problem, result);
+  if (!F) return null;
+  const ctx = { solves: 0, limit: options.maxSolves ?? MAX_SOLVES, budget: options.budget };
+  const prices = [];
+  let complete = true;
+  for (let i = 0; i < problem.rows.length; i++) {
+    const r = problem.rows[i];
+    const gap = Q.sub(r.b, sum(r.a, (v, j) => Q.mul(v, result.x[j])));
+    if (!Q.isZero(gap)) continue;
+    const up = side(ctx, problem, i, 1, result.f);
+    const down = side(ctx, problem, i, -1, result.f);
+    if (up === 'stop' || down === 'stop') {
+      complete = false;
+      break;
+    }
+    const price = F.y[i];
+    if (up === null || down === null || Q.cmp(down, price) > 0 || Q.cmp(price, up) > 0) continue;
+    const direction = problem.rows.map((_, k) => (k === i ? ONE : ZERO));
+    const [low, high] = interval(F, times(F.binv, direction));
+    prices.push({ row: i, price, down, up, degenerate: Q.cmp(down, up) !== 0, range: [low === null ? null : Q.add(r.b, low), high === null ? null : Q.add(r.b, high)] });
+  }
+  return { prices, solves: ctx.solves, complete };
+}

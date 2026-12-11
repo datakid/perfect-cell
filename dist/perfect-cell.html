@@ -9,10 +9,10 @@
 <link rel="icon" id="ico" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c1211'/%3E%3Cpath d='M48 37V22a4 4 0 0 0-4-4H22a4 4 0 0 0-4 4v20a4 4 0 0 0 4 4h15' fill='none' stroke='%237fe6c8' stroke-width='5'/%3E%3Crect x='41' y='41' width='10' height='10' rx='1.5' fill='%237fe6c8'/%3E%3C/svg%3E">
 <script>try{var d=document.documentElement.dataset;d.theme=localStorage.getItem('pc.theme')||'system';d.skin=localStorage.getItem('pc.skin')==='soft'?'soft':'sharp'}catch(e){}</script>
 <style>
-:root{--bg:#f3f5f3;--card:#fcfdfc;--ink:#101615;--mute:#667370;--line:#d3dbd7;--rule:rgba(16,22,21,.055);--acc:#0a6b58;--acc2:rgba(10,107,88,.09);--key:#5a48c2;--bad:#b4371f;--bad2:rgba(180,55,31,.09);--warn:#8a5d00;--warn2:rgba(138,93,0,.1);--a1:rgba(150,130,255,.17);--a2:rgba(80,210,170,.17);--a3:rgba(255,185,135,.15);--shadow:0 1px 2px rgba(16,40,35,.05),0 14px 28px -20px rgba(16,40,35,.2),0 40px 70px -44px rgba(16,40,35,.42);--hi:rgba(255,255,255,.75);--mono:ui-monospace,"SF Mono","Cascadia Code","JetBrains Mono",Menlo,Consolas,"Liberation Mono",monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;color-scheme:light}
-:root[data-theme=dark]{--bg:#0a0d0d;--card:#101514;--ink:#e3ebe8;--mute:#869490;--line:#232c2a;--rule:rgba(227,235,232,.05);--acc:#7fe6c8;--acc2:rgba(127,230,200,.09);--key:#b5a8ff;--bad:#ff8a73;--bad2:rgba(255,138,115,.1);--warn:#eec063;--warn2:rgba(238,192,99,.1);--a1:rgba(120,100,255,.15);--a2:rgba(50,190,150,.1);--a3:rgba(255,150,100,.06);--shadow:0 1px 2px rgba(0,0,0,.5),0 30px 60px -36px #000;--hi:rgba(255,255,255,.05);color-scheme:dark}
-@media (prefers-color-scheme:dark){:root[data-theme=system]{--bg:#0a0d0d;--card:#101514;--ink:#e3ebe8;--mute:#869490;--line:#232c2a;--rule:rgba(227,235,232,.05);--acc:#7fe6c8;--acc2:rgba(127,230,200,.09);--key:#b5a8ff;--bad:#ff8a73;--bad2:rgba(255,138,115,.1);--warn:#eec063;--warn2:rgba(238,192,99,.1);--a1:rgba(120,100,255,.15);--a2:rgba(50,190,150,.1);--a3:rgba(255,150,100,.06);--shadow:0 1px 2px rgba(0,0,0,.5),0 30px 60px -36px #000;--hi:rgba(255,255,255,.05);color-scheme:dark}}
-:root[data-skin=soft]{--bg:#f2efe6;--card:#fbfaf5;--ink:#161d18;--mute:#6c756d;--line:#d8d3c4;--rule:rgba(22,29,24,.06);--acc:#0b7d43;--acc2:rgba(11,125,67,.1);--key:#6541c4;--bad:#b93822;--bad2:rgba(185,56,34,.1);--warn:#8f6206;--warn2:rgba(143,98,6,.12);--shadow:0 1px 2px rgba(50,60,35,.06),0 12px 24px -18px rgba(50,60,35,.22),0 30px 56px -36px rgba(50,60,35,.42)}
+:root{--bg:#f3f5f3;--card:#fcfdfc;--ink:#101615;--mute:#667370;--line:#d3dbd7;--rule:rgba(16,22,21,.055);--acc:#0a6b58;--acc2:rgba(10,107,88,.09);--key:#5a48c2;--bad:#b4371f;--bad2:rgba(180,55,31,.09);--warn:#8a5d00;--warn2:rgba(138,93,0,.1);--a1:rgba(150,130,255,.17);--a2:rgba(80,210,170,.17);--a3:rgba(255,185,135,.15);--shadow:0 1px 2px rgba(16,40,35,.05),0 14px 28px -20px rgba(16,40,35,.2),0 40px 70px -44px rgba(16,40,35,.42);--hi:rgba(255,255,255,.75);--mono:ui-monospace,"SF Mono","Cascadia Code","JetBrains Mono",Menlo,Consolas,"Liberation Mono",monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--faint:1;color-scheme:light}
+:root[data-theme=dark]{--bg:#0a0d0d;--card:#101514;--ink:#e3ebe8;--mute:#869490;--line:#232c2a;--rule:rgba(227,235,232,.05);--acc:#7fe6c8;--acc2:rgba(127,230,200,.09);--key:#b5a8ff;--bad:#ff8a73;--bad2:rgba(255,138,115,.1);--warn:#eec063;--warn2:rgba(238,192,99,.1);--a1:rgba(120,100,255,.15);--a2:rgba(50,190,150,.1);--a3:rgba(255,150,100,.06);--shadow:0 1px 2px rgba(0,0,0,.5),0 30px 60px -36px #000;--hi:rgba(255,255,255,.05);--faint:.88;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root[data-theme=system]{--bg:#0a0d0d;--card:#101514;--ink:#e3ebe8;--mute:#869490;--line:#232c2a;--rule:rgba(227,235,232,.05);--acc:#7fe6c8;--acc2:rgba(127,230,200,.09);--key:#b5a8ff;--bad:#ff8a73;--bad2:rgba(255,138,115,.1);--warn:#eec063;--warn2:rgba(238,192,99,.1);--a1:rgba(120,100,255,.15);--a2:rgba(50,190,150,.1);--a3:rgba(255,150,100,.06);--shadow:0 1px 2px rgba(0,0,0,.5),0 30px 60px -36px #000;--hi:rgba(255,255,255,.05);--faint:.88;color-scheme:dark}}
+:root[data-skin=soft]{--bg:#f2efe6;--card:#fbfaf5;--ink:#161d18;--mute:#666e66;--line:#d8d3c4;--rule:rgba(22,29,24,.06);--acc:#0b7d43;--acc2:rgba(11,125,67,.1);--key:#6541c4;--bad:#b93822;--bad2:rgba(185,56,34,.1);--warn:#8f6206;--warn2:rgba(143,98,6,.12);--shadow:0 1px 2px rgba(50,60,35,.06),0 12px 24px -18px rgba(50,60,35,.22),0 30px 56px -36px rgba(50,60,35,.42)}
 :root[data-skin=soft][data-theme=dark]{--bg:#0a0e0b;--card:#111813;--ink:#e4ebe2;--mute:#8a978c;--line:#232e26;--rule:rgba(228,235,226,.05);--acc:#62e693;--acc2:rgba(98,230,147,.1);--key:#b9a4ff;--bad:#ff8870;--bad2:rgba(255,136,112,.1);--warn:#f1c35f;--warn2:rgba(241,195,95,.1);--shadow:0 26px 54px -30px #000}
 @media (prefers-color-scheme:dark){:root[data-skin=soft][data-theme=system]{--bg:#0a0e0b;--card:#111813;--ink:#e4ebe2;--mute:#8a978c;--line:#232e26;--rule:rgba(228,235,226,.05);--acc:#62e693;--acc2:rgba(98,230,147,.1);--key:#b9a4ff;--bad:#ff8870;--bad2:rgba(255,136,112,.1);--warn:#f1c35f;--warn2:rgba(241,195,95,.1);--shadow:0 26px 54px -30px #000}}
 .sw *,.sw *:before,.sw *:after{transition:none!important}
@@ -54,6 +54,9 @@ h1{font:600 15px/1 var(--sans);letter-spacing:-.01em;margin:0}h1 i{font-style:no
 .menu b{display:block;font:600 14px var(--sans)}
 .menu span{display:block;font-size:12px;color:var(--mute)}
 .menu .sep{border-top:1px solid var(--line);margin-top:4px;border-radius:0 0 2px 2px}
+.menu .act:before{content:"\203A";font-size:13px}
+.menu [aria-current]:before{color:var(--acc)}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
 .wrap{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:44px;max-width:1320px;width:100%;margin:0 auto;padding:0 28px;flex:1;align-items:start}
 .card{background:var(--card);background:color-mix(in srgb,var(--card) 78%,transparent);border:1px solid var(--line);border-radius:3px;box-shadow:var(--shadow),inset 0 1px 0 var(--hi);overflow:hidden;-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);transition:border-color .2s}
 .bar{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:13px 18px;border-bottom:1px solid var(--line)}
@@ -64,7 +67,7 @@ h1{font:600 15px/1 var(--sans);letter-spacing:-.01em;margin:0}h1 i{font-style:no
 .cur{position:absolute;left:0;right:0;top:0;height:var(--lh);background:var(--acc2);box-shadow:inset 0 0 0 1.5px var(--acc);pointer-events:none;transition:transform .09s,opacity .15s}
 .cur:after{content:"";position:absolute;right:0;bottom:0;width:6px;height:6px;background:var(--acc);box-shadow:0 0 0 1.5px var(--card)}
 .nums,.code,.res{position:relative}
-.nums div{height:var(--lh);text-align:right;padding-right:12px;color:var(--mute);opacity:.6;font-size:12px;user-select:none}
+.nums div{height:var(--lh);text-align:right;padding-right:12px;color:var(--mute);opacity:var(--faint);font-size:12px;user-select:none}
 .code{overflow-x:auto;overflow-y:hidden}
 .inner{position:relative;width:max-content;min-width:100%}
 .l{height:var(--lh);padding:0 26px 0 6px;white-space:pre}
@@ -134,7 +137,7 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;back
 :root .card:focus-within{border-color:color-mix(in srgb,var(--acc) 40%,var(--line))}
 .rows:not(:focus-within) .cur{opacity:.55}
 .nums .on{opacity:1;color:var(--ink)}.nums .er{opacity:1;color:var(--bad);font-weight:700}
-#ed::placeholder{color:var(--mute);opacity:.55}
+#ed::placeholder{color:var(--mute);opacity:var(--faint)}
 h2,.sub{text-wrap:balance}
 .ms,.nums,.stat,.arow small{font-variant-numeric:tabular-nums}
 .ans li:only-child .arow{cursor:default;background:none}
@@ -191,13 +194,20 @@ footer span:before{content:"";display:inline-block;width:5px;height:5px;margin-r
 [data-skin=soft] footer{font:12px/16px var(--sans)}
 [data-skin=soft] .toast{border-radius:999px;font:500 13px var(--sans);padding:9px 15px}
 @media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);gap:26px;padding:0 14px}.top{padding:16px 14px 14px;gap:8px 2px}.verdict{position:static;padding:0 2px}.btn{padding:7px}.seg{margin-left:4px;padding-left:8px}.seg button{padding:7px 6px}.seg button.on:after{left:6px;right:6px}.rows{font-size:16px;grid-template-columns:34px minmax(0,1fr) minmax(118px,40%)}.sheet{max-height:52vh}.hint{display:none}footer{padding:22px 16px 24px}.menu{right:auto;left:0}[data-skin=soft] .wrap{grid-template-columns:minmax(0,1fr);gap:16px}[data-skin=soft] .top{column-gap:5px}[data-skin=soft] .tools{gap:5px}[data-skin=soft] .btn{padding:6px 8px}[data-skin=soft] .seg button{padding:4px 6px}}
-@media (max-width:700px){.brand{padding-right:0}.tools{order:1;width:100%}.tools .seg{margin-left:auto}.dd svg{display:none}[data-skin=sharp] .seg{padding-left:0;border-left:0}[data-skin=sharp] .tools{width:calc(100% + 13px);margin:0 -6px 0 -7px}[data-skin=sharp] .top>.seg{margin-right:-6px}}
+@media (max-width:700px){.dd{position:static}.tools{position:relative}.menu{max-width:100%}.brand{padding-right:0}.tools{order:1;width:100%}.tools .seg{margin-left:auto}.dd svg{display:none}[data-skin=sharp] .seg{padding-left:0;border-left:0}[data-skin=sharp] .tools{width:calc(100% + 13px);margin:0 -6px 0 -7px}[data-skin=sharp] .top>.seg{margin-right:-6px}}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
 .nums .wn{opacity:1;color:var(--warn);font-weight:700}
 .nums .wn:before{content:'!';margin-right:4px}
 .wy{text-decoration:underline wavy var(--warn);text-underline-offset:3px;text-decoration-thickness:1px}
 .dt{text-decoration:underline dotted var(--mute);text-underline-offset:3px}
 .res .wm{color:var(--warn);font-size:12px}
+.bar{position:relative}
+.bar .hint{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acts{display:flex;align-self:center;gap:2px;margin:-9px -9px -9px 0}
+.acts .btn{padding:4px 8px;font-size:12px;line-height:18px}
+.acts .dd{position:static}
+.card:has(.menu.open){position:relative;z-index:21;overflow:visible}
+@media print{.acts{display:none}}
 </style>
 </head>
 <body>
@@ -217,7 +227,7 @@ footer span:before{content:"";display:inline-block;width:5px;height:5px;margin-r
 </header>
 <main class="wrap">
   <section class="card">
-    <div class="bar"><span class="cap">Sheet</span><span class="hint">one statement per line · any name without a value is an unknown</span></div>
+    <div class="bar"><span class="cap">Sheet</span><span class="hint">one statement per line · any name without a value is an unknown</span><span class="acts p7"><div class="dd"><button class="btn" id="shBtn" aria-haspopup="true" aria-expanded="false">Sheets <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><div class="menu" id="shMenu" role="menu"></div></div><div class="dd"><button class="btn" id="exportBtn" aria-haspopup="true" aria-expanded="false">Export <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><div class="menu" id="exportMenu" role="menu"></div></div><button class="btn" id="shareBtn">Share</button></span></div>
     <div class="sheet"><div class="rows"><div class="cur" id="cur"></div><div class="nums" id="nums"></div><div class="code"><div class="inner"><div id="hl" aria-hidden="true"></div><textarea id="ed" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" wrap="off" placeholder="profit = (price - cost) * units" aria-label="Sheet"></textarea></div></div><div class="res" id="res"></div></div></div>
     <div class="chips" id="chips"></div>
   </section>
@@ -225,8 +235,11 @@ footer span:before{content:"";display:inline-block;width:5px;height:5px;margin-r
 </main>
 <footer><span>offline</span><span>single file</span><span>stored in this browser</span></footer>
 <dialog id="spec"><div class="sp" id="specBody"></div></dialog>
+<div class="sr" id="live" role="status" aria-live="polite"></div>
+<div class="sr" id="vlive" role="status" aria-live="polite"></div>
 <div class="toast" id="toast" role="status"></div>
 <script>
+const PERFECT_CELL_SOURCE = typeof document === 'undefined' ? '' : document.currentScript.textContent;
 /*ENGINE-BEGIN*/
 const __m_engine_constants = (() => {
 'use strict';
@@ -261,9 +274,9 @@ const CATALOGUE = {
   W_REDEFINED_AS_RULE: ['warning', a => a.name + ' already has a value on line ' + a.n + '; this line is a rule'],
   W_GOAL_SUPERSEDED: ['warning', a => 'Replaced by the goal on line ' + a.n],
   W_CURRENCY_IGNORED: ['warning', () => 'Currency symbol ignored until units are on'],
-  I_STRICT_AS_NONSTRICT: ['info', () => 'Strict < and > are treated as ≤ and ≥'],
-  I_AUTO_FREE: ['info', a => 'Nothing marked free. Moved ' + a.name + ', the only input involved'],
-  I_CYCLE_AS_EQUATION: ['info', () => 'Circular definition solved as an equation']
+  I_STRICT_AS_NONSTRICT: ['info', () => 'Strict < and > are treated as ≤ and ≥.'],
+  I_AUTO_FREE: ['info', a => 'Nothing marked free. Moved ' + a.name + ', the only input involved.'],
+  I_CYCLE_AS_EQUATION: ['info', () => 'Circular definition solved as an equation.']
 };
 
 function diag(code, line, from, to, args = {}, fix = null) {
@@ -615,7 +628,7 @@ function parse(tokens, line = 0) {
   const primary = () => {
     const k = tokens[p++];
     if (!k) return fail(k);
-    if (k.t === 'num') return node('num', [k.from, k.to], line, { v: k.v });
+    if (k.t === 'num') return node('num', [k.from, k.to], line, { v: k.v, text: k.text });
     if (op(k, '(')) {
       const a = add();
       close();
@@ -774,6 +787,285 @@ function compileFloat(n) {
 }
 return { compileFloat };
 })();
+const __m_engine_budget = (() => {
+'use strict';
+const PROGRESS_STEP = 4194304;
+
+class Budget {
+  constructor(cap = Infinity, onProgress = null, parent = null) {
+    if (typeof cap !== 'number' || Number.isNaN(cap) || cap < 0) throw new RangeError('budget cap must be a number from 0 up');
+    this.cap = cap;
+    this.work = 0;
+    this.onProgress = onProgress;
+    this.parent = parent;
+    this.mark = 0;
+  }
+
+  get remaining() {
+    return Math.max(0, this.cap - this.work);
+  }
+
+  get exhausted() {
+    return this.work >= this.cap;
+  }
+
+  charge(units) {
+    if (!Number.isFinite(units) || units < 0) throw new RangeError('work must be a finite number from 0 up');
+    this.work += units;
+    if (this.parent) this.parent.charge(units);
+    this.tick();
+    return !this.exhausted;
+  }
+
+  tick() {
+    if (!this.onProgress) return;
+    const step = Math.floor(this.work / PROGRESS_STEP);
+    if (step > this.mark) {
+      this.mark = step;
+      this.onProgress(this.work);
+    }
+  }
+
+  child(cap = Infinity) {
+    return new Budget(Math.min(cap, this.remaining), null, this);
+  }
+}
+
+let active = null;
+
+function useBudget(budget) {
+  const previous = active;
+  active = budget;
+  return previous;
+}
+
+function withBudget(budget, fn) {
+  const previous = useBudget(budget);
+  try {
+    return fn();
+  } finally {
+    active = previous;
+  }
+}
+
+function metering() {
+  return active !== null;
+}
+
+function charge(units) {
+  if (active !== null) active.charge(units);
+}
+
+function meterWork(R, onProgress) {
+  const meter = new Budget(Infinity, onProgress);
+  R.next = PROGRESS_STEP;
+  R.beat = () => {
+    meter.charge(R.work - meter.work);
+    R.next = (meter.mark + 1) * PROGRESS_STEP;
+  };
+}
+return { PROGRESS_STEP, Budget, useBudget, withBudget, metering, charge, meterWork };
+})();
+const __m_engine_num_rational = (() => {
+'use strict';
+const { charge, metering } = __m_engine_budget;
+const ZERO = 0n;
+const ONE = 1n;
+const TEN = 10n;
+const MAX_DECIMAL_EXPONENT = 4096;
+const MIN_EXPONENT = -1022;
+const DECIMAL = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/;
+const FRACTION = /^([+-]?\d+)(?:\/(\d+))?$/;
+
+const f64 = new Float64Array(1);
+const u64 = new BigUint64Array(f64.buffer);
+
+const abs = x => (x < ZERO ? -x : x);
+
+function bitLength(x) {
+  const m = abs(x);
+  if (m === ZERO) return 0;
+  const hex = m.toString(16);
+  return (hex.length - 1) * 4 + (32 - Math.clz32(parseInt(hex[0], 16)));
+}
+
+function gcd(a, b) {
+  let x = abs(a);
+  let y = abs(b);
+  while (y !== ZERO) {
+    const t = x % y;
+    x = y;
+    y = t;
+  }
+  return x;
+}
+
+function zero() {
+  return { n: ZERO, d: ONE };
+}
+
+function ratio(n, d) {
+  if (d === ZERO) throw new RangeError('zero denominator');
+  if (d < ZERO) {
+    n = -n;
+    d = -d;
+  }
+  const g = gcd(n, d);
+  return g === ONE ? { n, d } : { n: n / g, d: d / g };
+}
+
+function bits(q) {
+  return bitLength(q.n) + bitLength(q.d);
+}
+
+function meter(a, b) {
+  if (metering()) charge(bits(a) + bits(b));
+}
+
+function pow2(e) {
+  u64[0] = BigInt(e + 1023) << 52n;
+  return f64[0];
+}
+
+function scale(m, e) {
+  let r = m;
+  while (e > 1000) {
+    r *= pow2(1000);
+    e -= 1000;
+  }
+  while (e < -1000) {
+    r *= pow2(-1000);
+    e += 1000;
+  }
+  return r * pow2(e);
+}
+
+function from(v) {
+  if (typeof v === 'bigint') return { n: v, d: ONE };
+  if (typeof v === 'number') {
+    if (!Number.isSafeInteger(v)) throw new RangeError('not a safe integer: ' + v);
+    return { n: BigInt(v), d: ONE };
+  }
+  if (typeof v === 'string') {
+    const m = FRACTION.exec(v);
+    if (!m) throw new SyntaxError('not an integer or a fraction: ' + v);
+    return ratio(BigInt(m[1]), m[2] === undefined ? ONE : BigInt(m[2]));
+  }
+  throw new TypeError('cannot make a rational from ' + typeof v);
+}
+
+function fromDecimal(s) {
+  const m = typeof s === 'string' ? DECIMAL.exec(s) : null;
+  const whole = m ? m[2] : '';
+  const fraction = m && m[3] !== undefined ? m[3] : '';
+  if (!m || whole.length + fraction.length === 0) throw new SyntaxError('not a decimal number: ' + s);
+  const exponent = m[4] === undefined ? 0 : parseInt(m[4], 10);
+  if (Math.abs(exponent) > MAX_DECIMAL_EXPONENT) throw new RangeError('decimal exponent out of range: ' + s);
+  const digits = BigInt(whole + fraction);
+  const n = m[1] === '-' ? -digits : digits;
+  const power = exponent - fraction.length;
+  return ratio(n * TEN ** BigInt(Math.max(power, 0)), TEN ** BigInt(Math.max(-power, 0)));
+}
+
+function fromDouble(x) {
+  if (typeof x !== 'number' || !Number.isFinite(x)) throw new RangeError('not a finite number: ' + x);
+  if (x === 0) return zero();
+  f64[0] = x;
+  const word = u64[0];
+  const exponent = Number((word >> 52n) & 0x7ffn);
+  const fraction = word & 0xfffffffffffffn;
+  const mantissa = exponent === 0 ? fraction : fraction | (ONE << 52n);
+  const e = (exponent === 0 ? 1 : exponent) - 1075;
+  const n = word >> 63n ? -mantissa : mantissa;
+  return e >= 0 ? { n: n << BigInt(e), d: ONE } : ratio(n, ONE << BigInt(-e));
+}
+
+function add(a, b) {
+  meter(a, b);
+  if (a.n === ZERO) return b;
+  if (b.n === ZERO) return a;
+  const g = gcd(a.d, b.d);
+  if (g === ONE) return { n: a.n * b.d + b.n * a.d, d: a.d * b.d };
+  const bd = b.d / g;
+  const t = a.n * bd + b.n * (a.d / g);
+  const h = gcd(t, g);
+  return { n: t / h, d: a.d / h * bd };
+}
+
+function neg(a) {
+  return { n: -a.n, d: a.d };
+}
+
+function sub(a, b) {
+  return add(a, neg(b));
+}
+
+function mul(a, b) {
+  meter(a, b);
+  if (a.n === ZERO || b.n === ZERO) return zero();
+  const g1 = gcd(a.n, b.d);
+  const g2 = gcd(b.n, a.d);
+  return { n: a.n / g1 * (b.n / g2), d: a.d / g2 * (b.d / g1) };
+}
+
+function div(a, b) {
+  if (b.n === ZERO) throw new RangeError('division by zero');
+  return mul(a, b.n < ZERO ? { n: -b.d, d: -b.n } : { n: b.d, d: b.n });
+}
+
+function cmp(a, b) {
+  const x = a.d === b.d ? a.n : a.n * b.d;
+  const y = a.d === b.d ? b.n : b.n * a.d;
+  return x < y ? -1 : x > y ? 1 : 0;
+}
+
+function sign(a) {
+  return a.n < ZERO ? -1 : a.n > ZERO ? 1 : 0;
+}
+
+function toNumber(q) {
+  if (q.n === ZERO) return 0;
+  const negative = q.n < ZERO;
+  const a = negative ? -q.n : q.n;
+  const shift = 54 - (bitLength(a) - bitLength(q.d));
+  const num = shift >= 0 ? a << BigInt(shift) : a;
+  const den = shift >= 0 ? q.d : q.d << BigInt(-shift);
+  const quotient = num / den;
+  const sticky = num % den !== ZERO;
+  const top = bitLength(quotient);
+  const e = top - 1 - shift;
+  const keep = e >= MIN_EXPONENT ? 53 : 53 - (MIN_EXPONENT - e);
+  if (keep < 0) return negative ? -0 : 0;
+  const drop = top - keep;
+  let mantissa = quotient >> BigInt(drop);
+  const rest = quotient & ((ONE << BigInt(drop)) - ONE);
+  const half = ONE << BigInt(drop - 1);
+  if (rest > half || (rest === half && (sticky || (mantissa & ONE) === ONE))) mantissa += ONE;
+  const value = scale(Number(mantissa), drop - shift);
+  return negative ? -value : value;
+}
+
+const Q = {
+  from,
+  fromDecimal,
+  fromDouble,
+  ratio,
+  add,
+  sub,
+  mul,
+  div,
+  neg,
+  abs: a => (a.n < ZERO ? neg(a) : a),
+  cmp,
+  sign,
+  isZero: a => a.n === ZERO,
+  isInt: a => a.d === ONE,
+  toString: a => (a.d === ONE ? a.n.toString() : a.n + '/' + a.d),
+  toNumber,
+  bits
+};
+return { bitLength, Q };
+})();
 const __m_engine_classify_classify = (() => {
 'use strict';
 const CLASSES = ['constant', 'affine', 'quadratic', 'polynomial', 'smooth', 'nonsmooth'];
@@ -847,6 +1139,7 @@ return { CLASSES, rank, worst, classOf };
 const __m_engine_eval_affine = (() => {
 'use strict';
 const { CONST } = __m_engine_constants;
+const { Q } = __m_engine_num_rational;
 const { classOf, rank } = __m_engine_classify_classify;
 const scale = (f, k) => ({ c0: f.c0 * k, coef: new Map([...f.coef].map(([i, v]) => [i, v * k])) });
 const shrink = (f, k) => ({ c0: f.c0 / k, coef: new Map([...f.coef].map(([i, v]) => [i, v / k])) });
@@ -893,7 +1186,105 @@ function affine(n, ctx) {
       throw new Error('affine form of a ' + n.t + ' node');
   }
 }
-return { affine };
+
+const MAX_POWER = 64;
+
+const scaleQ = (f, k) => ({ c0: Q.mul(f.c0, k), coef: new Map([...f.coef].map(([i, v]) => [i, Q.mul(v, k)])) });
+const shrinkQ = (f, k) => ({ c0: Q.div(f.c0, k), coef: new Map([...f.coef].map(([i, v]) => [i, Q.div(v, k)])) });
+const noneQ = c0 => ({ c0, coef: new Map() });
+
+function combineQ(a, b, sign) {
+  const coef = new Map(a.coef);
+  for (const [i, v] of b.coef) coef.set(i, coef.has(i) ? (sign > 0 ? Q.add(coef.get(i), v) : Q.sub(coef.get(i), v)) : sign > 0 ? v : Q.neg(v));
+  return { c0: sign > 0 ? Q.add(a.c0, b.c0) : Q.sub(a.c0, b.c0), coef };
+}
+
+function inexactly(n, ctx) {
+  ctx.exact.inexact = true;
+  return Q.fromDouble(ctx.value(n));
+}
+
+function literal(n) {
+  return Q.fromDecimal(n.text ?? String(n.v));
+}
+
+function power(base, k) {
+  let out = Q.from(1);
+  for (let i = 0; i < Math.abs(k); i++) out = Q.mul(out, base);
+  return k < 0 ? Q.div(Q.from(1), out) : out;
+}
+
+function exactValue(n, ctx) {
+  ctx.exact ??= { forms: new Map(), values: new Map(), inexact: false };
+  switch (n.t) {
+    case 'num':
+      return literal(n);
+    case 'konst':
+      return inexactly(n, ctx);
+    case 'var':
+    case 'ref': {
+      const d = ctx.defs.get(n.slot);
+      if (!ctx.exact.values.has(n.slot)) ctx.exact.values.set(n.slot, exactValue(d.ast, ctx));
+      return ctx.exact.values.get(n.slot);
+    }
+    case 'neg':
+      return Q.neg(exactValue(n.a, ctx));
+    case 'pct':
+      return Q.div(exactValue(n.a, ctx), Q.from(100));
+    case 'add':
+      return Q.add(exactValue(n.a, ctx), exactValue(n.b, ctx));
+    case 'sub':
+      return Q.sub(exactValue(n.a, ctx), exactValue(n.b, ctx));
+    case 'mul':
+      return Q.mul(exactValue(n.a, ctx), exactValue(n.b, ctx));
+    case 'div':
+      return Q.div(exactValue(n.a, ctx), exactValue(n.b, ctx));
+    case 'pow': {
+      const k = exactValue(n.b, ctx);
+      if (!Q.isInt(k) || Q.cmp(Q.abs(k), Q.from(MAX_POWER)) > 0) return inexactly(n, ctx);
+      const base = exactValue(n.a, ctx);
+      return power(base, Number(k.n));
+    }
+    default:
+      return inexactly(n, ctx);
+  }
+}
+
+function affineExact(n, ctx) {
+  if (rank(classOf(n, ctx)) > rank('affine')) throw new Error('affine form of a non-affine ' + n.t + ' node');
+  ctx.exact ??= { forms: new Map(), values: new Map(), inexact: false };
+  if (classOf(n, ctx) === 'constant') return noneQ(exactValue(n, ctx));
+  switch (n.t) {
+    case 'var':
+    case 'ref': {
+      const d = ctx.defs.get(n.slot);
+      if (d) {
+        if (!ctx.exact.forms.has(n.slot)) ctx.exact.forms.set(n.slot, affineExact(d.ast, ctx));
+        return ctx.exact.forms.get(n.slot);
+      }
+      return { c0: Q.from(0), coef: new Map([[ctx.unkIndex.get(n.slot), Q.from(1)]]) };
+    }
+    case 'neg':
+      return scaleQ(affineExact(n.a, ctx), Q.from(-1));
+    case 'pct':
+      return shrinkQ(affineExact(n.a, ctx), Q.from(100));
+    case 'add':
+      return combineQ(affineExact(n.a, ctx), affineExact(n.b, ctx), 1);
+    case 'sub':
+      return combineQ(affineExact(n.a, ctx), affineExact(n.b, ctx), -1);
+    case 'mul': {
+      if (classOf(n.a, ctx) === 'constant') return scaleQ(affineExact(n.b, ctx), exactValue(n.a, ctx));
+      return scaleQ(affineExact(n.a, ctx), exactValue(n.b, ctx));
+    }
+    case 'div':
+      return shrinkQ(affineExact(n.a, ctx), exactValue(n.b, ctx));
+    case 'pow':
+      return affineExact(n.a, ctx);
+    default:
+      throw new Error('affine form of a ' + n.t + ' node');
+  }
+}
+return { affine, exactValue, affineExact };
 })();
 const __m_engine_model_build = (() => {
 'use strict';
@@ -905,7 +1296,7 @@ const { RESERVED } = __m_engine_parse_phrases;
 const { parse, ParseError } = __m_engine_parse_parser;
 const { children, resolveNames } = __m_engine_parse_ast;
 const { compileFloat } = __m_engine_eval_float;
-const { affine } = __m_engine_eval_affine;
+const { affine, affineExact } = __m_engine_eval_affine;
 const { classOf, worst } = __m_engine_classify_classify;
 const RELSET = new Set(['<=', '>=', '=<', '=>', '==', '=', '<', '>']);
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -1152,7 +1543,7 @@ function core(text, hints) {
     for (const o of facts.occ) {
       if (facts.plain.get(o.key) !== 1 || S.claimed.has(o.key) || has(CONST, o.key)) continue;
       const w = nearest(o.raw, [...S.claimed].map(c => S.names[S.idx.get(c)] || c));
-      note(diag('W_NAME_USED_ONCE', o.line, o.s[0], o.s[1], { name: o.raw }, w ? fix('Use ' + w, o.line, o.s[0], o.s[1], w) : null));
+      if (w && o.raw.length > 2) note(diag('W_NAME_USED_ONCE', o.line, o.s[0], o.s[1], { name: o.raw }, fix('Use ' + w, o.line, o.s[0], o.s[1], w)));
     }
   }
   diagnostics.sort((a, b) => a.line - b.line || a.from - b.from);
@@ -1164,7 +1555,7 @@ function core(text, hints) {
   const g0 = unk.map((s, i) => guess.has(s) ? guess.get(s) : 1 + .137 * i), E0 = run(g0);
   cons.forEach(c => { const m = Math.max(1, Math.abs(c.l(E0)), Math.abs(c.r(E0))); c.s = isFinite(m) ? 1 / m : 1; });
   let sf = 1; if (obj) { const v = Math.abs(obj.f(E0)); if (isFinite(v) && v > 1) sf = 1 / v; }
-  return { lines, out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
+  return { lines, out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), affineExact: node => affineExact(node, ctx), inexactInput: () => Boolean(ctx.exact && ctx.exact.inexact), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
 }
 return { build };
 })();
@@ -1317,8 +1708,348 @@ const EXACT_KINDS = new Set(['lp-optimal', 'lp-feasible', 'lp-infeasible', 'lp-u
 const ENCLOSED_KINDS = new Set(['enclosure', 'gap']);
 const RANK = { unproven: 1, verified: 2, enclosed: 3, exact: 4 };
 
-function accepts() {
-  return false;
+class Unsupported extends Error {}
+
+const ZERO = { n: 0n, d: 1n };
+const ONE = { n: 1n, d: 1n };
+const KINDS_OF = { optimal: ['lp-optimal', 'milp'], solved: ['lp-feasible', 'lp-optimal', 'milp'], infeasible: ['lp-infeasible', 'milp'], unbounded: ['lp-unbounded'] };
+const OPERATOR = { '<': '<=', '>': '>=', '=': '=' };
+const MAX_POWER = 64;
+const MAX_EXPONENT = 400;
+const AGREE = { n: 1n, d: 1000000000n };
+
+function gcd(a, b) {
+  let x = a < 0n ? -a : a;
+  let y = b < 0n ? -b : b;
+  while (y) [x, y] = [y, x % y];
+  return x;
+}
+
+function ratio(n, d = 1n) {
+  if (d === 0n) throw new Unsupported('zero denominator');
+  const s = d < 0n ? -1n : 1n;
+  const g = gcd(n, d);
+  return { n: (s * n) / g, d: (s * d) / g };
+}
+
+const add = (a, b) => ratio(a.n * b.d + b.n * a.d, a.d * b.d);
+const sub = (a, b) => ratio(a.n * b.d - b.n * a.d, a.d * b.d);
+const mul = (a, b) => ratio(a.n * b.n, a.d * b.d);
+const div = (a, b) => ratio(a.n * b.d, a.d * b.n);
+const neg = a => ({ n: -a.n, d: a.d });
+const sign = a => (a.n > 0n ? 1 : a.n < 0n ? -1 : 0);
+const abs = a => (a.n < 0n ? neg(a) : a);
+const compare = (a, b) => sign(sub(a, b));
+
+function parseDecimal(text) {
+  const m = /^(\d*)\.?(\d*)(?:[eE]([+-]?\d+))?$/.exec(text);
+  if (!m || m[1].length + m[2].length === 0) throw new Unsupported('number ' + text);
+  const e = m[3] === undefined ? 0 : parseInt(m[3], 10);
+  if (Math.abs(e) > MAX_EXPONENT) throw new Unsupported('exponent');
+  const shift = e - m[2].length;
+  const digits = BigInt(m[1] + m[2]);
+  return shift >= 0 ? ratio(digits * 10n ** BigInt(shift)) : ratio(digits, 10n ** BigInt(-shift));
+}
+
+function parseRational(text) {
+  const m = typeof text === 'string' ? /^(-?\d+)(?:\/(\d+))?$/.exec(text) : null;
+  if (!m) throw new Unsupported('rational ' + text);
+  return ratio(BigInt(m[1]), BigInt(m[2] ?? '1'));
+}
+
+function fromDouble(v) {
+  if (!Number.isFinite(v)) throw new Unsupported('not finite');
+  if (v === 0) return ZERO;
+  const view = new DataView(new ArrayBuffer(8));
+  view.setFloat64(0, v);
+  const high = view.getUint32(0);
+  const low = view.getUint32(4);
+  const exponent = (high >>> 20) & 0x7ff;
+  if (exponent === 0) return ZERO;
+  const mantissa = (BigInt(high & 0xfffff) << 32n) | BigInt(low) | (1n << 52n);
+  const shift = exponent - 1075;
+  const signed = high >>> 31 ? -mantissa : mantissa;
+  return shift >= 0 ? ratio(signed * (1n << BigInt(shift))) : ratio(signed, 1n << BigInt(-shift));
+}
+
+const constant = c => ({ c, a: new Map() });
+const isConstant = f => f.a.size === 0;
+
+function scaled(f, k) {
+  const a = new Map();
+  if (sign(k) !== 0) for (const [j, v] of f.a) a.set(j, mul(v, k));
+  return { c: mul(f.c, k), a };
+}
+
+function combined(f, g, k) {
+  const a = new Map(f.a);
+  for (const [j, v] of g.a) {
+    const w = add(a.get(j) ?? ZERO, mul(v, k));
+    if (sign(w) === 0) a.delete(j);
+    else a.set(j, w);
+  }
+  return { c: add(f.c, mul(g.c, k)), a };
+}
+
+function affineReader(M) {
+  const defs = new Map(M.defs.map(d => [d.slot, d.ast]));
+  const index = new Map(M.unk.map((slot, j) => [slot, j]));
+  const memo = new Map();
+  const open = new Set();
+  const read = node => {
+    if (!node || typeof node !== 'object') throw new Unsupported('node');
+    switch (node.t) {
+      case 'num':
+        return constant(parseDecimal(node.text ?? String(node.v)));
+      case 'var':
+      case 'ref':
+        return slotForm(node.slot);
+      case 'neg':
+        return scaled(read(node.a), neg(ONE));
+      case 'pct':
+        return scaled(read(node.a), ratio(1n, 100n));
+      case 'add':
+        return combined(read(node.a), read(node.b), ONE);
+      case 'sub':
+        return combined(read(node.a), read(node.b), neg(ONE));
+      case 'mul': {
+        const f = read(node.a);
+        const g = read(node.b);
+        if (isConstant(f)) return scaled(g, f.c);
+        if (isConstant(g)) return scaled(f, g.c);
+        throw new Unsupported('product of two unknowns');
+      }
+      case 'div': {
+        const g = read(node.b);
+        if (!isConstant(g)) throw new Unsupported('division');
+        return scaled(read(node.a), div(ONE, g.c));
+      }
+      case 'pow': {
+        const k = read(node.b);
+        if (!isConstant(k) || k.c.d !== 1n || k.c.n < 0n || k.c.n > BigInt(MAX_POWER)) throw new Unsupported('power');
+        const times = Number(k.c.n);
+        if (times === 0) return constant(ONE);
+        const base = read(node.a);
+        if (times === 1) return base;
+        if (!isConstant(base)) throw new Unsupported('power of an unknown');
+        let out = ONE;
+        for (let i = 0; i < times; i++) out = mul(out, base.c);
+        return constant(out);
+      }
+      default:
+        throw new Unsupported(node.t);
+    }
+  };
+  const slotForm = slot => {
+    if (memo.has(slot)) return memo.get(slot);
+    let form;
+    if (defs.has(slot)) {
+      if (open.has(slot)) throw new Unsupported('cycle');
+      open.add(slot);
+      form = read(defs.get(slot));
+      open.delete(slot);
+    } else if (index.has(slot)) form = { c: ZERO, a: new Map([[index.get(slot), ONE]]) };
+    else throw new Unsupported('slot');
+    memo.set(slot, form);
+    return form;
+  };
+  return read;
+}
+
+function problemOf(M) {
+  if (![M.cons, M.defs, M.unk, M.ints].every(Array.isArray)) throw new Unsupported('model');
+  const n = M.unk.length;
+  const read = affineReader(M);
+  const dense = f => Array.from({ length: n }, (_, j) => f.a.get(j) ?? ZERO);
+  const rows = M.cons.map(k => {
+    const L = read(k.la);
+    const R = read(k.ra);
+    const a = dense(L).map((v, j) => sub(v, dense(R)[j]));
+    return { a, op: OPERATOR[k.op], b: sub(R.c, L.c) };
+  });
+  const goal = M.obj ? dense(read(M.obj.ast)).map(v => (M.obj.sign > 0 ? v : neg(v))) : Array(n).fill(ZERO);
+  return { n, rows, c: goal, ints: M.ints };
+}
+
+const dot = (u, v) => u.reduce((s, x, j) => add(s, mul(x, v[j])), ZERO);
+
+const vector = (list, length) => {
+  if (!Array.isArray(list) || list.length !== length) throw new Unsupported('vector length');
+  return list.map(parseRational);
+};
+
+function holds(row, value) {
+  const gap = sub(dot(row.a, value), row.b);
+  return row.op === '=' ? sign(gap) === 0 : row.op === '<=' ? sign(gap) <= 0 : sign(gap) >= 0;
+}
+
+function sensible(rows, y) {
+  return rows.every((r, i) => (r.op === '=' ? true : r.op === '>=' ? sign(y[i]) >= 0 : sign(y[i]) <= 0));
+}
+
+function combination(problem, weights) {
+  return Array.from({ length: problem.n }, (_, j) => weights.reduce((s, w, i) => add(s, mul(w, problem.rows[i].a[j])), ZERO));
+}
+
+const vanishes = list => list.every(v => sign(v) === 0);
+const same = (u, v) => u.every((x, j) => compare(x, v[j]) === 0);
+
+const MAX_LEAVES = 2000;
+
+const boundRow = (problem, j, op, value) => ({ a: Array.from({ length: problem.n }, (_, k) => (k === j ? ONE : ZERO)), op, b: ratio(value) });
+
+function boxOf(leaf, problem) {
+  const side = list => {
+    if (!Array.isArray(list) || list.length !== problem.n) throw new Unsupported('bounds');
+    return list.map((v, j) => {
+      if (v === null) return null;
+      const q = parseRational(v);
+      if (q.d !== 1n || !problem.ints.includes(j)) throw new Unsupported('bound');
+      return q.n;
+    });
+  };
+  return { lo: side(leaf.lo), hi: side(leaf.hi) };
+}
+
+function contradiction(problem, box, proof) {
+  if (!Array.isArray(proof.u) || !Array.isArray(proof.rows) || proof.u.length !== proof.rows.length) return false;
+  const rows = proof.rows.map(ref => {
+    if (ref && 'row' in ref && problem.rows[ref.row]) return problem.rows[ref.row];
+    const value = ref && (ref.side === 'lo' || ref.side === 'hi') ? box[ref.side][ref.var] : undefined;
+    if (value === null || value === undefined) throw new Unsupported('row reference');
+    return boundRow(problem, ref.var, ref.side === 'lo' ? '>=' : '<=', value);
+  });
+  const u = proof.u.map(parseRational);
+  const part = { n: problem.n, rows };
+  const total = dot(rows.map(r => r.b), u);
+  const works = (w, t) => sensible(rows, w.map(neg)) && vanishes(combination(part, w)) && sign(t) < 0;
+  return works(u, total) || works(u.map(neg), neg(total));
+}
+
+function noBetter(problem, box, proof, best) {
+  const y = vector(proof.y, problem.rows.length);
+  if (!sensible(problem.rows, y)) return false;
+  const used = combination(problem, y);
+  let value = dot(problem.rows.map(r => r.b), y);
+  for (let j = 0; j < problem.n; j++) {
+    const reduced = sub(problem.c[j], used[j]);
+    if (sign(reduced) === 0) continue;
+    const edge = (sign(reduced) > 0 ? box.lo : box.hi)[j];
+    if (edge === null) return false;
+    value = add(value, mul(reduced, ratio(edge)));
+  }
+  return compare(value, best) >= 0;
+}
+
+function covers(boxes, ints) {
+  const within = (leaf, box) => ints.every(j => (leaf.lo[j] === null || (box.lo[j] !== null && box.lo[j] >= leaf.lo[j])) && (leaf.hi[j] === null || (box.hi[j] !== null && box.hi[j] <= leaf.hi[j])));
+  const meets = (leaf, box) => ints.every(j => {
+    const lo = leaf.lo[j] === null || (box.lo[j] !== null && box.lo[j] > leaf.lo[j]) ? box.lo[j] : leaf.lo[j];
+    const hi = leaf.hi[j] === null || (box.hi[j] !== null && box.hi[j] < leaf.hi[j]) ? box.hi[j] : leaf.hi[j];
+    return lo === null || hi === null || lo <= hi;
+  });
+  const split = (box, j, at, depth) => {
+    const low = { lo: box.lo, hi: box.hi.slice() };
+    const high = { lo: box.lo.slice(), hi: box.hi };
+    low.hi[j] = at;
+    high.lo[j] = at + 1n;
+    return go(low, depth + 1) && go(high, depth + 1);
+  };
+  const go = (box, depth) => {
+    if (depth > MAX_LEAVES) return false;
+    if (boxes.some(leaf => within(leaf, box))) return true;
+    for (const leaf of boxes) {
+      if (!meets(leaf, box)) continue;
+      for (const j of ints) {
+        if (leaf.hi[j] !== null && (box.hi[j] === null || leaf.hi[j] < box.hi[j])) return split(box, j, leaf.hi[j], depth);
+        if (leaf.lo[j] !== null && (box.lo[j] === null || leaf.lo[j] > box.lo[j])) return split(box, j, leaf.lo[j] - 1n, depth);
+      }
+    }
+    return false;
+  };
+  const blank = boxes[0].lo.map(() => null);
+  return go({ lo: blank, hi: blank.slice() }, 0);
+}
+
+function provesWhole(problem, cert) {
+  if (!problem.ints.length || !Array.isArray(cert.leaves) || !cert.leaves.length || cert.leaves.length > MAX_LEAVES) return false;
+  let best = null;
+  if (cert.x !== null) {
+    const x = vector(cert.x, problem.n);
+    if (!problem.rows.every(r => holds(r, x)) || !problem.ints.every(j => x[j].d === 1n)) return false;
+    best = dot(problem.c, x);
+  }
+  const boxes = [];
+  for (const leaf of cert.leaves) {
+    const box = boxOf(leaf, problem);
+    const proof = leaf.cert;
+    const sound = proof?.kind === 'lp-infeasible' ? contradiction(problem, box, proof) : proof?.kind === 'lp-optimal' && best !== null && noBetter(problem, box, proof, best);
+    if (!sound) return false;
+    boxes.push(box);
+  }
+  return covers(boxes, problem.ints);
+}
+
+function proves(problem, cert) {
+  const { rows, n } = problem;
+  if (cert.kind === 'milp') return provesWhole(problem, cert);
+  if (problem.ints.length) return false;
+  switch (cert.kind) {
+    case 'lp-feasible': {
+      const x = vector(cert.x, n);
+      return rows.every(r => holds(r, x));
+    }
+    case 'lp-optimal': {
+      const x = vector(cert.x, n);
+      const y = vector(cert.y, rows.length);
+      return rows.every(r => holds(r, x)) && sensible(rows, y) && same(combination(problem, y), problem.c) && compare(dot(problem.c, x), dot(rows.map(r => r.b), y)) === 0;
+    }
+    case 'lp-unbounded': {
+      const x = vector(cert.x, n);
+      const ray = vector(cert.ray, n);
+      const direction = r => {
+        const t = dot(r.a, ray);
+        return r.op === '=' ? sign(t) === 0 : r.op === '<=' ? sign(t) <= 0 : sign(t) >= 0;
+      };
+      return rows.every(r => holds(r, x)) && rows.every(direction) && sign(dot(problem.c, ray)) < 0;
+    }
+    case 'lp-infeasible': {
+      if (!Array.isArray(cert.u) || !Array.isArray(cert.rows) || cert.u.length !== cert.rows.length) return false;
+      const full = rows.map(() => ZERO);
+      const seen = new Set();
+      cert.rows.forEach((ref, k) => {
+        if (!ref || !Number.isInteger(ref.row) || ref.row < 0 || ref.row >= rows.length || seen.has(ref.row) || 'var' in ref) throw new Unsupported('row reference');
+        seen.add(ref.row);
+        full[ref.row] = parseRational(cert.u[k]);
+      });
+      const rhs = dot(rows.map(r => r.b), full);
+      const refutes = (u, total) => sensible(rows, u.map(neg)) && vanishes(combination(problem, u)) && sign(total) < 0;
+      return refutes(full, rhs) || refutes(full.map(neg), neg(rhs));
+    }
+    default:
+      return false;
+  }
+}
+
+function agrees(M, R, cert) {
+  if (cert.kind === 'milp' && (R.status === 'infeasible') !== (cert.x === null)) return false;
+  if (cert.kind === 'lp-infeasible' || R.status === 'infeasible') return true;
+  if (!Array.isArray(R.x) && !(R.x instanceof Float64Array)) return false;
+  if (R.x.length !== M.unk.length || cert.x.length !== M.unk.length) return false;
+  return cert.x.every((text, j) => {
+    const v = fromDouble(R.x[j]);
+    return compare(abs(sub(v, parseRational(text))), mul(AGREE, add(ONE, abs(v)))) <= 0;
+  });
+}
+
+function accepts(certificate, M, R) {
+  if (!certificate || !(KINDS_OF[R.status] ?? []).includes(certificate.kind)) return false;
+  try {
+    return proves(problemOf(M), certificate) && agrees(M, R, certificate);
+  } catch (e) {
+    if (e instanceof Unsupported || e instanceof SyntaxError || e instanceof RangeError) return false;
+    throw e;
+  }
 }
 
 const cap = (trust, limit) => (RANK[trust] > RANK[limit] ? limit : trust);
@@ -1650,10 +2381,10 @@ function bfgs(F, x, maxIt, lim, G = null) {
       xn = x.map((v, i) => v + a * d[i]); fn = F(xn);
       if (fn <= fx + 1e-4 * a * sl) { gn = slope(xn); if (gn.every(isFinite)) break; }
       a *= .5;
-      if (a < 1e-4 && !plain && !retried) { retried = true; H = eye(); plain = true; d = g.map(v => -v); sl = -dot(g, g); a = 1; continue; }
+      if (G && a < 1e-4 && !plain && !retried) { retried = true; H = eye(); plain = true; d = g.map(v => -v); sl = -dot(g, g); a = 1; continue; }
       if (a < 1e-13) return x;
     }
-    if (a === 1) for (let k = 0; k < 60; k++) {
+    if (G && a === 1) for (let k = 0; k < 60; k++) {
       const xt = x.map((v, i) => v + 2 * a * d[i]), ft = F(xt);
       if (!(ft <= fx + 1e-4 * 2 * a * sl && ft < fn)) break;
       const gt = slope(xt);
@@ -1896,6 +2627,418 @@ function polish(C, x) {
 }
 return { polish };
 })();
+const __m_engine_solvers_lp_exact = (() => {
+'use strict';
+const { Q } = __m_engine_num_rational;
+const { withBudget } = __m_engine_budget;
+const ZERO = Q.from(0);
+const ONE = Q.from(1);
+const BIT_CAP = 4096;
+const BIT_LIMIT = 1n << BigInt(BIT_CAP);
+
+const eq = (a, b) => Q.cmp(a, b) === 0;
+const lt = (a, b) => Q.cmp(a, b) < 0;
+const dot = (a, x) => a.reduce((s, v, j) => (Q.isZero(v) ? s : Q.add(s, Q.mul(v, x[j]))), ZERO);
+
+function slackBounds(op) {
+  return op === '<=' ? { lo: ZERO, hi: null } : op === '>=' ? { lo: null, hi: ZERO } : { lo: ZERO, hi: ZERO };
+}
+
+function fromFloats(p) {
+  const bound = v => (Number.isFinite(v) ? Q.fromDouble(v) : null);
+  return {
+    n: p.n,
+    rows: p.rows.map(r => ({ a: Array.from(r.a, Q.fromDouble), op: r.op, b: Q.fromDouble(r.b) })),
+    lo: Array.from(p.lo, bound),
+    hi: Array.from(p.hi, bound),
+    c: Array.from(p.c, Q.fromDouble)
+  };
+}
+
+function verifyFeasible(p, x) {
+  if (x.length !== p.n) return false;
+  for (let j = 0; j < p.n; j++) {
+    if (p.lo[j] !== null && lt(x[j], p.lo[j])) return false;
+    if (p.hi[j] !== null && lt(p.hi[j], x[j])) return false;
+  }
+  return p.rows.every(r => {
+    const s = Q.cmp(dot(r.a, x), r.b);
+    return r.op === '<=' ? s <= 0 : r.op === '>=' ? s >= 0 : s === 0;
+  });
+}
+
+function verifyOptimal(p, x, y) {
+  if (!verifyFeasible(p, x) || y.length !== p.rows.length) return false;
+  for (let j = 0; j < p.n; j++) {
+    let d = p.c[j];
+    for (let i = 0; i < y.length; i++) if (!Q.isZero(y[i]) && !Q.isZero(p.rows[i].a[j])) d = Q.sub(d, Q.mul(y[i], p.rows[i].a[j]));
+    const atLo = p.lo[j] !== null && eq(x[j], p.lo[j]);
+    const atHi = p.hi[j] !== null && eq(x[j], p.hi[j]);
+    if (atLo && atHi) continue;
+    if (atLo ? Q.sign(d) < 0 : atHi ? Q.sign(d) > 0 : !Q.isZero(d)) return false;
+  }
+  return p.rows.every((r, i) => {
+    const gap = Q.sub(r.b, dot(r.a, x));
+    if (Q.isZero(gap)) return r.op === '=' || (r.op === '<=' ? Q.sign(y[i]) <= 0 : Q.sign(y[i]) >= 0);
+    return Q.isZero(y[i]);
+  });
+}
+
+function verifyInfeasible(p, y) {
+  if (y.length !== p.rows.length) return false;
+  for (let i = 0; i < y.length; i++) {
+    const op = p.rows[i].op;
+    if (op === '<=' ? Q.sign(y[i]) > 0 : op === '>=' && Q.sign(y[i]) < 0) return false;
+  }
+  let reach = ZERO;
+  for (let j = 0; j < p.n; j++) {
+    let g = ZERO;
+    for (let i = 0; i < y.length; i++) if (!Q.isZero(y[i]) && !Q.isZero(p.rows[i].a[j])) g = Q.add(g, Q.mul(y[i], p.rows[i].a[j]));
+    const s = Q.sign(g);
+    if (s === 0) continue;
+    const bound = s > 0 ? p.hi[j] : p.lo[j];
+    if (bound === null) return false;
+    reach = Q.add(reach, Q.mul(g, bound));
+  }
+  return lt(reach, dot(p.rows.map(r => r.b), y));
+}
+
+function verifyUnbounded(p, x, ray) {
+  if (!verifyFeasible(p, x) || ray.length !== p.n) return false;
+  for (let j = 0; j < p.n; j++) {
+    const s = Q.sign(ray[j]);
+    if (s > 0 && p.hi[j] !== null) return false;
+    if (s < 0 && p.lo[j] !== null) return false;
+  }
+  const rowsOk = p.rows.every(r => {
+    const s = Q.sign(dot(r.a, ray));
+    return r.op === '<=' ? s <= 0 : r.op === '>=' ? s >= 0 : s === 0;
+  });
+  return rowsOk && Q.sign(dot(p.c, ray)) < 0;
+}
+
+class Simplex {
+  constructor(p) {
+    this.p = p;
+    this.n = p.n;
+    this.m = p.rows.length;
+    this.base = p.n + p.rows.length;
+    this.lo = [...p.lo, ...p.rows.map(r => slackBounds(r.op).lo)];
+    this.hi = [...p.hi, ...p.rows.map(r => slackBounds(r.op).hi)];
+    this.overflow = false;
+    this.val = [];
+    this.upper = [];
+    for (let j = 0; j < this.base; j++) {
+      const free = this.lo[j] === null && this.hi[j] === null;
+      this.upper.push(this.lo[j] === null && !free);
+      this.val.push(this.lo[j] !== null ? this.lo[j] : this.hi[j] !== null ? this.hi[j] : ZERO);
+    }
+    this.start();
+  }
+
+  fit(v) {
+    if ((v.n < 0n ? -v.n : v.n) >= BIT_LIMIT || v.d >= BIT_LIMIT) this.overflow = true;
+    return v;
+  }
+
+  start() {
+    const { n, m, base, p } = this;
+    this.T = [];
+    this.head = [];
+    this.beta = [];
+    const arts = [];
+    for (let i = 0; i < m; i++) {
+      const r = p.rows[i];
+      const rest = Q.sub(r.b, dot(r.a, this.val.slice(0, n)));
+      const need = slackBounds(r.op);
+      const sign = (need.lo !== null && lt(rest, need.lo)) || (need.hi !== null && lt(need.hi, rest)) ? Q.sign(rest) : 0;
+      const line = Array(base).fill(ZERO);
+      for (let j = 0; j < n; j++) line[j] = sign < 0 ? Q.neg(r.a[j]) : r.a[j];
+      line[n + i] = sign < 0 ? Q.from(-1) : ONE;
+      this.T.push(line);
+      if (sign === 0) {
+        this.head.push(n + i);
+        this.beta.push(rest);
+      } else {
+        arts.push(i);
+        this.head.push(base + arts.length - 1);
+        this.beta.push(Q.abs(rest));
+      }
+    }
+    arts.forEach(() => {
+      this.lo.push(ZERO);
+      this.hi.push(null);
+      this.val.push(ZERO);
+      this.upper.push(false);
+    });
+    this.arts = arts.length;
+    this.where = new Map(this.head.map((h, i) => [h, i]));
+  }
+
+  costs(c) {
+    const cost = Array(this.base).fill(ZERO);
+    c.forEach((v, j) => {
+      cost[j] = v;
+    });
+    return cost;
+  }
+
+  reduced(cost) {
+    const z = cost.slice();
+    for (let i = 0; i < this.m; i++) {
+      const w = cost[this.head[i]];
+      const row = this.T[i];
+      for (let j = 0; j < row.length; j++) if (!Q.isZero(row[j])) z[j] = this.fit(Q.sub(z[j], Q.mul(w, row[j])));
+    }
+    return z;
+  }
+
+  entering(z, upto) {
+    for (let j = 0; j < upto; j++) {
+      const s = Q.sign(z[j]);
+      if (s === 0) continue;
+      const free = this.lo[j] === null && this.hi[j] === null;
+      if (free || (this.upper[j] ? s > 0 : s < 0)) return { j, dir: s < 0 ? 1 : -1 };
+    }
+    return null;
+  }
+
+  blocking(e, dir) {
+    let best = null;
+    for (let i = 0; i < this.m; i++) {
+      const alpha = this.T[i][e];
+      if (Q.isZero(alpha)) continue;
+      const h = this.head[i];
+      const rate = dir > 0 ? alpha : Q.neg(alpha);
+      const falling = Q.sign(rate) > 0;
+      const bound = falling ? this.lo[h] : this.hi[h];
+      if (bound === null) continue;
+      const room = falling ? Q.sub(this.beta[i], bound) : Q.sub(bound, this.beta[i]);
+      const step = Q.div(room, Q.abs(rate));
+      const c = best ? Q.cmp(step, best.step) : -1;
+      if (c < 0 || (c === 0 && h < this.head[best.row])) best = { row: i, step, falling };
+    }
+    return best;
+  }
+
+  advance(e, dir, step) {
+    for (let i = 0; i < this.m; i++) {
+      const alpha = this.T[i][e];
+      if (!Q.isZero(alpha)) this.beta[i] = this.fit(Q.sub(this.beta[i], Q.mul(dir > 0 ? alpha : Q.neg(alpha), step)));
+    }
+  }
+
+  pivot(l, e, z) {
+    const row = this.T[l];
+    const inv = Q.div(ONE, row[e]);
+    const nz = [];
+    for (let j = 0; j < row.length; j++) {
+      if (Q.isZero(row[j])) continue;
+      row[j] = this.fit(Q.mul(row[j], inv));
+      nz.push(j);
+    }
+    const eliminate = target => {
+      const f = target[e];
+      if (Q.isZero(f)) return;
+      for (const j of nz) target[j] = j === e ? ZERO : this.fit(Q.sub(target[j], Q.mul(f, row[j])));
+    };
+    for (let i = 0; i < this.m; i++) if (i !== l) eliminate(this.T[i]);
+    eliminate(z);
+  }
+
+  swap(l, e, value, leavesAt, z) {
+    const h = this.head[l];
+    this.pivot(l, e, z);
+    this.where.delete(h);
+    this.where.set(e, l);
+    this.head[l] = e;
+    this.beta[l] = value;
+    this.val[h] = leavesAt.bound;
+    this.upper[h] = leavesAt.upper;
+  }
+
+  run(z, upto, budget) {
+    for (;;) {
+      if (budget.exhausted) return { status: 'limit', reason: 'budget' };
+      if (this.overflow) return { status: 'limit', reason: 'bits' };
+      const pick = this.entering(z, upto);
+      if (!pick) return { status: 'optimal' };
+      const { j: e, dir } = pick;
+      const hit = this.blocking(e, dir);
+      const span = this.lo[e] !== null && this.hi[e] !== null ? Q.sub(this.hi[e], this.lo[e]) : null;
+      if (!hit && span === null) return { status: 'unbounded', e, dir };
+      if (span !== null && (!hit || Q.cmp(span, hit.step) <= 0)) {
+        this.advance(e, dir, span);
+        this.upper[e] = !this.upper[e];
+        this.val[e] = this.upper[e] ? this.hi[e] : this.lo[e];
+        continue;
+      }
+      this.advance(e, dir, hit.step);
+      const moved = Q.add(this.val[e], dir > 0 ? hit.step : Q.neg(hit.step));
+      const h = this.head[hit.row];
+      this.swap(hit.row, e, moved, hit.falling ? { bound: this.lo[h], upper: false } : { bound: this.hi[h], upper: true }, z);
+    }
+  }
+
+  driveOut() {
+    for (let i = 0; i < this.m; i++) {
+      if (this.head[i] < this.base) continue;
+      const e = this.T[i].findIndex((v, j) => j < this.base && !this.where.has(j) && !Q.isZero(v));
+      this.swap(i, e, this.val[e], { bound: ZERO, upper: false }, Array(this.T[i].length).fill(ZERO));
+    }
+  }
+
+  point() {
+    return Array.from({ length: this.n }, (_, j) => (this.where.has(j) ? this.beta[this.where.get(j)] : this.val[j]));
+  }
+
+  basis() {
+    return { head: this.head.slice(), atUpper: Array.from({ length: this.base }, (_, j) => !this.where.has(j) && this.upper[j]) };
+  }
+}
+
+const limit = reason => ({ status: 'limit', reason, x: null, f: null, y: null, d: null, basis: null, ray: null, farkas: null });
+const none = status => ({ status, reason: null, x: null, f: null, y: null, d: null, basis: null, ray: null, farkas: null });
+
+function searchPhases(p, budget) {
+  const S = new Simplex(p);
+  const { n, m, base } = S;
+  if (S.arts > 0) {
+    const cost = Array(base + S.arts).fill(ZERO);
+    for (let k = 0; k < S.arts; k++) cost[base + k] = ONE;
+    const z = S.reduced(cost);
+    const out = S.run(z, base, budget);
+    if (out.status === 'limit') return limit(out.reason);
+    let left = ZERO;
+    for (let i = 0; i < m; i++) if (S.head[i] >= base) left = Q.add(left, S.beta[i]);
+    if (Q.sign(left) > 0) {
+      const y = Array.from({ length: m }, (_, i) => Q.neg(z[n + i]));
+      return verifyInfeasible(p, y) ? { ...none('infeasible'), farkas: y } : limit('unverified');
+    }
+    S.driveOut();
+  }
+  const z = S.reduced(S.costs(p.c));
+  const out = S.run(z, base, budget);
+  if (out.status === 'limit') return limit(out.reason);
+  const x = S.point();
+  if (out.status === 'unbounded') {
+    const ray = Array(n).fill(ZERO);
+    if (out.e < n) ray[out.e] = out.dir > 0 ? ONE : Q.from(-1);
+    for (let i = 0; i < m; i++) {
+      const h = S.head[i];
+      if (h < n && !Q.isZero(S.T[i][out.e])) ray[h] = out.dir > 0 ? Q.neg(S.T[i][out.e]) : S.T[i][out.e];
+    }
+    return verifyUnbounded(p, x, ray) ? { ...none('unbounded'), x, ray, basis: S.basis() } : limit('unverified');
+  }
+  const y = Array.from({ length: m }, (_, i) => Q.neg(z[n + i]));
+  if (!verifyOptimal(p, x, y)) return limit('unverified');
+  return { ...none('optimal'), x, f: dot(p.c, x), y, d: z.slice(0, n), basis: S.basis() };
+}
+
+function solveExact(problem, budget) {
+  if (!budget) throw new TypeError('solveExact: a budget is required');
+  for (let j = 0; j < problem.n; j++) {
+    const lo = problem.lo[j];
+    const hi = problem.hi[j];
+    if (lo !== null && hi !== null && lt(hi, lo)) return { ...none('infeasible'), crossed: j };
+  }
+  return withBudget(budget, () => searchPhases(problem, budget));
+}
+
+const strings = list => list.map(v => Q.toString(v));
+
+function certificateOf(problem, result) {
+  if (result.status === 'optimal') return { kind: 'lp-optimal', x: strings(result.x), y: strings(result.y) };
+  if (result.status === 'unbounded') return { kind: 'lp-unbounded', x: strings(result.x), ray: strings(result.ray) };
+  if (result.status !== 'infeasible' || !result.farkas) return null;
+  const u = [];
+  const rows = [];
+  result.farkas.forEach((y, i) => {
+    if (Q.isZero(y)) return;
+    u.push(Q.neg(y));
+    rows.push({ row: i });
+  });
+  for (let j = 0; j < problem.n; j++) {
+    let g = ZERO;
+    result.farkas.forEach((y, i) => {
+      if (!Q.isZero(y) && !Q.isZero(problem.rows[i].a[j])) g = Q.add(g, Q.mul(Q.neg(y), problem.rows[i].a[j]));
+    });
+    if (Q.isZero(g)) continue;
+    u.push(Q.neg(g));
+    rows.push({ var: j, side: Q.sign(g) > 0 ? 'lo' : 'hi' });
+  }
+  return { kind: 'lp-infeasible', u: strings(u), rows };
+}
+
+const OPERATOR = { '<': '<=', '>': '>=', '=': '=' };
+
+const WHOLE_LEAVES = 400;
+
+function proveWhole(problem, ints, point, budget) {
+  const split = v => {
+    const [p, q = '1'] = Q.toString(v).split('/');
+    const n = BigInt(p);
+    const d = BigInt(q);
+    const integral = n % d === 0n;
+    return { integral, floor: Number(n >= 0n || integral ? n / d : n / d - 1n) };
+  };
+  const edges = list => list.map((v, j) => (v === null || !ints.includes(j) ? null : Q.toString(v)));
+  let x = null;
+  let best = null;
+  if (point) {
+    const lo = problem.lo.slice();
+    const hi = problem.hi.slice();
+    for (const j of ints) lo[j] = hi[j] = Q.from(Math.round(point[j]));
+    const fixed = solveExact({ ...problem, lo, hi }, budget);
+    if (fixed.status !== 'optimal') return null;
+    x = fixed.x;
+    best = dot(problem.c, x);
+  }
+  const leaves = [];
+  const stack = [{ lo: problem.lo.slice(), hi: problem.hi.slice() }];
+  while (stack.length) {
+    if (leaves.length + stack.length > WHOLE_LEAVES) return null;
+    const { lo, hi } = stack.pop();
+    const node = { ...problem, lo, hi };
+    const result = solveExact(node, budget);
+    if (result.status !== 'optimal' && result.status !== 'infeasible') return null;
+    if (result.status === 'infeasible' || (best !== null && !lt(dot(problem.c, result.x), best))) {
+      const cert = certificateOf(node, result);
+      if (!cert) return null;
+      leaves.push({ lo: edges(lo), hi: edges(hi), cert });
+      continue;
+    }
+    const j = ints.find(k => !split(result.x[k]).integral);
+    if (j === undefined) return null;
+    const at = split(result.x[j]).floor;
+    const upper = hi.slice();
+    const lower = lo.slice();
+    upper[j] = Q.from(at);
+    lower[j] = Q.from(at + 1);
+    stack.push({ lo, hi: upper }, { lo: lower, hi });
+  }
+  return { kind: 'milp', x: x && x.map(v => Q.toString(v)), leaves };
+}
+
+function exactProblem(M) {
+  if (M.classes.sheet !== 'affine' && M.classes.sheet !== 'constant') return null;
+  const n = M.unk.length;
+  const dense = f => Array.from({ length: n }, (_, j) => f.coef.get(j) ?? ZERO);
+  try {
+    const rows = M.cons.map(k => {
+      const L = M.affineExact(k.la);
+      const R = M.affineExact(k.ra);
+      return { a: dense(L).map((v, j) => Q.sub(v, dense(R)[j])), op: OPERATOR[k.op], b: Q.sub(R.c0, L.c0) };
+    });
+    const goal = M.obj ? dense(M.affineExact(M.obj.ast)).map(v => (M.obj.sign > 0 ? v : Q.neg(v))) : Array(n).fill(ZERO);
+    return { n, rows, lo: Array(n).fill(null), hi: Array(n).fill(null), c: goal, inexact: M.inexactInput() };
+  } catch (e) {
+    if (e instanceof RangeError) return null;
+    throw e;
+  }
+}
+return { BIT_CAP, slackBounds, fromFloats, verifyFeasible, verifyOptimal, verifyInfeasible, verifyUnbounded, solveExact, certificateOf, proveWhole, exactProblem };
+})();
 const __m_engine_solve = (() => {
 'use strict';
 const { makeResult } = __m_engine_result;
@@ -1909,14 +3052,33 @@ const { lm } = __m_engine_solvers_lm;
 const { linear, simplex } = __m_engine_solvers_lp_tableau;
 const { milp } = __m_engine_solvers_milp;
 const { polish } = __m_engine_solvers_numeric;
+const { meterWork, Budget } = __m_engine_budget;
+const { exactProblem, solveExact, certificateOf, proveWhole } = __m_engine_solvers_lp_exact;
 const { residual } = __m_engine_audit_residual;
-function solve(M) {
+const EXACT_WORK = 2e6;
+
+function exactCertificate(M, out) {
+  const problem = exactProblem(M);
+  if (!problem || problem.inexact || problem.n * problem.rows.length > 2500) return null;
+  const budget = new Budget(EXACT_WORK);
+  try {
+    if (M.ints.length) return proveWhole(problem, M.ints, out.status === 'infeasible' ? null : out.x, budget);
+    return certificateOf(problem, solveExact(problem, budget));
+  } catch (e) {
+    if (e instanceof RangeError) return null;
+    throw e;
+  }
+}
+
+function solve(M, options = {}) {
   const t0 = performance.now(), n = M.unk.length, R = { alts: [], notes: [], nodes: 0, runs: 0, work: 0 }, T = M.tol, sz = M.names.length + M.cons.length + 1;
+  if (options.onProgress) meterWork(R, options.onProgress);
   if (T.set) R.notes.push(note('N_TOLERANCE_SET', 'Tolerance set: rules within ' + EXP(T.feas) + ', whole numbers and audit within ' + EXP(T.audit) + '.'));
   const audit = x => { const E = M.run(x); let v = 0; for (const c of M.cons) { const d = (c.l(E) - c.r(E)) * c.s; v = Math.max(v, c.op === '=' ? Math.abs(d) : c.op === '<' ? d : -d); } for (const i of M.ints) v = Math.max(v, Math.abs(x[i] - Math.round(x[i]))); return v; };
   const fin = (status, x) => {
     const out = makeResult(M, R, status, x, M.run(x), performance.now() - t0);
-    certify(M, out, null, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: false, sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: T.set > 0 });
+    const certificate = R.legacy === 'proven' ? exactCertificate(M, out) : null;
+    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: false, sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: T.set > 0 && certificate?.kind === 'lp-infeasible' && out.status !== 'infeasible' });
     return out;
   };
   if (!M.lines.some(l => l.trim())) return fin('empty', []);
@@ -1926,13 +3088,17 @@ function solve(M) {
   const mkC = (lo, hi) => {
     const C = x => {
       R.work += sz;
+      if (R.work >= R.next) R.beat();
       const E = M.run(x), h = [], g = [];
       for (const c of M.cons) { const v = (c.l(E) - c.r(E)) * c.s; c.op === '=' ? h.push(v) : g.push(c.op === '<' ? v : -v); }
       for (let i = 0; i < n; i++) { if (lo[i] > -Infinity) g.push(lo[i] - x[i]); if (hi[i] < Infinity) g.push(x[i] - hi[i]); }
       const f = M.obj ? M.obj.sign * M.obj.f(E) * M.sf : 0;
       return { h, g, f, ok: isFinite(f) && h.every(isFinite) && g.every(isFinite) };
     };
-    C.d = x => {
+    const E = x => C(x);
+    E.d = x => {
+      R.work += 2 * n * sz;
+      if (R.work >= R.next) R.beat();
       const c = C(x), J = jacobian(M, x), dh = [], dg = [], unit = (i, k) => { const e = new Array(n).fill(0); e[i] = k; return e; };
       for (const k of M.cons) { const r = J.row(k.la, k.ra, k.s); if (k.op === '=') dh.push(Array.from(r.g)); else dg.push(Array.from(r.g, v => (k.op === '<' ? v : -v))); }
       for (let i = 0; i < n; i++) { if (lo[i] > -Infinity) dg.push(unit(i, -1)); if (hi[i] < Infinity) dg.push(unit(i, 1)); }
@@ -1940,6 +3106,7 @@ function solve(M) {
       const rows = [...dh, ...dg, df];
       return { ...c, dh, dg, df, ok: c.ok && rows.every(r => r.every(isFinite)) };
     };
+    C.exact = E;
     return C;
   };
   const starts = (k, lo, hi, seed) => {
@@ -1950,9 +3117,9 @@ function solve(M) {
   const far = (a, b) => a.some((v, i) => Math.abs(v - b[i]) > 1e-5 * (1 + Math.abs(v)));
   const relax = (lo, hi, k, seed) => {
     const C = mkC(lo, hi), ng = C(seed).g.length, w0 = R.work, sols = [], r0 = R.runs; let near = null, j = 0;
-    const Cd = z => C(z), tolA = Math.min(1e-9, T.feas / 10);
+    const Cd = C.exact, tolA = Math.min(1e-9, T.feas / 10);
     const feasRows = z => { const c = C(z); return c.ok ? [...c.h, ...c.g.map(v => Math.max(0, v))] : [NaN]; };
-    const feasJac = z => { const d = C.d(z); if (!d.ok) return null; const rows = [...d.dh, ...d.dg.map((r, i) => d.g[i] > 0 ? r : r.map(() => 0))]; return z.map((_, j) => rows.map(r => r[j])); };
+    const feasJac = z => { const d = Cd.d(z); if (!d.ok) return null; const rows = [...d.dh, ...d.dg.map((r, i) => d.g[i] > 0 ? r : r.map(() => 0))]; return z.map((_, j) => rows.map(r => r[j])); };
     const attempt = (Cx, s0) => {
       let x, drift = false;
       if (M.obj) { const r = auglag(Cx, s0, nh, ng, tolA); if (!r) return null; x = polish(Cx, r.x); drift = r.drift; }
@@ -2017,7 +3184,7 @@ function solve(M) {
       const target = f0 - 0.5 * 10 ** (3 * k) * (1 + Math.abs(f0));
       const Rr = z => { const c = C(z); return c.ok ? [...c.h, ...c.g.map(v => Math.max(0, v)), Math.max(0, c.f - target)] : [NaN]; };
       const Jr = z => {
-        const d = C.d(z);
+        const d = C.exact.d(z);
         if (!d.ok) return null;
         const rows = [...d.dh, ...d.dg.map((r, i) => d.g[i] > 0 ? r : r.map(() => 0)), d.df.map(v => d.f > target ? v : 0)];
         return z.map((_, j) => rows.map(r => r[j]));
@@ -2028,6 +3195,7 @@ function solve(M) {
       let hit = moves.find(good) || null;
       for (const s0 of hit ? [] : [res.x, ...starts(2, inf(-Infinity), inf(Infinity), res.x).slice(1)]) {
         R.work += sz;
+        if (R.work >= R.next) R.beat();
         const x = lm(Rr, s0, 90, Jr);
         if (good(x)) { hit = x; break; }
       }
@@ -2106,6 +3274,138 @@ const spec = SPEC;
 return { build, solve, toJSON, fromJSON, version, examples, spec };
 })();
 /*ENGINE-END*/
+const __m_engine_view = (() => {
+'use strict';
+const GOOD = ['solved', 'optimal', 'calc'];
+const PLOTTED = ['solved', 'optimal', 'infeasible'];
+const STEPS = 96;
+const TIGHT = 1e-6;
+const WAS = 1e-9;
+
+function constraintView(M, E, c) {
+  const l = c.l(E);
+  const r = c.r(E);
+  const ok = M.holds(c, E);
+  return { l, r, op: c.op, ok, tight: Boolean(ok && c.op !== '=' && Math.abs(l - r) * c.s < TIGHT && M.unk.length) };
+}
+
+function unknownView(M, R, row, good) {
+  const v = R.E[row.slot];
+  if (R.status === 'free' || (!M.uset.has(row.slot) && !good)) return { k: 'unk', shown: 'unknown' };
+  const view = { k: 'unk', value: v, shown: good ? 'arrow' : 'approx' };
+  if (row.was != null && Math.abs(row.was - v) > WAS * (1 + Math.abs(v))) view.was = row.was;
+  return view;
+}
+
+function lineView(M, R, row, i, good) {
+  const E = R.E;
+  switch (row.k) {
+    case 'def':
+      return { k: 'def', value: E[row.slot] };
+    case 'val':
+      return { k: 'val', value: row.f(E) };
+    case 'decl':
+      return { k: 'decl', tag: row.tag };
+    case 'obj':
+      return M.obj && M.obj.line === i ? { k: 'obj', value: R.f, dir: M.obj.sign < 0 ? 1 : -1 } : { k: 'obj', superseded: true };
+    case 'unk':
+      return unknownView(M, R, row, good);
+    case 'con':
+      return { k: 'con', cons: row.cons.map(c => constraintView(M, E, c)) };
+    default:
+      return { k: row.k };
+  }
+}
+
+function lineViews(M, R) {
+  const good = GOOD.includes(R.status);
+  return M.out.map((row, i) => {
+    const view = lineView(M, R, row, i, good);
+    const warning = M.diagnostics.find(d => d.line === i && d.severity === 'warning');
+    return warning ? { ...view, diag: warning } : view;
+  });
+}
+
+function plotData(M, R, plotVar) {
+  const n = M.unk.length;
+  if (!n || !PLOTTED.includes(R.status)) return null;
+  const vi = Math.min(plotVar, n - 1);
+  const x0 = R.x[vi];
+  const xs = [x0, ...R.alts.map(a => a.x[vi])];
+  const lo = Math.min(...xs);
+  const hi = Math.max(...xs);
+  const pad = Math.max((hi - lo) * 0.6, Math.abs(x0) * 0.9, 1);
+  const a = lo - pad;
+  const b = hi + pad;
+  const equalities = M.cons.filter(c => c.op === '=');
+  const measure = E => {
+    if (M.obj) return M.obj.f(E);
+    if (equalities.length === 1) return equalities[0].l(E) - equalities[0].r(E);
+    return Math.hypot(...M.cons.map(c => {
+      const d = (c.l(E) - c.r(E)) * c.s;
+      return c.op === '=' ? d : Math.max(0, c.op === '<' ? d : -d);
+    }));
+  };
+  const points = [];
+  for (let i = 0; i <= STEPS; i++) {
+    const z = R.x.slice();
+    z[vi] = a + ((b - a) * i) / STEPS;
+    const E = M.run(z);
+    points.push({ x: z[vi], y: measure(E), ok: !M.obj || M.cons.every(c => M.holds(c, E)) });
+  }
+  if (points.filter(p => Number.isFinite(p.y)).length < 2) return null;
+  const what = M.obj ? M.obj.label : equalities.length === 1 ? 'left − right' : 'total miss';
+  const name = M.names[M.unk[vi]];
+  return {
+    var: vi,
+    name,
+    what,
+    label: what + ' as ' + name + ' moves',
+    points,
+    x0,
+    y0: measure(R.E),
+    alts: R.alts.map(q => ({ x: q.x[vi], y: measure(M.run(q.x)) })),
+    domain: [a, b]
+  };
+}
+return { lineViews, plotData };
+})();
+const __m_engine_protocol = (() => {
+'use strict';
+const { build: buildModel } = __m_engine_model_build;
+const { solve: solveModel } = __m_engine_solve;
+const { toJSON } = __m_engine_result;
+const { lineViews, plotData } = __m_engine_view;
+const DEPENDENCIES = { build: buildModel, solve: solveModel };
+let last = null;
+
+function handle(msg, post, deps = DEPENDENCIES) {
+  try {
+    if (msg.type === 'solve') {
+      const M = deps.build(msg.text);
+      if (M.err >= 0) return post({ type: 'error', seq: msg.seq, message: 'Line ' + (M.err + 1) + ': ' + M.out[M.err].err });
+      const R = deps.solve(M, { onProgress: work => post({ type: 'progress', seq: msg.seq, work }) });
+      last = { seq: msg.seq, M, R };
+      return post({ type: 'result', seq: msg.seq, json: toJSON(R, msg.text), lines: lineViews(M, R), plot: plotData(M, R, msg.plotVar) });
+    }
+    if (msg.type === 'plot') return post({ type: 'plot', seq: msg.seq, plot: last && last.seq === msg.seq ? plotData(last.M, last.R, msg.plotVar) : null });
+  } catch (e) {
+    post({ type: 'error', seq: msg.seq, message: e instanceof Error ? e.message : String(e) });
+    if (deps.strict) throw e;
+  }
+  return undefined;
+}
+return { handle };
+})();
+if (typeof document === 'undefined') {
+const __m_worker = (() => {
+'use strict';
+const { handle } = __m_engine_protocol;
+self.onmessage = event => handle(event.data, message => self.postMessage(message));
+self.postMessage({ type: 'ready' });
+return {  };
+})();
+} else {
 const __m_ui_dom = (() => {
 'use strict';
 const $ = id => document.getElementById(id);
@@ -2239,20 +3539,42 @@ const __m_ui_rows = (() => {
 'use strict';
 const { esc } = __m_ui_dom;
 const { fmt } = __m_ui_format;
-function cell(R, i, good, M, SOL) {
-  const E = SOL.E, val = (v, c) => '<span class="' + c + '" data-c="' + v + '">' + fmt(v) + '</span>';
-  if (R.k === 'def') return val(E[R.slot], 'v');
-  if (R.k === 'val') return val(R.f(E), 'v');
-  if (R.k === 'decl') return '<span class="m" style="margin:0">' + R.tag + '</span>';
-  if (R.k === 'obj') return M.obj && M.obj.line === i ? '<span class="o" data-c="' + SOL.f + '">' + (M.obj.sign < 0 ? '▲ ' : '▼ ') + fmt(SOL.f) + '</span>' : '<span class="m" style="margin:0">superseded</span>';
-  if (R.k === 'unk') { const v = E[R.slot]; return SOL.status === 'free' || !M.uset.has(R.slot) && !good ? '<span class="v">?</span>' : '<span class="s" data-c="' + v + '">' + (good ? '→ ' : '≈ ') + fmt(v) + '</span>' + (R.was != null && Math.abs(R.was - v) > 1e-9 * (1 + Math.abs(v)) ? '<span class="m">was ' + fmt(R.was) + '</span>' : ''); }
-  if (R.k === 'con') return R.cons.map(c => { const l = c.l(E), r = c.r(E), ok = M.holds(c, E), tight = ok && c.op !== '=' && Math.abs(l - r) * c.s < 1e-6 && M.unk.length; return '<span class="' + (ok ? 'ok' : 'bad') + '">' + (ok ? '✓ ' : '✗ ') + fmt(l) + ' ' + { '=': '=', '<': '≤', '>': '≥' }[c.op] + ' ' + fmt(r) + '</span>' + (tight ? '<span class="t">tight</span>' : ''); }).join(' ');
-  return '';
+const OPS = { '=': '=', '<': '≤', '>': '≥' };
+
+const val = (v, c) => '<span class="' + c + '" data-c="' + v + '">' + fmt(v) + '</span>';
+
+const quiet = text => '<span class="m" style="margin:0">' + text + '</span>';
+
+function consHtml(cons) {
+  return cons.map(c => '<span class="' + (c.ok ? 'ok' : 'bad') + '">' + (c.ok ? '✓ ' : '✗ ') + fmt(c.l) + ' ' + OPS[c.op] + ' ' + fmt(c.r) + '</span>' + (c.tight ? '<span class="t">tight</span>' : '')).join(' ');
 }
 
-function row(R, i, good, M, SOL) {
+function unknownHtml(view) {
+  if (view.shown === 'unknown') return '<span class="v">?</span>';
+  return '<span class="s" data-c="' + view.value + '">' + (view.shown === 'arrow' ? '→ ' : '≈ ') + fmt(view.value) + '</span>' + (view.was !== undefined ? '<span class="m">was ' + fmt(view.was) + '</span>' : '');
+}
+
+function cell(view) {
+  switch (view.k) {
+    case 'def':
+    case 'val':
+      return val(view.value, 'v');
+    case 'decl':
+      return quiet(view.tag);
+    case 'obj':
+      return view.superseded ? quiet('superseded') : '<span class="o" data-c="' + view.value + '">' + (view.dir > 0 ? '▲ ' : '▼ ') + fmt(view.value) + '</span>';
+    case 'unk':
+      return unknownHtml(view);
+    case 'con':
+      return consHtml(view.cons);
+    default:
+      return '';
+  }
+}
+
+function row(view, i, M) {
   const text = M.diagnostics.filter(d => d.line === i && d.severity === 'warning').map(d => d.message).join('; ');
-  return cell(R, i, good, M, SOL) + (text && R.k !== 'err' ? '<span class="wm" title="' + esc(text) + '"> · ' + esc(text) + '</span>' : '');
+  return cell(view) + (text ? '<span class="wm" title="' + esc(text) + '"> · ' + esc(text) + '</span>' : '');
 }
 
 function rowsHtml(rowsH) {
@@ -2264,37 +3586,52 @@ const __m_ui_plot = (() => {
 'use strict';
 const { esc } = __m_ui_dom;
 const { fmt } = __m_ui_format;
-function plot(M, SOL, pv) {
-  const S = SOL, n = M.unk.length;
-  if (!n || !['solved', 'optimal', 'infeasible'].includes(S.status)) return '';
-  const vi = Math.min(pv, n - 1), x0 = S.x[vi], xs = [x0, ...S.alts.map(a => a.x[vi])], lo = Math.min(...xs), hi = Math.max(...xs), pad = Math.max((hi - lo) * .6, Math.abs(x0) * .9, 1), a = lo - pad, b = hi + pad, N = 96, P = [];
-  const eq = M.cons.filter(c => c.op === '=');
-  const val = E => M.obj ? M.obj.f(E) : eq.length === 1 ? eq[0].l(E) - eq[0].r(E) : Math.hypot(...M.cons.map(c => { const d = (c.l(E) - c.r(E)) * c.s; return c.op === '=' ? d : Math.max(0, c.op === '<' ? d : -d); }));
-  for (let i = 0; i <= N; i++) { const z = S.x.slice(); z[vi] = a + (b - a) * i / N; const E = M.run(z); P.push({ x: z[vi], y: val(E), ok: !M.obj || M.cons.every(c => M.holds(c, E)) }); }
-  const F = P.filter(p => isFinite(p.y)); if (F.length < 2) return '';
-  let y0 = Math.min(...F.map(p => p.y)), y1 = Math.max(...F.map(p => p.y)); if (y1 - y0 < 1e-12) { y0 -= 1; y1 += 1; }
-  const W = 340, H = 150, X = v => (8 + (v - a) / (b - a) * (W - 16)).toFixed(1), Y = v => (H - 24 - (v - y0) / (y1 - y0) * (H - 42)).toFixed(1);
-  let dOk = '', dNo = '', ar = '', on = false; const base = H - 20;
-  P.forEach((p, i) => { const k = isFinite(p.y) && p.ok; if (k) ar += (on ? 'L' : 'M' + X(p.x) + ' ' + base + 'L') + X(p.x) + ' ' + Y(p.y); else if (on) ar += 'L' + X(P[i - 1].x) + ' ' + base + 'Z'; on = k; });
+const W = 340;
+const H = 150;
+
+function plotHtml(P, M) {
+  if (!P) return '';
+  const points = P.points, steps = points.length - 1, [a, b] = P.domain, x0 = P.x0, ys = P.y0;
+  const finite = points.filter(p => isFinite(p.y));
+  let low = Math.min(...finite.map(p => p.y)), high = Math.max(...finite.map(p => p.y));
+  if (high - low < 1e-12) {
+    low -= 1;
+    high += 1;
+  }
+  const X = v => (8 + (v - a) / (b - a) * (W - 16)).toFixed(1), Y = v => (H - 24 - (v - low) / (high - low) * (H - 42)).toFixed(1);
+  let dOk = '', dNo = '', ar = '', on = false;
+  const base = H - 20;
+  points.forEach((p, i) => {
+    const k = isFinite(p.y) && p.ok;
+    if (k) ar += (on ? 'L' : 'M' + X(p.x) + ' ' + base + 'L') + X(p.x) + ' ' + Y(p.y);
+    else if (on) ar += 'L' + X(points[i - 1].x) + ' ' + base + 'Z';
+    on = k;
+  });
   if (on) ar += 'L' + X(b) + ' ' + base + 'Z';
-  for (let i = 1; i <= N; i++) { const p = P[i - 1], q = P[i]; if (!isFinite(p.y) || !isFinite(q.y)) continue; const s = 'M' + X(p.x) + ' ' + Y(p.y) + 'L' + X(q.x) + ' ' + Y(q.y); p.ok && q.ok ? dOk += s : dNo += s; }
-  const ys = val(S.E), name = esc(M.names[M.unk[vi]]), what = M.obj ? esc(M.obj.label) : eq.length === 1 ? 'left − right' : 'total miss';
+  for (let i = 1; i <= steps; i++) {
+    const p = points[i - 1], q = points[i];
+    if (!isFinite(p.y) || !isFinite(q.y)) continue;
+    const s = 'M' + X(p.x) + ' ' + Y(p.y) + 'L' + X(q.x) + ' ' + Y(q.y);
+    if (p.ok && q.ok) dOk += s;
+    else dNo += s;
+  }
+  const name = esc(P.name), what = esc(P.what);
   return '<div class="plot"><span class="cap">' + what + ' as ' + name + ' moves</span><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Curve of ' + what + ' against ' + name + '">' +
-    (!M.obj && y0 <= 0 && y1 >= 0 ? '<line class="pz" x1="8" x2="' + (W - 8) + '" y1="' + Y(0) + '" y2="' + Y(0) + '"/>' : '') +
+    (!M.obj && low <= 0 && high >= 0 ? '<line class="pz" x1="8" x2="' + (W - 8) + '" y1="' + Y(0) + '" y2="' + Y(0) + '"/>' : '') +
     '<defs><linearGradient id="pg" x2="0" y2="1"><stop class="g0"/><stop class="g1" offset="1"/></linearGradient></defs><line class="pz" x1="8" x2="' + (W - 8) + '" y1="' + base + '" y2="' + base + '"/><path fill="url(#pg)" d="' + ar + '"/><path class="pb" d="' + dNo + '"/><path class="pa" d="' + dOk + '"/>' +
     (isFinite(ys) ? '<line class="pm" x1="' + X(x0) + '" x2="' + X(x0) + '" y1="' + Y(ys) + '" y2="' + (H - 20) + '"/>' : '') +
-    S.alts.map(q => '<circle class="pe" cx="' + X(q.x[vi]) + '" cy="' + Y(val(M.run(q.x))) + '" r="4"/>').join('') +
+    P.alts.map(q => '<circle class="pe" cx="' + X(q.x) + '" cy="' + Y(q.y) + '" r="4"/>').join('') +
     (isFinite(ys) ? '<circle class="ph" cx="' + X(x0) + '" cy="' + Y(ys) + '" r="10"/><circle class="pd" cx="' + X(x0) + '" cy="' + Y(ys) + '" r="5"/>' : '') +
     '<text x="8" y="' + (H - 6) + '">' + fmt(a) + '</text><text x="' + (W - 8) + '" y="' + (H - 6) + '" text-anchor="end">' + fmt(b) + '</text><text x="' + X(x0) + '" y="' + (H - 6) + '" text-anchor="middle" style="fill:var(--acc);font-weight:700">' + fmt(x0) + '</text></svg>' +
-    (dNo && M.obj ? '<div class="stat">dashed = breaks a rule</div>' : '') + '</div>';
+    (dNo ? '<div class="stat">dashed = breaks a rule</div>' : '') + '</div>';
 }
-return { plot };
+return { plotHtml };
 })();
 const __m_ui_verdict = (() => {
 'use strict';
 const { $, esc } = __m_ui_dom;
 const { fmt } = __m_ui_format;
-const { plot } = __m_ui_plot;
+const { plotHtml } = __m_ui_plot;
 const HEAD = {
   empty: ['Empty', 'One statement per line.'],
   calc: ['Nothing to solve', 'Every name has a value and every rule holds. Add “= ?” or a goal.'],
@@ -2324,7 +3661,7 @@ function infoNotes(M) {
   return out;
 }
 
-function verdict(M, SOL, pv) {
+function verdict(M, SOL, pv, plot) {
   const S = SOL, n = M.unk.length, st = S.status, good = st === 'solved' || st === 'optimal', H = HEAD[st];
   const tr = n && ['solved', 'optimal', 'infeasible', 'unbounded'].includes(st) ? TRUST[S.trust] : null;
   let verdictHtml = '<div class="vh"><span class="bs"><span class="badge ' + (good ? 'g' : st === 'infeasible' || st === 'false' ? 'b' : 'w') + '">' + (st === 'calc' ? 'arithmetic' : st) + '</span>' + (tr ? '<span class="badge ' + (S.trust === 'unproven' ? 'w' : 'g') + '">' + tr[0] + '</span>' : '') + '</span><span class="ms">' + (S.ms < 1 ? '<1' : Math.round(S.ms)) + ' ms</span></div><h2>' + (st === 'optimal' ? (M.obj.sign < 0 ? 'Maximum' : 'Minimum') : H[0]) + '</h2><p class="sub">' + (st === 'optimal' && !M.cons.length ? '' : H[1] + ' ') + (tr ? tr[1] : '') + '</p>';
@@ -2332,7 +3669,7 @@ function verdict(M, SOL, pv) {
   if (st === 'calc') { const i = M.out.map(r => r.k === 'def' || r.k === 'val').lastIndexOf(true); if (i >= 0) { const r = M.out[i]; verdictHtml += '<div class="big"><span>' + (r.k === 'def' ? esc(M.names[r.slot]) : 'line ' + (i + 1)) + '</span><b>' + fmt(r.k === 'def' ? S.E[r.slot] : r.f(S.E)) + '</b></div>'; } }
   if (n && st !== 'ask') verdictHtml += '<ul class="ans">' + M.unk.slice(0, 14).map((s, i) => '<li><button class="arow' + (i === Math.min(pv, n - 1) && n > 1 && st !== 'free' ? ' on' : '') + '" data-v="' + i + '"><span>' + esc(M.names[s]) + '</span><b>' + (st === 'free' ? '?' : (good ? '' : '≈ ') + fmt(S.x[i])) + (S.ranges && !S.unique ? '<small>' + fmt(S.ranges[i][0]) + ' to ' + fmt(S.ranges[i][1]) + '</small>' : '') + '</b></button></li>').join('') + '</ul>';
   if (S.alts.length) verdictHtml += '<div class="alts"><span class="cap">Also works</span>' + S.alts.map(a => '<span class="chip2">' + M.unk.map((s, i) => esc(M.names[s]) + ' = ' + fmt(a.x[i])).join(', ') + '</span>').join('') + '</div>';
-  verdictHtml += plot(M, SOL, pv);
+  verdictHtml += plotHtml(plot, M);
   const notes = [...S.notes, ...infoNotes(M).map(text => ({ text }))];
   if (notes.length) verdictHtml += '<ul class="notes">' + notes.map(t => '<li>' + esc(t.text === undefined ? t : t.text) + '</li>').join('') + '</ul>';
   if (S.method) verdictHtml += '<div class="stat">' + n + ' unknown' + (n === 1 ? '' : 's') + ' · ' + M.cons.length + ' rule' + (M.cons.length === 1 ? '' : 's') + ' · ' + S.runs + ' run' + (S.runs === 1 ? '' : 's') + ' · miss ' + S.resid.toExponential(1) + '<br>' + S.method + '</div>';
@@ -2352,6 +3689,178 @@ function menuHtml() {
 }
 return { menu };
 })();
+const __m_ui_solver_client = (() => {
+'use strict';
+const { fromJSON } = __m_engine_result;
+const SLOW_MS = 300;
+const READY_MS = 2000;
+const FALLBACK_NOTE = 'N_WORKER_FALLBACK';
+const FALLBACK_TEXT = 'Background solving is unavailable here, so long solves can pause typing.';
+
+const clock = {
+  setTimeout: (f, ms) => setTimeout(f, ms),
+  clearTimeout: id => clearTimeout(id),
+  now: () => Date.now()
+};
+
+let embeddedUrl = null;
+
+function makeWorker() {
+  if (typeof PERFECT_CELL_SOURCE === 'string') {
+    if (embeddedUrl === null) embeddedUrl = URL.createObjectURL(new Blob([PERFECT_CELL_SOURCE], { type: 'text/javascript' }));
+    return new Worker(embeddedUrl);
+  }
+  return new Worker('src/worker.js', { type: 'module' });
+}
+
+function createSolverClient(options) {
+  const { makeWorker, fallback, onResult = () => {}, onPlot = () => {}, onProgress = () => {}, onSlow = () => {}, onError = () => {}, onNote = () => {} } = options;
+  const timers = options.timers ?? clock;
+  let worker = null;
+  let ready = false;
+  let fellBack = false;
+  let noted = false;
+  let latestSeq = 0;
+  let busy = false;
+  let slow = false;
+  let answered = 0;
+  let sentAt = 0;
+  let slowTimer = null;
+  let readyTimer = null;
+  let request = null;
+
+  const stopSlow = () => {
+    if (slowTimer !== null) timers.clearTimeout(slowTimer);
+    slowTimer = null;
+  };
+
+  const finish = () => {
+    busy = false;
+    slow = false;
+    stopSlow();
+  };
+
+  const receive = msg => {
+    if (msg.type === 'ready') {
+      ready = true;
+      if (readyTimer !== null) timers.clearTimeout(readyTimer);
+      readyTimer = null;
+      return;
+    }
+    if (msg.seq !== latestSeq) return;
+    if (msg.type === 'progress') {
+      if (slow) onProgress({ seq: msg.seq, work: msg.work });
+    } else if (msg.type === 'result') {
+      finish();
+      answered = msg.seq;
+      onResult({ seq: msg.seq, result: fromJSON(msg.json), lines: msg.lines, plot: msg.plot });
+    } else if (msg.type === 'plot') onPlot({ seq: msg.seq, plot: msg.plot });
+    else if (msg.type === 'error') {
+      finish();
+      onError({ seq: msg.seq, message: msg.message });
+    }
+  };
+
+  const viaFallback = msg => timers.setTimeout(() => fallback(msg, receive), 0);
+
+  const retire = () => {
+    if (worker !== null) worker.terminate();
+    worker = null;
+    ready = false;
+    if (readyTimer !== null) timers.clearTimeout(readyTimer);
+    readyTimer = null;
+  };
+
+  const enterFallback = () => {
+    if (fellBack) return;
+    fellBack = true;
+    retire();
+    if (!noted) {
+      noted = true;
+      onNote(FALLBACK_NOTE);
+    }
+    if (busy) viaFallback({ type: 'solve', seq: latestSeq, ...request });
+  };
+
+  const spawn = () => {
+    try {
+      worker = makeWorker();
+    } catch (e) {
+      worker = null;
+      enterFallback();
+      return;
+    }
+    ready = false;
+    worker.onmessage = event => receive(event.data);
+    worker.onerror = () => {
+      if (busy) {
+        finish();
+        onError({ seq: latestSeq, message: 'The solver stopped unexpectedly' });
+      }
+      retire();
+    };
+    readyTimer = timers.setTimeout(() => {
+      if (!ready) enterFallback();
+    }, READY_MS);
+  };
+
+  return {
+    start() {
+      if (!fellBack && worker === null) spawn();
+    },
+    solve(text, plotVar = 0) {
+      const wasBusy = busy;
+      latestSeq++;
+      request = { text, plotVar };
+      sentAt = timers.now();
+      busy = true;
+      slow = false;
+      stopSlow();
+      slowTimer = timers.setTimeout(() => {
+        if (busy) {
+          slow = true;
+          onSlow({ seq: latestSeq, since: sentAt });
+        }
+      }, SLOW_MS);
+      const msg = { type: 'solve', seq: latestSeq, text, plotVar };
+      if (fellBack) viaFallback(msg);
+      else {
+        if (worker !== null && wasBusy) retire();
+        if (worker === null) spawn();
+        if (!fellBack) worker.postMessage(msg);
+      }
+      return latestSeq;
+    },
+    plot(plotVar) {
+      if (answered !== latestSeq || latestSeq === 0) return false;
+      const msg = { type: 'plot', seq: latestSeq, plotVar };
+      if (fellBack) viaFallback(msg);
+      else if (worker !== null) worker.postMessage(msg);
+      else return false;
+      return true;
+    },
+    cancel() {
+      latestSeq++;
+      if (busy) retire();
+      finish();
+    },
+    terminate() {
+      stopSlow();
+      retire();
+    },
+    get mode() {
+      return fellBack ? 'fallback' : 'worker';
+    },
+    get seq() {
+      return latestSeq;
+    },
+    get busy() {
+      return busy;
+    }
+  };
+}
+return { SLOW_MS, READY_MS, FALLBACK_NOTE, FALLBACK_TEXT, makeWorker, createSolverClient };
+})();
 const __m_ui_spec_dialog = (() => {
 'use strict';
 const { $ } = __m_ui_dom;
@@ -2367,36 +3876,866 @@ function specHtml(SPEC, built) {
 }
 return { initSpec };
 })();
+const __m_ui_history = (() => {
+'use strict';
+function createHistory(initial, { limit = 100 } = {}) {
+  if (!Number.isSafeInteger(limit) || limit < 1) throw new RangeError('Invalid history limit');
+  const past = [], future = [];
+  let current = initial;
+  return {
+    get value() {
+      return current;
+    },
+    get canUndo() {
+      return past.length > 0;
+    },
+    get canRedo() {
+      return future.length > 0;
+    },
+    push(next) {
+      if (next === current) return current;
+      past.push(current);
+      if (past.length > limit) past.shift();
+      future.length = 0;
+      current = next;
+      return current;
+    },
+    undo() {
+      if (past.length) {
+        future.push(current);
+        current = past.pop();
+      }
+      return current;
+    },
+    redo() {
+      if (future.length) {
+        past.push(current);
+        current = future.pop();
+      }
+      return current;
+    }
+  };
+}
+return { createHistory };
+})();
+const __m_ui_sheets = (() => {
+'use strict';
+const { createHistory } = __m_ui_history;
+const KEY = 'pc.sheets';
+const BAD_KEY = 'pc.sheets.bad';
+const LIMITS = { sheets: 50, nameLength: 60, textLength: 200000, totalLength: 1500000 };
+
+const clean = (name, fallback) => {
+  const s = String(name == null ? '' : name).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, LIMITS.nameLength).trim();
+  return s || fallback;
+};
+
+function valid(data) {
+  if (!data || data.v !== 1 || !Array.isArray(data.sheets) || !data.sheets.length || typeof data.active !== 'string') return false;
+  const ids = new Set();
+  for (const s of data.sheets) {
+    if (!s || typeof s.id !== 'string' || typeof s.name !== 'string' || typeof s.text !== 'string' || ids.has(s.id)) return false;
+    ids.add(s.id);
+  }
+  return ids.has(data.active);
+}
+
+function createSheets(storage, { now = Date.now, makeId } = {}) {
+  let counter = 0;
+  const newId = makeId || (() => 's' + now().toString(36) + (counter++).toString(36) + Math.random().toString(36).slice(2, 6));
+  const safe = (fn, fallback) => {
+    try {
+      return fn();
+    } catch {
+      return fallback;
+    }
+  };
+  const read = key => safe(() => storage.getItem(key), null);
+
+  let sheets = [], active = null, dirty = false;
+  const histories = new Map();
+
+  const uniqueName = (base, skip) => {
+    const taken = new Set(sheets.filter(s => s.id !== skip).map(s => s.name.toLowerCase()));
+    if (!taken.has(base.toLowerCase())) return base;
+    for (let n = 2; ; n++) {
+      const tail = ' ' + n;
+      const candidate = base.slice(0, LIMITS.nameLength - tail.length).trimEnd() + tail;
+      if (!taken.has(candidate.toLowerCase())) return candidate;
+    }
+  };
+
+  const find = id => sheets.find(s => s.id === id);
+  const freshId = () => {
+    for (let i = 0; i < 100; i++) {
+      const id = newId();
+      if (!find(id)) return id;
+    }
+    throw new Error('Could not make a unique sheet id');
+  };
+  const make = (name, text) => ({ id: freshId(), name: uniqueName(clean(name, 'Sheet ' + (sheets.length + 1))), text, updated: now() });
+  const current = () => find(active);
+  const historyOf = sheet => {
+    if (!histories.has(sheet.id)) histories.set(sheet.id, createHistory(sheet.text, { limit: 200 }));
+    return histories.get(sheet.id);
+  };
+
+  const persist = () => {
+    const payload = JSON.stringify({ v: 1, active, sheets });
+    if (payload.length > LIMITS.totalLength) {
+      dirty = true;
+      return { ok: false, error: 'TOO_LARGE' };
+    }
+    try {
+      storage.setItem(KEY, payload);
+    } catch {
+      dirty = true;
+      return { ok: false, error: 'STORAGE' };
+    }
+    dirty = false;
+    return { ok: true };
+  };
+
+  const view = s => ({ id: s.id, name: s.name, text: s.text, updated: s.updated });
+
+  const restore = () => {
+    const raw = read(KEY);
+    if (raw != null) {
+      const data = safe(() => JSON.parse(raw), null);
+      if (valid(data)) {
+        sheets = data.sheets.map(s => ({ id: s.id, name: clean(s.name, 'Sheet'), text: s.text, updated: Number.isFinite(s.updated) ? s.updated : 0 }));
+        active = data.active;
+        return;
+      }
+      safe(() => storage.setItem(BAD_KEY, raw), null);
+    }
+    sheets = [];
+    const legacy = read('pc.sheet'), previous = read('pc.prev');
+    if (typeof legacy === 'string' && legacy.trim()) sheets.push(make('Sheet 1', legacy));
+    if (typeof previous === 'string' && previous.trim() && previous !== legacy) sheets.push(make('Previous sheet', previous));
+    if (!sheets.length) sheets.push(make('Sheet 1', ''));
+    active = sheets[0].id;
+    persist();
+  };
+
+  restore();
+
+  return {
+    get active() {
+      return view(current());
+    },
+    get dirty() {
+      return dirty;
+    },
+    get history() {
+      return historyOf(current());
+    },
+    list() {
+      return sheets.map(s => ({ id: s.id, name: s.name, updated: s.updated, length: s.text.length, active: s.id === active }));
+    },
+    select(id) {
+      const s = find(id);
+      if (!s) return null;
+      active = id;
+      persist();
+      return s.text;
+    },
+    edit(text) {
+      if (typeof text !== 'string') throw new TypeError('A sheet is text');
+      const s = current();
+      const h = historyOf(s);
+      s.text = text;
+      s.updated = now();
+      h.push(text);
+      if (text.length > LIMITS.textLength) {
+        dirty = true;
+        return { ok: false, error: 'TOO_LONG' };
+      }
+      return persist();
+    },
+    undo() {
+      const s = current();
+      const text = historyOf(s).undo();
+      s.text = text;
+      s.updated = now();
+      persist();
+      return text;
+    },
+    redo() {
+      const s = current();
+      const text = historyOf(s).redo();
+      s.text = text;
+      s.updated = now();
+      persist();
+      return text;
+    },
+    create(name, text = '') {
+      if (sheets.length >= LIMITS.sheets) return { ok: false, error: 'LIMIT_SHEETS' };
+      const s = make(name, text);
+      sheets.push(s);
+      active = s.id;
+      return { ...persist(), id: s.id };
+    },
+    openShared(text) {
+      const same = sheets.find(s => s.text === text);
+      if (same) {
+        active = same.id;
+        return { ...persist(), id: same.id, existed: true };
+      }
+      if (sheets.length >= LIMITS.sheets) return { ok: false, error: 'LIMIT_SHEETS' };
+      const s = make('Shared sheet', text);
+      sheets.push(s);
+      active = s.id;
+      return { ...persist(), id: s.id, existed: false };
+    },
+    rename(id, name) {
+      const s = find(id);
+      if (!s) return { ok: false, error: 'NOT_FOUND' };
+      s.name = uniqueName(clean(name, s.name), id);
+      return persist();
+    },
+    duplicate(id) {
+      const s = find(id);
+      if (!s) return { ok: false, error: 'NOT_FOUND' };
+      return this.create(s.name + ' copy', s.text);
+    },
+    remove(id) {
+      const i = sheets.findIndex(s => s.id === id);
+      if (i < 0) return { ok: false, error: 'NOT_FOUND' };
+      sheets.splice(i, 1);
+      histories.delete(id);
+      if (!sheets.length) sheets.push(make('Sheet 1', ''));
+      if (!find(active)) active = sheets[Math.min(i, sheets.length - 1)].id;
+      return persist();
+    },
+    flush() {
+      return persist();
+    }
+  };
+}
+return { KEY, BAD_KEY, LIMITS, createSheets };
+})();
+const __m_ui_share = (() => {
+'use strict';
+const LINK_LIMIT = 8192;
+
+function sheetLink(url, sheet, maxLength = LINK_LIMIT) {
+  if (typeof sheet !== 'string') throw new TypeError('A sheet is text');
+  const link = new URL(url);
+  link.hash = new URLSearchParams({ pc: '1', sheet: JSON.stringify(sheet) }).toString();
+  if (link.href.length > maxLength) return null;
+  return link.href;
+}
+
+function readSheetLink(hash, maxLength = LINK_LIMIT) {
+  if (typeof hash !== 'string' || hash.length > maxLength) return null;
+  const params = new URLSearchParams(hash.startsWith('#') ? hash.slice(1) : hash);
+  if (params.getAll('pc').length !== 1 || params.get('pc') !== '1' || params.getAll('sheet').length !== 1) return null;
+  try {
+    const data = JSON.parse(params.get('sheet'));
+    return typeof data === 'string' ? data : null;
+  } catch {
+    return null;
+  }
+}
+return { LINK_LIMIT, sheetLink, readSheetLink };
+})();
+const __m_ui_export = (() => {
+'use strict';
+const FORMULA = /^(?:[\t\r\n]|[\s\uFEFF]*[=+\-@])/u;
+const PLAIN = new Set(['Infinity', '-Infinity', 'NaN']);
+
+function exportCSV(rows, { spreadsheetSafe = true } = {}) {
+  const field = input => {
+    let s = input == null ? '' : String(input);
+    if (spreadsheetSafe && typeof input === 'string' && FORMULA.test(s) && !PLAIN.has(s)) s = "'" + s;
+    return '"' + s.replaceAll('"', '""') + '"';
+  };
+  return rows.map(row => row.map(field).join(',')).join('\r\n') + (rows.length ? '\r\n' : '');
+}
+
+const RESULT_HEADER = ['line', 'text', 'kind', 'value', 'exact', 'unit', 'ok', 'message'];
+
+function resultRows(sheet, lines) {
+  const rows = [RESULT_HEADER];
+  sheet.split('\n').forEach((text, i) => {
+    const view = lines[i] || { k: 'none' };
+    const ok = view.cons && view.cons.length ? view.cons.every(c => c.ok) : '';
+    rows.push([i + 1, text, view.k, typeof view.value === 'number' ? view.value : '', view.valueQ || '', view.unit || '', ok, view.diag && view.diag.message ? view.diag.message : '']);
+  });
+  return rows;
+}
+
+const escapeHtml = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+function lineResult(view, format) {
+  if (!view) return '';
+  if (view.k === 'err') return view.diag && view.diag.message ? view.diag.message : 'error';
+  if (view.cons && view.cons.length) return view.cons.map(c => (c.ok ? '✓' : '✗')).join(' ');
+  if (typeof view.value === 'number') return (view.valueQ || format(view.value)) + (view.unit ? ' ' + view.unit : '');
+  return '';
+}
+
+function printDocument({ title = 'Perfect Cell', sheet, lines, summary, format = String }) {
+  const rows = sheet.split('\n').map((text, i) => '<tr><td class="n">' + (i + 1) + '</td><td class="t">' + escapeHtml(text) + '</td><td class="r">' + escapeHtml(lineResult(lines[i], format)) + '</td></tr>').join('');
+  const answers = summary && summary.answers.length ? '<ul>' + summary.answers.map(a => '<li>' + escapeHtml(a.name) + ' = ' + escapeHtml(a.value) + '</li>').join('') + '</ul>' : '';
+  const goal = summary && summary.goal ? '<p class="goal">' + escapeHtml(summary.goal.label) + ': <b>' + escapeHtml(summary.goal.value) + '</b></p>' : '';
+  const notes = summary && summary.notes.length ? '<ul class="notes">' + summary.notes.map(n => '<li>' + escapeHtml(n) + '</li>').join('') + '</ul>' : '';
+  const verdict = summary ? '<h2>Verdict</h2><p class="head">' + escapeHtml(summary.head) + (summary.trust ? ' (' + escapeHtml(summary.trust) + ')' : '') + '</p>' + goal + answers + notes : '';
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>' + escapeHtml(title) + '</title><style>body{font:14px/1.45 system-ui,sans-serif;margin:24px;color:#000;background:#fff}h1{font-size:20px}h2{font-size:16px;margin-top:24px}table{border-collapse:collapse;width:100%;font-family:ui-monospace,Consolas,monospace}td{border-bottom:1px solid #bbb;padding:2px 8px;vertical-align:top;white-space:pre-wrap}td.n{color:#555;width:2.5em;text-align:right}td.r{text-align:right;white-space:nowrap}.head{font-weight:700}@media print{body{margin:0}}</style></head><body><h1>' + escapeHtml(title) + '</h1><table>' + rows + '</table>' + verdict + '</body></html>';
+}
+
+function downloadFile(document, { name, type, text }, urlApi = URL) {
+  const url = urlApi.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.rel = 'noopener';
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => urlApi.revokeObjectURL(url), 0);
+  return url;
+}
+return { exportCSV, RESULT_HEADER, resultRows, printDocument, downloadFile };
+})();
+const __m_ui_a11y = (() => {
+'use strict';
+function attachLineAnnouncements({ editor, region, resultForLine, delay = 180 }) {
+  let pending, last;
+  const announce = () => {
+    clearTimeout(pending);
+    pending = setTimeout(() => {
+      if (editor.ownerDocument.activeElement !== editor) return;
+      const line = editor.value.slice(0, editor.selectionStart).split('\n').length - 1;
+      const result = resultForLine(line);
+      if (result == null) return;
+      const message = 'Line ' + (line + 1) + ': ' + result;
+      if (message !== last) {
+        last = message;
+        region.textContent = message;
+      }
+    }, delay);
+  };
+  const onSelection = () => {
+    if (editor.ownerDocument.activeElement === editor) announce();
+  };
+  const onBlur = () => {
+    clearTimeout(pending);
+    last = undefined;
+    region.textContent = '';
+  };
+  editor.ownerDocument.addEventListener('selectionchange', onSelection);
+  const events = ['focus', 'input', 'keyup', 'click', 'select'];
+  for (const name of events) editor.addEventListener(name, announce);
+  editor.addEventListener('blur', onBlur);
+  return {
+    refresh: announce,
+    destroy() {
+      onBlur();
+      for (const name of events) editor.removeEventListener(name, announce);
+      editor.removeEventListener('blur', onBlur);
+      editor.ownerDocument.removeEventListener('selectionchange', onSelection);
+    }
+  };
+}
+
+function copyValueButton(document, { label, value, onCopy }) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'copy-value';
+  button.textContent = label;
+  button.setAttribute('aria-label', 'Copy ' + label);
+  button.addEventListener('click', () => onCopy(value));
+  return button;
+}
+
+const STATUS_WORDS = {
+  empty: 'Empty sheet',
+  calc: 'Arithmetic only',
+  false: 'A rule fails',
+  ask: 'No free input',
+  free: 'Unconstrained',
+  solved: 'Solved',
+  optimal: 'Optimal',
+  infeasible: 'No solution',
+  unbounded: 'Unbounded'
+};
+
+const TRUST_WORDS = { exact: 'proven exact', enclosed: 'proven enclosed', verified: 'verified', unproven: 'unproven' };
+
+function verdictSummary(result, { names = [], goal = null, format = String, limit = 3 } = {}) {
+  const status = result.status;
+  const head = STATUS_WORDS[status] || 'Unknown result';
+  const trust = TRUST_WORDS[result.trust] || null;
+  const answers = [];
+  if (status !== 'ask' && status !== 'empty') {
+    for (let i = 0; i < result.x.length; i++) answers.push({ name: names[i] || 'x' + (i + 1), value: result.xq && result.xq[i] != null ? result.xq[i] : format(result.x[i]) });
+  }
+  const goalValue = status === 'optimal' && result.f != null ? { label: goal || 'goal', value: result.fq != null ? result.fq : format(result.f) } : null;
+  const notes = result.notes.map(n => n.text);
+  const parts = [head + (trust ? ', ' + trust : '') + '.'];
+  if (goalValue) parts.push(goalValue.label + ' ' + goalValue.value + '.');
+  if (answers.length) {
+    const shown = answers.slice(0, limit).map(a => a.name + ' ' + a.value);
+    const more = answers.length - shown.length;
+    parts.push(shown.join(', ') + (more > 0 ? ', and ' + more + ' more' : '') + '.');
+  }
+  if (notes.length) parts.push(notes.length + (notes.length === 1 ? ' note.' : ' notes.'));
+  return { status, head, trust, goal: goalValue, answers, notes, text: parts.join(' ') };
+}
+
+function createVerdictAnnouncer({ region, delay = 400 }) {
+  let pending, last = null;
+  return {
+    update(text) {
+      clearTimeout(pending);
+      pending = setTimeout(() => {
+        if (!text || text === last) return;
+        last = text;
+        region.textContent = text;
+      }, delay);
+    },
+    reset() {
+      clearTimeout(pending);
+      last = null;
+      region.textContent = '';
+    },
+    destroy() {
+      clearTimeout(pending);
+    }
+  };
+}
+
+function makeActivatable(element, onActivate) {
+  if (element.getAttribute('tabindex') == null) element.setAttribute('tabindex', '0');
+  if (element.getAttribute('role') == null) element.setAttribute('role', 'button');
+  const onKey = event => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      onActivate(event);
+    }
+  };
+  const onClick = event => onActivate(event);
+  element.addEventListener('keydown', onKey);
+  element.addEventListener('click', onClick);
+  return () => {
+    element.removeEventListener('keydown', onKey);
+    element.removeEventListener('click', onClick);
+  };
+}
+
+function plotDescription(plot, { format = String } = {}) {
+  if (!plot || !Array.isArray(plot.points) || !plot.points.length) return '';
+  const name = plot.name || 'x';
+  const what = plot.label || plot.what || 'the result';
+  const good = plot.points.filter(p => p.ok && Number.isFinite(p.y));
+  const parts = ['Plot of ' + what + ' against ' + name + ', from ' + format(plot.domain[0]) + ' to ' + format(plot.domain[1]) + '.'];
+  if (good.length) {
+    let lo = good[0], hi = good[0];
+    for (const p of good) {
+      if (p.y < lo.y) lo = p;
+      if (p.y > hi.y) hi = p;
+    }
+    parts.push('Lowest ' + format(lo.y) + ' at ' + name + ' ' + format(lo.x) + ', highest ' + format(hi.y) + ' at ' + name + ' ' + format(hi.x) + '.');
+  } else parts.push('No point in this range satisfies every rule.');
+  if (Number.isFinite(plot.x0) && Number.isFinite(plot.y0)) parts.push('Current ' + name + ' ' + format(plot.x0) + ' gives ' + format(plot.y0) + '.');
+  const alts = Array.isArray(plot.alts) ? plot.alts.length : 0;
+  if (alts) parts.push(alts + (alts === 1 ? ' other solution is marked.' : ' other solutions are marked.'));
+  return parts.join(' ');
+}
+return { attachLineAnnouncements, copyValueButton, verdictSummary, createVerdictAnnouncer, makeActivatable, plotDescription };
+})();
+const __m_ui_phase7 = (() => {
+'use strict';
+const { createSheets } = __m_ui_sheets;
+const { sheetLink, readSheetLink } = __m_ui_share;
+const { exportCSV, resultRows, printDocument, downloadFile } = __m_ui_export;
+const { attachLineAnnouncements, createVerdictAnnouncer, verdictSummary } = __m_ui_a11y;
+const { lineViews } = __m_engine_view;
+const { toJSON } = __m_engine_result;
+const { esc } = __m_ui_dom;
+const SAVE_DELAY = 500;
+const fmt = v => String(+Number(v).toPrecision(10));
+const $ = id => document.getElementById(id);
+
+function memoryStorage() {
+  const map = new Map();
+  return { getItem: k => (map.has(k) ? map.get(k) : null), setItem: (k, v) => void map.set(k, String(v)) };
+}
+
+function pickStorage() {
+  try {
+    const s = window.localStorage;
+    s.getItem('pc.sheets');
+    return s;
+  } catch {
+    return memoryStorage();
+  }
+}
+
+function linesFor(M, SOL) {
+  if (M.err >= 0 || !SOL) return M.out.map(R => (R.k === 'err' ? { k: 'err', diag: { message: R.err } } : { k: R.k }));
+  return lineViews(M, SOL).map((v, i) => (v.k === 'err' ? { ...v, diag: { message: M.out[i].err } } : v));
+}
+
+function fileName(name, ext) {
+  const base = String(name).replace(/[^\p{L}\p{N}._-]+/gu, '-').replace(/^-+|-+$/g, '');
+  return (base || 'sheet') + '.' + ext;
+}
+
+function dropdown(button, menu, menuHtml, onPick) {
+  const items = () => [...menu.querySelectorAll('button')];
+  const set = open => {
+    menu.classList.toggle('open', open);
+    button.setAttribute('aria-expanded', String(open));
+    if (open) menu.innerHTML = menuHtml();
+    else if (menu.contains(document.activeElement)) button.focus();
+  };
+  const close = () => {
+    if (menu.classList.contains('open')) set(false);
+  };
+  button.addEventListener('click', e => {
+    e.stopPropagation();
+    const next = !menu.classList.contains('open');
+    document.dispatchEvent(new CustomEvent('pc-close-menus'));
+    set(next);
+  });
+  menu.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    e.stopPropagation();
+    set(false);
+    onPick(b);
+  });
+  button.parentNode.addEventListener('keydown', e => {
+    const d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    if (!menu.classList.contains('open')) set(true);
+    const b = items();
+    const i = b.indexOf(document.activeElement);
+    if (b.length) b[i < 0 ? (d > 0 ? 0 : b.length - 1) : (i + d + b.length) % b.length].focus();
+  });
+  document.addEventListener('click', close);
+  document.addEventListener('keydown', e => e.key === 'Escape' && close());
+  document.addEventListener('pc-close-menus', close);
+  return { close };
+}
+
+function initPhase7({ ed, seed, get, setText, toast, copy }) {
+  const storage = pickStorage();
+  const fresh = storage.getItem('pc.sheets') == null && storage.getItem('pc.sheet') == null;
+  const sheets = createSheets(storage);
+  if (fresh) sheets.edit(seed);
+
+  let pending = null;
+  let failing = false;
+
+  const report = r => {
+    if (r && r.ok === false) {
+      if (!failing) {
+        failing = true;
+        toast({ TOO_LONG: 'Sheet too long to save', TOO_LARGE: 'Sheets too large to save', STORAGE: 'Could not save in this browser' }[r.error] || 'Could not save');
+      }
+    } else failing = false;
+    return r;
+  };
+
+  const flush = () => {
+    if (pending === null) return;
+    clearTimeout(pending.timer);
+    const text = pending.text;
+    pending = null;
+    report(sheets.edit(text));
+  };
+
+  const changed = text => {
+    if (pending === null && text === sheets.active.text) return;
+    if (pending !== null) clearTimeout(pending.timer);
+    pending = { text, timer: setTimeout(flush, SAVE_DELAY) };
+  };
+
+  const step = fn => {
+    flush();
+    const before = sheets.active.text;
+    const text = fn();
+    if (text !== before) setText(text);
+  };
+
+  const live = $('live');
+  const vlive = $('vlive');
+  const lineAnnouncer = attachLineAnnouncements({
+    editor: ed,
+    region: live,
+    resultForLine: i => {
+      const el = $('res').children[i];
+      if ($('res').classList.contains('stale') && !(el && el.querySelector('.e'))) return null;
+      const t = el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
+      return t || null;
+    }
+  });
+  const verdictAnnouncer = createVerdictAnnouncer({ region: vlive });
+  $('verdict').setAttribute('aria-live', 'off');
+
+  const mark = () => {
+    const { M } = get();
+    if (!M || M.err >= 0 || M.unk.length < 2) return;
+    for (const el of $('vbody').querySelectorAll('.arow')) {
+      el.tabIndex = 0;
+      el.setAttribute('role', 'button');
+    }
+  };
+
+  let restore = null;
+  let restoreTimer = null;
+  const refocus = () => {
+    if (restore === null) return;
+    const next = $('vbody').querySelector('.arow[data-v="' + restore + '"]');
+    if (next && document.activeElement !== next) next.focus();
+  };
+
+  new MutationObserver(() => {
+    mark();
+    refocus();
+  }).observe($('vbody'), { childList: true, subtree: true });
+
+  document.addEventListener('focusin', e => {
+    if (!$('vbody').contains(e.target)) restore = null;
+  });
+
+  $('vbody').addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const el = e.target.closest('.arow');
+    if (!el) return;
+    e.preventDefault();
+    restore = el.dataset.v;
+    clearTimeout(restoreTimer);
+    restoreTimer = setTimeout(() => {
+      restore = null;
+    }, 1500);
+    el.click();
+    mark();
+    refocus();
+  });
+  $('vbody').addEventListener('click', mark);
+
+  ed.addEventListener('keydown', e => {
+    const mod = e.ctrlKey || e.metaKey;
+    if (!mod || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) {
+      e.preventDefault();
+      step(() => sheets.undo());
+    } else if ((k === 'z' && e.shiftKey) || k === 'y') {
+      e.preventDefault();
+      step(() => sheets.redo());
+    }
+  });
+  ed.addEventListener('beforeinput', e => {
+    if (e.inputType === 'historyUndo') {
+      e.preventDefault();
+      step(() => sheets.undo());
+    } else if (e.inputType === 'historyRedo') {
+      e.preventDefault();
+      step(() => sheets.redo());
+    }
+  });
+
+  const sheetsMenuHtml = () => {
+    const rows = sheets.list().map(s => '<button role="menuitem" data-id="' + esc(s.id) + '"' + (s.active ? ' aria-current="true"' : '') + '><b>' + esc(s.name) + '</b><span>' + (s.active ? 'open now · ' : '') + s.length + ' characters</span></button>').join('');
+    return rows + '<button role="menuitem" class="act sep" data-a="new"><b>New sheet</b><span>Start from an empty sheet</span></button><button role="menuitem" class="act" data-a="rename"><b>Rename</b><span>This sheet</span></button><button role="menuitem" class="act" data-a="duplicate"><b>Duplicate</b><span>Keep a copy of this sheet</span></button><button role="menuitem" class="act" data-a="delete"><b>Delete</b><span>This sheet</span></button>';
+  };
+
+  const sheetsAction = b => {
+    flush();
+    const a = b.dataset.a;
+    const now = sheets.active;
+    if (!a) {
+      const text = sheets.select(b.dataset.id);
+      if (text != null) {
+        setText(text);
+        toast('Opened ' + sheets.active.name);
+      }
+    } else if (a === 'new') {
+      const r = sheets.create();
+      if (r.error === 'LIMIT_SHEETS') toast('Up to 50 sheets');
+      else {
+        report(r);
+        setText('');
+        toast('New sheet');
+      }
+    } else if (a === 'rename') {
+      const name = window.prompt('Sheet name', now.name);
+      if (name != null) report(sheets.rename(now.id, name));
+    } else if (a === 'duplicate') {
+      const r = sheets.duplicate(now.id);
+      if (r.error === 'LIMIT_SHEETS') toast('Up to 50 sheets');
+      else {
+        report(r);
+        setText(sheets.active.text);
+        toast('Duplicated as ' + sheets.active.name);
+      }
+    } else if (a === 'delete') {
+      if (window.confirm('Delete "' + now.name + '"?')) {
+        report(sheets.remove(now.id));
+        setText(sheets.active.text);
+        toast('Deleted');
+      }
+    }
+  };
+
+  dropdown($('shBtn'), $('shMenu'), sheetsMenuHtml, sheetsAction);
+
+  const exportMenuHtml = () => '<button role="menuitem" data-a="csv"><b>CSV</b><span>One row per line with its value</span></button><button role="menuitem" data-a="json"><b>JSON</b><span>The whole result, exact values included</span></button><button role="menuitem" data-a="print"><b>Print</b><span>Sheet and verdict on paper</span></button>';
+
+  const summaryOf = (M, SOL) => (M.err >= 0 || !SOL ? null : verdictSummary(SOL, { names: M.unk.map(s => M.names[s]), goal: M.obj ? M.obj.label : null, format: fmt }));
+
+  const exportAction = b => {
+    flush();
+    const { M, SOL, text } = get();
+    const name = sheets.active.name;
+    if (b.dataset.a === 'csv') {
+      downloadFile(document, { name: fileName(name, 'csv'), type: 'text/csv;charset=utf-8', text: '\ufeff' + exportCSV(resultRows(text, linesFor(M, SOL))) });
+    } else if (b.dataset.a === 'json') {
+      if (M.err >= 0 || !SOL) return toast('Nothing to export');
+      downloadFile(document, { name: fileName(name, 'json'), type: 'application/json', text: toJSON(SOL, text) });
+    } else if (b.dataset.a === 'print') {
+      const frame = document.createElement('iframe');
+      frame.setAttribute('aria-hidden', 'true');
+      frame.style.cssText = 'position:fixed;width:0;height:0;border:0;visibility:hidden';
+      frame.addEventListener('load', () => {
+        frame.contentWindow.focus();
+        frame.contentWindow.print();
+        setTimeout(() => frame.remove(), 1000);
+      });
+      frame.srcdoc = printDocument({ title: name, sheet: text, lines: linesFor(M, SOL), summary: summaryOf(M, SOL), format: fmt });
+      document.body.append(frame);
+    }
+  };
+
+  dropdown($('exportBtn'), $('exportMenu'), exportMenuHtml, exportAction);
+
+  $('shareBtn').addEventListener('click', () => {
+    flush();
+    const url = new URL(window.location.href);
+    url.hash = '';
+    const link = sheetLink(url.href, ed.value);
+    if (link === null) toast('Sheet too long for a link');
+    else copy(link, 'link');
+  });
+
+  const openFromHash = () => {
+    const shared = readSheetLink(window.location.hash);
+    if (shared === null) return false;
+    flush();
+    report(sheets.openShared(shared));
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    return true;
+  };
+
+  window.addEventListener('hashchange', () => {
+    if (openFromHash()) {
+      setText(sheets.active.text);
+      toast('Opened shared sheet');
+    }
+  });
+  const worker = document.querySelector('meta[name="pc-sw"]');
+  if (worker && 'serviceWorker' in navigator && /^https?:$/.test(window.location.protocol)) {
+    const register = () => navigator.serviceWorker.register(worker.content).catch(() => {});
+    if (document.readyState === 'complete') register();
+    else window.addEventListener('load', register);
+  }
+  window.addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flush());
+
+  return {
+    start() {
+      const shared = openFromHash();
+      if (shared) toast('Opened shared sheet');
+      return sheets.active.text;
+    },
+    changed,
+    updated(M, SOL) {
+      mark();
+      lineAnnouncer.refresh();
+      if (M.err >= 0) verdictAnnouncer.update($('notice').textContent);
+      else if (SOL) verdictAnnouncer.update(summaryOf(M, SOL).text);
+    },
+    flush,
+    sheets
+  };
+}
+return { initPhase7 };
+})();
 const __m_main = (() => {
 'use strict';
 const { build, solve, toJSON, fromJSON, version, examples: EX, spec: SPEC } = __m_engine_index;
+const { handle } = __m_engine_protocol;
 const { $, store, esc, toast, copy } = __m_ui_dom;
 const { tint, play } = __m_ui_icon;
 const { ed, highlightHtml, numbersHtml, chipsHtml, caret } = __m_ui_editor;
 const { row, rowsHtml } = __m_ui_rows;
 const { verdict } = __m_ui_verdict;
 const { menu } = __m_ui_menus;
+const { createSolverClient, makeWorker, FALLBACK_NOTE, FALLBACK_TEXT } = __m_ui_solver_client;
 const { initSpec } = __m_ui_spec_dialog;
-let M, SOL, timer, rowsH = [], pv = 0;
+const { initPhase7 } = __m_ui_phase7;
+let M, RM, SOL, LV, PLOT, RT, pending, sheet, timer, p7, rowsH = [], pv = 0, notes = [];
+
+const workText = work => Math.round(work / 1e6) + ' million work units';
+
+function banner(text) {
+  $('notice').hidden = false;
+  $('notice').textContent = text;
+}
+
+function paint() {
+  rowsH = RM.out.map((R, i) => row(LV[i], i, RM));
+  $('res').innerHTML = rowsHtml(rowsH);
+  $('res').classList.remove('stale'); $('notice').hidden = true; $('verdict').classList.remove('stale'); play();
+  verdict(RM, SOL, pv, PLOT);
+  p7.updated(RM, SOL);
+}
+
+const client = createSolverClient({
+  makeWorker,
+  fallback: (msg, reply) => handle(msg, reply),
+  onResult: ({ result, lines, plot }) => {
+    if (pending !== M) return;
+    RM = pending;
+    RT = sheet;
+    SOL = notes.length ? { ...result, notes: [...result.notes, ...notes] } : result;
+    LV = lines;
+    PLOT = plot;
+    paint();
+    if (plot && plot.var !== Math.min(pv, RM.unk.length - 1)) client.plot(pv);
+  },
+  onPlot: ({ plot }) => {
+    PLOT = plot;
+    verdict(RM, SOL, pv, PLOT);
+  },
+  onSlow: () => banner('Still solving…'),
+  onProgress: ({ work }) => banner('Still solving… ' + workText(work)),
+  onError: ({ message }) => banner(message + (SOL ? ' Last good answer shown.' : '')),
+  onNote: code => { if (code === FALLBACK_NOTE) notes.push({ code, text: FALLBACK_TEXT }); }
+});
 
 function run() {
   if (M.err >= 0) {
+    client.cancel();
     rowsH = M.out.map((R, i) => R.k === 'err' ? '<span class="e">' + esc(R.err) + '</span>' : rowsH[i] || '');
     $('res').innerHTML = rowsHtml(rowsH);
-    $('notice').hidden = false; $('notice').textContent = 'Line ' + (M.err + 1) + ': ' + M.out[M.err].err + '.' + (SOL ? ' Last good answer shown.' : '');
-    $('verdict').classList.add('stale'); return;
+    banner('Line ' + (M.err + 1) + ': ' + M.out[M.err].err + '.' + (SOL ? ' Last good answer shown.' : ''));
+    $('verdict').classList.add('stale'); p7.updated(M, SOL); return;
   }
-  SOL = solve(M);
-  const good = ['solved', 'optimal', 'calc'].includes(SOL.status);
-  rowsH = M.out.map((R, i) => row(R, i, good, M, SOL));
-  $('res').innerHTML = rowsHtml(rowsH);
-  $('res').classList.remove('stale'); $('notice').hidden = true; $('verdict').classList.remove('stale'); play();
-  verdict(M, SOL, pv);
+  pending = M;
+  client.solve(sheet, pv);
 }
 
 function update(now) {
-  const text = ed.value; store.set('pc.sheet', text);
-  M = build(text);
+  const text = ed.value; store.set('pc.sheet', text); p7.changed(text);
+  M = build(text); sheet = text;
   $('hl').innerHTML = highlightHtml(M);
   $('nums').innerHTML = numbersHtml(M);
   $('res').classList.add('stale'); caret();
@@ -2418,20 +4757,22 @@ document.addEventListener('click', () => menu(false));
 document.addEventListener('keydown', e => e.key === 'Escape' && menu(false));
 $('exBtn').parentNode.addEventListener('keydown', e => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); if (!$('exMenu').classList.contains('open')) menu(true); const b = [...$('exMenu').children], i = b.indexOf(document.activeElement); b[i < 0 ? (d > 0 ? 0 : b.length - 1) : (i + d + b.length) % b.length].focus(); });
 $('res').addEventListener('click', e => { const s = e.target.closest('[data-c]'); if (s) copy(String(+(+s.dataset.c).toPrecision(12)), s.textContent.replace(/^[→≈▲▼]\s*/, '')); });
-$('vbody').addEventListener('click', e => { const b = e.target.closest('.arow'); if (b && M.unk.length > 1) { pv = +b.dataset.v; verdict(M, SOL, pv); } });
+$('vbody').addEventListener('click', e => { const b = e.target.closest('.arow'); if (b && RM.unk.length > 1) { pv = +b.dataset.v; if (!client.plot(pv)) verdict(RM, SOL, pv, PLOT); } });
 $('copyBtn').addEventListener('click', () => {
   if (!SOL || M.err >= 0 || SOL.status === 'free') return toast('Nothing to copy');
-  const t = M.unk.map((s, i) => M.names[s] + ' = ' + +SOL.x[i].toPrecision(10)).concat(M.obj ? [M.obj.label + ' = ' + +SOL.f.toPrecision(10)] : []).join('\n');
+  const t = RM.unk.map((s, i) => RM.names[s] + ' = ' + +SOL.x[i].toPrecision(10)).concat(RM.obj ? [RM.obj.label + ' = ' + +SOL.f.toPrecision(10)] : []).join('\n');
   t ? copy(t, 'answer') : toast('Nothing to copy');
 });
 ['theme', 'skin'].forEach(k => setLook(k, document.documentElement.dataset[k]));
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', tint);
-const saved = store.get('pc.sheet');
-load(saved == null ? EX[0].t : saved);
+p7 = initPhase7({ ed, seed: EX[0].t, get: () => (M.err >= 0 || !RM ? { M, SOL: null, text: ed.value } : { M: RM, SOL, text: RT }), setText: load, toast, copy });
+client.start();
+load(p7.start());
 initSpec(SPEC);
 window.PerfectCell = { build, solve, toJSON, fromJSON, version, examples: EX, spec: SPEC };
 return {  };
 })();
+}
 </script>
 </body>
 </html>

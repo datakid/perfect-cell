@@ -22,10 +22,10 @@ export function bfgs(F, x, maxIt, lim, G = null) {
       xn = x.map((v, i) => v + a * d[i]); fn = F(xn);
       if (fn <= fx + 1e-4 * a * sl) { gn = slope(xn); if (gn.every(isFinite)) break; }
       a *= .5;
-      if (a < 1e-4 && !plain && !retried) { retried = true; H = eye(); plain = true; d = g.map(v => -v); sl = -dot(g, g); a = 1; continue; }
+      if (G && a < 1e-4 && !plain && !retried) { retried = true; H = eye(); plain = true; d = g.map(v => -v); sl = -dot(g, g); a = 1; continue; }
       if (a < 1e-13) return x;
     }
-    if (a === 1) for (let k = 0; k < 60; k++) {
+    if (G && a === 1) for (let k = 0; k < 60; k++) {
       const xt = x.map((v, i) => v + 2 * a * d[i]), ft = F(xt);
       if (!(ft <= fx + 1e-4 * 2 * a * sl && ft < fn)) break;
       const gt = slope(xt);

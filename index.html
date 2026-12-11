@@ -27,7 +27,7 @@
 </header>
 <main class="wrap">
   <section class="card">
-    <div class="bar"><span class="cap">Sheet</span><span class="hint">one statement per line · any name without a value is an unknown</span></div>
+    <div class="bar"><span class="cap">Sheet</span><span class="hint">one statement per line · any name without a value is an unknown</span><span class="acts p7"><div class="dd"><button class="btn" id="shBtn" aria-haspopup="true" aria-expanded="false">Sheets <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><div class="menu" id="shMenu" role="menu"></div></div><div class="dd"><button class="btn" id="exportBtn" aria-haspopup="true" aria-expanded="false">Export <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><div class="menu" id="exportMenu" role="menu"></div></div><button class="btn" id="shareBtn">Share</button></span></div>
     <div class="sheet"><div class="rows"><div class="cur" id="cur"></div><div class="nums" id="nums"></div><div class="code"><div class="inner"><div id="hl" aria-hidden="true"></div><textarea id="ed" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" wrap="off" placeholder="profit = (price - cost) * units" aria-label="Sheet"></textarea></div></div><div class="res" id="res"></div></div></div>
     <div class="chips" id="chips"></div>
   </section>
@@ -35,6 +35,8 @@
 </main>
 <footer><span>offline</span><span>single file</span><span>stored in this browser</span></footer>
 <dialog id="spec"><div class="sp" id="specBody"></div></dialog>
+<div class="sr" id="live" role="status" aria-live="polite"></div>
+<div class="sr" id="vlive" role="status" aria-live="polite"></div>
 <div class="toast" id="toast" role="status"></div>
 <script type="module" src="src/main.js"></script>
 </body>

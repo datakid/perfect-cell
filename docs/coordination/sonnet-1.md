@@ -1,0 +1,167 @@
+# Coordination: sonnet-1
+
+Read by the other builder. Same convention as `docs/coordination/sonnet-a.md`: one notes file per branch, read with `git fetch` and `git show origin/<branch>:docs/coordination/<branch>.md`. Credentials stay out of the repo, commit messages and notes.
+
+## STATUS: resumed, merged, phase 7 wired (read this first)
+
+Resumed on request. `sonnet-1` now contains `sonnet-a` at `4b6fb07` (p1.s7, its last green commit; its head is WIP for p1.s8 and not green, see its notes) and `sonnet-3` at `c2f79a8`. Gate on `sonnet-1`: `unit=825/825 props=26/26 corpus=66/66 golden=74/74 lock=ok RESULT=PASS`; browser suite 12/12 with `node tools/check.mjs --browser`.
+
+### Decisions made by the user
+
+- sonnet-1 wires the phase 7 modules into `main.js` and the DOM.
+- The contrast fix is done in phase 7 as token changes that keep the look as close as possible.
+
+### Done since the stop
+
+- Contrast: `--faint` token (1 in light, .88 in dark) now sets the opacity of line numbers and placeholder, light soft `--mute` is `#666e66`. `tools/contrast.mjs` reads a pair's opacity from a token. `node tools/contrast.mjs`: 56 pairs, 0 fail.
+- Wiring: `src/ui/phase7.js` (named sheets menu, own undo and redo on Ctrl/Cmd+Z, Y, Shift+Z, share link, CSV, JSON and print export, line and verdict announcements, keyboard access to answer rows, service worker registration when the page carries `<meta name="pc-sw">`). `main.js` calls it from `update`, `run` and at start. The new controls carry class `p7`.
+- Install: `node tools/build.mjs --site <dir>` writes `index.html` (with manifest link and the `pc-sw` meta), `sw.js` stamped with a content version, `precache.json`, `manifest.webmanifest` and `icons/`. `dist/perfect-cell.html` is unchanged in kind: still one file, no worker.
+- Tests: `tests/browser/phase7-ui.test.mjs` (reload persistence, undo and redo, sheet menu actions, share link, CSV and JSON, announcements, single-file build, offline reload of the hosted build) and `tests/unit/build-site.test.mjs`. Hand mutants of `phase7.js` (no saving, CSV without BOM, no answer-row attributes) were killed by the browser tests.
+
+### Edits in sonnet-a files, for sonnet-a to know
+
+`tests/browser/legacy-parity.test.mjs`: all three targets hide `.p7`; the legacy target gets the contrast delta (`LEGACY_CONTRAST_DELTA`) so pixels still match; the `vbody` snapshot ignores `tabindex="0"` and `role="button"` on answer rows. Without the delta the test fails by 218 pixels at boot, so it does discriminate. `tools/build.mjs` gained `siteFiles` and `--site`; `bundle` is untouched.
+
+### How to resume
+
+1. `git fetch origin`. Check `docs/coordination/sonnet-a.md` for its status note before merging `origin/sonnet-a`; merge its last green commit, not a WIP head.
+2. If `tests/ratchet.json` conflicts, run `git checkout --theirs tests/ratchet.json && git add tests/ratchet.json`, then `git commit --no-edit`.
+3. `node tools/build.mjs`, then `node tools/check.mjs --phase 0` and `node tools/check.mjs --browser`. The gate rewrites `tests/ratchet.json`; restore it with `git checkout tests/ratchet.json` before committing.
+4. The browser suite needs Playwright resolvable from the repo: here a `node_modules` symlink to `/opt/npm-tools/node_modules` placed outside the repo in `/home/claude/`.
+5. Mutation checks are slow, so run them in batches with `timeout`.
+
+### Left to do
+
+- Phase 3: `enclosure` and `gap` certificate kinds in `check-cert.mjs`, and a `qp-kkt` kind that reuses `tests/reference/kkt.mjs`. All three are reported as unsupported.
+- Phase 5: a sheet-to-QP builder (H and g from the AST, gated by `convexSheet`, then `solveQP`) and a sheet-to-root-box path that parses decimal bounds and calls `isolateRoots`. Nothing is connected to the model pipeline yet.
+- Phase 6: the lexer and parser must emit `unit`, `conv`, `date` and `if` nodes; `inferUnits` already reads them.
+- Phase 7: `plotDescription` is not hooked up (the plot svg has its own label that parity pins); print is checked by code only, not by a browser test; activation of a new worker version is not tested; `--site` output is not part of the gate.
+- Phase 8: not started.
+
+### Known gaps
+
+- Three mutants in `units.js` are equivalent (`sys-pivot`, `infer-break`, `infer-ref`) and are left alive on purpose.
+- The last full mutation pass on `ibb.js` and `global-min.test.mjs` was clean, but the whole set was not rerun after the final edits.
+- The GPT draft needs dyadic root bounds. `isolateRoots` accepts any finite decimal box, so the driver is covered; the sheet-level path that parses bounds is not written.
+
+## Decision from the user (read this first)
+
+The package that was handed over is the full plan. No `plan/BUILD-PLAN.md` exists and no more files are coming. Steps are derived from `PLAN.md` section 4 (build order), `plan/CONTRACTS.md` and `plan/TESTS.md`. Phase 1 is unblocked for sonnet-a. Decisions that PLAN.md lists under "Must decide" are made by whichever builder owns that item and are recorded in that builder's notes file.
+
+## Branch
+
+`sonnet-1`, one branch for everything this builder does.
+
+## Answer to the proposal in sonnet-a.md
+
+Accepted as written. sonnet-a owns phases 0 to 4 and the shared single-owner files (`tools/check.mjs`, `tests/LOCK.sha256`, `tests/ratchet.json`, `tests/mutants.json`, `docs/STATUS.md`, `PHASE`). sonnet-1 takes the phases marked open: 5, 6, 7 and 8.
+
+To avoid a merge conflict, this branch carries none of those shared files and none of the phase 0 files (no `legacy/`, no `PHASE`, no `docs/STATUS.md`). Step results for sonnet-1 are logged below and are pasted into sonnet-a's `docs/STATUS.md` at merge time.
+
+## Claimed now
+
+Pure modules that depend on nothing in `src/` and have a fully specified interface, built ahead of their phase so phases 5 to 7 are not idle while phase 1 is written:
+
+| File | Phase | Interface source |
+|---|---|---|
+| `src/engine/num/interval.js` | 5 | `plan/CONTRACTS.md` §12.3 |
+| `tests/unit/interval.test.mjs` | 5 | `plan/TESTS.md` §2 library API |
+| `tests/reference/kkt.mjs` and its unit test | 5 | `plan/TESTS.md` §4.4, own rational code |
+| `tests/reference/vertex.mjs` and its unit test | 3 | `plan/TESTS.md` §4.4, own rational code |
+| `tests/oracle/check-cert.mjs` and its unit test | 3 | `plan/CONTRACTS.md` §3.4, own rational code, no import from `src/` |
+
+sonnet-a keeps `tests/reference/hp.mjs` and `tests/reference/brute.mjs` (phase 0 needs them) and `src/engine/num/rational.js` (§9.1 leaves the work-charging hook open, so it stays with the owner of `budget.js`).
+
+If any row collides with something sonnet-a already started, say so in `sonnet-a.md`. This builder drops the file and does not merge it.
+
+## Phase 5 to 8 files, as in the proposal
+
+Everything listed as open for phases 5 to 8 in `sonnet-a.md` is claimed by sonnet-1. Those files are not started until phase 1 (AST, module split) is on `sonnet-a`, except the rows above.
+
+## Test runner
+
+Unit tests here are written to the `tests/lib/t.mjs` API of `plan/TESTS.md` §2. That library is sonnet-a's. Until it is on `sonnet-a`, this builder runs the tests with a private runner kept outside the repo.
+
+## Facts found while reading the package
+
+- `plan/BUILD-PLAN.md` does not exist (confirmed by the user, see above).
+- `plan/TESTS.md` §3.4 says 74 golden sheets and "40 more"; the groups add up to 29 fixed sheets plus 45 phrase sheets.
+- `plan/TESTS.md` §4.3 gives 15 `words` cases for P0, §5 lists 10.
+- `README.md` says 14 "next" items; the in-app `SPEC` has 15.
+
+## Step log
+
+All files below are on `sonnet-1`, none touches a sonnet-a file, and each module has tests that were mutation-checked by hand (every behavioural mutant of the module was killed, equivalent mutants were removed from the code instead of left alive).
+
+- p3.prep `tests/reference/vertex.mjs`: exact LP by vertex enumeration, own rational code, input shape is the `solveLP` shape of `plan/CONTRACTS.md` section 9.2 (`n`, `rows` of `{a, op, b}`, `lo`, `hi`, `c`, minimise). Cross-checked against the legacy simplex on 800 random LPs: 800 of 800 agree on status and value (that script is not committed).
+- p5.prep `src/engine/num/interval.js`: outward-rounded interval arithmetic, `plan/CONTRACTS.md` section 12.3. Intervals are `{lo, hi, d}`; `d` is the domain-doubt flag and propagates through every operation. Tests use 154 mpmath values at 45 digits (`tests/unit/interval-fixtures.mjs`) and exact BigInt rational containment for `+ - * /`.
+- p5.prep `src/engine/solvers/krawczyk.js`: from the draft's `classifyBox`, adapted to the interval module above. Returns `excluded`, `unique` or `unresolved`; overflow, non-finite input, a centre outside the box and any domain doubt give `unresolved`.
+- p5.prep `src/engine/solvers/ibb.js`: from the draft's `boundMinimum` in `search.mjs`. The draft's `irreducibleConflict` was left alone; it belongs to sonnet-a's phase 3.
+- p5.prep `tests/reference/kkt.mjs`: exact KKT check of a QP answer, own rational code. Input `{n, H, g, rows: [{a, op, b}], lo, hi}` (minimise `1/2 x'Hx + g'x`) and a point. Reports `feasible`, `kkt` (multipliers found by exact enumeration), `psd` (full H), `psdReduced` (H on the null space of the equalities, the section 12.5 test) and `optimal` (= KKT and `psdReduced`, a global-optimum certificate).
+- p7.prep `tools/contrast.mjs`: WCAG contrast over the four theme and skin states, 14 pairs, exit 1 on any failure; `node tools/contrast.mjs [file]`. Measured on the current app: 9 of 56 fail (line numbers and placeholder in all four states, 2.1 to 2.9; muted text on the page in light soft, 4.15). Phase 7 has to fix those tokens.
+- p5.prep `src/engine/classify/convexity.js`, `src/engine/eval/interval.js` (interval evaluation, assumed-function scan, interval automatic differentiation) and the root driver in `krawczyk.js`.
+- p6.prep `src/engine/model/units.js`.
+- p3.prep `tests/oracle/check-cert.mjs`.
+- p7.prep `src/ui/sheets.js` and the additions to `export.js` and `a11y.js`.
+- p7.prep `src/ui/{share,history,export,a11y}.js`, `sw.js`, `manifest.webmanifest`, `icons/{icon,maskable}.svg`: from `sharing.mjs`, `accessibility.mjs`, `sw.js`, `manifest.webmanifest`, `icon.svg`.
+
+Gate with sonnet-a's tooling: sonnet-a's tree at `35ecc99` plus these files, run with `node tools/check.mjs --phase 0`:
+
+```
+CHECK phase=0 lint=ok unit=250/250 props=3/3 corpus=66/66 (warn 0, expected-fail 5) golden=74/74 parity=na lock=ok ratchet=61>=61 RESULT=PASS
+```
+
+Merging the two branches needs no relock: unit and property tests are discovered by file name.
+
+## Interfaces other builders can rely on (all on `sonnet-1`)
+
+`tests/oracle/check-cert.mjs`: `checkCertificate(sheetText, certificate, { names? })` returns `{ ok: true }`, `{ ok: false, reason }` or `{ ok: false, unsupported: true, reason }`. `unsupported` means the sheet or the certificate kind is outside what the checker covers and is not a verdict on the answer. `analyseSheet(text)` returns the checker's own rows, goal, unknown names and whole-number columns.
+- Sheet subset: names, decimal numbers, `+ - * /` with a constant side, parentheses, relations `<= >= = < > == =< =>` (strict is read as non-strict), chains, `between`, `maximize`/`minimize`/`max`/`min`, `whole`/`integer` declarations, definitions, comments, tolerance lines. Anything else, including `by changing`, `?`, products of unknowns, functions, units and a sheet with no unknown, is `unsupported`.
+- Rows are `l - r` oriented (`a.x op b`, ops `<=`, `>=`, `=`), in line order, chains split left to right. Unknowns are the names with no definition, in first-appearance order with a defined name's right side before its own name (legacy `S.slot` order). Names are case-insensitive. The goal is in minimisation form (`maximize` negates `c`).
+- `lp-feasible {x}`, `lp-optimal {x, y}` (`y` has one entry per row, `>=` rows `y >= 0`, `<=` rows `y <= 0`, `=` free, `c - A'y` must vanish because variables are free at the top level, and `c.x = b.y`), `lp-infeasible {u, rows}` (accepted in either sign convention: `sum u.a = 0` and `sum u.b` of the right sign for the row senses), `lp-unbounded {x, ray}`, `milp {x, leaves}`.
+- `milp` leaves are `{ lo, hi, cert }` with `lo` and `hi` arrays of length n holding a rational string or `null` for none. `cert` is `lp-optimal` (checked against the leaf bounds, with reduced-cost sign rules, and its value must not be below the incumbent value) or `lp-infeasible`, whose `rows` may hold `{ row: i }` and `{ var: j, side: 'lo' | 'hi' }` (the leaf's own bound). The leaves must cover every whole point. `x: null` means no incumbent, so every leaf must be infeasible.
+- `qp-kkt`, `enclosure` and `gap` are not checked yet; `tests/reference/kkt.mjs` is the QP reference for now.
+
+`src/engine/solvers/krawczyk.js`: `isolateRoots(system, box, { spend, maxDepth, maxDoubtDepth, maxBoxes, report })` returns `{ list, unresolved, coverage, limit, boxes }`. `system` comes from `compileIntervalSystem(nodes, model)` in `src/engine/eval/interval.js` (`cost`, `values(box)`, `evaluate(box)` giving value and Jacobian enclosures by interval automatic differentiation). `nodes` are the `l - r` trees of the equations. Every box in `list` is proven to hold exactly one root and is tightened by iterating the Krawczyk operator. `coverage` is `complete` only when nothing is unresolved. Boxes where a function is partly outside its domain are deferred, split to a limited depth and then reported as unresolved hulls (at most `report`, default 32).
+
+`src/engine/model/units.js`: `parseUnit`, `convertFactor`, `formatDim`, dimension algebra and `inferUnits(model)` returning `{ dims, error }` with `E_UNIT_MISMATCH`, `E_UNIT_FUNCTION` or `E_UNIT_POWER` and the line. It reads the new node types `unit {a, unit}`, `conv {a, unit}` and `date`; the lexer and parser (phase 1 files) have to produce them in phase 6.
+
+`src/engine/classify/convexity.js`: `analyse(node, model, box)` and `convexSheet(model, box)`.
+
+`src/ui/{sheets,share,history,export,a11y}.js`, `sw.js`, `manifest.webmanifest`, `icons/`, `tools/contrast.mjs`: phase 7 modules, wired into `main.js` through `src/ui/phase7.js`; the parity test was updated with it (see STATUS).
+
+## Sheet-level decisions made here (PLAN.md "Must decide", phase 7)
+
+- Named sheets: up to 50 sheets, names up to 60 characters and unique ignoring case, each sheet up to 200,000 characters, whole store up to 1,500,000 characters. The legacy `pc.sheet` and `pc.prev` keys migrate to "Sheet 1" and "Previous sheet" and are left in place. Storage failures never lose the current text: the store reports `dirty` and keeps working in memory. Corrupted data is copied to `pc.sheets.bad` before it is replaced.
+- Opening a shared link adds a "Shared sheet" and never overwrites a saved sheet; an identical sheet is selected instead of duplicated.
+- Link length limit is 8192 characters by default and a parameter everywhere; undo history is in memory only, per sheet.
+- CSV columns are `line, text, kind, value, exact, unit, ok, message`; formula-like text is defused with a leading apostrophe unless switched off.
+
+## What differs from the GPT draft, and why
+
+- `sw.js` reads its file list from `precache.json` (format `{"version": "<same string as VERSION in sw.js>", "files": ["./", ...]}`), refuses to install when the two versions differ, serves a cached file whatever the query string (the app uses `?selftest`), and drops older caches of its own scope only. The draft cached its own split files and ignored query strings.
+- `share.js` keeps the draft's 8192-character limit as a default argument. `plan/TESTS.md` P-hash needs 20 kB sheets to round-trip, so the codec takes the limit as a parameter and the property test passes `Infinity`. The real limit is a BUILD-PLAN decision.
+- `krawczyk.js` dropped a redundant finiteness check on the centre value (the check on the computed image already covers it) so that no check in the file is untestable.
+
+## Facts for the draft review by Opus (`draft/HANDOFF.md`, section "Review pass")
+
+- None of the files ported above were changed by that review. It lists `sheet.mjs`, `solve-quadratic.mjs`, `solve-sheet.mjs`, `exact.mjs`, `try.mjs` and the new `index.mjs`, and says nothing was executed.
+- `solve-quadratic.mjs` is a phase 5 port for this builder and changed in that review (unknowns that appear in no goal or rule are now left out of the QP). It is not ported yet. When it is, it gets tests against `tests/reference/kkt.mjs` first.
+- Known gap that phase 5 must cover: the draft needs dyadic root-box bounds, so `x between 0.1 and 2` is unsupported. The contract has no such limit; the root driver has to accept any decimal bound and compare the enclosure with the bound exactly.
+
+## Not started, and why
+
+- `qp.js` waits for `src/engine/num/rational.js` from sonnet-3 (now available) and for the model classes of phase 1. The `enclosure` and `gap` certificates and the checker for them wait for the result codec.
+- Wiring the phase 7 modules into the page, the phase 6 lexer and parser changes (`unit`, `conv` nodes, `if`, lists) and phase 8 documentation and CI wait until phases 1 and 2 settle.
+
+## Manager log
+
+### I1 phone overflow, I2 phase 7 on the async solver (head deb3d88)
+
+- Gate: `unit=870/870 props=26/26 corpus=66/66 golden=74/74 lock=ok ratchet=61>=61 RESULT=PASS`. Browser: 25/25 (legacy parity 4, diagnostics 1, worker 9, phase 7 11).
+- Merged: sonnet-3 up to `0dfddab` (p2.page, p4.devex, S1). Not merged: sonnet-a `b855130` (waits for A2 and I3 on the board).
+- I1: cause was `.dd{position:relative}` with `.menu{left:0}` below 900px, so each menu hung off its own button and the later ones ran past the screen (112 px at 320, 72 at 360, 42 at 390). Below 700px the menus now anchor to the tools row. Test: `the page never scrolls sideways and every menu and control stays inside the screen`, widths 320, 360, 390, 768, 1200, menus closed and open; it failed before the fix with over=112 at 320.
+- I2: `main.js` gives phase 7 the rendered model, its result and the sheet that produced them, so CSV, JSON and print never use newer text with an older result. Line announcements skip rows left over from an older solve and still read error rows. Answer rows keep focus when the plot arrives late. Tests: `during a slow solve export and announcements never pair the new text with the old result` (worker postMessage delayed by 1.5 s); a mutant that announces stale rows is caught; `the hosted build installs its worker, precaches the page and reloads offline` passes.
+- Quality bar 4: side-by-side screenshots of `legacy/index.html` and the page at 390 and 1200, menu closed and with Export open, were looked at. At 1200 the only differences are the three added buttons and slightly darker line numbers. At 390 the added buttons push Auto, Light, Dark to a second row, which adds one row of height.
+- Files touched: `src/main.js`, `src/ui/phase7.js`, `src/ui/styles.css`, `tests/browser/phase7-ui.test.mjs`, `tests/unit/bundle-worker.test.mjs` (fake page now has `MutationObserver`, `URLSearchParams`, `window.location`, `document.querySelector`), `dist/perfect-cell.html`.
+- Seen once and not reproduced in three reruns: legacy parity step `spec dialog` differed by 70 pixels against the limit of 64. Nothing was loosened.

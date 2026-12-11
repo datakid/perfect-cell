@@ -3,8 +3,348 @@ const EXACT_KINDS = new Set(['lp-optimal', 'lp-feasible', 'lp-infeasible', 'lp-u
 const ENCLOSED_KINDS = new Set(['enclosure', 'gap']);
 const RANK = { unproven: 1, verified: 2, enclosed: 3, exact: 4 };
 
-function accepts() {
-  return false;
+class Unsupported extends Error {}
+
+const ZERO = { n: 0n, d: 1n };
+const ONE = { n: 1n, d: 1n };
+const KINDS_OF = { optimal: ['lp-optimal', 'milp'], solved: ['lp-feasible', 'lp-optimal', 'milp'], infeasible: ['lp-infeasible', 'milp'], unbounded: ['lp-unbounded'] };
+const OPERATOR = { '<': '<=', '>': '>=', '=': '=' };
+const MAX_POWER = 64;
+const MAX_EXPONENT = 400;
+const AGREE = { n: 1n, d: 1000000000n };
+
+function gcd(a, b) {
+  let x = a < 0n ? -a : a;
+  let y = b < 0n ? -b : b;
+  while (y) [x, y] = [y, x % y];
+  return x;
+}
+
+function ratio(n, d = 1n) {
+  if (d === 0n) throw new Unsupported('zero denominator');
+  const s = d < 0n ? -1n : 1n;
+  const g = gcd(n, d);
+  return { n: (s * n) / g, d: (s * d) / g };
+}
+
+const add = (a, b) => ratio(a.n * b.d + b.n * a.d, a.d * b.d);
+const sub = (a, b) => ratio(a.n * b.d - b.n * a.d, a.d * b.d);
+const mul = (a, b) => ratio(a.n * b.n, a.d * b.d);
+const div = (a, b) => ratio(a.n * b.d, a.d * b.n);
+const neg = a => ({ n: -a.n, d: a.d });
+const sign = a => (a.n > 0n ? 1 : a.n < 0n ? -1 : 0);
+const abs = a => (a.n < 0n ? neg(a) : a);
+const compare = (a, b) => sign(sub(a, b));
+
+function parseDecimal(text) {
+  const m = /^(\d*)\.?(\d*)(?:[eE]([+-]?\d+))?$/.exec(text);
+  if (!m || m[1].length + m[2].length === 0) throw new Unsupported('number ' + text);
+  const e = m[3] === undefined ? 0 : parseInt(m[3], 10);
+  if (Math.abs(e) > MAX_EXPONENT) throw new Unsupported('exponent');
+  const shift = e - m[2].length;
+  const digits = BigInt(m[1] + m[2]);
+  return shift >= 0 ? ratio(digits * 10n ** BigInt(shift)) : ratio(digits, 10n ** BigInt(-shift));
+}
+
+function parseRational(text) {
+  const m = typeof text === 'string' ? /^(-?\d+)(?:\/(\d+))?$/.exec(text) : null;
+  if (!m) throw new Unsupported('rational ' + text);
+  return ratio(BigInt(m[1]), BigInt(m[2] ?? '1'));
+}
+
+function fromDouble(v) {
+  if (!Number.isFinite(v)) throw new Unsupported('not finite');
+  if (v === 0) return ZERO;
+  const view = new DataView(new ArrayBuffer(8));
+  view.setFloat64(0, v);
+  const high = view.getUint32(0);
+  const low = view.getUint32(4);
+  const exponent = (high >>> 20) & 0x7ff;
+  if (exponent === 0) return ZERO;
+  const mantissa = (BigInt(high & 0xfffff) << 32n) | BigInt(low) | (1n << 52n);
+  const shift = exponent - 1075;
+  const signed = high >>> 31 ? -mantissa : mantissa;
+  return shift >= 0 ? ratio(signed * (1n << BigInt(shift))) : ratio(signed, 1n << BigInt(-shift));
+}
+
+const constant = c => ({ c, a: new Map() });
+const isConstant = f => f.a.size === 0;
+
+function scaled(f, k) {
+  const a = new Map();
+  if (sign(k) !== 0) for (const [j, v] of f.a) a.set(j, mul(v, k));
+  return { c: mul(f.c, k), a };
+}
+
+function combined(f, g, k) {
+  const a = new Map(f.a);
+  for (const [j, v] of g.a) {
+    const w = add(a.get(j) ?? ZERO, mul(v, k));
+    if (sign(w) === 0) a.delete(j);
+    else a.set(j, w);
+  }
+  return { c: add(f.c, mul(g.c, k)), a };
+}
+
+function affineReader(M) {
+  const defs = new Map(M.defs.map(d => [d.slot, d.ast]));
+  const index = new Map(M.unk.map((slot, j) => [slot, j]));
+  const memo = new Map();
+  const open = new Set();
+  const read = node => {
+    if (!node || typeof node !== 'object') throw new Unsupported('node');
+    switch (node.t) {
+      case 'num':
+        return constant(parseDecimal(node.text ?? String(node.v)));
+      case 'var':
+      case 'ref':
+        return slotForm(node.slot);
+      case 'neg':
+        return scaled(read(node.a), neg(ONE));
+      case 'pct':
+        return scaled(read(node.a), ratio(1n, 100n));
+      case 'add':
+        return combined(read(node.a), read(node.b), ONE);
+      case 'sub':
+        return combined(read(node.a), read(node.b), neg(ONE));
+      case 'mul': {
+        const f = read(node.a);
+        const g = read(node.b);
+        if (isConstant(f)) return scaled(g, f.c);
+        if (isConstant(g)) return scaled(f, g.c);
+        throw new Unsupported('product of two unknowns');
+      }
+      case 'div': {
+        const g = read(node.b);
+        if (!isConstant(g)) throw new Unsupported('division');
+        return scaled(read(node.a), div(ONE, g.c));
+      }
+      case 'pow': {
+        const k = read(node.b);
+        if (!isConstant(k) || k.c.d !== 1n || k.c.n < 0n || k.c.n > BigInt(MAX_POWER)) throw new Unsupported('power');
+        const times = Number(k.c.n);
+        if (times === 0) return constant(ONE);
+        const base = read(node.a);
+        if (times === 1) return base;
+        if (!isConstant(base)) throw new Unsupported('power of an unknown');
+        let out = ONE;
+        for (let i = 0; i < times; i++) out = mul(out, base.c);
+        return constant(out);
+      }
+      default:
+        throw new Unsupported(node.t);
+    }
+  };
+  const slotForm = slot => {
+    if (memo.has(slot)) return memo.get(slot);
+    let form;
+    if (defs.has(slot)) {
+      if (open.has(slot)) throw new Unsupported('cycle');
+      open.add(slot);
+      form = read(defs.get(slot));
+      open.delete(slot);
+    } else if (index.has(slot)) form = { c: ZERO, a: new Map([[index.get(slot), ONE]]) };
+    else throw new Unsupported('slot');
+    memo.set(slot, form);
+    return form;
+  };
+  return read;
+}
+
+function problemOf(M) {
+  if (![M.cons, M.defs, M.unk, M.ints].every(Array.isArray)) throw new Unsupported('model');
+  const n = M.unk.length;
+  const read = affineReader(M);
+  const dense = f => Array.from({ length: n }, (_, j) => f.a.get(j) ?? ZERO);
+  const rows = M.cons.map(k => {
+    const L = read(k.la);
+    const R = read(k.ra);
+    const a = dense(L).map((v, j) => sub(v, dense(R)[j]));
+    return { a, op: OPERATOR[k.op], b: sub(R.c, L.c) };
+  });
+  const goal = M.obj ? dense(read(M.obj.ast)).map(v => (M.obj.sign > 0 ? v : neg(v))) : Array(n).fill(ZERO);
+  return { n, rows, c: goal, ints: M.ints };
+}
+
+const dot = (u, v) => u.reduce((s, x, j) => add(s, mul(x, v[j])), ZERO);
+
+const vector = (list, length) => {
+  if (!Array.isArray(list) || list.length !== length) throw new Unsupported('vector length');
+  return list.map(parseRational);
+};
+
+function holds(row, value) {
+  const gap = sub(dot(row.a, value), row.b);
+  return row.op === '=' ? sign(gap) === 0 : row.op === '<=' ? sign(gap) <= 0 : sign(gap) >= 0;
+}
+
+function sensible(rows, y) {
+  return rows.every((r, i) => (r.op === '=' ? true : r.op === '>=' ? sign(y[i]) >= 0 : sign(y[i]) <= 0));
+}
+
+function combination(problem, weights) {
+  return Array.from({ length: problem.n }, (_, j) => weights.reduce((s, w, i) => add(s, mul(w, problem.rows[i].a[j])), ZERO));
+}
+
+const vanishes = list => list.every(v => sign(v) === 0);
+const same = (u, v) => u.every((x, j) => compare(x, v[j]) === 0);
+
+const MAX_LEAVES = 2000;
+
+const boundRow = (problem, j, op, value) => ({ a: Array.from({ length: problem.n }, (_, k) => (k === j ? ONE : ZERO)), op, b: ratio(value) });
+
+function boxOf(leaf, problem) {
+  const side = list => {
+    if (!Array.isArray(list) || list.length !== problem.n) throw new Unsupported('bounds');
+    return list.map((v, j) => {
+      if (v === null) return null;
+      const q = parseRational(v);
+      if (q.d !== 1n || !problem.ints.includes(j)) throw new Unsupported('bound');
+      return q.n;
+    });
+  };
+  return { lo: side(leaf.lo), hi: side(leaf.hi) };
+}
+
+function contradiction(problem, box, proof) {
+  if (!Array.isArray(proof.u) || !Array.isArray(proof.rows) || proof.u.length !== proof.rows.length) return false;
+  const rows = proof.rows.map(ref => {
+    if (ref && 'row' in ref && problem.rows[ref.row]) return problem.rows[ref.row];
+    const value = ref && (ref.side === 'lo' || ref.side === 'hi') ? box[ref.side][ref.var] : undefined;
+    if (value === null || value === undefined) throw new Unsupported('row reference');
+    return boundRow(problem, ref.var, ref.side === 'lo' ? '>=' : '<=', value);
+  });
+  const u = proof.u.map(parseRational);
+  const part = { n: problem.n, rows };
+  const total = dot(rows.map(r => r.b), u);
+  const works = (w, t) => sensible(rows, w.map(neg)) && vanishes(combination(part, w)) && sign(t) < 0;
+  return works(u, total) || works(u.map(neg), neg(total));
+}
+
+function noBetter(problem, box, proof, best) {
+  const y = vector(proof.y, problem.rows.length);
+  if (!sensible(problem.rows, y)) return false;
+  const used = combination(problem, y);
+  let value = dot(problem.rows.map(r => r.b), y);
+  for (let j = 0; j < problem.n; j++) {
+    const reduced = sub(problem.c[j], used[j]);
+    if (sign(reduced) === 0) continue;
+    const edge = (sign(reduced) > 0 ? box.lo : box.hi)[j];
+    if (edge === null) return false;
+    value = add(value, mul(reduced, ratio(edge)));
+  }
+  return compare(value, best) >= 0;
+}
+
+function covers(boxes, ints) {
+  const within = (leaf, box) => ints.every(j => (leaf.lo[j] === null || (box.lo[j] !== null && box.lo[j] >= leaf.lo[j])) && (leaf.hi[j] === null || (box.hi[j] !== null && box.hi[j] <= leaf.hi[j])));
+  const meets = (leaf, box) => ints.every(j => {
+    const lo = leaf.lo[j] === null || (box.lo[j] !== null && box.lo[j] > leaf.lo[j]) ? box.lo[j] : leaf.lo[j];
+    const hi = leaf.hi[j] === null || (box.hi[j] !== null && box.hi[j] < leaf.hi[j]) ? box.hi[j] : leaf.hi[j];
+    return lo === null || hi === null || lo <= hi;
+  });
+  const split = (box, j, at, depth) => {
+    const low = { lo: box.lo, hi: box.hi.slice() };
+    const high = { lo: box.lo.slice(), hi: box.hi };
+    low.hi[j] = at;
+    high.lo[j] = at + 1n;
+    return go(low, depth + 1) && go(high, depth + 1);
+  };
+  const go = (box, depth) => {
+    if (depth > MAX_LEAVES) return false;
+    if (boxes.some(leaf => within(leaf, box))) return true;
+    for (const leaf of boxes) {
+      if (!meets(leaf, box)) continue;
+      for (const j of ints) {
+        if (leaf.hi[j] !== null && (box.hi[j] === null || leaf.hi[j] < box.hi[j])) return split(box, j, leaf.hi[j], depth);
+        if (leaf.lo[j] !== null && (box.lo[j] === null || leaf.lo[j] > box.lo[j])) return split(box, j, leaf.lo[j] - 1n, depth);
+      }
+    }
+    return false;
+  };
+  const blank = boxes[0].lo.map(() => null);
+  return go({ lo: blank, hi: blank.slice() }, 0);
+}
+
+function provesWhole(problem, cert) {
+  if (!problem.ints.length || !Array.isArray(cert.leaves) || !cert.leaves.length || cert.leaves.length > MAX_LEAVES) return false;
+  let best = null;
+  if (cert.x !== null) {
+    const x = vector(cert.x, problem.n);
+    if (!problem.rows.every(r => holds(r, x)) || !problem.ints.every(j => x[j].d === 1n)) return false;
+    best = dot(problem.c, x);
+  }
+  const boxes = [];
+  for (const leaf of cert.leaves) {
+    const box = boxOf(leaf, problem);
+    const proof = leaf.cert;
+    const sound = proof?.kind === 'lp-infeasible' ? contradiction(problem, box, proof) : proof?.kind === 'lp-optimal' && best !== null && noBetter(problem, box, proof, best);
+    if (!sound) return false;
+    boxes.push(box);
+  }
+  return covers(boxes, problem.ints);
+}
+
+function proves(problem, cert) {
+  const { rows, n } = problem;
+  if (cert.kind === 'milp') return provesWhole(problem, cert);
+  if (problem.ints.length) return false;
+  switch (cert.kind) {
+    case 'lp-feasible': {
+      const x = vector(cert.x, n);
+      return rows.every(r => holds(r, x));
+    }
+    case 'lp-optimal': {
+      const x = vector(cert.x, n);
+      const y = vector(cert.y, rows.length);
+      return rows.every(r => holds(r, x)) && sensible(rows, y) && same(combination(problem, y), problem.c) && compare(dot(problem.c, x), dot(rows.map(r => r.b), y)) === 0;
+    }
+    case 'lp-unbounded': {
+      const x = vector(cert.x, n);
+      const ray = vector(cert.ray, n);
+      const direction = r => {
+        const t = dot(r.a, ray);
+        return r.op === '=' ? sign(t) === 0 : r.op === '<=' ? sign(t) <= 0 : sign(t) >= 0;
+      };
+      return rows.every(r => holds(r, x)) && rows.every(direction) && sign(dot(problem.c, ray)) < 0;
+    }
+    case 'lp-infeasible': {
+      if (!Array.isArray(cert.u) || !Array.isArray(cert.rows) || cert.u.length !== cert.rows.length) return false;
+      const full = rows.map(() => ZERO);
+      const seen = new Set();
+      cert.rows.forEach((ref, k) => {
+        if (!ref || !Number.isInteger(ref.row) || ref.row < 0 || ref.row >= rows.length || seen.has(ref.row) || 'var' in ref) throw new Unsupported('row reference');
+        seen.add(ref.row);
+        full[ref.row] = parseRational(cert.u[k]);
+      });
+      const rhs = dot(rows.map(r => r.b), full);
+      const refutes = (u, total) => sensible(rows, u.map(neg)) && vanishes(combination(problem, u)) && sign(total) < 0;
+      return refutes(full, rhs) || refutes(full.map(neg), neg(rhs));
+    }
+    default:
+      return false;
+  }
+}
+
+function agrees(M, R, cert) {
+  if (cert.kind === 'milp' && (R.status === 'infeasible') !== (cert.x === null)) return false;
+  if (cert.kind === 'lp-infeasible' || R.status === 'infeasible') return true;
+  if (!Array.isArray(R.x) && !(R.x instanceof Float64Array)) return false;
+  if (R.x.length !== M.unk.length || cert.x.length !== M.unk.length) return false;
+  return cert.x.every((text, j) => {
+    const v = fromDouble(R.x[j]);
+    return compare(abs(sub(v, parseRational(text))), mul(AGREE, add(ONE, abs(v)))) <= 0;
+  });
+}
+
+function accepts(certificate, M, R) {
+  if (!certificate || !(KINDS_OF[R.status] ?? []).includes(certificate.kind)) return false;
+  try {
+    return proves(problemOf(M), certificate) && agrees(M, R, certificate);
+  } catch (e) {
+    if (e instanceof Unsupported || e instanceof SyntaxError || e instanceof RangeError) return false;
+    throw e;
+  }
 }
 
 const cap = (trust, limit) => (RANK[trust] > RANK[limit] ? limit : trust);
