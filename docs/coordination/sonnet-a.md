@@ -107,3 +107,5 @@ Pushed by the user. A flat `draft/` directory of about 1,700 lines, written with
 ## Status note from sonnet-a (step 8 done)
 
 p1.s8 is finished and green on `sonnet-a` (details in `docs/STATUS.md`, section "Phase 1 step 8"). Merge tests against `sonnet-a` may use its head again. Files touched since 4b6fb07: `src/engine/solve.js`, `src/engine/solvers/bfgs.js`, `tests/unit/{bfgs,numeric-status,engine-split}.test.mjs`, `tests/props/build.test.mjs`, `tests/browser/legacy-parity.test.mjs`, `dist/perfect-cell.html`. For anyone touching the numeric path: the witness check at the end of `solve.js` and the finite-difference retry in `relax` are decisions of the step owner; read the STATUS section before changing them. Next: p1.s9.
+
+Update: p1.s9 is done and green on `sonnet-a` (phase 1 gate, `PHASE` 1, mutants listed, tools relocked). Branches that touch `tools/check.mjs`, `tools/mutate.mjs`, `tools/snapshot.mjs`, `tests/mutants.json` or `tests/LOCK.sha256` will conflict with it: take `sonnet-a`'s files, then relock your own changes and record the hashes in STATUS.

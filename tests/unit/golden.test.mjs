@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import * as oracle from '../oracle/legacy.js';
 import { hex, parseSheets, snapshotSheet, readSheets } from '../../tools/snapshot.mjs';
 import { extractLegacy } from '../../tools/extract-legacy.mjs';
-import { goldenFailures } from '../../tools/check.mjs';
+import * as engine from '../../src/engine/index.js';
+import { goldenFailures, engineGoldenFailures, parityFailures } from '../../tools/check.mjs';
 
 test('hex encodes doubles as big-endian IEEE 754', () => {
   eq(hex(1), '3ff0000000000000');
@@ -97,4 +98,57 @@ test('goldenFailures accepts the real snapshot and reports each kind of drift', 
     ok(drift.bad.includes('GOLDEN core2 has no snapshot'));
     ok(drift.bad.includes('GOLDEN sheet stray is not in sheets.txt'));
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+const tamper = fn => ({ ...engine, solve: M => fn(engine.solve(M), M) });
+const nudge = (R, d) => ({ ...R, x: R.x.map(v => v + d), E: R.E.map(v => v + d), f: R.f === null ? null : R.f + d });
+const badIds = r => r.bad.map(b => b.split(' ')[1]).sort();
+
+test('engineGoldenFailures accepts the real engine on all 74 sheets', () => {
+  const r = engineGoldenFailures(engine);
+  eq(r.bad, []);
+  eq(r.ok, 74);
+  eq(r.total, 74);
+});
+
+test('engineGoldenFailures holds exact sheets to the bit and numeric sheets to 1e-6', () => {
+  const sheets = readSheets();
+  const allowed = JSON.parse(readFileSync(new URL('../golden/allowed.json', import.meta.url), 'utf8'));
+  const numeric = new Set(sheets.filter(s => !allowed[s.id] && /^(Levenberg|augmented)/i.test(snapshotSheet(oracle, s.text).method || '')).map(s => s.id));
+  ok(numeric.size >= 5, 'the golden set should hold several numeric sheets');
+  const tiny = engineGoldenFailures(tamper(R => R.status === 'calc' || !R.x.length ? R : nudge(R, 1e-9)));
+  const big = engineGoldenFailures(tamper(R => R.status === 'calc' || !R.x.length ? R : nudge(R, 1e-3)));
+  ok(badIds(tiny).length > 0, 'a nudge of 1e-9 must break at least one exact sheet');
+  for (const id of badIds(tiny)) ok(!numeric.has(id), id + ' is numeric and must tolerate 1e-9');
+  for (const id of numeric) ok(badIds(big).includes(id), id + ' must not tolerate 1e-3');
+});
+
+test('engineGoldenFailures notices a changed status on any sheet that is not an allowed exception', () => {
+  const r = engineGoldenFailures(tamper(R => ({ ...R, status: R.status === 'optimal' ? 'solved' : R.status })));
+  ok(badIds(r).length >= 3, 'optimal sheets should fail, got ' + badIds(r).join(','));
+  ok(badIds(r).includes('g1-kink'), 'the listed status of g1-kink is optimal');
+  ok(!badIds(r).includes('g7-sqr') && !badIds(r).includes('g7-cur'), 'sheets with no solve facts are checked by their diagnostics only');
+});
+
+test('engineGoldenFailures checks the listed facts of the allowed sheets', () => {
+  const lose = (code, over) => ({ ...engine, build: text => { const M = engine.build(text); return { ...M, diagnostics: (M.diagnostics || []).map(d => d.code === code ? { ...d, ...over } : d) }; } });
+  eq(badIds(engineGoldenFailures(lose('E_UNKNOWN_FUNCTION', { code: 'E_OTHER' }))), ['g7-sqr']);
+  eq(badIds(engineGoldenFailures(lose('E_FUNCTION_ARITY', { line: 3 }))), ['g7-arity']);
+  eq(badIds(engineGoldenFailures(lose('W_NAME_USED_ONCE', { fix: { insert: 'prize' } }))), ['g7-typo']);
+  eq(badIds(engineGoldenFailures(lose('W_CURRENCY_IGNORED', { code: 'I_CURRENCY' }))), ['g7-cur']);
+  eq(badIds(engineGoldenFailures(lose('E_RESERVED_WORD', { code: 'E_X' }))), ['g7-above']);
+  eq(badIds(engineGoldenFailures(tamper(R => ({ ...R, trust: R.status === 'optimal' ? 'exact' : R.trust })))).includes('g1-kink'), true);
+  eq(badIds(engineGoldenFailures(tamper((R, M) => (M.ints && M.ints.length ? { ...R, resid: 0.5 } : R)))).includes('g3-whole'), true);
+  eq(badIds(engineGoldenFailures(tamper(R => (R.status === 'optimal' && R.E.some(v => Math.abs(v - 5000) < 1e-6) ? nudge(R, 1) : R)))).includes('g1-kink'), true);
+});
+
+test('parityFailures is empty for equal engines and names each differing case', () => {
+  const cases = [{ id: 'a', sheet: 'x = 2\nmaximize x\nx <= 9' }, { id: 'b', sheet: 'y + 1 = 4' }, { id: 'c', sheet: '' }];
+  eq(parityFailures(engine, engine, cases), []);
+  const other = tamper((R, M) => (M.names.includes('y') ? { ...R, x: R.x.map(v => v + 1) } : R));
+  eq(parityFailures(engine, other, cases), ['PARITY b']);
+  const slower = tamper(R => ({ ...R, ms: R.ms + 5 }));
+  eq(parityFailures(engine, slower, cases), []);
+  const diag = { ...engine, build: t => { const M = engine.build(t); return t === '' ? { ...M, diagnostics: [{ code: 'X', line: 0 }] } : M; } };
+  eq(parityFailures(engine, diag, cases), ['PARITY c']);
 });
