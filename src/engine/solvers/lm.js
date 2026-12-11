@@ -1,11 +1,14 @@
 import { dot, linsolve } from '../num/linalg.js';
 
-export function lm(R, x0, maxIt = 90) {
+export function lm(R, x0, maxIt = 90, Jf = null) {
   let x = x0.slice(), r = R(x), c = dot(r, r), lam = 1e-3; const n = x.length;
   if (!isFinite(c)) return null;
   for (let it = 0; it < maxIt && c > 1e-26; it++) {
-    const J = [];
-    for (let j = 0; j < n; j++) { const h = 1e-7 * Math.max(1, Math.abs(x[j])), xs = x.slice(); xs[j] += h; const rj = R(xs); J.push(r.map((v, i) => (rj[i] - v) / h)); }
+    let J = Jf ? Jf(x) : null;
+    if (!J || !J.every(col => col.every(isFinite))) {
+      J = [];
+      for (let j = 0; j < n; j++) { const h = 1e-7 * Math.max(1, Math.abs(x[j])), xs = x.slice(); xs[j] += h; const rj = R(xs); J.push(r.map((v, i) => (rj[i] - v) / h)); }
+    }
     const A = [], g = [];
     for (let a = 0; a < n; a++) { g.push(-dot(J[a], r)); A.push(J.map(Jb => dot(J[a], Jb))); }
     let moved = false;

@@ -120,19 +120,20 @@ test('a keyword used as a name is reported only when renaming it makes the line 
   for (const w of ['x', 'price', 'least2', 'a']) ok(!RESERVED.has(w), w);
 });
 
-test('a name that appears once and is not declared gets a warning with the nearest sheet name', () => {
+test('a name that appears once and looks like a typo of another gets a warning naming it', () => {
   const text = 'price = 10\nprofit = pirce * 3\nmaximize profit\nprofit <= 100';
   const d = find(text, 'W_NAME_USED_ONCE');
   eq([d.line, d.from, d.to, d.message], [1, 9, 14, 'pirce appears only once']);
   eq(d.fix, { label: 'Use price', line: 1, from: 9, to: 14, insert: 'price' });
-  eq(find('a = 1\nb = zzzz + a', 'W_NAME_USED_ONCE').fix, null);
+  eq(codes('a = 1\nb = zzzz + a'), []);
+  eq(codes('x^2 + y^3 = 36'), []);
   eq(codes('x >= 3\nmaximize x'), []);
   eq(codes('x = ?\nx^2 = 4'), []);
   eq(codes('integer x\nx >= 0'), []);
-  eq(codes('maximize x by changing y\ny >= 0'), ['W_NAME_USED_ONCE']);
+  eq(codes('maximize x by changing y\ny >= 0'), []);
   eq(codes('y = pi * 2'), []);
   eq(codes('pi = 3\ny = pi * 2'), []);
-  eq(codes('y = 3\nz = y + w'), ['W_NAME_USED_ONCE']);
+  eq(codes('y = 3\nz = y + w'), []);
   eq(codes('y = 3\nz = y + w\nw = ?'), []);
   eq(codes('x = (1 + 2\ny = q'), ['E_MISSING_PAREN']);
 });
@@ -146,12 +147,12 @@ test('redefinition, replaced goals, currency, strict operators and cycles are re
   eq([c.line, c.from, c.to, c.message], [0, 7, 8, 'Currency symbol ignored until units are on']);
   eq(build('a = $1 + €2').diagnostics.filter(d => d.code === 'W_CURRENCY_IGNORED').map(d => [d.from, d.to]), [[4, 5], [9, 10]]);
   const s = find('x is more than 1\ny >= 2', 'I_STRICT_AS_NONSTRICT');
-  eq([s.line, s.from, s.to, s.message], [0, 2, 14, 'Strict < and > are treated as ≤ and ≥']);
+  eq([s.line, s.from, s.to, s.message], [0, 2, 14, 'Strict < and > are treated as ≤ and ≥.']);
   eq(build('x < 3\ny > 1\nz <= 4').diagnostics.filter(d => d.code === 'I_STRICT_AS_NONSTRICT').map(d => d.line), [0, 1]);
   const y = find('a = b + 1\nb = a / 2', 'I_CYCLE_AS_EQUATION');
-  eq([y.line, y.from, y.to, y.message], [0, 0, 1, 'Circular definition solved as an equation']);
+  eq([y.line, y.from, y.to, y.message], [0, 0, 1, 'Circular definition solved as an equation.']);
   const f = find('price = 12\nprofit = price*(20-price)\nmaximize profit', 'I_AUTO_FREE');
-  eq([f.line, f.message], [2, 'Nothing marked free. Moved price, the only input involved']);
+  eq([f.line, f.message], [2, 'Nothing marked free. Moved price, the only input involved.']);
 });
 
 test('a second value line that names what to change is a deliberate target, not a redefinition', () => {

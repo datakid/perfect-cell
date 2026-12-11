@@ -49,7 +49,7 @@ test('warnings and infos show in the gutter, the editor and the result column on
 
       const strict = await drive(browser, url, 'x is more than 1\nminimize x');
       ok(strict.state.hl[0].includes('<span class="dt">'), strict.state.hl[0]);
-      ok(strict.state.notes.includes('Strict < and > are treated as ≤ and ≥'), JSON.stringify(strict.state.notes));
+      ok(strict.state.notes.includes('Strict < and > are treated as ≤ and ≥.'), JSON.stringify(strict.state.notes));
       eq(strict.state.nums.map(n => n[0]), ['', '']);
 
       const both = await drive(browser, url, 'cost = $5\ntotal = cost * 3');

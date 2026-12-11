@@ -19,9 +19,9 @@ const CATALOGUE = {
   W_REDEFINED_AS_RULE: ['warning', a => a.name + ' already has a value on line ' + a.n + '; this line is a rule'],
   W_GOAL_SUPERSEDED: ['warning', a => 'Replaced by the goal on line ' + a.n],
   W_CURRENCY_IGNORED: ['warning', () => 'Currency symbol ignored until units are on'],
-  I_STRICT_AS_NONSTRICT: ['info', () => 'Strict < and > are treated as ≤ and ≥'],
-  I_AUTO_FREE: ['info', a => 'Nothing marked free. Moved ' + a.name + ', the only input involved'],
-  I_CYCLE_AS_EQUATION: ['info', () => 'Circular definition solved as an equation']
+  I_STRICT_AS_NONSTRICT: ['info', () => 'Strict < and > are treated as ≤ and ≥.'],
+  I_AUTO_FREE: ['info', a => 'Nothing marked free. Moved ' + a.name + ', the only input involved.'],
+  I_CYCLE_AS_EQUATION: ['info', () => 'Circular definition solved as an equation.']
 };
 
 export function diag(code, line, from, to, args = {}, fix = null) {

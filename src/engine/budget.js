@@ -67,13 +67,9 @@ export function charge(units) {
 
 export function meterWork(R, onProgress) {
   const meter = new Budget(Infinity, onProgress);
-  Object.defineProperty(R, 'work', {
-    enumerable: true,
-    get: () => meter.work,
-    set: v => {
-      const added = v - meter.work;
-      if (added > 0 && Number.isFinite(added)) meter.charge(added);
-      else meter.work = v;
-    }
-  });
+  R.next = PROGRESS_STEP;
+  R.beat = () => {
+    meter.charge(R.work - meter.work);
+    R.next = (meter.mark + 1) * PROGRESS_STEP;
+  };
 }
