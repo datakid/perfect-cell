@@ -254,7 +254,7 @@ function core(text, hints) {
     for (const o of facts.occ) {
       if (facts.plain.get(o.key) !== 1 || S.claimed.has(o.key) || has(CONST, o.key)) continue;
       const w = nearest(o.raw, [...S.claimed].map(c => S.names[S.idx.get(c)] || c));
-      note(diag('W_NAME_USED_ONCE', o.line, o.s[0], o.s[1], { name: o.raw }, w ? fix('Use ' + w, o.line, o.s[0], o.s[1], w) : null));
+      if (w && o.raw.length > 2) note(diag('W_NAME_USED_ONCE', o.line, o.s[0], o.s[1], { name: o.raw }, fix('Use ' + w, o.line, o.s[0], o.s[1], w)));
     }
   }
   diagnostics.sort((a, b) => a.line - b.line || a.from - b.from);

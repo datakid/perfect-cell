@@ -81,8 +81,8 @@ test('lineViews: unknowns are unknown when nothing pins them, and approximate wh
 });
 
 test('lineViews: a warning on a line is attached to that line only', () => {
-  const [v] = views('x^2 = 4');
-  eq(v[0].diag.code, 'W_NAME_USED_ONCE');
+  const [v] = views('price = 10\npirce^2 = 4');
+  eq(v[1].diag.code, 'W_NAME_USED_ONCE');
   const [clean] = views('a = 2\nb = a * 3\nb + 1');
   ok(clean.every(l => l.diag === undefined));
   const [replaced] = views('maximize x\nx <= 4\nminimize x');
@@ -92,7 +92,7 @@ test('lineViews: a warning on a line is attached to that line only', () => {
 test('lineViews: only warnings are attached, and only to their own line', () => {
   const [info] = views('x > 3\nmaximize -x');
   eq([info[0].diag, info[1].diag], [undefined, undefined]);
-  const [late] = views('a = 1\nb = a\nx^2 = 4');
+  const [late] = views('total = 1\nb = total\ntotla^2 = 4');
   eq([late[0].diag, late[1].diag, late[2].diag.code], [undefined, undefined, 'W_NAME_USED_ONCE']);
 });
 
