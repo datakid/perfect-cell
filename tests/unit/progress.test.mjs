@@ -10,32 +10,30 @@ const withoutMs = (R, text) => {
   return doc;
 };
 
-test('meterWork: assignments to work count as charges and report each multiple of the step once', () => {
+test('meterWork: beat reports each multiple of the step once', () => {
   const R = { work: 0 };
   const seen = [];
   meterWork(R, w => seen.push(w));
-  R.work += 100;
+  const add = units => {
+    R.work += units;
+    if (R.work >= R.next) R.beat();
+  };
+  add(100);
   eq(seen, []);
-  R.work += PROGRESS_STEP;
+  add(PROGRESS_STEP);
   eq(seen, [PROGRESS_STEP + 100]);
-  R.work += 10;
+  add(10);
   eq(seen.length, 1);
-  R.work += PROGRESS_STEP * 2;
+  add(PROGRESS_STEP * 2);
   eq(seen.length, 2);
   eq(R.work, 100 + PROGRESS_STEP * 3 + 10);
 });
 
-test('meterWork: work can be reset and set to a non-finite value without a throw, and stays a plain enumerable number', () => {
+test('meterWork: work stays a plain data property', () => {
   const R = { work: 5 };
   meterWork(R, () => {});
-  R.work = 0;
-  eq(R.work, 0);
-  R.work = NaN;
-  ok(Number.isNaN(R.work));
-  R.work = 7;
-  eq(R.work, 7);
-  eq(Object.keys(R), ['work']);
-  eq(JSON.parse(JSON.stringify(R)), { work: 7 });
+  eq(Object.getOwnPropertyDescriptor(R, 'work').get, undefined);
+  eq(R.work, 5);
 });
 
 test('solve reports progress once per 2^22 units of work, in increasing order, and the answer is the one it gives without a listener', () => {
