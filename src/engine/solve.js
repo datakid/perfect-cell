@@ -1,5 +1,7 @@
 import { makeResult } from './result.js';
 import { certify } from './audit/certify.js';
+import { jacobian } from './eval/forward.js';
+import { gradient } from './eval/reverse.js';
 import { note } from './notes.js';
 import { BUDGET, EXP } from './constants.js';
 import { auglag, viol } from './solvers/auglag.js';
@@ -7,7 +9,24 @@ import { lm } from './solvers/lm.js';
 import { linear, simplex } from './solvers/lp/tableau.js';
 import { milp } from './solvers/milp.js';
 import { polish } from './solvers/numeric.js';
-import { meterWork } from './budget.js';
+import { meterWork, Budget } from './budget.js';
+import { exactProblem, solveExact, certificateOf, proveWhole } from './solvers/lp/exact.js';
+import { residual } from './audit/residual.js';
+
+const EXACT_WORK = 2e6;
+
+function exactCertificate(M, out) {
+  const problem = exactProblem(M);
+  if (!problem || problem.inexact || problem.n * problem.rows.length > 2500) return null;
+  const budget = new Budget(EXACT_WORK);
+  try {
+    if (M.ints.length) return proveWhole(problem, M.ints, out.status === 'infeasible' ? null : out.x, budget);
+    return certificateOf(problem, solveExact(problem, budget));
+  } catch (e) {
+    if (e instanceof RangeError) return null;
+    throw e;
+  }
+}
 
 export function solve(M, options = {}) {
   const t0 = performance.now(), n = M.unk.length, R = { alts: [], notes: [], nodes: 0, runs: 0, work: 0 }, T = M.tol, sz = M.names.length + M.cons.length + 1;
@@ -16,20 +35,37 @@ export function solve(M, options = {}) {
   const audit = x => { const E = M.run(x); let v = 0; for (const c of M.cons) { const d = (c.l(E) - c.r(E)) * c.s; v = Math.max(v, c.op === '=' ? Math.abs(d) : c.op === '<' ? d : -d); } for (const i of M.ints) v = Math.max(v, Math.abs(x[i] - Math.round(x[i]))); return v; };
   const fin = (status, x) => {
     const out = makeResult(M, R, status, x, M.run(x), performance.now() - t0);
-    certify(M, out, null, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: false, sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: T.set > 0 });
+    const certificate = R.legacy === 'proven' ? exactCertificate(M, out) : null;
+    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: false, sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: T.set > 0 && certificate?.kind === 'lp-infeasible' && out.status !== 'infeasible' });
     return out;
   };
   if (!M.lines.some(l => l.trim())) return fin('empty', []);
   if (!n) { const E = M.run([]), bad = M.cons.some(c => !M.holds(c, E)); return fin(M.obj || (bad && M.ask) ? 'ask' : bad ? 'false' : 'calc', []); }
   if (!M.obj && !M.cons.length) return fin('free', M.g0);
   const nh = M.cons.filter(c => c.op === '=').length, cap = M.ints.length ? BUDGET.whole : BUDGET.start;
-  const mkC = (lo, hi) => x => {
-    R.work += sz;
-    const E = M.run(x), h = [], g = [];
-    for (const c of M.cons) { const v = (c.l(E) - c.r(E)) * c.s; c.op === '=' ? h.push(v) : g.push(c.op === '<' ? v : -v); }
-    for (let i = 0; i < n; i++) { if (lo[i] > -Infinity) g.push(lo[i] - x[i]); if (hi[i] < Infinity) g.push(x[i] - hi[i]); }
-    const f = M.obj ? M.obj.sign * M.obj.f(E) * M.sf : 0;
-    return { h, g, f, ok: isFinite(f) && h.every(isFinite) && g.every(isFinite) };
+  const mkC = (lo, hi) => {
+    const C = x => {
+      R.work += sz;
+      if (R.work >= R.next) R.beat();
+      const E = M.run(x), h = [], g = [];
+      for (const c of M.cons) { const v = (c.l(E) - c.r(E)) * c.s; c.op === '=' ? h.push(v) : g.push(c.op === '<' ? v : -v); }
+      for (let i = 0; i < n; i++) { if (lo[i] > -Infinity) g.push(lo[i] - x[i]); if (hi[i] < Infinity) g.push(x[i] - hi[i]); }
+      const f = M.obj ? M.obj.sign * M.obj.f(E) * M.sf : 0;
+      return { h, g, f, ok: isFinite(f) && h.every(isFinite) && g.every(isFinite) };
+    };
+    const E = x => C(x);
+    E.d = x => {
+      R.work += 2 * n * sz;
+      if (R.work >= R.next) R.beat();
+      const c = C(x), J = jacobian(M, x), dh = [], dg = [], unit = (i, k) => { const e = new Array(n).fill(0); e[i] = k; return e; };
+      for (const k of M.cons) { const r = J.row(k.la, k.ra, k.s); if (k.op === '=') dh.push(Array.from(r.g)); else dg.push(Array.from(r.g, v => (k.op === '<' ? v : -v))); }
+      for (let i = 0; i < n; i++) { if (lo[i] > -Infinity) dg.push(unit(i, -1)); if (hi[i] < Infinity) dg.push(unit(i, 1)); }
+      const df = M.obj ? gradient(M, x, M.obj.ast).g.map(v => v * M.obj.sign * M.sf) : new Array(n).fill(0);
+      const rows = [...dh, ...dg, df];
+      return { ...c, dh, dg, df, ok: c.ok && rows.every(r => r.every(isFinite)) };
+    };
+    C.exact = E;
+    return C;
   };
   const starts = (k, lo, hi, seed) => {
     let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, clamp = (v, i) => Math.min(hi[i], Math.max(lo[i], v)), a = [seed.map(clamp)];
@@ -39,14 +75,22 @@ export function solve(M, options = {}) {
   const far = (a, b) => a.some((v, i) => Math.abs(v - b[i]) > 1e-5 * (1 + Math.abs(v)));
   const relax = (lo, hi, k, seed) => {
     const C = mkC(lo, hi), ng = C(seed).g.length, w0 = R.work, sols = [], r0 = R.runs; let near = null, j = 0;
+    const Cd = C.exact, tolA = Math.min(1e-9, T.feas / 10);
+    const feasRows = z => { const c = C(z); return c.ok ? [...c.h, ...c.g.map(v => Math.max(0, v))] : [NaN]; };
+    const feasJac = z => { const d = Cd.d(z); if (!d.ok) return null; const rows = [...d.dh, ...d.dg.map((r, i) => d.g[i] > 0 ? r : r.map(() => 0))]; return z.map((_, j) => rows.map(r => r[j])); };
+    const attempt = (Cx, s0) => {
+      let x, drift = false;
+      if (M.obj) { const r = auglag(Cx, s0, nh, ng, tolA); if (!r) return null; x = polish(Cx, r.x); drift = r.drift; }
+      else x = lm(feasRows, s0, 90, Cx.d ? feasJac : null);
+      const c = x && C(x);
+      return c && c.ok ? { x, f: c.f, v: viol(c), drift } : null;
+    };
     for (const s0 of starts(k, lo, hi, seed)) {
       if (j++ && R.work - w0 > cap) break;
       R.runs++;
-      let x, drift = false;
-      if (M.obj) { const r = auglag(C, s0, nh, ng, Math.min(1e-9, T.feas / 10)); if (!r) continue; x = polish(C, r.x); drift = r.drift; }
-      else x = lm(z => { const c = C(z); return c.ok ? [...c.h, ...c.g.map(v => Math.max(0, v))] : [NaN]; }, s0);
-      const c = x && C(x); if (!c || !c.ok) continue;
-      const q = { x, f: c.f, v: viol(c), drift };
+      let q = attempt(C, s0);
+      if (!q || q.v > T.feas) { const q2 = attempt(Cd, s0); if (q2 && (!q || q2.v < q.v)) q = q2; }
+      if (!q) continue;
       if (!near || q.v < near.v) near = q;
       if (q.v <= T.feas) sols.push(q);
     }
@@ -90,11 +134,39 @@ export function solve(M, options = {}) {
     res = best || { ...root, ok: false, drift: false };
     R.notes.push(best ? note('N_WHOLE_FOUND', 'Whole numbers found by branch and bound across ' + R.nodes + ' sub-problems.') : note('N_WHOLE_NONE', 'Feasible with fractions. No whole-number answer found.'));
   }
+  const C0 = M.obj && res.ok && !res.drift ? mkC(inf(-Infinity), inf(Infinity)) : null, f0 = C0 && C0(res.x).ok ? C0(res.x).f : NaN;
+  if (C0 && Number.isFinite(f0)) {
+    const C = C0;
+    let witness = null;
+    for (let k = 1; k <= 3; k++) {
+      const target = f0 - 0.5 * 10 ** (3 * k) * (1 + Math.abs(f0));
+      const Rr = z => { const c = C(z); return c.ok ? [...c.h, ...c.g.map(v => Math.max(0, v)), Math.max(0, c.f - target)] : [NaN]; };
+      const Jr = z => {
+        const d = C.exact.d(z);
+        if (!d.ok) return null;
+        const rows = [...d.dh, ...d.dg.map((r, i) => d.g[i] > 0 ? r : r.map(() => 0)), d.df.map(v => d.f > target ? v : 0)];
+        return z.map((_, j) => rows.map(r => r[j]));
+      };
+      const e = 10 ** (3 * k), moves = [];
+      res.x.forEach((v, j) => { for (const w of [v + e * (1 + Math.abs(v)), v - e * (1 + Math.abs(v)), v / e, -v / e]) { const z = res.x.slice(); z[j] = w; moves.push(z); } });
+      const good = z => { const c = z && C(z); return !!c && c.ok && c.f <= target + T.audit * (1 + Math.abs(target)) && residual(M, z) <= T.audit; };
+      let hit = moves.find(good) || null;
+      for (const s0 of hit ? [] : [res.x, ...starts(2, inf(-Infinity), inf(Infinity), res.x).slice(1)]) {
+        R.work += sz;
+        if (R.work >= R.next) R.beat();
+        const x = lm(Rr, s0, 90, Jr);
+        if (good(x)) { hit = x; break; }
+      }
+      if (!hit) { witness = null; break; }
+      witness = hit;
+    }
+    if (witness) res = { ...res, x: witness, drift: true };
+  }
   R.alts = res.alts || [];
   R.method = (M.obj ? 'augmented Lagrangian + BFGS' : 'Levenberg–Marquardt') + (M.ints.length ? ' + branch & bound' : '');
   if (res.ok && M.obj && !M.ints.length) R.notes.push(note('N_STARTS_AGREE', res.agree + ' of ' + res.tried + ' starting points reached this value.'));
   if (R.proof) R.notes.push(note(R.proof.startsWith('Feasible') ? 'N_PROOF_FRACTIONS' : 'N_PROOF_CONTRADICT', R.proof));
   if (res.ok && !M.obj && nh < n && !M.ints.length && !R.proof) R.notes.push(note('N_UNDERDETERMINED', n + ' unknowns, ' + nh + ' equation' + (nh === 1 ? '' : 's') + ': many answers fit. Showing the one nearest the start.'));
-  return fin(R.proof ? 'infeasible' : !res.ok ? (res.drift ? 'unbounded' : 'infeasible') : res.drift ? 'unbounded' : M.obj ? 'optimal' : 'solved', res.x);
+  return fin(R.proof || !res.ok ? 'infeasible' : res.drift ? 'unbounded' : M.obj ? 'optimal' : 'solved', res.x);
 }
 

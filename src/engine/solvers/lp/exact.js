@@ -342,6 +342,54 @@ export function certificateOf(problem, result) {
 
 const OPERATOR = { '<': '<=', '>': '>=', '=': '=' };
 
+const WHOLE_LEAVES = 400;
+
+export function proveWhole(problem, ints, point, budget) {
+  const split = v => {
+    const [p, q = '1'] = Q.toString(v).split('/');
+    const n = BigInt(p);
+    const d = BigInt(q);
+    const integral = n % d === 0n;
+    return { integral, floor: Number(n >= 0n || integral ? n / d : n / d - 1n) };
+  };
+  const edges = list => list.map((v, j) => (v === null || !ints.includes(j) ? null : Q.toString(v)));
+  let x = null;
+  let best = null;
+  if (point) {
+    const lo = problem.lo.slice();
+    const hi = problem.hi.slice();
+    for (const j of ints) lo[j] = hi[j] = Q.from(Math.round(point[j]));
+    const fixed = solveExact({ ...problem, lo, hi }, budget);
+    if (fixed.status !== 'optimal') return null;
+    x = fixed.x;
+    best = dot(problem.c, x);
+  }
+  const leaves = [];
+  const stack = [{ lo: problem.lo.slice(), hi: problem.hi.slice() }];
+  while (stack.length) {
+    if (leaves.length + stack.length > WHOLE_LEAVES) return null;
+    const { lo, hi } = stack.pop();
+    const node = { ...problem, lo, hi };
+    const result = solveExact(node, budget);
+    if (result.status !== 'optimal' && result.status !== 'infeasible') return null;
+    if (result.status === 'infeasible' || (best !== null && !lt(dot(problem.c, result.x), best))) {
+      const cert = certificateOf(node, result);
+      if (!cert) return null;
+      leaves.push({ lo: edges(lo), hi: edges(hi), cert });
+      continue;
+    }
+    const j = ints.find(k => !split(result.x[k]).integral);
+    if (j === undefined) return null;
+    const at = split(result.x[j]).floor;
+    const upper = hi.slice();
+    const lower = lo.slice();
+    upper[j] = Q.from(at);
+    lower[j] = Q.from(at + 1);
+    stack.push({ lo, hi: upper }, { lo: lower, hi });
+  }
+  return { kind: 'milp', x: x && x.map(v => Q.toString(v)), leaves };
+}
+
 export function exactProblem(M) {
   if (M.classes.sheet !== 'affine' && M.classes.sheet !== 'constant') return null;
   const n = M.unk.length;

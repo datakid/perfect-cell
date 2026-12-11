@@ -190,3 +190,10 @@ footer span:before{content:"";display:inline-block;width:5px;height:5px;margin-r
 .wy{text-decoration:underline wavy var(--warn);text-underline-offset:3px;text-decoration-thickness:1px}
 .dt{text-decoration:underline dotted var(--mute);text-underline-offset:3px}
 .res .wm{color:var(--warn);font-size:12px}
+.bar{position:relative}
+.bar .hint{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acts{display:flex;align-self:center;gap:2px;margin:-9px -9px -9px 0}
+.acts .btn{padding:4px 8px;font-size:12px;line-height:18px}
+.acts .dd{position:static}
+.card:has(.menu.open){position:relative;z-index:21;overflow:visible}
+@media print{.acts{display:none}}

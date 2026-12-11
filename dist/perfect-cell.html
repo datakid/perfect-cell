@@ -201,6 +201,13 @@ footer span:before{content:"";display:inline-block;width:5px;height:5px;margin-r
 .wy{text-decoration:underline wavy var(--warn);text-underline-offset:3px;text-decoration-thickness:1px}
 .dt{text-decoration:underline dotted var(--mute);text-underline-offset:3px}
 .res .wm{color:var(--warn);font-size:12px}
+.bar{position:relative}
+.bar .hint{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acts{display:flex;align-self:center;gap:2px;margin:-9px -9px -9px 0}
+.acts .btn{padding:4px 8px;font-size:12px;line-height:18px}
+.acts .dd{position:static}
+.card:has(.menu.open){position:relative;z-index:21;overflow:visible}
+@media print{.acts{display:none}}
 </style>
 </head>
 <body>
@@ -212,9 +219,6 @@ footer span:before{content:"";display:inline-block;width:5px;height:5px;margin-r
   </div>
   <nav class="tools" aria-label="Tools">
     <div class="dd"><button class="btn" id="exBtn" aria-haspopup="true" aria-expanded="false">Examples <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><div class="menu" id="exMenu" role="menu"></div></div>
-    <div class="dd p7"><button class="btn" id="shBtn" aria-haspopup="true" aria-expanded="false">Sheets <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><div class="menu" id="shMenu" role="menu"></div></div>
-    <div class="dd p7"><button class="btn" id="exportBtn" aria-haspopup="true" aria-expanded="false">Export <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><div class="menu" id="exportMenu" role="menu"></div></div>
-    <button class="btn p7" id="shareBtn">Share</button>
     <button class="btn" id="specBtn">Spec</button>
     <button class="btn" id="copyBtn">Copy</button>
     <div class="seg" id="theme" role="group" aria-label="Theme"><button data-v="system">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
@@ -223,7 +227,7 @@ footer span:before{content:"";display:inline-block;width:5px;height:5px;margin-r
 </header>
 <main class="wrap">
   <section class="card">
-    <div class="bar"><span class="cap">Sheet</span><span class="hint">one statement per line · any name without a value is an unknown</span></div>
+    <div class="bar"><span class="cap">Sheet</span><span class="hint">one statement per line · any name without a value is an unknown</span><span class="acts p7"><div class="dd"><button class="btn" id="shBtn" aria-haspopup="true" aria-expanded="false">Sheets <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><div class="menu" id="shMenu" role="menu"></div></div><div class="dd"><button class="btn" id="exportBtn" aria-haspopup="true" aria-expanded="false">Export <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><div class="menu" id="exportMenu" role="menu"></div></div><button class="btn" id="shareBtn">Share</button></span></div>
     <div class="sheet"><div class="rows"><div class="cur" id="cur"></div><div class="nums" id="nums"></div><div class="code"><div class="inner"><div id="hl" aria-hidden="true"></div><textarea id="ed" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" wrap="off" placeholder="profit = (price - cost) * units" aria-label="Sheet"></textarea></div></div><div class="res" id="res"></div></div></div>
     <div class="chips" id="chips"></div>
   </section>
@@ -270,9 +274,9 @@ const CATALOGUE = {
   W_REDEFINED_AS_RULE: ['warning', a => a.name + ' already has a value on line ' + a.n + '; this line is a rule'],
   W_GOAL_SUPERSEDED: ['warning', a => 'Replaced by the goal on line ' + a.n],
   W_CURRENCY_IGNORED: ['warning', () => 'Currency symbol ignored until units are on'],
-  I_STRICT_AS_NONSTRICT: ['info', () => 'Strict < and > are treated as ≤ and ≥'],
-  I_AUTO_FREE: ['info', a => 'Nothing marked free. Moved ' + a.name + ', the only input involved'],
-  I_CYCLE_AS_EQUATION: ['info', () => 'Circular definition solved as an equation']
+  I_STRICT_AS_NONSTRICT: ['info', () => 'Strict < and > are treated as ≤ and ≥.'],
+  I_AUTO_FREE: ['info', a => 'Nothing marked free. Moved ' + a.name + ', the only input involved.'],
+  I_CYCLE_AS_EQUATION: ['info', () => 'Circular definition solved as an equation.']
 };
 
 function diag(code, line, from, to, args = {}, fix = null) {
@@ -854,15 +858,11 @@ function charge(units) {
 
 function meterWork(R, onProgress) {
   const meter = new Budget(Infinity, onProgress);
-  Object.defineProperty(R, 'work', {
-    enumerable: true,
-    get: () => meter.work,
-    set: v => {
-      const added = v - meter.work;
-      if (added > 0 && Number.isFinite(added)) meter.charge(added);
-      else meter.work = v;
-    }
-  });
+  R.next = PROGRESS_STEP;
+  R.beat = () => {
+    meter.charge(R.work - meter.work);
+    R.next = (meter.mark + 1) * PROGRESS_STEP;
+  };
 }
 return { PROGRESS_STEP, Budget, useBudget, withBudget, metering, charge, meterWork };
 })();
@@ -1543,7 +1543,7 @@ function core(text, hints) {
     for (const o of facts.occ) {
       if (facts.plain.get(o.key) !== 1 || S.claimed.has(o.key) || has(CONST, o.key)) continue;
       const w = nearest(o.raw, [...S.claimed].map(c => S.names[S.idx.get(c)] || c));
-      note(diag('W_NAME_USED_ONCE', o.line, o.s[0], o.s[1], { name: o.raw }, w ? fix('Use ' + w, o.line, o.s[0], o.s[1], w) : null));
+      if (w && o.raw.length > 2) note(diag('W_NAME_USED_ONCE', o.line, o.s[0], o.s[1], { name: o.raw }, fix('Use ' + w, o.line, o.s[0], o.s[1], w)));
     }
   }
   diagnostics.sort((a, b) => a.line - b.line || a.from - b.from);
@@ -1712,7 +1712,7 @@ class Unsupported extends Error {}
 
 const ZERO = { n: 0n, d: 1n };
 const ONE = { n: 1n, d: 1n };
-const KINDS_OF = { optimal: ['lp-optimal'], solved: ['lp-feasible', 'lp-optimal'], infeasible: ['lp-infeasible'], unbounded: ['lp-unbounded'] };
+const KINDS_OF = { optimal: ['lp-optimal', 'milp'], solved: ['lp-feasible', 'lp-optimal', 'milp'], infeasible: ['lp-infeasible', 'milp'], unbounded: ['lp-unbounded'] };
 const OPERATOR = { '<': '<=', '>': '>=', '=': '=' };
 const MAX_POWER = 64;
 const MAX_EXPONENT = 400;
@@ -1858,7 +1858,6 @@ function affineReader(M) {
 
 function problemOf(M) {
   if (![M.cons, M.defs, M.unk, M.ints].every(Array.isArray)) throw new Unsupported('model');
-  if (M.ints.length) throw new Unsupported('whole numbers');
   const n = M.unk.length;
   const read = affineReader(M);
   const dense = f => Array.from({ length: n }, (_, j) => f.a.get(j) ?? ZERO);
@@ -1869,7 +1868,7 @@ function problemOf(M) {
     return { a, op: OPERATOR[k.op], b: sub(R.c, L.c) };
   });
   const goal = M.obj ? dense(read(M.obj.ast)).map(v => (M.obj.sign > 0 ? v : neg(v))) : Array(n).fill(ZERO);
-  return { n, rows, c: goal };
+  return { n, rows, c: goal, ints: M.ints };
 }
 
 const dot = (u, v) => u.reduce((s, x, j) => add(s, mul(x, v[j])), ZERO);
@@ -1895,8 +1894,106 @@ function combination(problem, weights) {
 const vanishes = list => list.every(v => sign(v) === 0);
 const same = (u, v) => u.every((x, j) => compare(x, v[j]) === 0);
 
+const MAX_LEAVES = 2000;
+
+const boundRow = (problem, j, op, value) => ({ a: Array.from({ length: problem.n }, (_, k) => (k === j ? ONE : ZERO)), op, b: ratio(value) });
+
+function boxOf(leaf, problem) {
+  const side = list => {
+    if (!Array.isArray(list) || list.length !== problem.n) throw new Unsupported('bounds');
+    return list.map((v, j) => {
+      if (v === null) return null;
+      const q = parseRational(v);
+      if (q.d !== 1n || !problem.ints.includes(j)) throw new Unsupported('bound');
+      return q.n;
+    });
+  };
+  return { lo: side(leaf.lo), hi: side(leaf.hi) };
+}
+
+function contradiction(problem, box, proof) {
+  if (!Array.isArray(proof.u) || !Array.isArray(proof.rows) || proof.u.length !== proof.rows.length) return false;
+  const rows = proof.rows.map(ref => {
+    if (ref && 'row' in ref && problem.rows[ref.row]) return problem.rows[ref.row];
+    const value = ref && (ref.side === 'lo' || ref.side === 'hi') ? box[ref.side][ref.var] : undefined;
+    if (value === null || value === undefined) throw new Unsupported('row reference');
+    return boundRow(problem, ref.var, ref.side === 'lo' ? '>=' : '<=', value);
+  });
+  const u = proof.u.map(parseRational);
+  const part = { n: problem.n, rows };
+  const total = dot(rows.map(r => r.b), u);
+  const works = (w, t) => sensible(rows, w.map(neg)) && vanishes(combination(part, w)) && sign(t) < 0;
+  return works(u, total) || works(u.map(neg), neg(total));
+}
+
+function noBetter(problem, box, proof, best) {
+  const y = vector(proof.y, problem.rows.length);
+  if (!sensible(problem.rows, y)) return false;
+  const used = combination(problem, y);
+  let value = dot(problem.rows.map(r => r.b), y);
+  for (let j = 0; j < problem.n; j++) {
+    const reduced = sub(problem.c[j], used[j]);
+    if (sign(reduced) === 0) continue;
+    const edge = (sign(reduced) > 0 ? box.lo : box.hi)[j];
+    if (edge === null) return false;
+    value = add(value, mul(reduced, ratio(edge)));
+  }
+  return compare(value, best) >= 0;
+}
+
+function covers(boxes, ints) {
+  const within = (leaf, box) => ints.every(j => (leaf.lo[j] === null || (box.lo[j] !== null && box.lo[j] >= leaf.lo[j])) && (leaf.hi[j] === null || (box.hi[j] !== null && box.hi[j] <= leaf.hi[j])));
+  const meets = (leaf, box) => ints.every(j => {
+    const lo = leaf.lo[j] === null || (box.lo[j] !== null && box.lo[j] > leaf.lo[j]) ? box.lo[j] : leaf.lo[j];
+    const hi = leaf.hi[j] === null || (box.hi[j] !== null && box.hi[j] < leaf.hi[j]) ? box.hi[j] : leaf.hi[j];
+    return lo === null || hi === null || lo <= hi;
+  });
+  const split = (box, j, at, depth) => {
+    const low = { lo: box.lo, hi: box.hi.slice() };
+    const high = { lo: box.lo.slice(), hi: box.hi };
+    low.hi[j] = at;
+    high.lo[j] = at + 1n;
+    return go(low, depth + 1) && go(high, depth + 1);
+  };
+  const go = (box, depth) => {
+    if (depth > MAX_LEAVES) return false;
+    if (boxes.some(leaf => within(leaf, box))) return true;
+    for (const leaf of boxes) {
+      if (!meets(leaf, box)) continue;
+      for (const j of ints) {
+        if (leaf.hi[j] !== null && (box.hi[j] === null || leaf.hi[j] < box.hi[j])) return split(box, j, leaf.hi[j], depth);
+        if (leaf.lo[j] !== null && (box.lo[j] === null || leaf.lo[j] > box.lo[j])) return split(box, j, leaf.lo[j] - 1n, depth);
+      }
+    }
+    return false;
+  };
+  const blank = boxes[0].lo.map(() => null);
+  return go({ lo: blank, hi: blank.slice() }, 0);
+}
+
+function provesWhole(problem, cert) {
+  if (!problem.ints.length || !Array.isArray(cert.leaves) || !cert.leaves.length || cert.leaves.length > MAX_LEAVES) return false;
+  let best = null;
+  if (cert.x !== null) {
+    const x = vector(cert.x, problem.n);
+    if (!problem.rows.every(r => holds(r, x)) || !problem.ints.every(j => x[j].d === 1n)) return false;
+    best = dot(problem.c, x);
+  }
+  const boxes = [];
+  for (const leaf of cert.leaves) {
+    const box = boxOf(leaf, problem);
+    const proof = leaf.cert;
+    const sound = proof?.kind === 'lp-infeasible' ? contradiction(problem, box, proof) : proof?.kind === 'lp-optimal' && best !== null && noBetter(problem, box, proof, best);
+    if (!sound) return false;
+    boxes.push(box);
+  }
+  return covers(boxes, problem.ints);
+}
+
 function proves(problem, cert) {
   const { rows, n } = problem;
+  if (cert.kind === 'milp') return provesWhole(problem, cert);
+  if (problem.ints.length) return false;
   switch (cert.kind) {
     case 'lp-feasible': {
       const x = vector(cert.x, n);
@@ -1935,7 +2032,8 @@ function proves(problem, cert) {
 }
 
 function agrees(M, R, cert) {
-  if (cert.kind === 'lp-infeasible') return true;
+  if (cert.kind === 'milp' && (R.status === 'infeasible') !== (cert.x === null)) return false;
+  if (cert.kind === 'lp-infeasible' || R.status === 'infeasible') return true;
   if (!Array.isArray(R.x) && !(R.x instanceof Float64Array)) return false;
   if (R.x.length !== M.unk.length || cert.x.length !== M.unk.length) return false;
   return cert.x.every((text, j) => {
@@ -1978,6 +2076,262 @@ function certify(M, R, certificate, ctx) {
 }
 return { certify };
 })();
+const __m_engine_eval_forward = (() => {
+'use strict';
+const zeros = n => new Float64Array(n);
+
+const lin = (n, a, ka, b, kb) => {
+  const g = zeros(n);
+  for (let i = 0; i < n; i++) g[i] = ka * a.g[i] + kb * b.g[i];
+  return g;
+};
+
+const scaled = (a, k) => {
+  const g = zeros(a.g.length);
+  for (let i = 0; i < g.length; i++) g[i] = a.g[i] * k;
+  return g;
+};
+
+const constant = d => d.g.every(v => v === 0);
+
+const slope = {
+  sqrt: x => 0.5 / Math.sqrt(x),
+  abs: x => Math.sign(x),
+  sin: x => Math.cos(x),
+  cos: x => -Math.sin(x),
+  tan: x => 1 / (Math.cos(x) * Math.cos(x)),
+  asin: x => 1 / Math.sqrt(1 - x * x),
+  acos: x => -1 / Math.sqrt(1 - x * x),
+  atan: x => 1 / (1 + x * x),
+  ln: x => 1 / x,
+  log: x => 1 / (x * Math.LN10),
+  exp: x => Math.exp(x),
+  round: () => 0,
+  floor: () => 0,
+  ceil: () => 0,
+  sign: () => 0
+};
+
+const VALUE = {
+  sqrt: Math.sqrt, abs: Math.abs, sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan,
+  ln: Math.log, log: Math.log10, exp: Math.exp, round: Math.round, floor: Math.floor, ceil: Math.ceil, sign: Math.sign
+};
+
+function dual(n, env, size) {
+  switch (n.t) {
+    case 'num':
+      return { v: n.v, g: zeros(size) };
+    case 'konst':
+      return { v: n.key === 'pi' ? Math.PI : Math.E, g: zeros(size) };
+    case 'var':
+    case 'ref':
+      return env[n.slot];
+    case 'neg': {
+      const a = dual(n.a, env, size);
+      return { v: -a.v, g: scaled(a, -1) };
+    }
+    case 'pct': {
+      const a = dual(n.a, env, size);
+      return { v: a.v / 100, g: scaled(a, 0.01) };
+    }
+    case 'add': {
+      const a = dual(n.a, env, size), b = dual(n.b, env, size);
+      return { v: a.v + b.v, g: lin(size, a, 1, b, 1) };
+    }
+    case 'sub': {
+      const a = dual(n.a, env, size), b = dual(n.b, env, size);
+      return { v: a.v - b.v, g: lin(size, a, 1, b, -1) };
+    }
+    case 'mul': {
+      const a = dual(n.a, env, size), b = dual(n.b, env, size);
+      return { v: a.v * b.v, g: lin(size, a, b.v, b, a.v) };
+    }
+    case 'div': {
+      const a = dual(n.a, env, size), b = dual(n.b, env, size), q = a.v / b.v;
+      return { v: q, g: lin(size, a, 1 / b.v, b, -q / b.v) };
+    }
+    case 'pow': {
+      const a = dual(n.a, env, size), b = dual(n.b, env, size), v = Math.pow(a.v, b.v);
+      if (b.v === 0 && constant(b)) return { v, g: zeros(size) };
+      if (constant(b)) return { v, g: scaled(a, b.v * Math.pow(a.v, b.v - 1)) };
+      return { v, g: lin(size, a, v * b.v / a.v, b, v * Math.log(a.v)) };
+    }
+    case 'call': {
+      const args = n.args.map(a => dual(a, env, size));
+      if (n.fn === 'min' || n.fn === 'max') {
+        let best = args[0];
+        for (const a of args) if (n.fn === 'min' ? a.v < best.v : a.v > best.v) best = a;
+        return { v: n.fn === 'min' ? Math.min(...args.map(a => a.v)) : Math.max(...args.map(a => a.v)), g: scaled(best, 1) };
+      }
+      const a = args[0];
+      return { v: VALUE[n.fn](a.v), g: scaled(a, slope[n.fn](a.v)) };
+    }
+    default:
+      throw new Error('cannot differentiate a ' + n.t + ' node');
+  }
+}
+
+function seed(M, x) {
+  const size = M.unk.length, env = new Array(M.names.length);
+  for (let s = 0; s < env.length; s++) env[s] = { v: 0, g: zeros(size) };
+  M.unk.forEach((s, i) => {
+    env[s] = { v: x[i], g: zeros(size) };
+    env[s].g[i] = 1;
+  });
+  for (const d of M.defs) env[d.slot] = dual(d.ast, env, size);
+  return env;
+}
+
+function jacobian(M, x) {
+  const size = M.unk.length, env = seed(M, x);
+  return {
+    env,
+    row: (la, ra, s) => {
+      const a = dual(la, env, size), b = dual(ra, env, size);
+      return { v: (a.v - b.v) * s, g: lin(size, a, s, b, -s) };
+    },
+    of: node => dual(node, env, size)
+  };
+}
+return { dual, seed, jacobian };
+})();
+const __m_engine_eval_reverse = (() => {
+'use strict';
+const VALUE = {
+  sqrt: Math.sqrt, abs: Math.abs, sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan,
+  ln: Math.log, log: Math.log10, exp: Math.exp, round: Math.round, floor: Math.floor, ceil: Math.ceil, sign: Math.sign
+};
+
+const DERIVATIVE = {
+  sqrt: (x, y) => 0.5 / y,
+  abs: x => Math.sign(x),
+  sin: x => Math.cos(x),
+  cos: x => -Math.sin(x),
+  tan: x => 1 / (Math.cos(x) * Math.cos(x)),
+  asin: x => 1 / Math.sqrt(1 - x * x),
+  acos: x => -1 / Math.sqrt(1 - x * x),
+  atan: x => 1 / (1 + x * x),
+  ln: x => 1 / x,
+  log: x => 1 / (x * Math.LN10),
+  exp: (x, y) => y,
+  round: () => 0,
+  floor: () => 0,
+  ceil: () => 0,
+  sign: () => 0
+};
+
+function forward(n, E, tape) {
+  let v;
+  switch (n.t) {
+    case 'num': v = n.v; break;
+    case 'konst': v = n.key === 'pi' ? Math.PI : Math.E; break;
+    case 'var':
+    case 'ref': v = E[n.slot]; break;
+    case 'neg': v = -forward(n.a, E, tape); break;
+    case 'pct': v = forward(n.a, E, tape) / 100; break;
+    case 'add': v = forward(n.a, E, tape) + forward(n.b, E, tape); break;
+    case 'sub': v = forward(n.a, E, tape) - forward(n.b, E, tape); break;
+    case 'mul': v = forward(n.a, E, tape) * forward(n.b, E, tape); break;
+    case 'div': v = forward(n.a, E, tape) / forward(n.b, E, tape); break;
+    case 'pow': v = Math.pow(forward(n.a, E, tape), forward(n.b, E, tape)); break;
+    case 'call': {
+      const args = n.args.map(a => forward(a, E, tape));
+      v = n.fn === 'min' ? Math.min(...args) : n.fn === 'max' ? Math.max(...args) : VALUE[n.fn](args[0]);
+      break;
+    }
+    default:
+      throw new Error('cannot differentiate a ' + n.t + ' node');
+  }
+  tape.set(n, v);
+  return v;
+}
+
+function varies(n, cx) {
+  if (cx.memo.has(n)) return cx.memo.get(n);
+  let yes;
+  if (n.t === 'var' || n.t === 'ref') yes = cx.dep.has(n.slot);
+  else if (n.t === 'call') yes = n.args.some(a => varies(a, cx));
+  else yes = [n.a, n.b].some(c => c && varies(c, cx));
+  cx.memo.set(n, yes);
+  return yes;
+}
+
+function backward(n, a, cx) {
+  const val = x => cx.tape.get(x), slots = cx.slots;
+  switch (n.t) {
+    case 'var':
+    case 'ref':
+      slots[n.slot] += a;
+      return;
+    case 'neg':
+      backward(n.a, -a, cx);
+      return;
+    case 'pct':
+      backward(n.a, a / 100, cx);
+      return;
+    case 'add':
+      backward(n.a, a, cx);
+      backward(n.b, a, cx);
+      return;
+    case 'sub':
+      backward(n.a, a, cx);
+      backward(n.b, -a, cx);
+      return;
+    case 'mul':
+      backward(n.a, a * val(n.b), cx);
+      backward(n.b, a * val(n.a), cx);
+      return;
+    case 'div': {
+      const q = val(n);
+      backward(n.a, a / val(n.b), cx);
+      backward(n.b, -a * q / val(n.b), cx);
+      return;
+    }
+    case 'pow': {
+      const x = val(n.a), y = val(n.b), v = val(n);
+      const constant = !varies(n.b, cx);
+      if (y === 0 && constant) return;
+      if (constant) {
+        backward(n.a, a * y * Math.pow(x, y - 1), cx);
+        return;
+      }
+      backward(n.a, a * v * y / x, cx);
+      backward(n.b, a * v * Math.log(x), cx);
+      return;
+    }
+    case 'call': {
+      if (n.fn === 'min' || n.fn === 'max') {
+        let best = 0;
+        n.args.forEach((arg, i) => { if (n.fn === 'min' ? val(arg) < val(n.args[best]) : val(arg) > val(n.args[best])) best = i; });
+        backward(n.args[best], a, cx);
+        return;
+      }
+      backward(n.args[0], a * DERIVATIVE[n.fn](val(n.args[0]), val(n)), cx);
+      return;
+    }
+    default:
+      return;
+  }
+}
+
+function gradient(M, x, root) {
+  const tape = new Map(), E = new Float64Array(M.names.length), dep = new Set(M.unk);
+  M.unk.forEach((s, i) => { E[s] = x[i]; });
+  const cx = { tape, slots: new Float64Array(M.names.length), dep, memo: new Map() };
+  for (const d of M.defs) {
+    E[d.slot] = forward(d.ast, E, tape);
+    if (varies(d.ast, cx)) dep.add(d.slot);
+  }
+  const value = forward(root, E, tape);
+  backward(root, 1, cx);
+  for (let i = M.defs.length - 1; i >= 0; i--) {
+    const d = M.defs[i];
+    if (cx.slots[d.slot] !== 0) backward(d.ast, cx.slots[d.slot], cx);
+  }
+  return { v: value, g: M.unk.map(s => cx.slots[s]) };
+}
+return { gradient };
+})();
 const __m_engine_notes = (() => {
 'use strict';
 function note(code, text, line) {
@@ -2011,18 +2365,36 @@ function grad(F, x) {
   return g;
 }
 
-function bfgs(F, x, maxIt, lim) {
+function bfgs(F, x, maxIt, lim, G = null) {
+  const slope = z => {
+    const e = G ? G(z) : null;
+    return e && e.every(isFinite) ? e : grad(F, z);
+  };
   const n = x.length, eye = () => x.map((_, i) => x.map((_, j) => +(i === j)));
-  let H = eye(), fx = F(x), g = grad(F, x);
+  let H = eye(), plain = true, fx = F(x), g = slope(x);
   for (let it = 0; it < maxIt; it++) {
     let d = H.map(r => -dot(r, g)), sl = dot(d, g);
-    if (!(sl < 0)) { H = eye(); d = g.map(v => -v); sl = -dot(g, g); }
+    if (!(sl < 0)) { H = eye(); plain = true; d = g.map(v => -v); sl = -dot(g, g); }
     if (!(-sl > 1e-20)) break;
-    let a = 1, xn, fn;
-    for (;;) { xn = x.map((v, i) => v + a * d[i]); fn = F(xn); if (fn <= fx + 1e-4 * a * sl) break; a *= .5; if (a < 1e-13) return x; }
+    let a = 1, xn, fn, gn, retried = false;
+    for (;;) {
+      xn = x.map((v, i) => v + a * d[i]); fn = F(xn);
+      if (fn <= fx + 1e-4 * a * sl) { gn = slope(xn); if (gn.every(isFinite)) break; }
+      a *= .5;
+      if (G && a < 1e-4 && !plain && !retried) { retried = true; H = eye(); plain = true; d = g.map(v => -v); sl = -dot(g, g); a = 1; continue; }
+      if (a < 1e-13) return x;
+    }
+    if (G && a === 1) for (let k = 0; k < 60; k++) {
+      const xt = x.map((v, i) => v + 2 * a * d[i]), ft = F(xt);
+      if (!(ft <= fx + 1e-4 * 2 * a * sl && ft < fn)) break;
+      const gt = slope(xt);
+      if (!gt.every(isFinite)) break;
+      a *= 2; xn = xt; fn = ft; gn = gt;
+      if (xn.some(v => Math.abs(v) > lim)) return xn;
+    }
     if (xn.some(v => Math.abs(v) > lim)) return xn;
-    const gn = grad(F, xn), s = xn.map((v, i) => v - x[i]), y = gn.map((v, i) => v - g[i]), sy = dot(s, y);
-    if (sy > 1e-16) { const Hy = H.map(r => dot(r, y)), k = (sy + dot(y, Hy)) / (sy * sy); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) H[i][j] += k * s[i] * s[j] - (Hy[i] * s[j] + s[i] * Hy[j]) / sy; }
+    const s = xn.map((v, i) => v - x[i]), y = gn.map((v, i) => v - g[i]), sy = dot(s, y);
+    if (sy > 1e-16) { plain = false; const Hy = H.map(r => dot(r, y)), k = (sy + dot(y, Hy)) / (sy * sy); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) H[i][j] += k * s[i] * s[j] - (Hy[i] * s[j] + s[i] * Hy[j]) / sy; }
     const tiny = Math.abs(fx - fn) <= 1e-15 * (1 + Math.abs(fx));
     x = xn; fx = fn; g = gn;
     if (tiny) break;
@@ -2042,7 +2414,15 @@ function auglag(C, x0, nh, ng, tol = 1e-9) {
   if (!C(x).ok) return null;
   for (let o = 0; o < 40; o++) {
     const F = z => { const c = C(z); if (!c.ok) return NaN; let s = c.f; for (let i = 0; i < nh; i++) s += lh[i] * c.h[i] + mu / 2 * c.h[i] * c.h[i]; for (let i = 0; i < ng; i++) { const q = Math.max(0, lg[i] + mu * c.g[i]); s += (q * q - lg[i] * lg[i]) / (2 * mu); } return s; };
-    const xn = bfgs(F, x, 120, lim), c = C(xn);
+    const G = C.d ? z => {
+      const d = C.d(z);
+      if (!d.ok) return null;
+      const out = d.df.slice();
+      for (let i = 0; i < nh; i++) { const k = lh[i] + mu * d.h[i]; for (let j = 0; j < out.length; j++) out[j] += k * d.dh[i][j]; }
+      for (let i = 0; i < ng; i++) { const q = Math.max(0, lg[i] + mu * d.g[i]); for (let j = 0; j < out.length; j++) out[j] += q * d.dg[i][j]; }
+      return out;
+    } : null;
+    const xn = bfgs(F, x, 120, lim, G), c = C(xn);
     if (!c.ok || xn.some(v => Math.abs(v) > lim)) { if (mu >= 1e10) return { x: xn, drift: true }; mu *= 10; continue; }
     dx = Math.max(...xn.map((v, i) => Math.abs(v - x[i]) / (1 + Math.abs(v)))); x = xn;
     const v = viol(c);
@@ -2059,12 +2439,15 @@ return { viol, auglag };
 const __m_engine_solvers_lm = (() => {
 'use strict';
 const { dot, linsolve } = __m_engine_num_linalg;
-function lm(R, x0, maxIt = 90) {
+function lm(R, x0, maxIt = 90, Jf = null) {
   let x = x0.slice(), r = R(x), c = dot(r, r), lam = 1e-3; const n = x.length;
   if (!isFinite(c)) return null;
   for (let it = 0; it < maxIt && c > 1e-26; it++) {
-    const J = [];
-    for (let j = 0; j < n; j++) { const h = 1e-7 * Math.max(1, Math.abs(x[j])), xs = x.slice(); xs[j] += h; const rj = R(xs); J.push(r.map((v, i) => (rj[i] - v) / h)); }
+    let J = Jf ? Jf(x) : null;
+    if (!J || !J.every(col => col.every(isFinite))) {
+      J = [];
+      for (let j = 0; j < n; j++) { const h = 1e-7 * Math.max(1, Math.abs(x[j])), xs = x.slice(); xs[j] += h; const rj = R(xs); J.push(r.map((v, i) => (rj[i] - v) / h)); }
+    }
     const A = [], g = [];
     for (let a = 0; a < n; a++) { g.push(-dot(J[a], r)); A.push(J.map(Jb => dot(J[a], Jb))); }
     let moved = false;
@@ -2233,15 +2616,435 @@ const { lm } = __m_engine_solvers_lm;
 function polish(C, x) {
   const c = C(x), act = c.g.map(g => g > -1e-5);
   if (!c.h.length && !act.some(Boolean)) return x;
-  const xp = lm(z => { const q = C(z); return q.ok ? [...q.h, ...q.g.filter((_, i) => act[i])] : [NaN]; }, x, 40), cp = xp && C(xp);
+  const Jf = C.d ? z => {
+    const d = C.d(z);
+    if (!d.ok) return null;
+    const rows = [...d.dh, ...d.dg.filter((_, i) => act[i])];
+    return z.map((_, j) => rows.map(r => r[j]));
+  } : null;
+  const xp = lm(z => { const q = C(z); return q.ok ? [...q.h, ...q.g.filter((_, i) => act[i])] : [NaN]; }, x, 40, Jf), cp = xp && C(xp);
   return cp && cp.ok && viol(cp) <= Math.max(1e-10, viol(c)) && cp.f <= c.f + 1e-5 * (1 + Math.abs(c.f)) ? xp : x;
 }
 return { polish };
+})();
+const __m_engine_solvers_lp_exact = (() => {
+'use strict';
+const { Q } = __m_engine_num_rational;
+const { withBudget } = __m_engine_budget;
+const ZERO = Q.from(0);
+const ONE = Q.from(1);
+const BIT_CAP = 4096;
+const BIT_LIMIT = 1n << BigInt(BIT_CAP);
+
+const eq = (a, b) => Q.cmp(a, b) === 0;
+const lt = (a, b) => Q.cmp(a, b) < 0;
+const dot = (a, x) => a.reduce((s, v, j) => (Q.isZero(v) ? s : Q.add(s, Q.mul(v, x[j]))), ZERO);
+
+function slackBounds(op) {
+  return op === '<=' ? { lo: ZERO, hi: null } : op === '>=' ? { lo: null, hi: ZERO } : { lo: ZERO, hi: ZERO };
+}
+
+function fromFloats(p) {
+  const bound = v => (Number.isFinite(v) ? Q.fromDouble(v) : null);
+  return {
+    n: p.n,
+    rows: p.rows.map(r => ({ a: Array.from(r.a, Q.fromDouble), op: r.op, b: Q.fromDouble(r.b) })),
+    lo: Array.from(p.lo, bound),
+    hi: Array.from(p.hi, bound),
+    c: Array.from(p.c, Q.fromDouble)
+  };
+}
+
+function verifyFeasible(p, x) {
+  if (x.length !== p.n) return false;
+  for (let j = 0; j < p.n; j++) {
+    if (p.lo[j] !== null && lt(x[j], p.lo[j])) return false;
+    if (p.hi[j] !== null && lt(p.hi[j], x[j])) return false;
+  }
+  return p.rows.every(r => {
+    const s = Q.cmp(dot(r.a, x), r.b);
+    return r.op === '<=' ? s <= 0 : r.op === '>=' ? s >= 0 : s === 0;
+  });
+}
+
+function verifyOptimal(p, x, y) {
+  if (!verifyFeasible(p, x) || y.length !== p.rows.length) return false;
+  for (let j = 0; j < p.n; j++) {
+    let d = p.c[j];
+    for (let i = 0; i < y.length; i++) if (!Q.isZero(y[i]) && !Q.isZero(p.rows[i].a[j])) d = Q.sub(d, Q.mul(y[i], p.rows[i].a[j]));
+    const atLo = p.lo[j] !== null && eq(x[j], p.lo[j]);
+    const atHi = p.hi[j] !== null && eq(x[j], p.hi[j]);
+    if (atLo && atHi) continue;
+    if (atLo ? Q.sign(d) < 0 : atHi ? Q.sign(d) > 0 : !Q.isZero(d)) return false;
+  }
+  return p.rows.every((r, i) => {
+    const gap = Q.sub(r.b, dot(r.a, x));
+    if (Q.isZero(gap)) return r.op === '=' || (r.op === '<=' ? Q.sign(y[i]) <= 0 : Q.sign(y[i]) >= 0);
+    return Q.isZero(y[i]);
+  });
+}
+
+function verifyInfeasible(p, y) {
+  if (y.length !== p.rows.length) return false;
+  for (let i = 0; i < y.length; i++) {
+    const op = p.rows[i].op;
+    if (op === '<=' ? Q.sign(y[i]) > 0 : op === '>=' && Q.sign(y[i]) < 0) return false;
+  }
+  let reach = ZERO;
+  for (let j = 0; j < p.n; j++) {
+    let g = ZERO;
+    for (let i = 0; i < y.length; i++) if (!Q.isZero(y[i]) && !Q.isZero(p.rows[i].a[j])) g = Q.add(g, Q.mul(y[i], p.rows[i].a[j]));
+    const s = Q.sign(g);
+    if (s === 0) continue;
+    const bound = s > 0 ? p.hi[j] : p.lo[j];
+    if (bound === null) return false;
+    reach = Q.add(reach, Q.mul(g, bound));
+  }
+  return lt(reach, dot(p.rows.map(r => r.b), y));
+}
+
+function verifyUnbounded(p, x, ray) {
+  if (!verifyFeasible(p, x) || ray.length !== p.n) return false;
+  for (let j = 0; j < p.n; j++) {
+    const s = Q.sign(ray[j]);
+    if (s > 0 && p.hi[j] !== null) return false;
+    if (s < 0 && p.lo[j] !== null) return false;
+  }
+  const rowsOk = p.rows.every(r => {
+    const s = Q.sign(dot(r.a, ray));
+    return r.op === '<=' ? s <= 0 : r.op === '>=' ? s >= 0 : s === 0;
+  });
+  return rowsOk && Q.sign(dot(p.c, ray)) < 0;
+}
+
+class Simplex {
+  constructor(p) {
+    this.p = p;
+    this.n = p.n;
+    this.m = p.rows.length;
+    this.base = p.n + p.rows.length;
+    this.lo = [...p.lo, ...p.rows.map(r => slackBounds(r.op).lo)];
+    this.hi = [...p.hi, ...p.rows.map(r => slackBounds(r.op).hi)];
+    this.overflow = false;
+    this.val = [];
+    this.upper = [];
+    for (let j = 0; j < this.base; j++) {
+      const free = this.lo[j] === null && this.hi[j] === null;
+      this.upper.push(this.lo[j] === null && !free);
+      this.val.push(this.lo[j] !== null ? this.lo[j] : this.hi[j] !== null ? this.hi[j] : ZERO);
+    }
+    this.start();
+  }
+
+  fit(v) {
+    if ((v.n < 0n ? -v.n : v.n) >= BIT_LIMIT || v.d >= BIT_LIMIT) this.overflow = true;
+    return v;
+  }
+
+  start() {
+    const { n, m, base, p } = this;
+    this.T = [];
+    this.head = [];
+    this.beta = [];
+    const arts = [];
+    for (let i = 0; i < m; i++) {
+      const r = p.rows[i];
+      const rest = Q.sub(r.b, dot(r.a, this.val.slice(0, n)));
+      const need = slackBounds(r.op);
+      const sign = (need.lo !== null && lt(rest, need.lo)) || (need.hi !== null && lt(need.hi, rest)) ? Q.sign(rest) : 0;
+      const line = Array(base).fill(ZERO);
+      for (let j = 0; j < n; j++) line[j] = sign < 0 ? Q.neg(r.a[j]) : r.a[j];
+      line[n + i] = sign < 0 ? Q.from(-1) : ONE;
+      this.T.push(line);
+      if (sign === 0) {
+        this.head.push(n + i);
+        this.beta.push(rest);
+      } else {
+        arts.push(i);
+        this.head.push(base + arts.length - 1);
+        this.beta.push(Q.abs(rest));
+      }
+    }
+    arts.forEach(() => {
+      this.lo.push(ZERO);
+      this.hi.push(null);
+      this.val.push(ZERO);
+      this.upper.push(false);
+    });
+    this.arts = arts.length;
+    this.where = new Map(this.head.map((h, i) => [h, i]));
+  }
+
+  costs(c) {
+    const cost = Array(this.base).fill(ZERO);
+    c.forEach((v, j) => {
+      cost[j] = v;
+    });
+    return cost;
+  }
+
+  reduced(cost) {
+    const z = cost.slice();
+    for (let i = 0; i < this.m; i++) {
+      const w = cost[this.head[i]];
+      const row = this.T[i];
+      for (let j = 0; j < row.length; j++) if (!Q.isZero(row[j])) z[j] = this.fit(Q.sub(z[j], Q.mul(w, row[j])));
+    }
+    return z;
+  }
+
+  entering(z, upto) {
+    for (let j = 0; j < upto; j++) {
+      const s = Q.sign(z[j]);
+      if (s === 0) continue;
+      const free = this.lo[j] === null && this.hi[j] === null;
+      if (free || (this.upper[j] ? s > 0 : s < 0)) return { j, dir: s < 0 ? 1 : -1 };
+    }
+    return null;
+  }
+
+  blocking(e, dir) {
+    let best = null;
+    for (let i = 0; i < this.m; i++) {
+      const alpha = this.T[i][e];
+      if (Q.isZero(alpha)) continue;
+      const h = this.head[i];
+      const rate = dir > 0 ? alpha : Q.neg(alpha);
+      const falling = Q.sign(rate) > 0;
+      const bound = falling ? this.lo[h] : this.hi[h];
+      if (bound === null) continue;
+      const room = falling ? Q.sub(this.beta[i], bound) : Q.sub(bound, this.beta[i]);
+      const step = Q.div(room, Q.abs(rate));
+      const c = best ? Q.cmp(step, best.step) : -1;
+      if (c < 0 || (c === 0 && h < this.head[best.row])) best = { row: i, step, falling };
+    }
+    return best;
+  }
+
+  advance(e, dir, step) {
+    for (let i = 0; i < this.m; i++) {
+      const alpha = this.T[i][e];
+      if (!Q.isZero(alpha)) this.beta[i] = this.fit(Q.sub(this.beta[i], Q.mul(dir > 0 ? alpha : Q.neg(alpha), step)));
+    }
+  }
+
+  pivot(l, e, z) {
+    const row = this.T[l];
+    const inv = Q.div(ONE, row[e]);
+    const nz = [];
+    for (let j = 0; j < row.length; j++) {
+      if (Q.isZero(row[j])) continue;
+      row[j] = this.fit(Q.mul(row[j], inv));
+      nz.push(j);
+    }
+    const eliminate = target => {
+      const f = target[e];
+      if (Q.isZero(f)) return;
+      for (const j of nz) target[j] = j === e ? ZERO : this.fit(Q.sub(target[j], Q.mul(f, row[j])));
+    };
+    for (let i = 0; i < this.m; i++) if (i !== l) eliminate(this.T[i]);
+    eliminate(z);
+  }
+
+  swap(l, e, value, leavesAt, z) {
+    const h = this.head[l];
+    this.pivot(l, e, z);
+    this.where.delete(h);
+    this.where.set(e, l);
+    this.head[l] = e;
+    this.beta[l] = value;
+    this.val[h] = leavesAt.bound;
+    this.upper[h] = leavesAt.upper;
+  }
+
+  run(z, upto, budget) {
+    for (;;) {
+      if (budget.exhausted) return { status: 'limit', reason: 'budget' };
+      if (this.overflow) return { status: 'limit', reason: 'bits' };
+      const pick = this.entering(z, upto);
+      if (!pick) return { status: 'optimal' };
+      const { j: e, dir } = pick;
+      const hit = this.blocking(e, dir);
+      const span = this.lo[e] !== null && this.hi[e] !== null ? Q.sub(this.hi[e], this.lo[e]) : null;
+      if (!hit && span === null) return { status: 'unbounded', e, dir };
+      if (span !== null && (!hit || Q.cmp(span, hit.step) <= 0)) {
+        this.advance(e, dir, span);
+        this.upper[e] = !this.upper[e];
+        this.val[e] = this.upper[e] ? this.hi[e] : this.lo[e];
+        continue;
+      }
+      this.advance(e, dir, hit.step);
+      const moved = Q.add(this.val[e], dir > 0 ? hit.step : Q.neg(hit.step));
+      const h = this.head[hit.row];
+      this.swap(hit.row, e, moved, hit.falling ? { bound: this.lo[h], upper: false } : { bound: this.hi[h], upper: true }, z);
+    }
+  }
+
+  driveOut() {
+    for (let i = 0; i < this.m; i++) {
+      if (this.head[i] < this.base) continue;
+      const e = this.T[i].findIndex((v, j) => j < this.base && !this.where.has(j) && !Q.isZero(v));
+      this.swap(i, e, this.val[e], { bound: ZERO, upper: false }, Array(this.T[i].length).fill(ZERO));
+    }
+  }
+
+  point() {
+    return Array.from({ length: this.n }, (_, j) => (this.where.has(j) ? this.beta[this.where.get(j)] : this.val[j]));
+  }
+
+  basis() {
+    return { head: this.head.slice(), atUpper: Array.from({ length: this.base }, (_, j) => !this.where.has(j) && this.upper[j]) };
+  }
+}
+
+const limit = reason => ({ status: 'limit', reason, x: null, f: null, y: null, d: null, basis: null, ray: null, farkas: null });
+const none = status => ({ status, reason: null, x: null, f: null, y: null, d: null, basis: null, ray: null, farkas: null });
+
+function searchPhases(p, budget) {
+  const S = new Simplex(p);
+  const { n, m, base } = S;
+  if (S.arts > 0) {
+    const cost = Array(base + S.arts).fill(ZERO);
+    for (let k = 0; k < S.arts; k++) cost[base + k] = ONE;
+    const z = S.reduced(cost);
+    const out = S.run(z, base, budget);
+    if (out.status === 'limit') return limit(out.reason);
+    let left = ZERO;
+    for (let i = 0; i < m; i++) if (S.head[i] >= base) left = Q.add(left, S.beta[i]);
+    if (Q.sign(left) > 0) {
+      const y = Array.from({ length: m }, (_, i) => Q.neg(z[n + i]));
+      return verifyInfeasible(p, y) ? { ...none('infeasible'), farkas: y } : limit('unverified');
+    }
+    S.driveOut();
+  }
+  const z = S.reduced(S.costs(p.c));
+  const out = S.run(z, base, budget);
+  if (out.status === 'limit') return limit(out.reason);
+  const x = S.point();
+  if (out.status === 'unbounded') {
+    const ray = Array(n).fill(ZERO);
+    if (out.e < n) ray[out.e] = out.dir > 0 ? ONE : Q.from(-1);
+    for (let i = 0; i < m; i++) {
+      const h = S.head[i];
+      if (h < n && !Q.isZero(S.T[i][out.e])) ray[h] = out.dir > 0 ? Q.neg(S.T[i][out.e]) : S.T[i][out.e];
+    }
+    return verifyUnbounded(p, x, ray) ? { ...none('unbounded'), x, ray, basis: S.basis() } : limit('unverified');
+  }
+  const y = Array.from({ length: m }, (_, i) => Q.neg(z[n + i]));
+  if (!verifyOptimal(p, x, y)) return limit('unverified');
+  return { ...none('optimal'), x, f: dot(p.c, x), y, d: z.slice(0, n), basis: S.basis() };
+}
+
+function solveExact(problem, budget) {
+  if (!budget) throw new TypeError('solveExact: a budget is required');
+  for (let j = 0; j < problem.n; j++) {
+    const lo = problem.lo[j];
+    const hi = problem.hi[j];
+    if (lo !== null && hi !== null && lt(hi, lo)) return { ...none('infeasible'), crossed: j };
+  }
+  return withBudget(budget, () => searchPhases(problem, budget));
+}
+
+const strings = list => list.map(v => Q.toString(v));
+
+function certificateOf(problem, result) {
+  if (result.status === 'optimal') return { kind: 'lp-optimal', x: strings(result.x), y: strings(result.y) };
+  if (result.status === 'unbounded') return { kind: 'lp-unbounded', x: strings(result.x), ray: strings(result.ray) };
+  if (result.status !== 'infeasible' || !result.farkas) return null;
+  const u = [];
+  const rows = [];
+  result.farkas.forEach((y, i) => {
+    if (Q.isZero(y)) return;
+    u.push(Q.neg(y));
+    rows.push({ row: i });
+  });
+  for (let j = 0; j < problem.n; j++) {
+    let g = ZERO;
+    result.farkas.forEach((y, i) => {
+      if (!Q.isZero(y) && !Q.isZero(problem.rows[i].a[j])) g = Q.add(g, Q.mul(Q.neg(y), problem.rows[i].a[j]));
+    });
+    if (Q.isZero(g)) continue;
+    u.push(Q.neg(g));
+    rows.push({ var: j, side: Q.sign(g) > 0 ? 'lo' : 'hi' });
+  }
+  return { kind: 'lp-infeasible', u: strings(u), rows };
+}
+
+const OPERATOR = { '<': '<=', '>': '>=', '=': '=' };
+
+const WHOLE_LEAVES = 400;
+
+function proveWhole(problem, ints, point, budget) {
+  const split = v => {
+    const [p, q = '1'] = Q.toString(v).split('/');
+    const n = BigInt(p);
+    const d = BigInt(q);
+    const integral = n % d === 0n;
+    return { integral, floor: Number(n >= 0n || integral ? n / d : n / d - 1n) };
+  };
+  const edges = list => list.map((v, j) => (v === null || !ints.includes(j) ? null : Q.toString(v)));
+  let x = null;
+  let best = null;
+  if (point) {
+    const lo = problem.lo.slice();
+    const hi = problem.hi.slice();
+    for (const j of ints) lo[j] = hi[j] = Q.from(Math.round(point[j]));
+    const fixed = solveExact({ ...problem, lo, hi }, budget);
+    if (fixed.status !== 'optimal') return null;
+    x = fixed.x;
+    best = dot(problem.c, x);
+  }
+  const leaves = [];
+  const stack = [{ lo: problem.lo.slice(), hi: problem.hi.slice() }];
+  while (stack.length) {
+    if (leaves.length + stack.length > WHOLE_LEAVES) return null;
+    const { lo, hi } = stack.pop();
+    const node = { ...problem, lo, hi };
+    const result = solveExact(node, budget);
+    if (result.status !== 'optimal' && result.status !== 'infeasible') return null;
+    if (result.status === 'infeasible' || (best !== null && !lt(dot(problem.c, result.x), best))) {
+      const cert = certificateOf(node, result);
+      if (!cert) return null;
+      leaves.push({ lo: edges(lo), hi: edges(hi), cert });
+      continue;
+    }
+    const j = ints.find(k => !split(result.x[k]).integral);
+    if (j === undefined) return null;
+    const at = split(result.x[j]).floor;
+    const upper = hi.slice();
+    const lower = lo.slice();
+    upper[j] = Q.from(at);
+    lower[j] = Q.from(at + 1);
+    stack.push({ lo, hi: upper }, { lo: lower, hi });
+  }
+  return { kind: 'milp', x: x && x.map(v => Q.toString(v)), leaves };
+}
+
+function exactProblem(M) {
+  if (M.classes.sheet !== 'affine' && M.classes.sheet !== 'constant') return null;
+  const n = M.unk.length;
+  const dense = f => Array.from({ length: n }, (_, j) => f.coef.get(j) ?? ZERO);
+  try {
+    const rows = M.cons.map(k => {
+      const L = M.affineExact(k.la);
+      const R = M.affineExact(k.ra);
+      return { a: dense(L).map((v, j) => Q.sub(v, dense(R)[j])), op: OPERATOR[k.op], b: Q.sub(R.c0, L.c0) };
+    });
+    const goal = M.obj ? dense(M.affineExact(M.obj.ast)).map(v => (M.obj.sign > 0 ? v : Q.neg(v))) : Array(n).fill(ZERO);
+    return { n, rows, lo: Array(n).fill(null), hi: Array(n).fill(null), c: goal, inexact: M.inexactInput() };
+  } catch (e) {
+    if (e instanceof RangeError) return null;
+    throw e;
+  }
+}
+return { BIT_CAP, slackBounds, fromFloats, verifyFeasible, verifyOptimal, verifyInfeasible, verifyUnbounded, solveExact, certificateOf, proveWhole, exactProblem };
 })();
 const __m_engine_solve = (() => {
 'use strict';
 const { makeResult } = __m_engine_result;
 const { certify } = __m_engine_audit_certify;
+const { jacobian } = __m_engine_eval_forward;
+const { gradient } = __m_engine_eval_reverse;
 const { note } = __m_engine_notes;
 const { BUDGET, EXP } = __m_engine_constants;
 const { auglag, viol } = __m_engine_solvers_auglag;
@@ -2249,7 +3052,24 @@ const { lm } = __m_engine_solvers_lm;
 const { linear, simplex } = __m_engine_solvers_lp_tableau;
 const { milp } = __m_engine_solvers_milp;
 const { polish } = __m_engine_solvers_numeric;
-const { meterWork } = __m_engine_budget;
+const { meterWork, Budget } = __m_engine_budget;
+const { exactProblem, solveExact, certificateOf, proveWhole } = __m_engine_solvers_lp_exact;
+const { residual } = __m_engine_audit_residual;
+const EXACT_WORK = 2e6;
+
+function exactCertificate(M, out) {
+  const problem = exactProblem(M);
+  if (!problem || problem.inexact || problem.n * problem.rows.length > 2500) return null;
+  const budget = new Budget(EXACT_WORK);
+  try {
+    if (M.ints.length) return proveWhole(problem, M.ints, out.status === 'infeasible' ? null : out.x, budget);
+    return certificateOf(problem, solveExact(problem, budget));
+  } catch (e) {
+    if (e instanceof RangeError) return null;
+    throw e;
+  }
+}
+
 function solve(M, options = {}) {
   const t0 = performance.now(), n = M.unk.length, R = { alts: [], notes: [], nodes: 0, runs: 0, work: 0 }, T = M.tol, sz = M.names.length + M.cons.length + 1;
   if (options.onProgress) meterWork(R, options.onProgress);
@@ -2257,20 +3077,37 @@ function solve(M, options = {}) {
   const audit = x => { const E = M.run(x); let v = 0; for (const c of M.cons) { const d = (c.l(E) - c.r(E)) * c.s; v = Math.max(v, c.op === '=' ? Math.abs(d) : c.op === '<' ? d : -d); } for (const i of M.ints) v = Math.max(v, Math.abs(x[i] - Math.round(x[i]))); return v; };
   const fin = (status, x) => {
     const out = makeResult(M, R, status, x, M.run(x), performance.now() - t0);
-    certify(M, out, null, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: false, sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: T.set > 0 });
+    const certificate = R.legacy === 'proven' ? exactCertificate(M, out) : null;
+    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: false, sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: T.set > 0 && certificate?.kind === 'lp-infeasible' && out.status !== 'infeasible' });
     return out;
   };
   if (!M.lines.some(l => l.trim())) return fin('empty', []);
   if (!n) { const E = M.run([]), bad = M.cons.some(c => !M.holds(c, E)); return fin(M.obj || (bad && M.ask) ? 'ask' : bad ? 'false' : 'calc', []); }
   if (!M.obj && !M.cons.length) return fin('free', M.g0);
   const nh = M.cons.filter(c => c.op === '=').length, cap = M.ints.length ? BUDGET.whole : BUDGET.start;
-  const mkC = (lo, hi) => x => {
-    R.work += sz;
-    const E = M.run(x), h = [], g = [];
-    for (const c of M.cons) { const v = (c.l(E) - c.r(E)) * c.s; c.op === '=' ? h.push(v) : g.push(c.op === '<' ? v : -v); }
-    for (let i = 0; i < n; i++) { if (lo[i] > -Infinity) g.push(lo[i] - x[i]); if (hi[i] < Infinity) g.push(x[i] - hi[i]); }
-    const f = M.obj ? M.obj.sign * M.obj.f(E) * M.sf : 0;
-    return { h, g, f, ok: isFinite(f) && h.every(isFinite) && g.every(isFinite) };
+  const mkC = (lo, hi) => {
+    const C = x => {
+      R.work += sz;
+      if (R.work >= R.next) R.beat();
+      const E = M.run(x), h = [], g = [];
+      for (const c of M.cons) { const v = (c.l(E) - c.r(E)) * c.s; c.op === '=' ? h.push(v) : g.push(c.op === '<' ? v : -v); }
+      for (let i = 0; i < n; i++) { if (lo[i] > -Infinity) g.push(lo[i] - x[i]); if (hi[i] < Infinity) g.push(x[i] - hi[i]); }
+      const f = M.obj ? M.obj.sign * M.obj.f(E) * M.sf : 0;
+      return { h, g, f, ok: isFinite(f) && h.every(isFinite) && g.every(isFinite) };
+    };
+    const E = x => C(x);
+    E.d = x => {
+      R.work += 2 * n * sz;
+      if (R.work >= R.next) R.beat();
+      const c = C(x), J = jacobian(M, x), dh = [], dg = [], unit = (i, k) => { const e = new Array(n).fill(0); e[i] = k; return e; };
+      for (const k of M.cons) { const r = J.row(k.la, k.ra, k.s); if (k.op === '=') dh.push(Array.from(r.g)); else dg.push(Array.from(r.g, v => (k.op === '<' ? v : -v))); }
+      for (let i = 0; i < n; i++) { if (lo[i] > -Infinity) dg.push(unit(i, -1)); if (hi[i] < Infinity) dg.push(unit(i, 1)); }
+      const df = M.obj ? gradient(M, x, M.obj.ast).g.map(v => v * M.obj.sign * M.sf) : new Array(n).fill(0);
+      const rows = [...dh, ...dg, df];
+      return { ...c, dh, dg, df, ok: c.ok && rows.every(r => r.every(isFinite)) };
+    };
+    C.exact = E;
+    return C;
   };
   const starts = (k, lo, hi, seed) => {
     let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, clamp = (v, i) => Math.min(hi[i], Math.max(lo[i], v)), a = [seed.map(clamp)];
@@ -2280,14 +3117,22 @@ function solve(M, options = {}) {
   const far = (a, b) => a.some((v, i) => Math.abs(v - b[i]) > 1e-5 * (1 + Math.abs(v)));
   const relax = (lo, hi, k, seed) => {
     const C = mkC(lo, hi), ng = C(seed).g.length, w0 = R.work, sols = [], r0 = R.runs; let near = null, j = 0;
+    const Cd = C.exact, tolA = Math.min(1e-9, T.feas / 10);
+    const feasRows = z => { const c = C(z); return c.ok ? [...c.h, ...c.g.map(v => Math.max(0, v))] : [NaN]; };
+    const feasJac = z => { const d = Cd.d(z); if (!d.ok) return null; const rows = [...d.dh, ...d.dg.map((r, i) => d.g[i] > 0 ? r : r.map(() => 0))]; return z.map((_, j) => rows.map(r => r[j])); };
+    const attempt = (Cx, s0) => {
+      let x, drift = false;
+      if (M.obj) { const r = auglag(Cx, s0, nh, ng, tolA); if (!r) return null; x = polish(Cx, r.x); drift = r.drift; }
+      else x = lm(feasRows, s0, 90, Cx.d ? feasJac : null);
+      const c = x && C(x);
+      return c && c.ok ? { x, f: c.f, v: viol(c), drift } : null;
+    };
     for (const s0 of starts(k, lo, hi, seed)) {
       if (j++ && R.work - w0 > cap) break;
       R.runs++;
-      let x, drift = false;
-      if (M.obj) { const r = auglag(C, s0, nh, ng, Math.min(1e-9, T.feas / 10)); if (!r) continue; x = polish(C, r.x); drift = r.drift; }
-      else x = lm(z => { const c = C(z); return c.ok ? [...c.h, ...c.g.map(v => Math.max(0, v))] : [NaN]; }, s0);
-      const c = x && C(x); if (!c || !c.ok) continue;
-      const q = { x, f: c.f, v: viol(c), drift };
+      let q = attempt(C, s0);
+      if (!q || q.v > T.feas) { const q2 = attempt(Cd, s0); if (q2 && (!q || q2.v < q.v)) q = q2; }
+      if (!q) continue;
       if (!near || q.v < near.v) near = q;
       if (q.v <= T.feas) sols.push(q);
     }
@@ -2331,12 +3176,40 @@ function solve(M, options = {}) {
     res = best || { ...root, ok: false, drift: false };
     R.notes.push(best ? note('N_WHOLE_FOUND', 'Whole numbers found by branch and bound across ' + R.nodes + ' sub-problems.') : note('N_WHOLE_NONE', 'Feasible with fractions. No whole-number answer found.'));
   }
+  const C0 = M.obj && res.ok && !res.drift ? mkC(inf(-Infinity), inf(Infinity)) : null, f0 = C0 && C0(res.x).ok ? C0(res.x).f : NaN;
+  if (C0 && Number.isFinite(f0)) {
+    const C = C0;
+    let witness = null;
+    for (let k = 1; k <= 3; k++) {
+      const target = f0 - 0.5 * 10 ** (3 * k) * (1 + Math.abs(f0));
+      const Rr = z => { const c = C(z); return c.ok ? [...c.h, ...c.g.map(v => Math.max(0, v)), Math.max(0, c.f - target)] : [NaN]; };
+      const Jr = z => {
+        const d = C.exact.d(z);
+        if (!d.ok) return null;
+        const rows = [...d.dh, ...d.dg.map((r, i) => d.g[i] > 0 ? r : r.map(() => 0)), d.df.map(v => d.f > target ? v : 0)];
+        return z.map((_, j) => rows.map(r => r[j]));
+      };
+      const e = 10 ** (3 * k), moves = [];
+      res.x.forEach((v, j) => { for (const w of [v + e * (1 + Math.abs(v)), v - e * (1 + Math.abs(v)), v / e, -v / e]) { const z = res.x.slice(); z[j] = w; moves.push(z); } });
+      const good = z => { const c = z && C(z); return !!c && c.ok && c.f <= target + T.audit * (1 + Math.abs(target)) && residual(M, z) <= T.audit; };
+      let hit = moves.find(good) || null;
+      for (const s0 of hit ? [] : [res.x, ...starts(2, inf(-Infinity), inf(Infinity), res.x).slice(1)]) {
+        R.work += sz;
+        if (R.work >= R.next) R.beat();
+        const x = lm(Rr, s0, 90, Jr);
+        if (good(x)) { hit = x; break; }
+      }
+      if (!hit) { witness = null; break; }
+      witness = hit;
+    }
+    if (witness) res = { ...res, x: witness, drift: true };
+  }
   R.alts = res.alts || [];
   R.method = (M.obj ? 'augmented Lagrangian + BFGS' : 'Levenberg–Marquardt') + (M.ints.length ? ' + branch & bound' : '');
   if (res.ok && M.obj && !M.ints.length) R.notes.push(note('N_STARTS_AGREE', res.agree + ' of ' + res.tried + ' starting points reached this value.'));
   if (R.proof) R.notes.push(note(R.proof.startsWith('Feasible') ? 'N_PROOF_FRACTIONS' : 'N_PROOF_CONTRADICT', R.proof));
   if (res.ok && !M.obj && nh < n && !M.ints.length && !R.proof) R.notes.push(note('N_UNDERDETERMINED', n + ' unknowns, ' + nh + ' equation' + (nh === 1 ? '' : 's') + ': many answers fit. Showing the one nearest the start.'));
-  return fin(R.proof ? 'infeasible' : !res.ok ? (res.drift ? 'unbounded' : 'infeasible') : res.drift ? 'unbounded' : M.obj ? 'optimal' : 'solved', res.x);
+  return fin(R.proof || !res.ok ? 'infeasible' : res.drift ? 'unbounded' : M.obj ? 'optimal' : 'solved', res.x);
 }
 return { solve };
 })();

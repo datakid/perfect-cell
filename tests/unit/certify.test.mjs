@@ -4,6 +4,9 @@ import { residual } from '../../src/engine/audit/residual.js';
 import { evaluate, environment } from '../../src/engine/audit/evaluate.js';
 import { makeResult, toJSON, fromJSON, ENGINE_VERSION } from '../../src/engine/result.js';
 import { build, solve, version } from '../../src/engine/index.js';
+import { exactProblem, proveWhole } from '../../src/engine/solvers/lp/exact.js';
+import { Budget } from '../../src/engine/budget.js';
+import { checkCertificate } from '../oracle/check-cert.mjs';
 
 const M = { tol: { audit: 1e-6 } };
 const ctx = over => ({ completeSearch: false, convex: false, crossChecked: false, budgetHit: false, inexactInput: false, userTolOverride: false, sheetClass: 'affine', ...over });
@@ -68,19 +71,20 @@ test('the residual of an infeasible answer does not cap its trust, that of a sol
 
 test('solve assigns trust through certify on real sheets', () => {
   const trust = text => solve(build(text)).trust;
-  eq(trust('x + y = 10\nx - y = 2'), 'verified');
-  eq(trust('maximize x + y\nx + y <= 4\nx >= 0\ny >= 0'), 'verified');
-  eq(trust('x >= 3\nmaximize x'), 'verified');
-  eq(trust('x + y = 10\nx >= 7\ny >= 7'), 'verified');
+  eq(trust('x + y = 10\nx - y = 2'), 'exact');
+  eq(trust('maximize x + y\nx + y <= 4\nx >= 0\ny >= 0'), 'exact');
+  eq(trust('x >= 3\nmaximize x'), 'exact');
+  eq(trust('x + y = 10\nx >= 7\ny >= 7'), 'exact');
   eq(trust('x^2 = 2\nx >= 0'), 'verified');
   eq(trust('minimize 1 * (x - 3)^2 + (y + 1)^2'), 'unproven');
   eq(trust('x^2 = -1'), 'unproven');
   eq(trust('y <= min(x, 5000)\nmaximize y'), 'unproven');
-  eq(trust('x is whole\n2x = 7'), 'verified');
+  eq(trust('x is whole\n2x = 7'), 'exact');
   eq(trust('price is 200\ntax is 5% of price'), null);
   eq(trust('x = ?'), null);
   eq(trust(''), null);
-  eq(trust('x = 1\ntolerance 1e-5\nx + y = 4'), 'verified');
+  eq(trust('x = 1\ntolerance 1e-5\nx + y = 4'), 'exact');
+  eq(trust('x = ?\nx + 0 = 1\nx + 0 = 1.0005\ntolerance 1e-3'), 'verified');
 });
 
 test('the result has exactly the contract shape, with plain arrays and note objects', () => {
@@ -163,4 +167,34 @@ test('makeResult copies typed arrays and alternative points', () => {
   eq(r.x, [7, 3]);
   eq(r.E, [7, 3]);
   eq([r.ms, r.work, r.runs, r.method, r.ranges, r.unique], [1.5, 5, 2, '', null, null]);
+});
+
+const prove = (sheet, tamper) => {
+  const model = build(sheet);
+  const R = solve(model);
+  const cert = proveWhole(exactProblem(model), model.ints, R.status === 'infeasible' ? null : R.x, new Budget(2e6));
+  if (tamper) tamper(cert);
+  const trust = certify(model, { ...R }, cert, ctx({ completeSearch: true, crossChecked: true }));
+  return { cert, trust, oracle: checkCertificate(sheet, cert).ok };
+};
+const WHOLE = 'x is whole\ny is whole\n3*x + 5*y <= 16\n2*x + y <= 7\nx >= 0\ny >= 0\nmaximize 2*x + 3*y';
+const NONE = 'x is whole\n2*x = 7';
+
+test('whole-number certificates are accepted by the checker and by the oracle', () => {
+  for (const sheet of [WHOLE, NONE]) {
+    const got = prove(sheet);
+    eq(got.cert.kind, 'milp');
+    eq([got.trust, got.oracle], ['exact', true]);
+  }
+});
+
+test('damaged whole-number certificates are not accepted', () => {
+  const damage = [
+    c => c.leaves.pop(),
+    c => { c.x = null; },
+    c => { c.x = c.x.map(() => '0'); },
+    c => { for (const leaf of c.leaves) if (leaf.cert.y) leaf.cert.y = leaf.cert.y.map(() => '0'); },
+  ];
+  for (const tamper of damage) eq(prove(WHOLE, tamper).trust === 'exact', false);
+  eq(prove(NONE, c => c.leaves.pop()).trust === 'exact', false);
 });

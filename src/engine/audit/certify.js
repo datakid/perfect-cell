@@ -7,7 +7,7 @@ class Unsupported extends Error {}
 
 const ZERO = { n: 0n, d: 1n };
 const ONE = { n: 1n, d: 1n };
-const KINDS_OF = { optimal: ['lp-optimal'], solved: ['lp-feasible', 'lp-optimal'], infeasible: ['lp-infeasible'], unbounded: ['lp-unbounded'] };
+const KINDS_OF = { optimal: ['lp-optimal', 'milp'], solved: ['lp-feasible', 'lp-optimal', 'milp'], infeasible: ['lp-infeasible', 'milp'], unbounded: ['lp-unbounded'] };
 const OPERATOR = { '<': '<=', '>': '>=', '=': '=' };
 const MAX_POWER = 64;
 const MAX_EXPONENT = 400;
@@ -153,7 +153,6 @@ function affineReader(M) {
 
 function problemOf(M) {
   if (![M.cons, M.defs, M.unk, M.ints].every(Array.isArray)) throw new Unsupported('model');
-  if (M.ints.length) throw new Unsupported('whole numbers');
   const n = M.unk.length;
   const read = affineReader(M);
   const dense = f => Array.from({ length: n }, (_, j) => f.a.get(j) ?? ZERO);
@@ -164,7 +163,7 @@ function problemOf(M) {
     return { a, op: OPERATOR[k.op], b: sub(R.c, L.c) };
   });
   const goal = M.obj ? dense(read(M.obj.ast)).map(v => (M.obj.sign > 0 ? v : neg(v))) : Array(n).fill(ZERO);
-  return { n, rows, c: goal };
+  return { n, rows, c: goal, ints: M.ints };
 }
 
 const dot = (u, v) => u.reduce((s, x, j) => add(s, mul(x, v[j])), ZERO);
@@ -190,8 +189,106 @@ function combination(problem, weights) {
 const vanishes = list => list.every(v => sign(v) === 0);
 const same = (u, v) => u.every((x, j) => compare(x, v[j]) === 0);
 
+const MAX_LEAVES = 2000;
+
+const boundRow = (problem, j, op, value) => ({ a: Array.from({ length: problem.n }, (_, k) => (k === j ? ONE : ZERO)), op, b: ratio(value) });
+
+function boxOf(leaf, problem) {
+  const side = list => {
+    if (!Array.isArray(list) || list.length !== problem.n) throw new Unsupported('bounds');
+    return list.map((v, j) => {
+      if (v === null) return null;
+      const q = parseRational(v);
+      if (q.d !== 1n || !problem.ints.includes(j)) throw new Unsupported('bound');
+      return q.n;
+    });
+  };
+  return { lo: side(leaf.lo), hi: side(leaf.hi) };
+}
+
+function contradiction(problem, box, proof) {
+  if (!Array.isArray(proof.u) || !Array.isArray(proof.rows) || proof.u.length !== proof.rows.length) return false;
+  const rows = proof.rows.map(ref => {
+    if (ref && 'row' in ref && problem.rows[ref.row]) return problem.rows[ref.row];
+    const value = ref && (ref.side === 'lo' || ref.side === 'hi') ? box[ref.side][ref.var] : undefined;
+    if (value === null || value === undefined) throw new Unsupported('row reference');
+    return boundRow(problem, ref.var, ref.side === 'lo' ? '>=' : '<=', value);
+  });
+  const u = proof.u.map(parseRational);
+  const part = { n: problem.n, rows };
+  const total = dot(rows.map(r => r.b), u);
+  const works = (w, t) => sensible(rows, w.map(neg)) && vanishes(combination(part, w)) && sign(t) < 0;
+  return works(u, total) || works(u.map(neg), neg(total));
+}
+
+function noBetter(problem, box, proof, best) {
+  const y = vector(proof.y, problem.rows.length);
+  if (!sensible(problem.rows, y)) return false;
+  const used = combination(problem, y);
+  let value = dot(problem.rows.map(r => r.b), y);
+  for (let j = 0; j < problem.n; j++) {
+    const reduced = sub(problem.c[j], used[j]);
+    if (sign(reduced) === 0) continue;
+    const edge = (sign(reduced) > 0 ? box.lo : box.hi)[j];
+    if (edge === null) return false;
+    value = add(value, mul(reduced, ratio(edge)));
+  }
+  return compare(value, best) >= 0;
+}
+
+function covers(boxes, ints) {
+  const within = (leaf, box) => ints.every(j => (leaf.lo[j] === null || (box.lo[j] !== null && box.lo[j] >= leaf.lo[j])) && (leaf.hi[j] === null || (box.hi[j] !== null && box.hi[j] <= leaf.hi[j])));
+  const meets = (leaf, box) => ints.every(j => {
+    const lo = leaf.lo[j] === null || (box.lo[j] !== null && box.lo[j] > leaf.lo[j]) ? box.lo[j] : leaf.lo[j];
+    const hi = leaf.hi[j] === null || (box.hi[j] !== null && box.hi[j] < leaf.hi[j]) ? box.hi[j] : leaf.hi[j];
+    return lo === null || hi === null || lo <= hi;
+  });
+  const split = (box, j, at, depth) => {
+    const low = { lo: box.lo, hi: box.hi.slice() };
+    const high = { lo: box.lo.slice(), hi: box.hi };
+    low.hi[j] = at;
+    high.lo[j] = at + 1n;
+    return go(low, depth + 1) && go(high, depth + 1);
+  };
+  const go = (box, depth) => {
+    if (depth > MAX_LEAVES) return false;
+    if (boxes.some(leaf => within(leaf, box))) return true;
+    for (const leaf of boxes) {
+      if (!meets(leaf, box)) continue;
+      for (const j of ints) {
+        if (leaf.hi[j] !== null && (box.hi[j] === null || leaf.hi[j] < box.hi[j])) return split(box, j, leaf.hi[j], depth);
+        if (leaf.lo[j] !== null && (box.lo[j] === null || leaf.lo[j] > box.lo[j])) return split(box, j, leaf.lo[j] - 1n, depth);
+      }
+    }
+    return false;
+  };
+  const blank = boxes[0].lo.map(() => null);
+  return go({ lo: blank, hi: blank.slice() }, 0);
+}
+
+function provesWhole(problem, cert) {
+  if (!problem.ints.length || !Array.isArray(cert.leaves) || !cert.leaves.length || cert.leaves.length > MAX_LEAVES) return false;
+  let best = null;
+  if (cert.x !== null) {
+    const x = vector(cert.x, problem.n);
+    if (!problem.rows.every(r => holds(r, x)) || !problem.ints.every(j => x[j].d === 1n)) return false;
+    best = dot(problem.c, x);
+  }
+  const boxes = [];
+  for (const leaf of cert.leaves) {
+    const box = boxOf(leaf, problem);
+    const proof = leaf.cert;
+    const sound = proof?.kind === 'lp-infeasible' ? contradiction(problem, box, proof) : proof?.kind === 'lp-optimal' && best !== null && noBetter(problem, box, proof, best);
+    if (!sound) return false;
+    boxes.push(box);
+  }
+  return covers(boxes, problem.ints);
+}
+
 function proves(problem, cert) {
   const { rows, n } = problem;
+  if (cert.kind === 'milp') return provesWhole(problem, cert);
+  if (problem.ints.length) return false;
   switch (cert.kind) {
     case 'lp-feasible': {
       const x = vector(cert.x, n);
@@ -230,7 +327,8 @@ function proves(problem, cert) {
 }
 
 function agrees(M, R, cert) {
-  if (cert.kind === 'lp-infeasible') return true;
+  if (cert.kind === 'milp' && (R.status === 'infeasible') !== (cert.x === null)) return false;
+  if (cert.kind === 'lp-infeasible' || R.status === 'infeasible') return true;
   if (!Array.isArray(R.x) && !(R.x instanceof Float64Array)) return false;
   if (R.x.length !== M.unk.length || cert.x.length !== M.unk.length) return false;
   return cert.x.every((text, j) => {
