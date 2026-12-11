@@ -82,9 +82,9 @@ const SNAPSHOT = () => {
     resClass: q('res').className,
     hl: q('hl').innerHTML,
     nums: q('nums').innerHTML,
-    vbody: q('vbody').innerHTML.replace(/ (tabindex="0"|role="button")/g, '').replace(/<span class="ms">[^<]*<\/span>/g, '').replace(/(treated as ≤ and ≥|the only input involved)\.<\/li>/g, '$1</li>').replace(/>proven</g, '>verified<').replace(/Exact method\./g, 'Rechecked at these values.'),
+    vbody: q('vbody').innerHTML.replace(/ (tabindex="0"|role="button")/g, '').replace(/<span class="ms">[^<]*<\/span>/g, '').replace(/(treated as ≤ and ≥|the only input involved)\.<\/li>/g, '$1</li>').replace(/>proven( exact)?</g, '>verified<').replace(/Exact method\./g, 'Rechecked at these values.'),
     vbodyClass: q('vbody').className,
-    vdata: { proven: 'verified', local: 'unproven' }[q('vbody').dataset.t] || q('vbody').dataset.t || '',
+    vdata: { proven: 'verified', exact: 'verified', local: 'unproven' }[q('vbody').dataset.t] || q('vbody').dataset.t || '',
     verdictClass: q('verdict').className,
     notice: [q('notice').hidden, q('notice').textContent],
     root: [document.documentElement.className, document.documentElement.dataset.theme, document.documentElement.dataset.skin],
@@ -111,7 +111,7 @@ async function open(browser, url) {
 async function observe(page) {
   await page.waitForTimeout(260);
   await page.evaluate(() => {
-    for (const b of document.querySelectorAll('#vbody .badge')) if (b.textContent === 'proven') b.textContent = 'verified';
+    for (const b of document.querySelectorAll('#vbody .badge')) if (b.textContent === 'proven' || b.textContent === 'proven exact') b.textContent = 'verified';
     for (const p of document.querySelectorAll('#vbody .sub')) p.innerHTML = p.innerHTML.replace('Exact method.', 'Rechecked at these values.');
   });
   const state = await page.evaluate(SNAPSHOT);
