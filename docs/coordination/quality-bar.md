@@ -32,6 +32,6 @@ Only the manager signs off. It needs `compare.mjs --release` to print PASS (`ope
 
 | Task | Gap against the baseline |
 |---|---|
-| S2 | 16 whole-number and 4 other sheets say "verified" where the baseline says "proven" |
-| A1d | A heavy whole-number sheet answers more than 25% slower than the baseline |
-| I1b | The header is taller than the baseline at 320, 360, 390 and 768 |
+| A1d | `det-wholecurve` takes longer than the baseline on its first solve |
+
+Accepted: `ex2`, `root-006` (rounded inputs), `tol4` (solved only within the user's tolerance) and `det-knapsack` (search too large for an exact proof) read "verified" where the baseline read "proven".

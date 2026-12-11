@@ -12,7 +12,7 @@ Only the manager edits this branch. It is never merged.
 
 ## State
 
-`trunk` is the trunk. It holds `sonnet-a` p1.s8, `sonnet-1`, and the manager's fixes: A1b, A1c, S0, and exact certificates for linear sheets. Gate PASS (unit 891), browser 25/25, comparison `new=0`, open S2=20, A1d=1, I1=4. `PHASE` is 0.
+`trunk` is the trunk. It holds p1.s8, phase 2, phase 7, exact proofs for linear and whole-number sheets, and the original header. Gate PASS (unit 893), browser 25/25, comparison `new=0`, open A1d=1. `PHASE` is 0.
 
 Before any task: `git merge origin/trunk` into your branch.
 
@@ -40,7 +40,7 @@ Do not start A2 before A1d.
 |---|---|---|---|---|
 | [x] | I1: no sideways scroll | | | verified |
 | [x] | I2: merge sonnet-3, phase 7 on the async solver | | | verified |
-| [>] | I1b: header no taller than the baseline at 320, 360, 390, 768 | `src/ui/styles.css`, `src/ui/phase7.js`, its browser test | none | I1b=0, every button still reachable |
+| [x] | I1b: header matches the baseline | | | done by the manager |
 | [>] | I4: `qp-kkt`, `enclosure`, `gap` checks | `tests/oracle/check-cert.mjs` and its test | none | bad certificates rejected |
 | [!] | I5: wire phase 5, using `draft/solve-quadratic.mjs` and `draft/solve-roots.mjs` on main | `src/engine/solve.js`, phase 5 modules | S2 | `x between 0.1 and 2` solves, results go through `certify` |
 | [!] | I6: phase 6 language and units | `src/engine/parse/`, `src/engine/model/` | S3 | existing sheets keep their meaning |
@@ -51,7 +51,7 @@ Do not start A2 before A1d.
 | | Task | Files | After | Done when |
 |---|---|---|---|---|
 | [x] | S1: certificate acceptance | | | in trunk, gate PASS |
-| [>] | S2: the rest of phase 3 wiring: certificates for whole-number results (16 sheets), then `ex2`, `tol2`, `tol4`, `root-006`; sensitivity and explain infeasible. `solve.js` is yours | `src/engine/{solve,result,view}.js`, `src/engine/audit/certify.js`, `src/ui/{rows,verdict}.js` | none | S2=0 or each leftover justified in your notes |
+| [>] | S2b: phase 3 leftovers: sensitivity and explain infeasible, shown on the page | `src/engine/{solve,result,view}.js`, `src/ui/{rows,verdict}.js` | none | both visible, quality bar met |
 | [!] | S3: `budget N` sheet line, then hand `parse/` and `model/` to sonnet-1 | `parse/statements.js`, `model/build.js`, `solve.js` | S2 | budget stop gives a labelled partial result |
 
 ## Waiting on the owner

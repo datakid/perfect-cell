@@ -241,25 +241,29 @@
    "id": "ph-cycle",
    "field": "notes",
    "new": "Unique answer.|Circular definition solved as an equation."
+  },
+  {
+   "id": "ex2",
+   "field": "badge",
+   "new": "solved|verified"
+  },
+  {
+   "id": "tol4",
+   "field": "badge",
+   "new": "solved|verified"
+  },
+  {
+   "id": "det-knapsack",
+   "field": "badge",
+   "new": "optimal|verified"
+  },
+  {
+   "id": "root-006",
+   "field": "badge",
+   "new": "solved|verified"
   }
  ],
  "open": [
-  {
-   "task": "S2",
-   "field": "badge",
-   "replace": [
-    "proven",
-    "verified"
-   ]
-  },
-  {
-   "task": "I1",
-   "field": "overflow"
-  },
-  {
-   "task": "I1",
-   "field": "header"
-  },
   {
    "task": "A1d",
    "field": "time",
