@@ -29,13 +29,17 @@ export function solve(M, options = {}) {
   const mkC = (lo, hi) => {
     const C = x => {
       R.work += sz;
+      if (R.work >= R.next) R.beat();
       const E = M.run(x), h = [], g = [];
       for (const c of M.cons) { const v = (c.l(E) - c.r(E)) * c.s; c.op === '=' ? h.push(v) : g.push(c.op === '<' ? v : -v); }
       for (let i = 0; i < n; i++) { if (lo[i] > -Infinity) g.push(lo[i] - x[i]); if (hi[i] < Infinity) g.push(x[i] - hi[i]); }
       const f = M.obj ? M.obj.sign * M.obj.f(E) * M.sf : 0;
       return { h, g, f, ok: isFinite(f) && h.every(isFinite) && g.every(isFinite) };
     };
-    C.d = x => {
+    const E = x => C(x);
+    E.d = x => {
+      R.work += 2 * n * sz;
+      if (R.work >= R.next) R.beat();
       const c = C(x), J = jacobian(M, x), dh = [], dg = [], unit = (i, k) => { const e = new Array(n).fill(0); e[i] = k; return e; };
       for (const k of M.cons) { const r = J.row(k.la, k.ra, k.s); if (k.op === '=') dh.push(Array.from(r.g)); else dg.push(Array.from(r.g, v => (k.op === '<' ? v : -v))); }
       for (let i = 0; i < n; i++) { if (lo[i] > -Infinity) dg.push(unit(i, -1)); if (hi[i] < Infinity) dg.push(unit(i, 1)); }
@@ -43,6 +47,7 @@ export function solve(M, options = {}) {
       const rows = [...dh, ...dg, df];
       return { ...c, dh, dg, df, ok: c.ok && rows.every(r => r.every(isFinite)) };
     };
+    C.exact = E;
     return C;
   };
   const starts = (k, lo, hi, seed) => {
@@ -53,9 +58,9 @@ export function solve(M, options = {}) {
   const far = (a, b) => a.some((v, i) => Math.abs(v - b[i]) > 1e-5 * (1 + Math.abs(v)));
   const relax = (lo, hi, k, seed) => {
     const C = mkC(lo, hi), ng = C(seed).g.length, w0 = R.work, sols = [], r0 = R.runs; let near = null, j = 0;
-    const Cd = z => C(z), tolA = Math.min(1e-9, T.feas / 10);
+    const Cd = C.exact, tolA = Math.min(1e-9, T.feas / 10);
     const feasRows = z => { const c = C(z); return c.ok ? [...c.h, ...c.g.map(v => Math.max(0, v))] : [NaN]; };
-    const feasJac = z => { const d = C.d(z); if (!d.ok) return null; const rows = [...d.dh, ...d.dg.map((r, i) => d.g[i] > 0 ? r : r.map(() => 0))]; return z.map((_, j) => rows.map(r => r[j])); };
+    const feasJac = z => { const d = Cd.d(z); if (!d.ok) return null; const rows = [...d.dh, ...d.dg.map((r, i) => d.g[i] > 0 ? r : r.map(() => 0))]; return z.map((_, j) => rows.map(r => r[j])); };
     const attempt = (Cx, s0) => {
       let x, drift = false;
       if (M.obj) { const r = auglag(Cx, s0, nh, ng, tolA); if (!r) return null; x = polish(Cx, r.x); drift = r.drift; }
@@ -120,7 +125,7 @@ export function solve(M, options = {}) {
       const target = f0 - 0.5 * 10 ** (3 * k) * (1 + Math.abs(f0));
       const Rr = z => { const c = C(z); return c.ok ? [...c.h, ...c.g.map(v => Math.max(0, v)), Math.max(0, c.f - target)] : [NaN]; };
       const Jr = z => {
-        const d = C.d(z);
+        const d = C.exact.d(z);
         if (!d.ok) return null;
         const rows = [...d.dh, ...d.dg.map((r, i) => d.g[i] > 0 ? r : r.map(() => 0)), d.df.map(v => d.f > target ? v : 0)];
         return z.map((_, j) => rows.map(r => r[j]));
@@ -131,6 +136,7 @@ export function solve(M, options = {}) {
       let hit = moves.find(good) || null;
       for (const s0 of hit ? [] : [res.x, ...starts(2, inf(-Infinity), inf(Infinity), res.x).slice(1)]) {
         R.work += sz;
+        if (R.work >= R.next) R.beat();
         const x = lm(Rr, s0, 90, Jr);
         if (good(x)) { hit = x; break; }
       }
