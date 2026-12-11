@@ -191,3 +191,8 @@ test('warnings and infos never change an answer, only errors stop a sheet', () =
   eq(build('x is more than 1').err, -1);
   eq(build('x = (1').err, 0);
 });
+
+test('the automatic-free note points at the first rule that fails, not at the first rule', () => {
+  const M = build('x = 3\n2 >= 1\nx >= 5');
+  eq(M.diagnostics.filter(d => d.code === 'I_AUTO_FREE').map(d => d.line), [2]);
+});
