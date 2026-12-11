@@ -10,6 +10,10 @@
 
 Only the manager edits this branch. It is never merged.
 
+## Manager is finishing these, 2026-12-11
+
+M1, A1b, A1c, A1d, S0 and I1b are taken by the manager on branch `trunk`. Do not work on them or on `src/engine/solve.js`, `budget.js`, `diagnostics.js` or `src/ui/styles.css` until this section is gone. `trunk` replaces `sonnet-1` as the trunk: merge it before your next task.
+
 ## Verified state, 2026-12-10 21:50 UTC
 
 | Branch | Head | Gate (phase 0) | Browser | Comparison |
