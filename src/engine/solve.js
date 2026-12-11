@@ -73,7 +73,7 @@ export function solve(M, options = {}) {
     return a;
   };
   const far = (a, b) => a.some((v, i) => Math.abs(v - b[i]) > 1e-5 * (1 + Math.abs(v)));
-  const relax = (lo, hi, k, seed) => {
+  const relax = (lo, hi, k, seed, retries = 0) => {
     const C = mkC(lo, hi), ng = C(seed).g.length, w0 = R.work, sols = [], r0 = R.runs; let near = null, j = 0;
     const Cd = C.exact, tolA = Math.min(1e-9, T.feas / 10);
     const feasRows = z => { const c = C(z); return c.ok ? [...c.h, ...c.g.map(v => Math.max(0, v))] : [NaN]; };
@@ -85,11 +85,19 @@ export function solve(M, options = {}) {
       const c = x && C(x);
       return c && c.ok ? { x, f: c.f, v: viol(c), drift } : null;
     };
+    const failed = [];
     for (const s0 of starts(k, lo, hi, seed)) {
       if (j++ && R.work - w0 > cap) break;
       R.runs++;
-      let q = attempt(C, s0);
-      if (!q || q.v > T.feas) { const q2 = attempt(Cd, s0); if (q2 && (!q || q2.v < q.v)) q = q2; }
+      const q = attempt(C, s0), v = q ? q.v : Infinity;
+      if (v > T.feas) failed.push({ s0, v });
+      if (!q) continue;
+      if (!near || q.v < near.v) near = q;
+      if (q.v <= T.feas) sols.push(q);
+    }
+    for (const f of failed.sort((a, b) => a.v - b.v).slice(0, retries)) {
+      if (sols.length) break;
+      const q = attempt(Cd, f.s0);
       if (!q) continue;
       if (!near || q.v < near.v) near = q;
       if (q.v <= T.feas) sols.push(q);
@@ -116,7 +124,7 @@ export function solve(M, options = {}) {
     if (r && r.status === 'infeasible') { R.legacy = 'proven'; R.proof = r.frac ? 'Feasible with fractions. No whole-number answer exists.' : 'These linear rules contradict each other.'; }
     R.nodes = 0;
   }
-  const root = relax(inf(-Infinity), inf(Infinity), M.obj ? (n <= 2 ? 8 : 5) : (n <= 3 ? 20 : 10), M.g0);
+  const root = relax(inf(-Infinity), inf(Infinity), M.obj ? (n <= 2 ? 8 : 5) : (n <= 3 ? 20 : 10), M.g0, 3);
   if (R.proof && !M.ints.length && root.ok) { R.proof = null; R.legacy = null; }
   let res = root;
   if (M.ints.length && root.ok && !root.drift && !R.proof) {
@@ -151,10 +159,10 @@ export function solve(M, options = {}) {
       res.x.forEach((v, j) => { for (const w of [v + e * (1 + Math.abs(v)), v - e * (1 + Math.abs(v)), v / e, -v / e]) { const z = res.x.slice(); z[j] = w; moves.push(z); } });
       const good = z => { const c = z && C(z); return !!c && c.ok && c.f <= target + T.audit * (1 + Math.abs(target)) && residual(M, z) <= T.audit; };
       let hit = moves.find(good) || null;
-      for (const s0 of hit ? [] : [res.x, ...starts(2, inf(-Infinity), inf(Infinity), res.x).slice(1)]) {
+      for (const s0 of hit ? [] : [res.x]) {
         R.work += sz;
         if (R.work >= R.next) R.beat();
-        const x = lm(Rr, s0, 90, Jr);
+        const x = lm(Rr, s0, 25, Jr);
         if (good(x)) { hit = x; break; }
       }
       if (!hit) { witness = null; break; }

@@ -178,6 +178,17 @@ Mutants. The 95 hand mutations of the earlier batteries (`docs/handover/scripts/
 
 The full `--mutate` run was not repeated end to end after the last test was added (about 55 minutes on one core); the kills above are individual runs, and tests were only added since.
 
+## A1d: heavy whole-number sheets slower than the baseline
+
+Cause, measured with the deterministic work counters of `solve` (not wall time) against the oracle on `det-wholecurve`, `det-chain` and `adv-005`: before the fix the engine needed 1.65, 1.28 and 2.1 times the baseline's work. Two parts:
+
+- The exact-derivative retry in `relax` (after the baseline path failed) ran for every failed start of every branch-and-bound node, and most nodes of a whole-number search are infeasible, so every start failed and was run twice. It is now run only at the root relaxation, from the three failed starts closest to feasible, and stops at the first success. It is kept because it rescues a case the baseline path calls infeasible (`maximize a * x`, `x >= 1`, `x ^ 2 <= 50`, which is unbounded).
+- The witness check ran its Levenberg-Marquardt search from three starts with 90 iterations on every `optimal` answer, which doubled the cost of a cheap sheet (`det-chain`). It now runs from the reported point only, with 25 iterations; the coordinate probes come first and are unchanged.
+
+After the fix the work is 1.01, 1.04 and 1.02 times the baseline's; the audit judge counts on 1500 random sheets are unchanged (engine 8 unsound against 10, refuted 1 against 5 or 6). `tests/unit/work.test.mjs` keeps the three sheets within 10% of the baseline's work.
+
+Mutants: M109 and M119 rewritten for the changed code; M122 (retry in the nodes), M125 and M126 (the exact-path guards of the line-search reset and expansion) added, all killed. Not listed: the retry order and the stop at the first success only change the cost on sheets where a retry succeeds, no sheet in the tests separates them. `tests/mutants.json` relocked, `9830517e52f08d208102f1958f5990041252006a9e4c86543241809ccd3a7310` to `099c9ed59cd478ee1d5c6f1caa7d317517e3e122827c2721fd1f595b8ffee730`, 114 mutants.
+
 ## Needs human
 
 1. Resolved: the user confirmed, in the notes of `sonnet-1`, that `plan/BUILD-PLAN.md` does not exist and no more files are coming. The step order derived from `PLAN.md` section 4, `CONTRACTS.md` and `TESTS.md` stands. Decisions that `PLAN.md` lists under "Must decide" are made by the builder who owns that item and written in that builder's notes file.
