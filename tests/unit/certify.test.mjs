@@ -80,7 +80,7 @@ test('solve assigns trust through certify on real sheets', () => {
   eq(trust('price is 200\ntax is 5% of price'), null);
   eq(trust('x = ?'), null);
   eq(trust(''), null);
-  eq(trust('x = 1\ntolerance 1e-5\nx + y = 4'), 'verified');
+  eq(trust('x = 1\ntolerance 1e-5\nx + y = 4'), 'exact');
 });
 
 test('the result has exactly the contract shape, with plain arrays and note objects', () => {

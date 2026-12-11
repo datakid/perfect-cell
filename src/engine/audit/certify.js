@@ -9,7 +9,8 @@ const ZERO = { n: 0n, d: 1n };
 const ONE = { n: 1n, d: 1n };
 const KINDS_OF = { optimal: ['lp-optimal'], solved: ['lp-feasible', 'lp-optimal'], infeasible: ['lp-infeasible'], unbounded: ['lp-unbounded'] };
 const OPERATOR = { '<': '<=', '>': '>=', '=': '=' };
-const MAX_POWER = 64;
+const MAX_POWER = 512;
+const MAX_BITS = 20000;
 const MAX_EXPONENT = 400;
 const AGREE = { n: 1n, d: 1000000000n };
 
@@ -121,15 +122,18 @@ function affineReader(M) {
       }
       case 'pow': {
         const k = read(node.b);
-        if (!isConstant(k) || k.c.d !== 1n || k.c.n < 0n || k.c.n > BigInt(MAX_POWER)) throw new Unsupported('power');
-        const times = Number(k.c.n);
+        if (!isConstant(k) || k.c.d !== 1n || abs(k.c).n > BigInt(MAX_POWER)) throw new Unsupported('power');
+        const times = Number(abs(k.c).n);
         if (times === 0) return constant(ONE);
         const base = read(node.a);
-        if (times === 1) return base;
+        if (times === 1 && k.c.n > 0n) return base;
         if (!isConstant(base)) throw new Unsupported('power of an unknown');
-        let out = ONE;
-        for (let i = 0; i < times; i++) out = mul(out, base.c);
-        return constant(out);
+        const width = Math.max(abs(base.c).n.toString(2).length, base.c.d.toString(2).length);
+        if (width * times > MAX_BITS) throw new Unsupported('size');
+        const e = BigInt(times);
+        const top = abs(base.c).n ** e;
+        const out = { n: base.c.n < 0n && times % 2 === 1 ? -top : top, d: base.c.d ** e };
+        return constant(k.c.n < 0n ? ratio(out.d, out.n) : out);
       }
       default:
         throw new Unsupported(node.t);
