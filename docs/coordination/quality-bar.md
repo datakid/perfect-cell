@@ -32,9 +32,6 @@ Only the manager signs off. It needs `compare.mjs --release` to print PASS (`ope
 
 | Task | Gap against the baseline |
 |---|---|
-| S2 | Linear sheets say "verified" where the baseline says "proven" |
-| S0 | `det-knapsack` answers in about 1000 ms, baseline about 515 ms. Cause: the progress meter |
-| A1b | "appears only once" on ordinary sheets; three notes lost their full stop |
-| A1c | On sheets with many equally good answers, `sonnet-a` picks points far from the start (x = 28.3, baseline 0) |
+| S2 | 16 whole-number and 4 other sheets say "verified" where the baseline says "proven" |
+| A1d | A heavy whole-number sheet answers more than 25% slower than the baseline |
 | I1b | The header is taller than the baseline at 320, 360, 390 and 768 |
-| A1d | On `sonnet-a`, `det-wholecurve` and `det-chain` answer 1.4 to 2 times slower than the baseline |

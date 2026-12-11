@@ -229,6 +229,18 @@
    "id": "root-007",
    "field": "answers",
    "new": "x ≈ −5.3477e−9"
+  },
+  {
+   "field": "badge",
+   "replace": [
+    "proven",
+    "proven exact"
+   ]
+  },
+  {
+   "id": "ph-cycle",
+   "field": "notes",
+   "new": "Unique answer.|Circular definition solved as an equation."
   }
  ],
  "open": [
@@ -241,154 +253,12 @@
    ]
   },
   {
-   "task": "A1b",
-   "field": "notes",
-   "dropStops": true
-  },
-  {
    "task": "I1",
    "field": "overflow"
   },
   {
    "task": "I1",
    "field": "header"
-  },
-  {
-   "task": "S0",
-   "field": "time",
-   "id": "det-knapsack"
-  },
-  {
-   "task": "A1b",
-   "id": "ph-row-divided",
-   "field": "rows",
-   "new": "✓ 3 = 3 · x appears only once"
-  },
-  {
-   "task": "A1b",
-   "id": "ph-row-squared",
-   "field": "rows",
-   "new": "✓ 36 = 36 · x appears only once|2"
-  },
-  {
-   "task": "A1b",
-   "id": "ph-implicit-paren",
-   "field": "rows",
-   "new": "✓ 10 = 10 · x appears only once"
-  },
-  {
-   "task": "A1b",
-   "id": "ph-implicit-adjacent",
-   "field": "rows",
-   "new": "3|✓ 12 = 12 · b appears only once"
-  },
-  {
-   "task": "A1b",
-   "id": "ph-implicit-coef",
-   "field": "rows",
-   "new": "✓ 10 = 10 · x appears only once"
-  },
-  {
-   "task": "A1b",
-   "id": "ph-cycle",
-   "field": "notes",
-   "new": "Unique answer.|Circular definition solved as an equation"
-  },
-  {
-   "task": "A1b",
-   "id": "nlp-003",
-   "field": "rows",
-   "new": "▼ 0 · x appears only once; y appears only once"
-  },
-  {
-   "task": "A1b",
-   "id": "nlp-006",
-   "field": "rows",
-   "new": "▼ 0 · y appears only once"
-  },
-  {
-   "task": "A1b",
-   "id": "root-004",
-   "field": "rows",
-   "new": "✓ 5 = 5 · x appears only once"
-  },
-  {
-   "task": "A1b",
-   "id": "root-007",
-   "field": "rows",
-   "new": "✗ 0 = −1 · x appears only once"
-  },
-  {
-   "task": "A1b",
-   "id": "root-010",
-   "field": "rows",
-   "new": "✓ 1 = 1 · x appears only once"
-  },
-  {
-   "task": "A1c",
-   "id": "g1-kink",
-   "field": "answers",
-   "new": "y 5,000|x 5,016.982"
-  },
-  {
-   "task": "A1c",
-   "id": "adv-001",
-   "field": "answers",
-   "new": "y 5,000|x 5,016.982"
-  },
-  {
-   "task": "A1c",
-   "id": "adv-002",
-   "field": "answers",
-   "new": "y 10|x 28.31992"
-  },
-  {
-   "task": "A1c",
-   "id": "adv-002",
-   "field": "rows",
-   "new": "✓ 10 ≤ 2,971.68|✓ 10 ≤ 10tight|▲ 10|✓ 0 ≤ 28.31992 ✓ 28.31992 ≤ 6,000"
-  },
-  {
-   "task": "A1c",
-   "id": "adv-004",
-   "field": "notes",
-   "new": "4 of 8 starting points reached this value."
-  },
-  {
-   "task": "A1c",
-   "id": "adv-006",
-   "field": "answers",
-   "new": "y 5,000|x 5,016.982"
-  },
-  {
-   "task": "A1c",
-   "id": "adv-006",
-   "field": "rows",
-   "new": "✓ 5,000 ≤ 5,000tight|▲ 5,000|✓ −10,000 ≤ 5,016.982 ✓ 5,016.982 ≤ 10,000"
-  },
-  {
-   "task": "A1c",
-   "id": "adv-007",
-   "field": "answers",
-   "new": "y 2|x 3.82212"
-  },
-  {
-   "task": "A1c",
-   "id": "adv-007",
-   "field": "rows",
-   "new": "✓ 2 ≤ 2tight|▲ 2|✓ 3.82212 ≤ 5"
-  },
-  {
-   "task": "A1c",
-   "id": "adv-008",
-   "field": "answers",
-   "new": "y 5,000|x 5,016.982"
-  },
-  {
-   "task": "A1c",
-   "id": "adv-008",
-   "field": "rows",
-   "new": "✓ 5,000 ≤ 5,000tight|✓ 0 ≤ 5,016.982 ✓ 5,016.982 ≤ 10,000|▲ 5,000"
   },
   {
    "task": "A1d",
