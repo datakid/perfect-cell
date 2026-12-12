@@ -67,7 +67,7 @@ export function analyse(M, out, proof) {
       if (!conflict) return;
       out.conflict = conflict;
       out.notes.push(note('N_CONFLICT', conflictText(conflict)));
-    } else if (out.status === 'optimal' && out.trust === 'exact' && M.obj && proof.result && proof.result.status === 'optimal') {
+    } else if (out.status === 'optimal' && out.trust === 'exact' && M.obj && proof.result && proof.result.status === 'optimal' && proof.certificate && proof.certificate.kind === 'lp-optimal') {
       out.sensitivity = sensitivityOf(M, proof.problem, proof.result);
     }
   } catch (e) {

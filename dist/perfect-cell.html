@@ -1288,6 +1288,86 @@ function affineExact(n, ctx) {
 }
 return { affine, exactValue, affineExact };
 })();
+const __m_engine_eval_quad = (() => {
+'use strict';
+const { Q } = __m_engine_num_rational;
+const { classOf } = __m_engine_classify_classify;
+const { exactValue } = __m_engine_eval_affine;
+const ONE = Q.from(1);
+const MINUS = Q.from(-1);
+
+const form = (c0, lin = new Map(), quad = new Map()) => ({ c0, lin, quad });
+const scaleMap = (m, k) => new Map([...m].map(([key, v]) => [key, Q.mul(v, k)]));
+const scale = (f, k) => form(Q.mul(f.c0, k), scaleMap(f.lin, k), scaleMap(f.quad, k));
+
+function merge(a, b, k) {
+  const out = new Map(a);
+  for (const [key, v] of b) {
+    const t = Q.mul(v, k);
+    out.set(key, out.has(key) ? Q.add(out.get(key), t) : t);
+  }
+  return out;
+}
+
+const combine = (f, g, k) => form(Q.add(f.c0, Q.mul(g.c0, k)), merge(f.lin, g.lin, k), merge(f.quad, g.quad, k));
+const constant = f => f.lin.size === 0 && f.quad.size === 0;
+
+function product(f, g) {
+  if (constant(f)) return scale(g, f.c0);
+  if (constant(g)) return scale(f, g.c0);
+  if (f.quad.size || g.quad.size) throw new RangeError('degree above two');
+  const quad = new Map();
+  const lin = new Map();
+  const put = (m, key, v) => m.set(key, m.has(key) ? Q.add(m.get(key), v) : v);
+  for (const [i, u] of f.lin) for (const [j, v] of g.lin) put(quad, i <= j ? i + ',' + j : j + ',' + i, Q.mul(u, v));
+  for (const [i, u] of f.lin) put(lin, i, Q.mul(u, g.c0));
+  for (const [j, v] of g.lin) put(lin, j, Q.mul(v, f.c0));
+  return form(Q.mul(f.c0, g.c0), lin, quad);
+}
+
+function quadExact(n, ctx) {
+  ctx.exact ??= { forms: new Map(), values: new Map(), inexact: false };
+  ctx.quadForms ??= new Map();
+  if (classOf(n, ctx) === 'constant') return form(exactValue(n, ctx));
+  switch (n.t) {
+    case 'var':
+    case 'ref': {
+      const d = ctx.defs.get(n.slot);
+      if (!d) return form(Q.from(0), new Map([[ctx.unkIndex.get(n.slot), ONE]]));
+      if (!ctx.quadForms.has(n.slot)) ctx.quadForms.set(n.slot, quadExact(d.ast, ctx));
+      return ctx.quadForms.get(n.slot);
+    }
+    case 'neg':
+      return scale(quadExact(n.a, ctx), MINUS);
+    case 'pct':
+      return scale(quadExact(n.a, ctx), Q.div(ONE, Q.from(100)));
+    case 'add':
+      return combine(quadExact(n.a, ctx), quadExact(n.b, ctx), ONE);
+    case 'sub':
+      return combine(quadExact(n.a, ctx), quadExact(n.b, ctx), MINUS);
+    case 'mul':
+      return product(quadExact(n.a, ctx), quadExact(n.b, ctx));
+    case 'div': {
+      const g = quadExact(n.b, ctx);
+      if (!constant(g)) throw new RangeError('division by an unknown');
+      return scale(quadExact(n.a, ctx), Q.div(ONE, g.c0));
+    }
+    case 'pow': {
+      const k = exactValue(n.b, ctx);
+      if (!Q.isInt(k)) throw new RangeError('power');
+      const times = Number(k.n);
+      const base = quadExact(n.a, ctx);
+      if (times === 0) return form(ONE);
+      if (times === 1) return base;
+      if (times === 2) return product(base, base);
+      throw new RangeError('power above two');
+    }
+    default:
+      throw new RangeError('not quadratic: ' + n.t);
+  }
+}
+return { quadExact };
+})();
 const __m_engine_model_build = (() => {
 'use strict';
 const { CONST, EXP, FN } = __m_engine_constants;
@@ -1299,6 +1379,7 @@ const { parse, ParseError } = __m_engine_parse_parser;
 const { children, resolveNames } = __m_engine_parse_ast;
 const { compileFloat } = __m_engine_eval_float;
 const { affine, affineExact } = __m_engine_eval_affine;
+const { quadExact } = __m_engine_eval_quad;
 const { classOf, worst } = __m_engine_classify_classify;
 const RELSET = new Set(['<=', '>=', '=<', '=>', '==', '=', '<', '>']);
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -1557,7 +1638,7 @@ function core(text, hints) {
   const g0 = unk.map((s, i) => guess.has(s) ? guess.get(s) : 1 + .137 * i), E0 = run(g0);
   cons.forEach(c => { const m = Math.max(1, Math.abs(c.l(E0)), Math.abs(c.r(E0))); c.s = isFinite(m) ? 1 / m : 1; });
   let sf = 1; if (obj) { const v = Math.abs(obj.f(E0)); if (isFinite(v) && v > 1) sf = 1 / v; }
-  return { lines, out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), affineExact: node => affineExact(node, ctx), inexactInput: () => Boolean(ctx.exact && ctx.exact.inexact), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
+  return { lines, out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), affineExact: node => affineExact(node, ctx), quadExact: node => quadExact(node, ctx), inexactInput: () => Boolean(ctx.exact && ctx.exact.inexact), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
 }
 return { build };
 })();
@@ -1714,7 +1795,7 @@ class Unsupported extends Error {}
 
 const ZERO = { n: 0n, d: 1n };
 const ONE = { n: 1n, d: 1n };
-const KINDS_OF = { optimal: ['lp-optimal', 'milp'], solved: ['lp-feasible', 'lp-optimal', 'milp'], infeasible: ['lp-infeasible', 'milp'], unbounded: ['lp-unbounded'] };
+const KINDS_OF = { optimal: ['lp-optimal', 'milp', 'qp-kkt'], solved: ['lp-feasible', 'lp-optimal', 'milp'], infeasible: ['lp-infeasible', 'milp'], unbounded: ['lp-unbounded'] };
 const OPERATOR = { '<': '<=', '>': '>=', '=': '=' };
 const MAX_POWER = 512;
 const MAX_BITS = 20000;
@@ -1792,6 +1873,125 @@ function combined(f, g, k) {
     else a.set(j, w);
   }
   return { c: add(f.c, mul(g.c, k)), a };
+}
+
+const zeroMatrix = n => Array.from({ length: n }, () => Array(n).fill(ZERO));
+
+function quadReader(M) {
+  const defs = new Map(M.defs.map(d => [d.slot, d.ast]));
+  const index = new Map(M.unk.map((slot, j) => [slot, j]));
+  const memo = new Map();
+  const open = new Set();
+  const make = (c, a = new Map(), q = new Map()) => ({ c, a, q });
+  const mapScale = (m, k) => new Map([...m].map(([key, v]) => [key, mul(v, k)]));
+  const mapJoin = (m, o, k) => {
+    const out = new Map(m);
+    for (const [key, v] of o) out.set(key, out.has(key) ? add(out.get(key), mul(v, k)) : mul(v, k));
+    return out;
+  };
+  const scaleForm = (f, k) => make(mul(f.c, k), mapScale(f.a, k), mapScale(f.q, k));
+  const join = (f, g, k) => make(add(f.c, mul(g.c, k)), mapJoin(f.a, g.a, k), mapJoin(f.q, g.q, k));
+  const plain = f => f.a.size === 0 && f.q.size === 0;
+  const times = (f, g) => {
+    if (plain(f)) return scaleForm(g, f.c);
+    if (plain(g)) return scaleForm(f, g.c);
+    if (f.q.size || g.q.size) throw new Unsupported('degree');
+    const q = new Map();
+    const a = new Map();
+    const put = (m, key, v) => m.set(key, m.has(key) ? add(m.get(key), v) : v);
+    for (const [i, u] of f.a) for (const [j, v] of g.a) put(q, i <= j ? i + ',' + j : j + ',' + i, mul(u, v));
+    for (const [i, u] of f.a) put(a, i, mul(u, g.c));
+    for (const [j, v] of g.a) put(a, j, mul(v, f.c));
+    return make(mul(f.c, g.c), a, q);
+  };
+  const read = node => {
+    if (!node || typeof node !== 'object') throw new Unsupported('node');
+    switch (node.t) {
+      case 'num':
+        return make(parseDecimal(node.text ?? String(node.v)));
+      case 'var':
+      case 'ref':
+        return slotForm(node.slot);
+      case 'neg':
+        return scaleForm(read(node.a), neg(ONE));
+      case 'pct':
+        return scaleForm(read(node.a), ratio(1n, 100n));
+      case 'add':
+        return join(read(node.a), read(node.b), ONE);
+      case 'sub':
+        return join(read(node.a), read(node.b), neg(ONE));
+      case 'mul':
+        return times(read(node.a), read(node.b));
+      case 'div': {
+        const g = read(node.b);
+        if (!plain(g)) throw new Unsupported('division');
+        return scaleForm(read(node.a), div(ONE, g.c));
+      }
+      case 'pow': {
+        const k = read(node.b);
+        if (!plain(k) || k.c.d !== 1n) throw new Unsupported('power');
+        const base = read(node.a);
+        if (k.c.n === 0n) return make(ONE);
+        if (k.c.n === 1n) return base;
+        if (k.c.n === 2n) return times(base, base);
+        throw new Unsupported('power');
+      }
+      default:
+        throw new Unsupported(node.t);
+    }
+  };
+  const slotForm = slot => {
+    if (memo.has(slot)) return memo.get(slot);
+    let form;
+    if (defs.has(slot)) {
+      if (open.has(slot)) throw new Unsupported('cycle');
+      open.add(slot);
+      form = read(defs.get(slot));
+      open.delete(slot);
+    } else if (index.has(slot)) form = make(ZERO, new Map([[index.get(slot), ONE]]));
+    else throw new Unsupported('slot');
+    memo.set(slot, form);
+    return form;
+  };
+  return read;
+}
+
+function isPSD(H) {
+  const A = H.map(r => r.slice());
+  const n = A.length;
+  for (let k = 0; k < n; k++) {
+    const d = A[k][k];
+    if (sign(d) < 0) return false;
+    if (sign(d) === 0) {
+      for (let j = k + 1; j < n; j++) if (sign(A[k][j]) !== 0) return false;
+      continue;
+    }
+    for (let i = k + 1; i < n; i++) {
+      if (sign(A[i][k]) === 0) continue;
+      const f = div(A[i][k], d);
+      for (let j = k + 1; j < n; j++) A[i][j] = sub(A[i][j], mul(f, A[k][j]));
+    }
+  }
+  return true;
+}
+
+function provesQP(problem, cert) {
+  const { n, rows, H, c } = problem;
+  if (problem.ints.length || !Array.isArray(cert.lam)) return false;
+  const x = vector(cert.x, n);
+  const lam = vector(cert.lam, rows.length);
+  if (!rows.every(r => holds(r, x))) return false;
+  for (let i = 0; i < rows.length; i++) {
+    const s = sign(lam[i]);
+    if ((rows[i].op === '<=' && s > 0) || (rows[i].op === '>=' && s < 0)) return false;
+    if (s !== 0 && sign(sub(dot(rows[i].a, x), rows[i].b)) !== 0) return false;
+  }
+  for (let j = 0; j < n; j++) {
+    let r = add(dot(H[j], x), c[j]);
+    for (let i = 0; i < rows.length; i++) r = sub(r, mul(lam[i], rows[i].a[j]));
+    if (sign(r) !== 0) return false;
+  }
+  return isPSD(H);
 }
 
 function affineReader(M) {
@@ -1873,8 +2073,26 @@ function problemOf(M) {
     const a = dense(L).map((v, j) => sub(v, dense(R)[j]));
     return { a, op: OPERATOR[k.op], b: sub(R.c, L.c) };
   });
-  const goal = M.obj ? dense(read(M.obj.ast)).map(v => (M.obj.sign > 0 ? v : neg(v))) : Array(n).fill(ZERO);
-  return { n, rows, c: goal, ints: M.ints };
+  let goal = Array(n).fill(ZERO);
+  let H = zeroMatrix(n);
+  if (M.obj) {
+    const flip = v => (M.obj.sign > 0 ? v : neg(v));
+    try {
+      goal = dense(read(M.obj.ast)).map(flip);
+    } catch (e) {
+      if (!(e instanceof Unsupported)) throw e;
+      const f = quadReader(M)(M.obj.ast);
+      goal = Array.from({ length: n }, (_, j) => flip(f.a.get(j) ?? ZERO));
+      H = zeroMatrix(n);
+      for (const [key, v] of f.q) {
+        const [i, j] = key.split(',').map(Number);
+        const t = flip(v);
+        if (i === j) H[i][i] = mul(t, ratio(2n, 1n));
+        else H[i][j] = H[j][i] = t;
+      }
+    }
+  }
+  return { n, rows, c: goal, ints: M.ints, H };
 }
 
 const dot = (u, v) => u.reduce((s, x, j) => add(s, mul(x, v[j])), ZERO);
@@ -1998,6 +2216,8 @@ function provesWhole(problem, cert) {
 
 function proves(problem, cert) {
   const { rows, n } = problem;
+  if (cert.kind === 'qp-kkt') return provesQP(problem, cert);
+  if (problem.H.some(r => r.some(v => sign(v) !== 0))) return false;
   if (cert.kind === 'milp') return provesWhole(problem, cert);
   if (problem.ints.length) return false;
   switch (cert.kind) {
@@ -3026,6 +3246,34 @@ function proveWhole(problem, ints, point, budget) {
   return { kind: 'milp', x: x && x.map(v => Q.toString(v)), leaves };
 }
 
+function exactQuadratic(M) {
+  const n = M.unk.length;
+  const kinds = M.classes;
+  if (!n || !M.obj || M.ints.length || kinds.obj !== 'quadratic' || !kinds.cons.every(c => c === 'affine' || c === 'constant')) return null;
+  const dense = f => Array.from({ length: n }, (_, j) => f.coef.get(j) ?? ZERO);
+  try {
+    const rows = M.cons.map(k => {
+      const L = M.affineExact(k.la);
+      const R = M.affineExact(k.ra);
+      return { a: dense(L).map((v, j) => Q.sub(v, dense(R)[j])), op: OPERATOR[k.op], b: Q.sub(R.c0, L.c0) };
+    });
+    const f = M.quadExact(M.obj.ast);
+    const s = Q.from(M.obj.sign > 0 ? 1 : -1);
+    const H = Array.from({ length: n }, () => Array(n).fill(ZERO));
+    for (const [key, v] of f.quad) {
+      const [i, j] = key.split(',').map(Number);
+      const t = Q.mul(v, s);
+      if (i === j) H[i][i] = Q.mul(t, Q.from(2));
+      else H[i][j] = H[j][i] = t;
+    }
+    const c = Array.from({ length: n }, (_, j) => Q.mul(f.lin.get(j) ?? ZERO, s));
+    return { n, rows, lo: Array(n).fill(null), hi: Array(n).fill(null), c, H, inexact: M.inexactInput() };
+  } catch (e) {
+    if (e instanceof RangeError) return null;
+    throw e;
+  }
+}
+
 function exactProblem(M) {
   if (M.classes.sheet !== 'affine' && M.classes.sheet !== 'constant') return null;
   const n = M.unk.length;
@@ -3043,7 +3291,200 @@ function exactProblem(M) {
     throw e;
   }
 }
-return { BIT_CAP, slackBounds, fromFloats, verifyFeasible, verifyOptimal, verifyInfeasible, verifyUnbounded, solveExact, certificateOf, proveWhole, exactProblem };
+return { BIT_CAP, slackBounds, fromFloats, verifyFeasible, verifyOptimal, verifyInfeasible, verifyUnbounded, solveExact, certificateOf, proveWhole, exactQuadratic, exactProblem };
+})();
+const __m_engine_solvers_qp = (() => {
+'use strict';
+const { Q } = __m_engine_num_rational;
+const { withBudget } = __m_engine_budget;
+const { solveExact } = __m_engine_solvers_lp_exact;
+const ZERO = Q.from(0);
+const ONE = Q.from(1);
+const HALF = Q.ratio(1n, 2n);
+
+const dot = (u, v) => u.reduce((s, x, i) => (Q.isZero(x) || Q.isZero(v[i]) ? s : Q.add(s, Q.mul(x, v[i]))), ZERO);
+
+function reduceRows(matrix, n) {
+  const R = matrix.map(r => r.slice());
+  const pivots = [];
+  let row = 0;
+  for (let c = 0; c < n && row < R.length; c++) {
+    let p = row;
+    while (p < R.length && Q.isZero(R[p][c])) p++;
+    if (p === R.length) continue;
+    [R[row], R[p]] = [R[p], R[row]];
+    const lead = R[row][c];
+    R[row] = R[row].map(v => Q.div(v, lead));
+    for (let i = 0; i < R.length; i++) {
+      if (i === row || Q.isZero(R[i][c])) continue;
+      const f = R[i][c];
+      R[i] = R[i].map((v, k) => Q.sub(v, Q.mul(f, R[row][k])));
+    }
+    pivots.push(c);
+    row++;
+  }
+  return { R, pivots, rank: row };
+}
+
+function nullSpace(rows, n) {
+  const { R, pivots } = reduceRows(rows, n);
+  const free = Array.from({ length: n }, (_, c) => c).filter(c => !pivots.includes(c));
+  return free.map(f => {
+    const z = Array(n).fill(ZERO);
+    z[f] = ONE;
+    pivots.forEach((c, i) => {
+      z[c] = Q.neg(R[i][f]);
+    });
+    return z;
+  });
+}
+
+function positiveSemidefinite(matrix) {
+  const k = matrix.length;
+  const S = matrix.map(r => r.slice());
+  for (let i = 0; i < k; i++) {
+    const p = S[i][i];
+    if (Q.sign(p) < 0) return false;
+    if (Q.isZero(p)) {
+      if (S[i].some((v, j) => j > i && !Q.isZero(v))) return false;
+      continue;
+    }
+    for (let j = i + 1; j < k; j++) {
+      if (Q.isZero(S[j][i])) continue;
+      const f = Q.div(S[j][i], p);
+      for (let c = i; c < k; c++) S[j][c] = Q.sub(S[j][c], Q.mul(f, S[i][c]));
+    }
+  }
+  return true;
+}
+
+function symmetric(H) {
+  return H.every((row, i) => row.every((v, j) => j >= i || Q.cmp(v, H[j][i]) === 0));
+}
+
+function reducedHessianPSD(H, equalityRows) {
+  const n = H.length;
+  if (!symmetric(H)) return false;
+  const Z = nullSpace(equalityRows, n);
+  if (!Z.length) return true;
+  const HZ = Z.map(z => H.map(row => dot(row, z)));
+  return positiveSemidefinite(Z.map(zi => HZ.map(hz => dot(zi, hz))));
+}
+
+function solveSystem(M, rhs) {
+  const n = M[0].length;
+  const { R, pivots } = reduceRows(M.map((row, i) => [...row, rhs[i]]), n + 1);
+  if (pivots.includes(n)) return null;
+  const x = Array(n).fill(ZERO);
+  pivots.forEach((c, i) => {
+    x[c] = R[i][n];
+  });
+  return x;
+}
+
+function inequalityForm(rows) {
+  const eq = [], le = [];
+  rows.forEach((r, i) => {
+    if (r.op === '=') eq.push({ i, a: r.a, b: r.b, sign: 1 });
+    else if (r.op === '<=') le.push({ i, a: r.a, b: r.b, sign: 1 });
+    else le.push({ i, a: r.a.map(Q.neg), b: Q.neg(r.b), sign: -1 });
+  });
+  return { eq, le };
+}
+
+function candidate(problem, eq, le, chosen) {
+  const n = problem.n;
+  const active = [...eq, ...chosen.map(k => le[k])];
+  const m = active.length;
+  const K = problem.H.map((row, j) => [...row, ...active.map(r => r.a[j])]);
+  for (const r of active) K.push([...r.a, ...Array(m).fill(ZERO)]);
+  const sol = solveSystem(K, [...problem.c.map(Q.neg), ...active.map(r => r.b)]);
+  if (!sol) return null;
+  const x = sol.slice(0, n);
+  for (const r of le) if (Q.cmp(dot(r.a, x), r.b) > 0) return null;
+  const lam = sol.slice(n);
+  for (let k = 0; k < chosen.length; k++) if (Q.sign(lam[eq.length + k]) < 0) return null;
+  return { x, lam, active };
+}
+
+function objective(problem, x) {
+  const Hx = problem.H.map(row => dot(row, x));
+  return Q.add(Q.mul(HALF, dot(x, Hx)), dot(problem.c, x));
+}
+
+function multipliers(problem, found, eq) {
+  const y = problem.rows.map(() => ZERO);
+  found.active.forEach((r, k) => {
+    y[r.i] = r.sign === 1 ? Q.neg(found.lam[k]) : found.lam[k];
+  });
+  return { y, activeRows: found.active.map(r => r.i).filter(i => !eq.some(e => e.i === i)) };
+}
+
+function lpProblem(n, rows, lo, hi, c) {
+  return { n, rows, lo, hi, c };
+}
+
+function recession(problem, eq, le, budget) {
+  const n = problem.n;
+  const rows = [
+    ...eq.map(r => ({ a: r.a, op: '=', b: ZERO })),
+    ...le.map(r => ({ a: r.a, op: '<=', b: ZERO })),
+    ...problem.H.map(row => ({ a: row, op: '=', b: ZERO }))
+  ];
+  const box = Q.from(1), low = Q.from(-1);
+  const out = solveExact(lpProblem(n, rows, Array(n).fill(low), Array(n).fill(box), problem.c), budget);
+  if (out.status === 'optimal' && Q.sign(out.f) < 0) return out.x;
+  return null;
+}
+
+function* subsets(count, limit) {
+  const pick = [];
+  function* go(start, size) {
+    if (pick.length === size) {
+      yield pick.slice();
+      return;
+    }
+    for (let i = start; i < count; i++) {
+      pick.push(i);
+      yield* go(i + 1, size);
+      pick.pop();
+    }
+  }
+  for (let size = 0; size <= limit; size++) yield* go(0, size);
+}
+
+function solveQP(problem, budget, options = {}) {
+  const n = problem.n;
+  if (!budget) throw new TypeError('solveQP: a budget is required');
+  if (problem.H.length !== n || problem.c.length !== n || problem.H.some(r => r.length !== n) || problem.rows.some(r => r.a.length !== n)) throw new RangeError('solveQP: dimension mismatch');
+  return withBudget(budget, () => {
+    const { eq, le } = inequalityForm(problem.rows);
+    if (!reducedHessianPSD(problem.H, eq.map(r => r.a))) return { status: 'nonconvex' };
+    const feas = solveExact(lpProblem(n, problem.rows, Array(n).fill(null), Array(n).fill(null), Array(n).fill(ZERO)), budget);
+    if (feas.status === 'infeasible') return { status: 'infeasible', farkas: feas.farkas };
+    if (feas.status !== 'optimal') return { status: 'limit' };
+    const accept = found => {
+      const { y, activeRows } = multipliers(problem, found, eq);
+      return { status: 'optimal', x: found.x, f: objective(problem, found.x), y, active: activeRows };
+    };
+    if (options.guess) {
+      const guess = options.guess.map(v => Q.fromDouble(v));
+      const tight = le.map((r, k) => k).filter(k => Math.abs(Q.toNumber(dot(le[k].a, guess)) - Q.toNumber(le[k].b)) <= 1e-6 * (1 + Math.abs(Q.toNumber(le[k].b))));
+      const found = candidate(problem, eq, le, tight);
+      if (found) return accept(found);
+    }
+    const cap = Math.min(le.length, n);
+    for (const chosen of subsets(le.length, cap)) {
+      if (!budget.charge(n + le.length)) return { status: 'limit' };
+      const found = candidate(problem, eq, le, chosen);
+      if (found) return accept(found);
+    }
+    const ray = recession(problem, eq, le, budget);
+    if (ray) return { status: 'unbounded', x: feas.x, ray };
+    return { status: 'limit' };
+  });
+}
+return { symmetric, reducedHessianPSD, solveQP };
 })();
 const __m_engine_analysis_infeasible = (() => {
 'use strict';
@@ -3583,7 +4024,7 @@ function analyse(M, out, proof) {
       if (!conflict) return;
       out.conflict = conflict;
       out.notes.push(note('N_CONFLICT', conflictText(conflict)));
-    } else if (out.status === 'optimal' && out.trust === 'exact' && M.obj && proof.result && proof.result.status === 'optimal') {
+    } else if (out.status === 'optimal' && out.trust === 'exact' && M.obj && proof.result && proof.result.status === 'optimal' && proof.certificate && proof.certificate.kind === 'lp-optimal') {
       out.sensitivity = sensitivityOf(M, proof.problem, proof.result);
     }
   } catch (e) {
@@ -3606,12 +4047,32 @@ const { linear, simplex } = __m_engine_solvers_lp_tableau;
 const { milp } = __m_engine_solvers_milp;
 const { polish } = __m_engine_solvers_numeric;
 const { meterWork, Budget } = __m_engine_budget;
-const { exactProblem, solveExact, certificateOf, proveWhole } = __m_engine_solvers_lp_exact;
+const { exactProblem, exactQuadratic, solveExact, certificateOf, proveWhole } = __m_engine_solvers_lp_exact;
+const { solveQP } = __m_engine_solvers_qp;
+const { Q } = __m_engine_num_rational;
 const { residual } = __m_engine_audit_residual;
 const { analyse } = __m_engine_analysis_report;
 const EXACT_WORK = 3e7;
 
 const WHOLE_NODES = 300;
+
+function quadraticProof(M, x) {
+  const problem = exactQuadratic(M);
+  if (!problem || problem.inexact) return null;
+  try {
+    const found = solveQP(problem, new Budget(EXACT_WORK), { guess: Array.from(x) });
+    if (found.status !== 'optimal') return null;
+    const text = v => Q.toString(v);
+    return {
+      problem,
+      x: found.x.map(v => Q.toNumber(v)),
+      certificate: { kind: 'qp-kkt', x: found.x.map(text), lam: found.y.map(text), active: found.active, H: problem.H.map(r => r.map(text)), psd: 'exact' }
+    };
+  } catch (e) {
+    if (e instanceof RangeError) return null;
+    throw e;
+  }
+}
 
 function exactProof(M, out, nodes) {
   if (M.ints.length && nodes > WHOLE_NODES) return null;
@@ -3635,8 +4096,10 @@ function solve(M, options = {}) {
   if (T.set) R.notes.push(note('N_TOLERANCE_SET', 'Tolerance set: rules within ' + EXP(T.feas) + ', whole numbers and audit within ' + EXP(T.audit) + '.'));
   const audit = x => { const E = M.run(x); let v = 0; for (const c of M.cons) { const d = (c.l(E) - c.r(E)) * c.s; v = Math.max(v, c.op === '=' ? Math.abs(d) : c.op === '<' ? d : -d); } for (const i of M.ints) v = Math.max(v, Math.abs(x[i] - Math.round(x[i]))); return v; };
   const fin = (status, x) => {
-    const out = makeResult(M, R, status, x, M.run(x), performance.now() - t0);
-    const proof = R.legacy === 'proven' ? exactProof(M, out, R.nodes) : null;
+    const quad = status === 'optimal' ? quadraticProof(M, x) : null;
+    const answer = quad ? quad.x : x;
+    const out = makeResult(M, R, status, answer, M.run(answer), performance.now() - t0);
+    const proof = quad || (R.legacy === 'proven' ? exactProof(M, out, R.nodes) : null);
     const certificate = proof ? proof.certificate : null;
     const overrides = T.set > 0 && certificate !== null && certificate.kind === 'lp-infeasible' && out.status !== 'infeasible';
     if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));

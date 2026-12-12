@@ -390,6 +390,34 @@ export function proveWhole(problem, ints, point, budget) {
   return { kind: 'milp', x: x && x.map(v => Q.toString(v)), leaves };
 }
 
+export function exactQuadratic(M) {
+  const n = M.unk.length;
+  const kinds = M.classes;
+  if (!n || !M.obj || M.ints.length || kinds.obj !== 'quadratic' || !kinds.cons.every(c => c === 'affine' || c === 'constant')) return null;
+  const dense = f => Array.from({ length: n }, (_, j) => f.coef.get(j) ?? ZERO);
+  try {
+    const rows = M.cons.map(k => {
+      const L = M.affineExact(k.la);
+      const R = M.affineExact(k.ra);
+      return { a: dense(L).map((v, j) => Q.sub(v, dense(R)[j])), op: OPERATOR[k.op], b: Q.sub(R.c0, L.c0) };
+    });
+    const f = M.quadExact(M.obj.ast);
+    const s = Q.from(M.obj.sign > 0 ? 1 : -1);
+    const H = Array.from({ length: n }, () => Array(n).fill(ZERO));
+    for (const [key, v] of f.quad) {
+      const [i, j] = key.split(',').map(Number);
+      const t = Q.mul(v, s);
+      if (i === j) H[i][i] = Q.mul(t, Q.from(2));
+      else H[i][j] = H[j][i] = t;
+    }
+    const c = Array.from({ length: n }, (_, j) => Q.mul(f.lin.get(j) ?? ZERO, s));
+    return { n, rows, lo: Array(n).fill(null), hi: Array(n).fill(null), c, H, inexact: M.inexactInput() };
+  } catch (e) {
+    if (e instanceof RangeError) return null;
+    throw e;
+  }
+}
+
 export function exactProblem(M) {
   if (M.classes.sheet !== 'affine' && M.classes.sheet !== 'constant') return null;
   const n = M.unk.length;
