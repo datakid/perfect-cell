@@ -12,7 +12,7 @@ Only the manager edits this branch. It is never merged.
 
 ## State
 
-`trunk` is the trunk. It holds everything the agents pushed through A3, exact proofs for linear, whole-number and convex quadratic sheets, line conflicts and rule prices, dates, and the original header. Phase 1 gate PASS (unit 969), browser 25/25, comparison `new=0 open=0`. `PHASE` is 1. Still to build: enclosures for nonlinear roots, lists, ranges, `if`, tables, sets, units, strict inequalities, scale.
+`trunk` is the trunk. It holds everything the agents pushed through A3, exact proofs for linear, whole-number and convex quadratic sheets, line conflicts and rule prices, dates, lists and ranges, and the original header. Phase 1 gate PASS (unit 976), browser 25/25, comparison `new=0 open=0`. `PHASE` is 1. Still to build: enclosures for nonlinear roots, `if`, tables, sets, units, strict inequalities, scale.
 
 Before any task: `git merge origin/trunk` into your branch.
 
