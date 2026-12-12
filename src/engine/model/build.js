@@ -4,6 +4,8 @@ import { statement } from '../parse/statements.js';
 import { expandPhrases } from '../parse/lexer.js';
 import { RESERVED } from '../parse/phrases.js';
 import { parse, ParseError } from '../parse/parser.js';
+import { foldLists } from '../parse/lists.js';
+import { Q } from '../num/rational.js';
 import { children, resolveNames } from '../parse/ast.js';
 import { compileFloat } from '../eval/float.js';
 import { affine, affineExact } from '../eval/affine.js';
@@ -108,7 +110,7 @@ export function build(text) {
 }
 
 function core(text, hints) {
-  const lines = text.split('\n'), P = lines.map(statement), X = P.map(expanded), want = new Set(), ints = new Set(), guess = new Map(), defs = new Map(), cons = [], out = [], diagnostics = [], redefs = [], tol = { feas: 1e-7, whole: 1e-6, audit: 1e-6, set: 0, line: -1 };
+  const lines = text.split('\n'), P = foldLists(lines.map(statement)), X = P.map(expanded), want = new Set(), ints = new Set(), guess = new Map(), defs = new Map(), cons = [], out = [], diagnostics = [], redefs = [], tol = { feas: 1e-7, whole: 1e-6, audit: 1e-6, set: 0, line: -1 };
   const S = { names: [], idx: new Map(), claimed: new Set(), slot(n, d) { let i = this.idx.get(n); if (i === undefined) { i = this.names.length; this.idx.set(n, i); this.names.push(d); } return i; } };
   let obj = null, strict = false, auto = null, ask = false;
   P.forEach((p, i) => {
@@ -178,6 +180,7 @@ function core(text, hints) {
     let R = { k: p.k };
     (p.currency || []).forEach(c => note(diag('W_CURRENCY_IGNORED', i, c.from, c.to)));
     try {
+      if (p.fail) throw p.fail;
       (p.vary || []).forEach(n => S.slot(n, n));
       if (p.k === 'int') { R = { k: 'decl', tag: 'whole' }; p.names.forEach(n => ints.add(S.slot(n, n))); }
       else if (p.k === 'vary') R = { k: 'decl', tag: 'free' };
@@ -267,5 +270,5 @@ function core(text, hints) {
   const g0 = unk.map((s, i) => guess.has(s) ? guess.get(s) : 1 + .137 * i), E0 = run(g0);
   cons.forEach(c => { const m = Math.max(1, Math.abs(c.l(E0)), Math.abs(c.r(E0))); c.s = isFinite(m) ? 1 / m : 1; });
   let sf = 1; if (obj) { const v = Math.abs(obj.f(E0)); if (isFinite(v) && v > 1) sf = 1 / v; }
-  return { lines, out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), affineExact: node => affineExact(node, ctx), quadExact: node => quadExact(node, ctx), inexactInput: () => Boolean(ctx.exact && ctx.exact.inexact), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
+  return { lines, lists: P.flatMap((p, line) => (p.list ? [{ line, name: p.list.name, items: p.list.items.map(v => Q.toNumber(v)) }] : [])), out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), affineExact: node => affineExact(node, ctx), quadExact: node => quadExact(node, ctx), inexactInput: () => Boolean(ctx.exact && ctx.exact.inexact), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
 }

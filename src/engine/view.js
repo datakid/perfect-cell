@@ -47,6 +47,8 @@ function dateCount(M, n, seen) {
 }
 
 function lineView(M, R, row, i, good) {
+  const listed = row.k === 'none' ? M.lists.find(l => l.line === i) : null;
+  if (listed) return { k: 'list', name: listed.name, items: listed.items };
   const E = R.E;
   switch (row.k) {
     case 'def': {

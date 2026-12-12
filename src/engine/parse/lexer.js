@@ -16,7 +16,7 @@ function dayNumber(y, m, d) {
   return era * 146097 + yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy - 719468;
 }
 
-const PAIRS = new Set(['<=', '>=', '=<', '=>', '==']);
+const PAIRS = new Set(['<=', '>=', '=<', '=>', '==', '..']);
 
 export function lex(src, a = 0, b = src.text.length) {
   const text = src.text.slice(0, b);
@@ -57,6 +57,7 @@ export function lex(src, a = 0, b = src.text.length) {
     }
     if (m) {
       end = i + m[0].length;
+      if (type === 'num' && text[end - 1] === '.' && text[end] === '.') end--;
       push(type, type === 'num' ? +text.slice(i, end) : text.slice(i, end), i, end);
     } else {
       end = i + 1;

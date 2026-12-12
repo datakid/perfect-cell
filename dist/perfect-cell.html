@@ -270,6 +270,11 @@ const CATALOGUE = {
   E_UNKNOWN_CHAR: ['error', a => 'Unexpected character “' + a.c + '”'],
   E_EMPTY_SIDE: ['error', a => 'Missing value ' + a.side + ' ' + a.op],
   E_GUESS_NOT_NUMBER: ['error', () => 'Starting guess must be a number'],
+  E_LIST_LENGTH: ['error', a => 'The lists have different lengths: ' + a.a + ' and ' + a.b],
+  E_LIST_DIVIDE: ['error', () => 'A list cannot be divided by zero'],
+  E_LIST_EMPTY: ['error', () => 'A list needs at least one value'],
+  E_LIST_USE: ['error', a => a.name + ' is a list; use sum, avg, min, max or count'],
+  E_RANGE_BAD: ['error', () => 'A range needs whole numbers, first to last, at most 10000 long'],
   E_TOLERANCE_RANGE: ['error', () => 'Tolerance must be a number from 1e-12 to 1e-3'],
   E_TOLERANCE_TWICE: ['error', a => 'Tolerance already set on line ' + a.n],
   W_NAME_USED_ONCE: ['warning', a => a.name + ' appears only once'],
@@ -448,7 +453,7 @@ function dayNumber(y, m, d) {
   return era * 146097 + yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy - 719468;
 }
 
-const PAIRS = new Set(['<=', '>=', '=<', '=>', '==']);
+const PAIRS = new Set(['<=', '>=', '=<', '=>', '==', '..']);
 
 function lex(src, a = 0, b = src.text.length) {
   const text = src.text.slice(0, b);
@@ -489,6 +494,7 @@ function lex(src, a = 0, b = src.text.length) {
     }
     if (m) {
       end = i + m[0].length;
+      if (type === 'num' && text[end - 1] === '.' && text[end] === '.') end--;
       push(type, type === 'num' ? +text.slice(i, end) : text.slice(i, end), i, end);
     } else {
       end = i + 1;
@@ -754,67 +760,6 @@ function parse(tokens, line = 0) {
   }
 }
 return { ParseError, parse };
-})();
-const __m_engine_eval_float = (() => {
-'use strict';
-const { CONST, FN } = __m_engine_constants;
-function compileFloat(n) {
-  switch (n.t) {
-    case 'num': {
-      const v = n.v;
-      return () => v;
-    }
-    case 'var':
-    case 'ref': {
-      const i = n.slot;
-      return E => E[i];
-    }
-    case 'konst': {
-      const v = CONST[n.key];
-      return () => v;
-    }
-    case 'neg': {
-      const a = compileFloat(n.a);
-      return E => -a(E);
-    }
-    case 'pct': {
-      const x = compileFloat(n.a);
-      return E => x(E) / 100;
-    }
-    case 'pow': {
-      const a = compileFloat(n.a), b = compileFloat(n.b);
-      return E => Math.pow(a(E), b(E));
-    }
-    case 'mul': {
-      const x = compileFloat(n.a), b = compileFloat(n.b);
-      return E => x(E) * b(E);
-    }
-    case 'div': {
-      const x = compileFloat(n.a), b = compileFloat(n.b);
-      return E => x(E) / b(E);
-    }
-    case 'add': {
-      const x = compileFloat(n.a), b = compileFloat(n.b);
-      return E => x(E) + b(E);
-    }
-    case 'sub': {
-      const x = compileFloat(n.a), b = compileFloat(n.b);
-      return E => x(E) - b(E);
-    }
-    case 'call': {
-      const f = FN[n.fn];
-      const a = n.args.map(compileFloat);
-      if (a.length === 1) {
-        const a0 = a[0];
-        return E => f(a0(E));
-      }
-      return E => f(...a.map(g => g(E)));
-    }
-    default:
-      throw new Error('cannot evaluate a ' + n.t + ' node');
-  }
-}
-return { compileFloat };
 })();
 const __m_engine_budget = (() => {
 'use strict';
@@ -1094,6 +1039,333 @@ const Q = {
   bits
 };
 return { bitLength, Q };
+})();
+const __m_engine_parse_lists = (() => {
+'use strict';
+const { Q } = __m_engine_num_rational;
+const { ParseError } = __m_engine_parse_parser;
+const AGG = new Set(['sum', 'avg', 'count', 'min', 'max']);
+const LIMIT = 10000;
+const RELATION = /^(<=|>=|=<|=>|==|=|<|>)$/;
+
+class Skip extends Error {}
+class ZeroDivide extends Error {}
+
+const skip = () => {
+  throw new Skip();
+};
+const isOp = (t, v) => !!t && t.t === 'op' && t.v === v;
+const span = tokens => [tokens[0].from, tokens[tokens.length - 1].to];
+
+function aggregate(key, items) {
+  if (key === 'count') return Q.from(items.length);
+  const total = items.reduce((a, b) => Q.add(a, b), Q.from(0));
+  if (key === 'sum') return total;
+  if (key === 'avg') return Q.div(total, Q.from(items.length));
+  return items.reduce((a, b) => ((key === 'min') === (Q.cmp(b, a) < 0) ? b : a));
+}
+
+function evaluate(tokens, lists) {
+  if (!tokens.length) skip();
+  let p = 0;
+  const fail = (code, args = {}) => {
+    throw new ParseError(code, span(tokens), args);
+  };
+  const lift = (x, y, f) => {
+    if (x.n && y.n) {
+      try {
+        return { n: f(x.n, y.n) };
+      } catch (e) {
+        if (e instanceof ZeroDivide) skip();
+        throw e;
+      }
+    }
+    if (x.l && y.l) {
+      if (x.l.length !== y.l.length) fail('E_LIST_LENGTH', { a: x.l.length, b: y.l.length });
+      try {
+        return { l: x.l.map((v, i) => f(v, y.l[i])) };
+      } catch (e) {
+        if (e instanceof ZeroDivide) fail('E_LIST_DIVIDE');
+        throw e;
+      }
+    }
+    try {
+      return x.l ? { l: x.l.map(v => f(v, y.n)) } : { l: y.l.map(v => f(x.n, v)) };
+    } catch (e) {
+      if (e instanceof ZeroDivide) fail('E_LIST_DIVIDE');
+      throw e;
+    }
+  };
+  const ops = {
+    '+': Q.add,
+    '-': Q.sub,
+    '*': Q.mul,
+    '/': (a, b) => {
+      if (Q.sign(b) === 0) throw new ZeroDivide();
+      return Q.div(a, b);
+    },
+  };
+  const close = want => {
+    if (!isOp(tokens[p++], want)) skip();
+  };
+  const atom = () => {
+    const k = tokens[p++];
+    if (!k) skip();
+    if (k.t === 'num') {
+      try {
+        return { n: k.date ? Q.from(k.v) : Q.fromDecimal(k.text) };
+      } catch (e) {
+        if (/not a decimal/.test(e.message)) skip();
+        throw e;
+      }
+    }
+    if (k.t === 'name') {
+      const key = k.text.toLowerCase();
+      if (AGG.has(key) && isOp(tokens[p], '(')) {
+        p++;
+        const x = range();
+        close(')');
+        if (!x.l) skip();
+        return { n: aggregate(key, x.l) };
+      }
+      if (lists.has(key)) return { l: lists.get(key) };
+      skip();
+    }
+    if (isOp(k, '(')) {
+      const x = range();
+      close(')');
+      return x;
+    }
+    if (isOp(k, '[')) {
+      if (isOp(tokens[p], ']')) fail('E_LIST_EMPTY');
+      const items = [];
+      for (;;) {
+        const x = range();
+        if (!x.n) skip();
+        items.push(x.n);
+        if (isOp(tokens[p], ',')) {
+          p++;
+          continue;
+        }
+        close(']');
+        break;
+      }
+      return { l: items };
+    }
+    return skip();
+  };
+  const unary = () => {
+    if (!isOp(tokens[p], '-')) return atom();
+    p++;
+    const x = unary();
+    return x.n ? { n: Q.neg(x.n) } : { l: x.l.map(v => Q.neg(v)) };
+  };
+  const term = () => {
+    let x = unary();
+    while (isOp(tokens[p], '*') || isOp(tokens[p], '/')) {
+      const o = tokens[p++].v;
+      x = lift(x, unary(), ops[o]);
+    }
+    return x;
+  };
+  const sum = () => {
+    let x = term();
+    while (isOp(tokens[p], '+') || isOp(tokens[p], '-')) {
+      const o = tokens[p++].v;
+      x = lift(x, term(), ops[o]);
+    }
+    return x;
+  };
+  const range = () => {
+    const a = sum();
+    if (!isOp(tokens[p], '..')) return a;
+    p++;
+    const b = sum();
+    if (!a.n || !b.n || !Q.isInt(a.n) || !Q.isInt(b.n)) fail('E_RANGE_BAD');
+    const first = Number(a.n.n);
+    const last = Number(b.n.n);
+    if (last < first || last - first >= LIMIT) fail('E_RANGE_BAD');
+    return { l: Array.from({ length: last - first + 1 }, (_, i) => Q.from(first + i)) };
+  };
+  const value = range();
+  if (p !== tokens.length) skip();
+  return value;
+}
+
+function numberTokens(v, from, to) {
+  const make = (t, x) => ({ t, v: t === 'num' ? Number(x) : x, text: String(x), raw: String(x), from, to });
+  const negative = Q.sign(v) < 0;
+  const mag = negative ? Q.neg(v) : v;
+  const body = mag.d === 1n ? [make('num', mag.n)] : [make('op', '('), make('num', mag.n), make('op', '/'), make('num', mag.d), make('op', ')')];
+  return negative || mag.d !== 1n ? [make('op', '('), ...(negative ? [make('op', '-')] : []), ...body, make('op', ')')] : body;
+}
+
+function closing(tokens, open) {
+  let depth = 0;
+  for (let j = open; j < tokens.length; j++) {
+    if (isOp(tokens[j], '(') || isOp(tokens[j], '[')) depth++;
+    else if (isOp(tokens[j], ')') || isOp(tokens[j], ']')) {
+      depth--;
+      if (depth === 0) return j;
+    }
+  }
+  return -1;
+}
+
+function topComma(tokens) {
+  let depth = 0;
+  for (const t of tokens) {
+    if (isOp(t, '(') || isOp(t, '[')) depth++;
+    else if (isOp(t, ')') || isOp(t, ']')) depth--;
+    else if (depth === 0 && isOp(t, ',')) return true;
+  }
+  return false;
+}
+
+function fold(tokens, lists) {
+  const out = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (t.t === 'name' && AGG.has(t.text.toLowerCase()) && isOp(tokens[i + 1], '(')) {
+      const j = closing(tokens, i + 1);
+      const inner = j < 0 ? [] : tokens.slice(i + 2, j);
+      if (j > 0 && inner.length && !topComma(inner)) {
+        try {
+          const x = evaluate(inner, lists);
+          if (x.l) {
+            out.push(...numberTokens(aggregate(t.text.toLowerCase(), x.l), t.from, tokens[j].to));
+            i = j;
+            continue;
+          }
+        } catch (e) {
+          if (!(e instanceof Skip)) throw e;
+        }
+      }
+    }
+    out.push(t);
+  }
+  return out;
+}
+
+const isDefinition = tokens => tokens && tokens.length >= 3 && tokens[0].t === 'name' && isOp(tokens[1], '=');
+const hasRelation = tokens => tokens.some(t => t.t === 'op' && RELATION.test(t.v));
+
+function listOf(P, i, lists) {
+  const tokens = P[i].tokens;
+  const named = isDefinition(tokens);
+  if (!named && hasRelation(tokens)) return null;
+  const rest = named ? tokens.slice(2) : tokens;
+  try {
+    const x = evaluate(fold(rest, lists), lists);
+    return x.l ? { name: named ? tokens[0].text : null, key: named ? tokens[0].text.toLowerCase() : null, items: x.l } : null;
+  } catch (e) {
+    if (e instanceof Skip) return null;
+    if (e instanceof ParseError) {
+      P[i].fail = e;
+      return null;
+    }
+    throw e;
+  }
+}
+
+function foldLists(P) {
+  const lists = new Map();
+  const taken = new Set();
+  let again = true;
+  while (again) {
+    again = false;
+    P.forEach((p, i) => {
+      if (p.k !== 'rel' || taken.has(i) || p.fail) return;
+      const found = listOf(P, i, lists);
+      if (!found || (found.key && lists.has(found.key))) return;
+      if (found.key) lists.set(found.key, found.items);
+      taken.add(i);
+      again = again || !!found.key;
+      P[i] = { k: 'none', comment: p.comment, currency: p.currency, vary: [], varySpans: [], list: { name: found.name, items: found.items } };
+    });
+  }
+  const apply = (p, field) => {
+    if (!p[field]) return;
+    try {
+      p[field] = fold(p[field], lists);
+      const leftover = p[field].find(t => t.t === 'name' && lists.has(t.text.toLowerCase()));
+      if (leftover) throw new ParseError('E_LIST_USE', [leftover.from, leftover.to], { name: leftover.text });
+    } catch (e) {
+      if (!(e instanceof ParseError)) throw e;
+      p.fail = p.fail || e;
+    }
+  };
+  P.forEach(p => {
+    if (p.k === 'rel') apply(p, 'tokens');
+    else if (p.k === 'obj') {
+      apply(p, 'expr');
+      apply(p, 'rel');
+    } else if (p.k === 'ask') apply(p, 'guess');
+  });
+  return P;
+}
+return { foldLists };
+})();
+const __m_engine_eval_float = (() => {
+'use strict';
+const { CONST, FN } = __m_engine_constants;
+function compileFloat(n) {
+  switch (n.t) {
+    case 'num': {
+      const v = n.v;
+      return () => v;
+    }
+    case 'var':
+    case 'ref': {
+      const i = n.slot;
+      return E => E[i];
+    }
+    case 'konst': {
+      const v = CONST[n.key];
+      return () => v;
+    }
+    case 'neg': {
+      const a = compileFloat(n.a);
+      return E => -a(E);
+    }
+    case 'pct': {
+      const x = compileFloat(n.a);
+      return E => x(E) / 100;
+    }
+    case 'pow': {
+      const a = compileFloat(n.a), b = compileFloat(n.b);
+      return E => Math.pow(a(E), b(E));
+    }
+    case 'mul': {
+      const x = compileFloat(n.a), b = compileFloat(n.b);
+      return E => x(E) * b(E);
+    }
+    case 'div': {
+      const x = compileFloat(n.a), b = compileFloat(n.b);
+      return E => x(E) / b(E);
+    }
+    case 'add': {
+      const x = compileFloat(n.a), b = compileFloat(n.b);
+      return E => x(E) + b(E);
+    }
+    case 'sub': {
+      const x = compileFloat(n.a), b = compileFloat(n.b);
+      return E => x(E) - b(E);
+    }
+    case 'call': {
+      const f = FN[n.fn];
+      const a = n.args.map(compileFloat);
+      if (a.length === 1) {
+        const a0 = a[0];
+        return E => f(a0(E));
+      }
+      return E => f(...a.map(g => g(E)));
+    }
+    default:
+      throw new Error('cannot evaluate a ' + n.t + ' node');
+  }
+}
+return { compileFloat };
 })();
 const __m_engine_classify_classify = (() => {
 'use strict';
@@ -1403,6 +1675,8 @@ const { statement } = __m_engine_parse_statements;
 const { expandPhrases } = __m_engine_parse_lexer;
 const { RESERVED } = __m_engine_parse_phrases;
 const { parse, ParseError } = __m_engine_parse_parser;
+const { foldLists } = __m_engine_parse_lists;
+const { Q } = __m_engine_num_rational;
 const { children, resolveNames } = __m_engine_parse_ast;
 const { compileFloat } = __m_engine_eval_float;
 const { affine, affineExact } = __m_engine_eval_affine;
@@ -1506,7 +1780,7 @@ function build(text) {
 }
 
 function core(text, hints) {
-  const lines = text.split('\n'), P = lines.map(statement), X = P.map(expanded), want = new Set(), ints = new Set(), guess = new Map(), defs = new Map(), cons = [], out = [], diagnostics = [], redefs = [], tol = { feas: 1e-7, whole: 1e-6, audit: 1e-6, set: 0, line: -1 };
+  const lines = text.split('\n'), P = foldLists(lines.map(statement)), X = P.map(expanded), want = new Set(), ints = new Set(), guess = new Map(), defs = new Map(), cons = [], out = [], diagnostics = [], redefs = [], tol = { feas: 1e-7, whole: 1e-6, audit: 1e-6, set: 0, line: -1 };
   const S = { names: [], idx: new Map(), claimed: new Set(), slot(n, d) { let i = this.idx.get(n); if (i === undefined) { i = this.names.length; this.idx.set(n, i); this.names.push(d); } return i; } };
   let obj = null, strict = false, auto = null, ask = false;
   P.forEach((p, i) => {
@@ -1576,6 +1850,7 @@ function core(text, hints) {
     let R = { k: p.k };
     (p.currency || []).forEach(c => note(diag('W_CURRENCY_IGNORED', i, c.from, c.to)));
     try {
+      if (p.fail) throw p.fail;
       (p.vary || []).forEach(n => S.slot(n, n));
       if (p.k === 'int') { R = { k: 'decl', tag: 'whole' }; p.names.forEach(n => ints.add(S.slot(n, n))); }
       else if (p.k === 'vary') R = { k: 'decl', tag: 'free' };
@@ -1665,7 +1940,7 @@ function core(text, hints) {
   const g0 = unk.map((s, i) => guess.has(s) ? guess.get(s) : 1 + .137 * i), E0 = run(g0);
   cons.forEach(c => { const m = Math.max(1, Math.abs(c.l(E0)), Math.abs(c.r(E0))); c.s = isFinite(m) ? 1 / m : 1; });
   let sf = 1; if (obj) { const v = Math.abs(obj.f(E0)); if (isFinite(v) && v > 1) sf = 1 / v; }
-  return { lines, out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), affineExact: node => affineExact(node, ctx), quadExact: node => quadExact(node, ctx), inexactInput: () => Boolean(ctx.exact && ctx.exact.inexact), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
+  return { lines, lists: P.flatMap((p, line) => (p.list ? [{ line, name: p.list.name, items: p.list.items.map(v => Q.toNumber(v)) }] : [])), out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), affineExact: node => affineExact(node, ctx), quadExact: node => quadExact(node, ctx), inexactInput: () => Boolean(ctx.exact && ctx.exact.inexact), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
 }
 return { build };
 })();
@@ -4386,6 +4661,8 @@ function dateCount(M, n, seen) {
 }
 
 function lineView(M, R, row, i, good) {
+  const listed = row.k === 'none' ? M.lists.find(l => l.line === i) : null;
+  if (listed) return { k: 'list', name: listed.name, items: listed.items };
   const E = R.E;
   switch (row.k) {
     case 'def': {
@@ -4652,6 +4929,8 @@ function cell(view) {
       return view.date ? '<span class="v" data-c="' + view.value + '">' + dayText(view.value) + '</span>' : val(view.value, 'v');
     case 'val':
       return val(view.value, 'v');
+    case 'list':
+      return '<span class="v">[' + view.items.slice(0, 8).map(fmt).join(', ') + (view.items.length > 8 ? ', … ' + view.items.length + ' values' : '') + ']</span>';
     case 'decl':
       return quiet(view.tag);
     case 'obj':
