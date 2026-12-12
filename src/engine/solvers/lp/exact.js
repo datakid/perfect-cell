@@ -359,3 +359,55 @@ export function exactProblem(M) {
     throw e;
   }
 }
+
+const MAX_NODES = 300;
+
+const floorOf = q => {
+  const whole = q.n / q.d;
+  return q.n < 0n && whole * q.d !== q.n ? whole - 1n : whole;
+};
+
+function boxRow(n, b) {
+  const a = Array.from({ length: n }, (_, k) => (k === b.var ? ONE : ZERO));
+  return { a, op: b.side === 'lo' ? '>=' : '<=', b: b.value };
+}
+
+export function milpCertificate(problem, ints, start, budget) {
+  const withBounds = bounds => ({ ...problem, rows: [...problem.rows, ...bounds.map(b => boxRow(problem.n, b))] });
+  const zeroGoal = problem.c.every(v => Q.isZero(v));
+  let best = null;
+  if (start) {
+    const fixed = ints.flatMap(j => {
+      const value = Q.from(Math.round(start[j]));
+      return [{ var: j, side: 'lo', value }, { var: j, side: 'hi', value }];
+    });
+    const found = solveExact(withBounds(fixed), budget);
+    if (found.status === 'optimal') best = found;
+  }
+  if (best && zeroGoal) return { kind: 'milp', x: strings(best.x), leaves: [] };
+  const leaves = [];
+  const stack = [[]];
+  let nodes = 0;
+  while (stack.length) {
+    if (++nodes > MAX_NODES) return null;
+    const bounds = stack.pop();
+    const here = withBounds(bounds);
+    const found = solveExact(here, budget);
+    if (found.status !== 'optimal' && found.status !== 'infeasible') return null;
+    const leaf = () => leaves.push({ bounds: bounds.map(b => ({ var: b.var, side: b.side, value: Q.toString(b.value) })), cert: certificateOf(here, found) });
+    if (found.status === 'infeasible' || (best && Q.cmp(found.f, best.f) >= 0)) {
+      leaf();
+      continue;
+    }
+    const j = ints.find(k => !Q.isInt(found.x[k]));
+    if (j === undefined) {
+      best = found;
+      if (zeroGoal) return { kind: 'milp', x: strings(best.x), leaves: [] };
+      leaf();
+      continue;
+    }
+    const below = Q.from(floorOf(found.x[j]));
+    stack.push([...bounds, { var: j, side: 'lo', value: Q.add(below, ONE) }], [...bounds, { var: j, side: 'hi', value: below }]);
+  }
+  return { kind: 'milp', x: best ? strings(best.x) : null, leaves };
+}
