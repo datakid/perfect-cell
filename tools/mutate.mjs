@@ -36,6 +36,10 @@ export async function runMutants({ root = ROOT, phase, mutants, command } = {}) 
       const text = readFileSync(target, 'utf8');
       if (!text.includes(m.find)) { lines.push('MUTANT STALE ' + m.id); bad++; continue; }
       writeFileSync(target, text.replace(m.find, () => m.replace));
+      if (existsSync(join(dir, 'tools', 'build.mjs')) && existsSync(join(dir, 'dist'))) {
+        const built = spawnSync(process.execPath, ['tools/build.mjs'], { cwd: dir, encoding: 'utf8' });
+        if (built.status !== 0) { killed++; continue; }
+      }
       const r = spawnSync(cmd[0], cmd.slice(1), { cwd: dir, encoding: 'utf8' });
       if (r.status === 0) { lines.push('SURVIVED ' + m.id); bad++; } else killed++;
     } finally {

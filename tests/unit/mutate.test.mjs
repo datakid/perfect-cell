@@ -87,3 +87,30 @@ test('mutate: loadMutants validates the file', () => {
     throws(() => loadMutants(dir), /array/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+const bundled = () => {
+  const dir = fixture();
+  mkdirSync(join(dir, 'dist'));
+  writeFileSync(join(dir, 'tools', 'build.mjs'), "import { readFileSync, writeFileSync } from 'node:fs';\nconst t = readFileSync('src/x.js', 'utf8');\nif (t.includes('BREAK')) throw new Error('bundle failed');\nwriteFileSync('dist/out.txt', t);\n");
+  writeFileSync(join(dir, 'tools', 'check.mjs'), "import { readFileSync } from 'node:fs';\nconst t = readFileSync('src/x.js', 'utf8');\nprocess.exit(readFileSync('dist/out.txt', 'utf8') === t && t.includes('a = 1') ? 0 : 1);\n");
+  writeFileSync(join(dir, 'dist', 'out.txt'), 'export const a = 1;\nexport const b = 2;\n');
+  return dir;
+};
+
+test('mutate: dist is rebuilt in the copy, so a stale bundle never kills a mutant', async () => {
+  const dir = bundled();
+  try {
+    const r = await runMutants({ root: dir, phase: 0, mutants: [m('S1', 'b = 2', 'b = 3'), m('K1', 'a = 1', 'a = 2')] });
+    eq(r.lines, ['SURVIVED S1']);
+    eq(r.killed, 1);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('mutate: a mutant that stops the bundle from building is killed', async () => {
+  const dir = bundled();
+  try {
+    const r = await runMutants({ root: dir, phase: 0, mutants: [m('B1', 'b = 2', 'BREAK')] });
+    eq(r.killed, 1);
+    eq(r.ok, true);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

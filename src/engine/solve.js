@@ -10,21 +10,43 @@ import { linear, simplex } from './solvers/lp/tableau.js';
 import { milp } from './solvers/milp.js';
 import { polish } from './solvers/numeric.js';
 import { meterWork, Budget } from './budget.js';
-import { exactProblem, solveExact, certificateOf, milpCertificate } from './solvers/lp/exact.js';
+import { exactProblem, exactQuadratic, solveExact, certificateOf, proveWhole } from './solvers/lp/exact.js';
+import { solveQP } from './solvers/qp.js';
+import { Q } from './num/rational.js';
 import { residual } from './audit/residual.js';
+import { analyse } from './analysis/report.js';
 
 const EXACT_WORK = 3e7;
-const MILP_WORK = 2.5e6;
 
-function exactCertificate(M, R, start) {
+const WHOLE_WORK = 2.5e6;
+
+function quadraticProof(M, x) {
+  const problem = exactQuadratic(M);
+  if (!problem || problem.inexact) return null;
+  try {
+    const found = solveQP(problem, new Budget(EXACT_WORK), { guess: Array.from(x) });
+    if (found.status !== 'optimal') return null;
+    const text = v => Q.toString(v);
+    return {
+      problem,
+      x: found.x.map(v => Q.toNumber(v)),
+      certificate: { kind: 'qp-kkt', x: found.x.map(text), lam: found.y.map(text), active: found.active, H: problem.H.map(r => r.map(text)), psd: 'exact' }
+    };
+  } catch (e) {
+    if (e instanceof RangeError) return null;
+    throw e;
+  }
+}
+
+function exactProof(M, out) {
   const problem = exactProblem(M);
   if (!problem || problem.inexact || problem.n * problem.rows.length > 2500) return null;
   try {
-    if (M.ints.length) return milpCertificate(problem, M.ints, start, new Budget(MILP_WORK));
+    if (M.ints.length) return { problem, certificate: proveWhole(problem, M.ints, out.status === 'infeasible' ? null : out.x, new Budget(WHOLE_WORK)) };
     const budget = new Budget(EXACT_WORK);
-    const found = solveExact(problem, budget);
-    if (found.reason === 'bits') R.notes.push(note('N_EXACT_BITS', 'Numbers grew too large for the exact check, so this answer is verified, not proven exact.'));
-    return certificateOf(problem, found);
+    const result = solveExact(problem, budget);
+    if (result.reason === 'bits') out.notes.push(note('N_EXACT_BITS', 'Numbers grew too large for the exact check, so this answer is verified, not proven exact.'));
+    return { problem, result, certificate: certificateOf(problem, result) };
   } catch (e) {
     if (e instanceof RangeError) return null;
     throw e;
@@ -37,11 +59,15 @@ export function solve(M, options = {}) {
   if (T.set) R.notes.push(note('N_TOLERANCE_SET', 'Tolerance set: rules within ' + EXP(T.feas) + ', whole numbers and audit within ' + EXP(T.audit) + '.'));
   const audit = x => { const E = M.run(x); let v = 0; for (const c of M.cons) { const d = (c.l(E) - c.r(E)) * c.s; v = Math.max(v, c.op === '=' ? Math.abs(d) : c.op === '<' ? d : -d); } for (const i of M.ints) v = Math.max(v, Math.abs(x[i] - Math.round(x[i]))); return v; };
   const fin = (status, x) => {
-    const certificate = exactCertificate(M, R, x);
-    const overrides = T.set > 0 && certificate !== null && certificate.kind === 'lp-infeasible' && (status === 'solved' || status === 'optimal');
-    if (overrides) R.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
-    const out = makeResult(M, R, status, x, M.run(x), performance.now() - t0);
+    const quad = status === 'optimal' ? quadraticProof(M, x) : null;
+    const answer = quad ? quad.x : x;
+    const out = makeResult(M, R, status, answer, M.run(answer), performance.now() - t0);
+    const proof = quad || (R.legacy === 'proven' ? exactProof(M, out) : null);
+    const certificate = proof ? proof.certificate : null;
+    const overrides = T.set > 0 && certificate !== null && certificate.kind === 'lp-infeasible' && out.status !== 'infeasible';
+    if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
     certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: false, sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides });
+    if (proof) analyse(M, out, proof);
     return out;
   };
   if (!M.lines.some(l => l.trim())) return fin('empty', []);
@@ -78,7 +104,7 @@ export function solve(M, options = {}) {
     return a;
   };
   const far = (a, b) => a.some((v, i) => Math.abs(v - b[i]) > 1e-5 * (1 + Math.abs(v)));
-  const relax = (lo, hi, k, seed) => {
+  const relax = (lo, hi, k, seed, retries = 0) => {
     const C = mkC(lo, hi), ng = C(seed).g.length, w0 = R.work, sols = [], r0 = R.runs; let near = null, j = 0;
     const Cd = C.exact, tolA = Math.min(1e-9, T.feas / 10);
     const feasRows = z => { const c = C(z); return c.ok ? [...c.h, ...c.g.map(v => Math.max(0, v))] : [NaN]; };
@@ -90,11 +116,19 @@ export function solve(M, options = {}) {
       const c = x && C(x);
       return c && c.ok ? { x, f: c.f, v: viol(c), drift } : null;
     };
+    const failed = [];
     for (const s0 of starts(k, lo, hi, seed)) {
       if (j++ && R.work - w0 > cap) break;
       R.runs++;
-      let q = attempt(C, s0);
-      if (!q || q.v > T.feas) { const q2 = attempt(Cd, s0); if (q2 && (!q || q2.v < q.v)) q = q2; }
+      const q = attempt(C, s0), v = q ? q.v : Infinity;
+      if (v > T.feas) failed.push({ s0, v });
+      if (!q) continue;
+      if (!near || q.v < near.v) near = q;
+      if (q.v <= T.feas) sols.push(q);
+    }
+    for (const f of failed.sort((a, b) => a.v - b.v).slice(0, retries)) {
+      if (sols.length) break;
+      const q = attempt(Cd, f.s0);
       if (!q) continue;
       if (!near || q.v < near.v) near = q;
       if (q.v <= T.feas) sols.push(q);
@@ -121,7 +155,7 @@ export function solve(M, options = {}) {
     if (r && r.status === 'infeasible') { R.legacy = 'proven'; R.proof = r.frac ? 'Feasible with fractions. No whole-number answer exists.' : 'These linear rules contradict each other.'; }
     R.nodes = 0;
   }
-  const root = relax(inf(-Infinity), inf(Infinity), M.obj ? (n <= 2 ? 8 : 5) : (n <= 3 ? 20 : 10), M.g0);
+  const root = relax(inf(-Infinity), inf(Infinity), M.obj ? (n <= 2 ? 8 : 5) : (n <= 3 ? 20 : 10), M.g0, 3);
   if (R.proof && !M.ints.length && root.ok) { R.proof = null; R.legacy = null; }
   let res = root;
   if (M.ints.length && root.ok && !root.drift && !R.proof) {
@@ -156,10 +190,10 @@ export function solve(M, options = {}) {
       res.x.forEach((v, j) => { for (const w of [v + e * (1 + Math.abs(v)), v - e * (1 + Math.abs(v)), v / e, -v / e]) { const z = res.x.slice(); z[j] = w; moves.push(z); } });
       const good = z => { const c = z && C(z); return !!c && c.ok && c.f <= target + T.audit * (1 + Math.abs(target)) && residual(M, z) <= T.audit; };
       let hit = moves.find(good) || null;
-      for (const s0 of hit ? [] : [res.x, ...starts(2, inf(-Infinity), inf(Infinity), res.x).slice(1)]) {
+      for (const s0 of hit ? [] : [res.x]) {
         R.work += sz;
         if (R.work >= R.next) R.beat();
-        const x = lm(Rr, s0, 90, Jr);
+        const x = lm(Rr, s0, 25, Jr);
         if (good(x)) { hit = x; break; }
       }
       if (!hit) { witness = null; break; }

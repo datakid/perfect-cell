@@ -342,6 +342,82 @@ export function certificateOf(problem, result) {
 
 const OPERATOR = { '<': '<=', '>': '>=', '=': '=' };
 
+const WHOLE_LEAVES = 400;
+
+export function proveWhole(problem, ints, point, budget) {
+  const split = v => {
+    const [p, q = '1'] = Q.toString(v).split('/');
+    const n = BigInt(p);
+    const d = BigInt(q);
+    const integral = n % d === 0n;
+    return { integral, floor: Number(n >= 0n || integral ? n / d : n / d - 1n) };
+  };
+  const edges = list => list.map((v, j) => (v === null || !ints.includes(j) ? null : Q.toString(v)));
+  let x = null;
+  let best = null;
+  if (point) {
+    const lo = problem.lo.slice();
+    const hi = problem.hi.slice();
+    for (const j of ints) lo[j] = hi[j] = Q.from(Math.round(point[j]));
+    const fixed = solveExact({ ...problem, lo, hi }, budget);
+    if (fixed.status !== 'optimal') return null;
+    x = fixed.x;
+    best = dot(problem.c, x);
+  }
+  const leaves = [];
+  const stack = [{ lo: problem.lo.slice(), hi: problem.hi.slice() }];
+  while (stack.length) {
+    if (leaves.length + stack.length > WHOLE_LEAVES) return null;
+    const { lo, hi } = stack.pop();
+    const node = { ...problem, lo, hi };
+    const result = solveExact(node, budget);
+    if (result.status !== 'optimal' && result.status !== 'infeasible') return null;
+    if (result.status === 'infeasible' || (best !== null && !lt(dot(problem.c, result.x), best))) {
+      const cert = certificateOf(node, result);
+      if (!cert) return null;
+      leaves.push({ lo: edges(lo), hi: edges(hi), cert });
+      continue;
+    }
+    const j = ints.find(k => !split(result.x[k]).integral);
+    if (j === undefined) return null;
+    const at = split(result.x[j]).floor;
+    const upper = hi.slice();
+    const lower = lo.slice();
+    upper[j] = Q.from(at);
+    lower[j] = Q.from(at + 1);
+    stack.push({ lo, hi: upper }, { lo: lower, hi });
+  }
+  return { kind: 'milp', x: x && x.map(v => Q.toString(v)), leaves };
+}
+
+export function exactQuadratic(M) {
+  const n = M.unk.length;
+  const kinds = M.classes;
+  if (!n || !M.obj || M.ints.length || kinds.obj !== 'quadratic' || !kinds.cons.every(c => c === 'affine' || c === 'constant')) return null;
+  const dense = f => Array.from({ length: n }, (_, j) => f.coef.get(j) ?? ZERO);
+  try {
+    const rows = M.cons.map(k => {
+      const L = M.affineExact(k.la);
+      const R = M.affineExact(k.ra);
+      return { a: dense(L).map((v, j) => Q.sub(v, dense(R)[j])), op: OPERATOR[k.op], b: Q.sub(R.c0, L.c0) };
+    });
+    const f = M.quadExact(M.obj.ast);
+    const s = Q.from(M.obj.sign > 0 ? 1 : -1);
+    const H = Array.from({ length: n }, () => Array(n).fill(ZERO));
+    for (const [key, v] of f.quad) {
+      const [i, j] = key.split(',').map(Number);
+      const t = Q.mul(v, s);
+      if (i === j) H[i][i] = Q.mul(t, Q.from(2));
+      else H[i][j] = H[j][i] = t;
+    }
+    const c = Array.from({ length: n }, (_, j) => Q.mul(f.lin.get(j) ?? ZERO, s));
+    return { n, rows, lo: Array(n).fill(null), hi: Array(n).fill(null), c, H, inexact: M.inexactInput() };
+  } catch (e) {
+    if (e instanceof RangeError) return null;
+    throw e;
+  }
+}
+
 export function exactProblem(M) {
   if (M.classes.sheet !== 'affine' && M.classes.sheet !== 'constant') return null;
   const n = M.unk.length;
@@ -358,56 +434,4 @@ export function exactProblem(M) {
     if (e instanceof RangeError) return null;
     throw e;
   }
-}
-
-const MAX_NODES = 300;
-
-const floorOf = q => {
-  const whole = q.n / q.d;
-  return q.n < 0n && whole * q.d !== q.n ? whole - 1n : whole;
-};
-
-function boxRow(n, b) {
-  const a = Array.from({ length: n }, (_, k) => (k === b.var ? ONE : ZERO));
-  return { a, op: b.side === 'lo' ? '>=' : '<=', b: b.value };
-}
-
-export function milpCertificate(problem, ints, start, budget) {
-  const withBounds = bounds => ({ ...problem, rows: [...problem.rows, ...bounds.map(b => boxRow(problem.n, b))] });
-  const zeroGoal = problem.c.every(v => Q.isZero(v));
-  let best = null;
-  if (start) {
-    const fixed = ints.flatMap(j => {
-      const value = Q.from(Math.round(start[j]));
-      return [{ var: j, side: 'lo', value }, { var: j, side: 'hi', value }];
-    });
-    const found = solveExact(withBounds(fixed), budget);
-    if (found.status === 'optimal') best = found;
-  }
-  if (best && zeroGoal) return { kind: 'milp', x: strings(best.x), leaves: [] };
-  const leaves = [];
-  const stack = [[]];
-  let nodes = 0;
-  while (stack.length) {
-    if (++nodes > MAX_NODES) return null;
-    const bounds = stack.pop();
-    const here = withBounds(bounds);
-    const found = solveExact(here, budget);
-    if (found.status !== 'optimal' && found.status !== 'infeasible') return null;
-    const leaf = () => leaves.push({ bounds: bounds.map(b => ({ var: b.var, side: b.side, value: Q.toString(b.value) })), cert: certificateOf(here, found) });
-    if (found.status === 'infeasible' || (best && Q.cmp(found.f, best.f) >= 0)) {
-      leaf();
-      continue;
-    }
-    const j = ints.find(k => !Q.isInt(found.x[k]));
-    if (j === undefined) {
-      best = found;
-      if (zeroGoal) return { kind: 'milp', x: strings(best.x), leaves: [] };
-      leaf();
-      continue;
-    }
-    const below = Q.from(floorOf(found.x[j]));
-    stack.push([...bounds, { var: j, side: 'lo', value: Q.add(below, ONE) }], [...bounds, { var: j, side: 'hi', value: below }]);
-  }
-  return { kind: 'milp', x: best ? strings(best.x) : null, leaves };
 }

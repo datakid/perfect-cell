@@ -44,3 +44,17 @@ test('a long step is not kept where the exact gradient stops being usable', () =
   const x = bfgs(F, [1, 1.27], 120, 1e7, G);
   ok(Math.abs(x[0]) > 1e7, 'stopped at ' + x);
 });
+
+test('a step that lands where no derivative can be taken is never the answer', () => {
+  const wall = v => (v[0] > 10 ? NaN : -v[0]);
+  for (const start of [8, 9]) {
+    const x = bfgs(wall, [start], 120, LIM);
+    const h = 1e-6 * Math.max(1, Math.abs(x[0]));
+    ok(x[0] > 9.9 && Number.isFinite(wall([x[0] + h])), 'from ' + start + ' ended at ' + x[0] + ', where the slope cannot be taken');
+  }
+});
+
+test('a slope with no wall stops at the first step past the limit', () => {
+  const x = bfgs(x => -x[0], [1], 120, 1e7, () => [-1]);
+  ok(Math.abs(x[0]) > 1e7 && Math.abs(x[0]) < 4e7, 'stopped at ' + x[0]);
+});

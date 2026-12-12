@@ -13,8 +13,8 @@ Phase 1, working from the step order derived from `PLAN.md` section 4 and `CONTR
 - [x] p1.s5 model-level diagnostics, fixes and the display of warnings and infos (done, below)
 - [x] p1.s6 structural classification and affine extraction; the probe no longer decides (G1) (done, below)
 - [x] p1.s7 result v2, independent audit evaluator and residual, certify, JSON codec (done, below)
-- [~] p1.s8 exact derivatives in LM, BFGS and the augmented Lagrangian (golden strength `close`). WIP, not green, see "Phase 1 step 8 (WIP)" below
-- [ ] p1.s9 phase 1 gate: relock `check.mjs`, golden for the new engine, parity, mutants, `PHASE` to 1
+- [x] p1.s8 exact derivatives in LM, BFGS and the augmented Lagrangian (golden strength `close`) (done, below)
+- [x] p1.s9 phase 1 gate: relock `check.mjs`, golden for the new engine, parity, mutants, `PHASE` to 1 (done, below)
 
 ## Done
 
@@ -160,10 +160,62 @@ Known limitations of the numeric path, not fixed (all `unproven`):
 
 Last green commit before this one: 4b6fb07.
 
+## Phase 1 step 9: the phase 1 gate
+
+Done. `node tools/check.mjs` with `PHASE` 1: lint ok, unit 204/204, props 10/10, corpus 66/66 (warn 0), golden 74/74, parity ok, lock ok, `RESULT=PASS`. `--browser` 4/4.
+
+Changes to the locked tools (old and new sha256):
+
+- `tools/check.mjs`: `2d267c3072f2bded16afa9a032a150b1b5d0643f6f8737020e0eeba2bf2169b7` to `1fe0b837d136d5d431dbfe3cf47c815c660f63379549379543593f92795a5ec5`. Adds `engineGoldenFailures` (the 74 golden sheets against `tests/golden/phase0.json`: exact sheets bit for bit, numeric sheets at `close`, the allowed sheets by their listed facts only, legacy `proven` accepted as `exact` or `verified` below phase 3), `parityFailures` (corpus cases up to the phase and the golden sheets, run through `src/` and through the engine section of `dist` in a `vm`, `ms` excluded, reported as `PARITY <id>`), and Playwright lookup with `createRequire`.
+- `tools/mutate.mjs`: `c22111db3091dd609e00a646f0a08f0900b89e438f35d43ca05bd7bef7f4dd3f` to `eb1f96755080b092590c5edf43e95b033ffdb9d694a39dd07ea4c6523acd9131`. The runner now rebuilds `dist` in the throw-away copy. Without it every mutant in `src/` made `dist` stale and was killed by the stale-dist test and by parity, whatever the other tests did.
+- `tools/snapshot.mjs`: now locked, `check.mjs` depends on its helpers. New hash `c04e5fd324eca346eb7e8013769c38f91cd959c3870884f3bc973da38a31aa1e`. Trunk then added one line to `v2Normal` (`exact` trust compares as `verified`, since trunk proves linear results exactly); relocked after merging trunk, new hash `703cc68567226eb342c63a16b8aab86754154e0376b0b848b923b46d515c6f45`.
+- `tests/mutants.json`: `37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570` to `9830517e52f08d208102f1958f5990041252006a9e4c86543241809ccd3a7310`. 111 mutants, all phase 1.
+
+Mutants. The 95 hand mutations of the earlier batteries (`docs/handover/scripts/battery*.sh`) were parsed; six no longer match the source and are dropped. 32 mutants were added for step 8 (derivative rules in `eval/forward.js` and `eval/reverse.js`, the BFGS changes, the numeric status logic in `solve.js`). Each was run against a green baseline through the real runner (unit suite as a first filter, then the full gate for the survivors). A first pass that reported everything killed was invalid: the tools had been edited without a relock, so the gate failed on the lock alone. 105 were killed by the tests that existed; six survived the full gate and were killed by new tests (`bfgs`: a point where no slope can be taken is never the answer, the first step past the limit stops; `diagnostics`: the auto-free note names the first failing rule; `linear-path`: a percentage is divided by 100, and the affine form wins over a disagreeing probe). Ten mutants are not listed, on purpose:
+
+- Equivalent, a second guard does the same job: M072 (`solved && sound`, the cap on `!sound` follows), M079 (the reverse), M087 (`crossChecked` and `completeSearch` come from the same value), M089 (a cut search already has `legacy: 'local'`, so `completeSearch` is false). M078 (the `userTolOverride` cap) cannot be reached while certificates are not accepted; it becomes testable in P3. M067 only memoises. M085: `JSON.stringify` writes `-0` as `0`.
+- Needing contrived data: M117, M121 (the witness check with one level, or not cleared when a later level fails, differ only on a sheet where a point 500 times better exists but none 5e5 times better), M120 (taking a worse retry result).
+
+The full `--mutate` run was not repeated end to end after the last test was added (about 55 minutes on one core); the kills above are individual runs, and tests were only added since.
+
+## A1d: heavy whole-number sheets slower than the baseline
+
+Cause, measured with the deterministic work counters of `solve` (not wall time) against the oracle on `det-wholecurve`, `det-chain` and `adv-005`: before the fix the engine needed 1.65, 1.28 and 2.1 times the baseline's work. Two parts:
+
+- The exact-derivative retry in `relax` (after the baseline path failed) ran for every failed start of every branch-and-bound node, and most nodes of a whole-number search are infeasible, so every start failed and was run twice. It is now run only at the root relaxation, from the three failed starts closest to feasible, and stops at the first success. It is kept because it rescues a case the baseline path calls infeasible (`maximize a * x`, `x >= 1`, `x ^ 2 <= 50`, which is unbounded).
+- The witness check ran its Levenberg-Marquardt search from three starts with 90 iterations on every `optimal` answer, which doubled the cost of a cheap sheet (`det-chain`). It now runs from the reported point only, with 25 iterations; the coordinate probes come first and are unchanged.
+
+After the fix the work is 1.01, 1.04 and 1.02 times the baseline's; the audit judge counts on 1500 random sheets are unchanged (engine 8 unsound against 10, refuted 1 against 5 or 6). `tests/unit/work.test.mjs` keeps the three sheets within 10% of the baseline's work.
+
+Mutants: M109 and M119 rewritten for the changed code; M122 (retry in the nodes), M125 and M126 (the exact-path guards of the line-search reset and expansion) added, all killed. Not listed: the retry order and the stop at the first success only change the cost on sheets where a retry succeeds, no sheet in the tests separates them. `tests/mutants.json` relocked, `9830517e52f08d208102f1958f5990041252006a9e4c86543241809ccd3a7310` to `099c9ed59cd478ee1d5c6f1caa7d317517e3e122827c2721fd1f595b8ffee730`, 114 mutants.
+
+## A2: the lock list
+
+`tests/mutants.json` now also lists sonnet-3's M10, M11, M13 to M16 (strings from `docs/coordination/sonnet-3.md`, phases 3 and 4 as given there), M8 (the client paints without the sequence check, phase 2, `src/ui/solver-client.js`) and two `certify.js` mutants: M12 (an exact certificate is accepted without checking that it belongs to the result, `agrees` dropped) and M12b (the cap to `verified` for inexact input removed), both phase 3. Each was run against the merged tree and all nine are killed by the unit suite. 123 mutants in all. `tests/mutants.json` relocked, `099c9ed59cd478ee1d5c6f1caa7d317517e3e122827c2721fd1f595b8ffee730` to `ce099556ab0d13aab43fcfbf9a7d3580ab384a4bfcce26e1f5e54f12a6a2df7e`.
+
+## A3: gate lines and the draft's known gaps
+
+Corpus cases for the gaps listed in `draft/HANDOFF.md` of `gpt-6.2-sol-draft` (family `draft`, `tests/corpus/draft.json`, locked with `--lock-new`): `draft-001` a name followed by a bracket is a product (`z = x(y+1)` with x = 3, y = 2 gives 9), `draft-002` a name that appears only on a display line is free and is not reported as solved or 0, `draft-003` a root between 0.1 and 2 (not dyadic ends) solves, `x ^ 2 = 1.5` gives sqrt(1.5) at trust `verified`, `draft-004` the same sheet at phase 5 must reach `enclosed` (plan item 3). The unknown-function gap is already pinned by golden `g7-sqr` (so no separate case: the corpus differential test and the known-failures list only take the `adv` and `words` families). The fourth gap, `sw.js` precaching the split outputs, is not a sheet; it belongs with the sharing and install work.
+
+`draft-004` fails from phase 5 on until phase 5 is wired (board task I5): that is the intended state, not a loosened gate. Gate lines on the merged tree (`sonnet-a` after merging trunk), `node tools/check.mjs --phase N`:
+
+```
+phase 0  lint=ok unit=908/908 props=29/29 corpus=66/66 (warn 0, expected-fail 5) golden=74/74 parity=na lock=ok RESULT=PASS
+phase 1  lint=ok unit=908/908 props=29/29 corpus=69/69 (warn 0) golden=74/74 parity=ok lock=ok RESULT=PASS
+phase 2  lint=ok unit=908/908 props=29/29 corpus=69/69 (warn 0) golden=74/74 parity=ok lock=ok RESULT=PASS
+phase 3  lint=ok unit=908/908 props=29/29 corpus=69/69 (warn 0) golden=74/74 parity=ok lock=ok RESULT=PASS
+phase 4  lint=ok unit=908/908 props=29/29 corpus=69/69 (warn 0) golden=74/74 parity=ok lock=ok RESULT=PASS
+phase 5  lint=ok unit=908/908 props=29/29 corpus=69/70 (warn 0) golden=74/74 parity=ok lock=ok RESULT=FAIL  (CORPUS draft-004 trust verified is below enclosed)
+phase 6  lint=ok unit=908/908 props=29/29 corpus=69/70 (warn 0) golden=74/74 parity=ok lock=ok RESULT=FAIL  (the same case)
+phase 7  lint=ok unit=908/908 props=29/29 corpus=69/70 (warn 0) golden=74/74 parity=ok lock=ok RESULT=FAIL  (the same case)
+```
+
+The comparison with the original app (`docs/coordination/compare.mjs` from the manager branch) on `sonnet-a` before these corpus cases: `COMPARE sheets=140 accepted=121 open=0 new=0 RESULT=PASS`.
+
 ## Needs human
 
 1. Resolved: the user confirmed, in the notes of `sonnet-1`, that `plan/BUILD-PLAN.md` does not exist and no more files are coming. The step order derived from `PLAN.md` section 4, `CONTRACTS.md` and `TESTS.md` stands. Decisions that `PLAN.md` lists under "Must decide" are made by the builder who owns that item and written in that builder's notes file.
-2. `tools/check.mjs` is locked. Phase 1 needs it extended: golden comparison for the new engine (bit, close and ulp strengths of `TESTS.md` 3.4), bundle parity (`tools/build.mjs` now provides `engineFromDist`), and loading Playwright with `createRequire` (ESM `import('playwright')` ignores the global module path, so `--browser` reports SKIPPED although Playwright is installed). That is a relock at p1.s8: `node tools/check.mjs --relock-tool tools/check.mjs`, old and new hash pasted here.
+2. Resolved at p1.s9 (see that section). `tools/check.mjs` is locked. Phase 1 needed it extended: golden comparison for the new engine (bit, close and ulp strengths of `TESTS.md` 3.4), bundle parity (`tools/build.mjs` now provides `engineFromDist`), and loading Playwright with `createRequire` (ESM `import('playwright')` ignores the global module path, so `--browser` reports SKIPPED although Playwright is installed). That is a relock at p1.s8: `node tools/check.mjs --relock-tool tools/check.mjs`, old and new hash pasted here.
 3. Two seed sheets differ from `plan/TESTS.md` section 5. `nlp-003` and `nlp-006` begin `minimize (`; the legacy parser refuses a goal whose expression starts with a bracket (`(?!\()` in `prep`) and reads the line as a plain value, so the sheet comes back `free`. They are written `minimize 1 * (...)`, same mathematics and same hand answers. The original form is covered by `adv-004`, which fails on the oracle for this reason and must pass from phase 1. If the original text is wanted, the two cases must be edited and re-locked by a human.
 4. `words-009` (`5% of price`) has no trust expectation. Its status is `calc`, and `CONTRACTS.md` 3.3 rule 1 gives `calc` no trust, so `verified` could never hold in the new engine.
 
@@ -179,4 +231,4 @@ Last green commit before this one: 4b6fb07.
 
 ## Next
 
-p1.s8: exact derivatives (forward and reverse automatic differentiation over the AST) in LM, BFGS and the augmented Lagrangian, replacing finite differences; golden strength `close` from here for sheets on the numeric path. Then p1.s9, the phase 1 gate. The draft on `main` under `draft/` (Opus reviewed it by reading only, nothing was run) has `expression`, `polynomial`, `differentiate` and `audit`; each is ported only after unit tests against an independent reference. Opus listed gaps to cover with corpus cases first: `x(y+1)` read as a call, display-line names becoming LP unknowns showing 0, dyadic-only root box bounds. Its `sheet.mjs` still refuses a goal that starts with a bracket (`minimize (x - 3)^2`), the legacy defect behind `adv-004`.
+Phase 2 (see `PLAN.md` section 4): the builder who owns it reads `docs/HANDOVER.md` and the notes in `docs/coordination/`. Open items from phase 1: the known limitations of the numeric path under step 8, and the pixel noise between legacy and `dist` (up to 43 pixels, steps after "pick example 3"), whose cause is not found.
