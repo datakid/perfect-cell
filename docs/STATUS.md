@@ -209,6 +209,10 @@ phase 7  lint=ok unit=908/908 props=29/29 corpus=69/70 (warn 0) golden=74/74 par
 
 The comparison with the original app (`docs/coordination/compare.mjs` from the manager branch) on `sonnet-a` before these corpus cases: `COMPARE sheets=140 accepted=121 open=0 new=0 RESULT=PASS`.
 
+## A3: mutation coverage of trunk code, certify.js
+
+60 operator mutants of `src/engine/audit/certify.js` (comparison, logic and return swaps, seeded sample): 36 killed by the existing tests, 24 survived the full unit suite. New `tests/unit/certify-hardening.test.mjs` (whole-number leaf lists, bounds, contradictions, coverage geometry with fabricated leaves, a whole-number point that is fractional or breaks a rule, QP multiplier signs, stationarity, PSD with zero pivots and cross terms, the 1e-9 agreement edge, the exponent limit, a cubic goal) kills 15 of them; they are in `tests/mutants.json` (phase 3, ids `C...`). Not listed, and why: C001 (`default: return false`, unreachable after the kind check), C015 (the error classes `RangeError` and `SyntaxError` cannot be raised by the guarded parsers), C017 and C049 (`shift >= 0` against `> 0` give the same value at 0), C041 (`k.c.n > 0n` against `>= 0n`, zero exponents return earlier), C012, C022, C024, C050 (the box-splitting conditions; every cover that one split rule can prove, the other rule's split proves too). `tests/mutants.json` relocked: `ce099556ab0d13aab43fcfbf9a7d3580ab384a4bfcce26e1f5e54f12a6a2df7e` to `9dd3e7177b90b7c7f96449dfca967b8e377d9185b746210bcebb049a0e24b925`, 138 mutants.
+
 ## Needs human
 
 1. Resolved: the user confirmed, in the notes of `sonnet-1`, that `plan/BUILD-PLAN.md` does not exist and no more files are coming. The step order derived from `PLAN.md` section 4, `CONTRACTS.md` and `TESTS.md` stands. Decisions that `PLAN.md` lists under "Must decide" are made by the builder who owns that item and written in that builder's notes file.
