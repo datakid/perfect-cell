@@ -153,10 +153,7 @@ Chromium parity (`tests/browser/legacy-parity.test.mjs`):
 - The pixel limit stays at 64. I tried to restore 8: legacy against a second legacy run differs by 2 to 5 pixels in the editor on three steps (nondeterminism), and legacy against dist or modules differs by up to 43 pixels in a strip at y 22 to 23, x 829 to 991 on the steps after "pick example 3" (not reproduced in isolation) and by 2 pixels at y 73 on the text-only sheets 9 to 13. None of these steps is on the numeric path. This noise predates step 8; its cause is not found.
 - Still the earlier mappings of legacy trust words and one removed sheet, unchanged and not re-defended here.
 
-Known limitations of the numeric path, not fixed (all `unproven`):
-
-- About 4 of 2784 random sheets where legacy said `unbounded` correctly and the new engine says `optimal` at a flat tail of a singular objective, for example `b = 100 - price`, `price = Units * b`, `maximize 2 / 4.5 / Units`.
-- `b = 100 + min(price)`, `x = y / price * y`, `minimize exp(4.5 ^ e) >= 10`, `price = ? 100`, `e = (z)`: the true answer is `optimal` at z = ln(ln 10) / ln 4.5; the augmented Lagrangian runs into the flat tail of `exp(4.5 ^ z)` where the constraint gradient vanishes, and all three finite starts end `infeasible`. Legacy found it from 1 of 5 starts. Capping the first BFGS step at the scale of the iterate did not help (refuted 31 to 33), so it was dropped.
+Known limitations of the numeric path (all `unproven`), re-measured after trunk made the baseline path run first (2781 random numeric sheets, three seeds): 2630 end close to legacy; legacy `unbounded` and engine `optimal`: 0 (the two sheets named earlier, `exp(4.5 ^ e)` and `2 / 4.5 / Units`, now agree with legacy); engine `unbounded` where legacy said `optimal`: 41, each with an audit-feasible witness; legacy `unbounded` where the engine says `infeasible`: 20, none of which has a feasible point. Audit judge: engine 34 answers whose own point fails the audit against legacy 52, and 2 answers refuted by the other side's feasible point against 44. All 34 are `unbounded` on whole-number sheets, where the reported point is not integral.
 
 Last green commit before this one: 4b6fb07.
 
