@@ -261,6 +261,11 @@
    "id": "root-006",
    "field": "badge",
    "new": "solved|verified"
+  },
+  {
+   "id": "tol4",
+   "field": "notes",
+   "new": "Tolerance set: rules within 1e−3, whole numbers and audit within 1e−2.|Unique answer.|Exactly infeasible; within tolerance 1e−3 at these values"
   }
  ],
  "open": [
