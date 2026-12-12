@@ -266,6 +266,46 @@
    "id": "tol4",
    "field": "notes",
    "new": "Tolerance set: rules within 1e−3, whole numbers and audit within 1e−2.|Unique answer.|Exactly infeasible; within tolerance 1e−3 at these values"
+  },
+  {
+   "id": "ex1",
+   "field": "badge",
+   "new": "optimal|proven exact"
+  },
+  {
+   "id": "ph-by-varying",
+   "field": "badge",
+   "new": "optimal|proven exact"
+  },
+  {
+   "id": "ph-changing",
+   "field": "badge",
+   "new": "optimal|proven exact"
+  },
+  {
+   "id": "ph-by-adjusting",
+   "field": "badge",
+   "new": "optimal|proven exact"
+  },
+  {
+   "id": "ph-auto-free",
+   "field": "badge",
+   "new": "optimal|proven exact"
+  },
+  {
+   "id": "nlp-001",
+   "field": "badge",
+   "new": "optimal|proven exact"
+  },
+  {
+   "id": "nlp-003",
+   "field": "badge",
+   "new": "optimal|proven exact"
+  },
+  {
+   "id": "nlp-004",
+   "field": "badge",
+   "new": "optimal|proven exact"
   }
  ],
  "open": [
