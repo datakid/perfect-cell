@@ -23,36 +23,34 @@ Before any task: `git merge origin/trunk` into your branch.
 - Per finished step: commit with a one-line subject and a short body, push your branch, and append to `docs/coordination/<branch>.md`: task id, head, gate line, COMPARE line, browser result, files touched.
 - Nothing goes to `main` without the manager.
 
+## Ownership now
+
+The manager owns `src/engine/parse/`, `src/engine/model/`, `src/engine/view.js`, `src/engine/solve.js` outside the hook lines named below, and `trunk`. I6 (language and units) is taken by the manager.
+
+Trunk already has, with tests and the oracle agreeing: exact proofs for linear sheets, whole-number sheets (`milp` certificates) and convex quadratic sheets (`qp-kkt`, producer in `solve.js`), line conflicts and rule prices (`src/engine/analysis/report.js`), the loan sheets proven exact, dates. Do not rebuild any of these. If a branch holds a second version of one, merge trunk, keep one version, and say which in your notes.
+
 ## sonnet-a
 
 | | Task | Files | After | Done when |
 |---|---|---|---|---|
-| [x] | A1: p1.s8 | | | verified |
-| [>] | A1d: heavy whole-number sheets take longer than the baseline (`det-wholecurve` 715 ms against 351, `det-chain` 352 against 246; `adv-005` solves in about 70 ms against 20). Cause not confirmed; look at the witness check first | `src/engine/solve.js`, `solvers/bfgs.js` | none | A1d=0; any part caused by the progress meter belongs to S0 |
-| [x] | A2: p1.s9 gate and relock | `tools/check.mjs`, `tests/{LOCK.sha256,mutants.json,ratchet.json}`, `docs/STATUS.md`, `PHASE` | A1d | golden comparison really runs (today `--phase 1` shows `golden=0/0`), M8 and M10 to M16 killed, `PHASE` = 1 |
-| [>] | A3: gatekeeper for phase 2 onward, corpus cases for the draft's known gaps, review of trunk merges | locked files, `tests/corpus/` | A2 | each phase has its gate line in STATUS |
-
-Do not start A2 before A1d.
+| [>] | A4: grow the corpus toward 300 sheets: quadratic goals, whole-number proofs, impossible sheets with several lines, rule prices, dates, loan sheets, bounded roots. Expected values from the oracle, never from the engine | `tests/corpus/`, `tests/golden/` as the lock allows | none | corpus count rises by at least 60, all pass |
+| [>] | A5: run every phase gate that exists on each trunk head the manager announces; report PASS lines or the first failure | gate only | none | gate line per phase in `docs/STATUS.md` |
 
 ## sonnet-1
 
 | | Task | Files | After | Done when |
 |---|---|---|---|---|
-| [x] | I1: no sideways scroll | | | verified |
-| [x] | I2: merge sonnet-3, phase 7 on the async solver | | | verified |
-| [x] | I1b: header matches the baseline | | | done by the manager |
-| [>] | I4: `qp-kkt`, `enclosure`, `gap` checks | `tests/oracle/check-cert.mjs` and its test | none | bad certificates rejected |
-| [!] | I5: wire phase 5, using `draft/solve-quadratic.mjs` and `draft/solve-roots.mjs` on main | `src/engine/solve.js`, phase 5 modules | S2 | `x between 0.1 and 2` solves, results go through `certify` |
-| [!] | I6: phase 6 language and units | `src/engine/parse/`, `src/engine/model/` | S3 | existing sheets keep their meaning |
-| [!] | I7: phase 7 leftovers, phase 8 | `.github/`, `docs/ARCHITECTURE.md`, phase 7 files | I5, I6 | plot description, print test, worker update test, CI green |
+| [>] | I5a: merge `origin/trunk`. Trunk's `certify.js` has its own `qp-kkt` checker and the `milp` checker; yours has `exact-nonlinear.js`. Keep one `qp-kkt` checker (yours if you prefer, with trunk's tests passing), keep `milp`, keep `enclosure` and `gap`. Trunk's producer for `qp-kkt` is `quadraticProof` in `solve.js` | `src/engine/audit/`, tests | none | gate, browser 25/25, `compare.mjs` `new=0` on the merge |
+| [!] | I5b: bounded and nonlinear roots: `x between 0.1 and 2` read as decimals, equation systems isolated with `isolateRoots`, boxes emitted as an `enclosure` certificate, label "proven enclosed". Hook in `solve.js` limited to about 30 lines; new code in `src/engine/solvers/roots-sheet.js` | as stated | I5a | roots sheets from `draft/solve-roots.mjs` on main answer with an enclosure; a wrong box is refused by the checker |
+| [!] | I5c: convex goals that are not quadratic: `gap` certificates for one goal over a box | `src/engine/solvers/`, hook as above | I5b | gap certificate accepted by the checker and the oracle |
 
 ## sonnet-3
 
 | | Task | Files | After | Done when |
 |---|---|---|---|---|
-| [x] | S1: certificate acceptance | | | in trunk, gate PASS |
-| [>] | S2b: phase 3 leftovers: sensitivity and explain infeasible, shown on the page | `src/engine/{solve,result,view}.js`, `src/ui/{rows,verdict}.js` | none | both visible, quality bar met |
-| [!] | S3: `budget N` sheet line, then hand `parse/` and `model/` to sonnet-1 | `parse/statements.js`, `model/build.js`, `solve.js` | S2 | budget stop gives a labelled partial result |
+| [>] | S2c: your whole-number step 2 is already on trunk. Merge trunk, drop your duplicate, and run your `milp-cert.test.mjs` against trunk's implementation as extra tests and mutants; fix trunk's code only where one of them shows a real fault | `src/engine/audit/certify.js`, `src/engine/solvers/lp/exact.js`, tests | none | your tests pass or each difference is explained |
+| [>] | S2d: finish explain-infeasible and sensitivity: a suggested fix per conflict (`conflict.fix`, the cheapest single change in nice numbers), "how far each input can move" (`sensitivity.inputs`), conflict lines marked in the editor. Hook is `src/engine/analysis/report.js`; UI in `src/ui/rows.js` and `src/ui/verdict.js` | as stated | S2c | each shows on the page, comparison `new=0` |
+| [!] | S3: `budget N` sheet line | `solve.js` hook, `budget.js` | S2d | labelled partial result |
 
 ## Waiting on the owner
 
