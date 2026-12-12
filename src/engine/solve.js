@@ -16,7 +16,10 @@ import { analyse } from './analysis/report.js';
 
 const EXACT_WORK = 3e7;
 
-function exactProof(M, out) {
+const WHOLE_NODES = 300;
+
+function exactProof(M, out, nodes) {
+  if (M.ints.length && nodes > WHOLE_NODES) return null;
   const problem = exactProblem(M);
   if (!problem || problem.inexact || problem.n * problem.rows.length > 2500) return null;
   const budget = new Budget(EXACT_WORK);
@@ -38,7 +41,7 @@ export function solve(M, options = {}) {
   const audit = x => { const E = M.run(x); let v = 0; for (const c of M.cons) { const d = (c.l(E) - c.r(E)) * c.s; v = Math.max(v, c.op === '=' ? Math.abs(d) : c.op === '<' ? d : -d); } for (const i of M.ints) v = Math.max(v, Math.abs(x[i] - Math.round(x[i]))); return v; };
   const fin = (status, x) => {
     const out = makeResult(M, R, status, x, M.run(x), performance.now() - t0);
-    const proof = R.legacy === 'proven' ? exactProof(M, out) : null;
+    const proof = R.legacy === 'proven' ? exactProof(M, out, R.nodes) : null;
     const certificate = proof ? proof.certificate : null;
     const overrides = T.set > 0 && certificate !== null && certificate.kind === 'lp-infeasible' && out.status !== 'infeasible';
     if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
