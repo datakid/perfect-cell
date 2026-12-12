@@ -193,6 +193,25 @@ Mutants: M109 and M119 rewritten for the changed code; M122 (retry in the nodes)
 
 `tests/mutants.json` now also lists sonnet-3's M10, M11, M13 to M16 (strings from `docs/coordination/sonnet-3.md`, phases 3 and 4 as given there), M8 (the client paints without the sequence check, phase 2, `src/ui/solver-client.js`) and two `certify.js` mutants: M12 (an exact certificate is accepted without checking that it belongs to the result, `agrees` dropped) and M12b (the cap to `verified` for inexact input removed), both phase 3. Each was run against the merged tree and all nine are killed by the unit suite. 123 mutants in all. `tests/mutants.json` relocked, `099c9ed59cd478ee1d5c6f1caa7d317517e3e122827c2721fd1f595b8ffee730` to `ce099556ab0d13aab43fcfbf9a7d3580ab384a4bfcce26e1f5e54f12a6a2df7e`.
 
+## A3: gate lines and the draft's known gaps
+
+Corpus cases for the gaps listed in `draft/HANDOFF.md` of `gpt-6.2-sol-draft` (family `draft`, `tests/corpus/draft.json`, locked with `--lock-new`): `draft-001` a name followed by a bracket is a product (`z = x(y+1)` with x = 3, y = 2 gives 9), `draft-002` a name that appears only on a display line is free and is not reported as solved or 0, `draft-003` a root between 0.1 and 2 (not dyadic ends) solves, `x ^ 2 = 1.5` gives sqrt(1.5) at trust `verified`, `draft-004` the same sheet at phase 5 must reach `enclosed` (plan item 3). The unknown-function gap is already pinned by golden `g7-sqr` (so no separate case: the corpus differential test and the known-failures list only take the `adv` and `words` families). The fourth gap, `sw.js` precaching the split outputs, is not a sheet; it belongs with the sharing and install work.
+
+`draft-004` fails from phase 5 on until phase 5 is wired (board task I5): that is the intended state, not a loosened gate. Gate lines on the merged tree (`sonnet-a` after merging trunk), `node tools/check.mjs --phase N`:
+
+```
+phase 0  lint=ok unit=908/908 props=29/29 corpus=66/66 (warn 0, expected-fail 5) golden=74/74 parity=na lock=ok RESULT=PASS
+phase 1  lint=ok unit=908/908 props=29/29 corpus=69/69 (warn 0) golden=74/74 parity=ok lock=ok RESULT=PASS
+phase 2  lint=ok unit=908/908 props=29/29 corpus=69/69 (warn 0) golden=74/74 parity=ok lock=ok RESULT=PASS
+phase 3  lint=ok unit=908/908 props=29/29 corpus=69/69 (warn 0) golden=74/74 parity=ok lock=ok RESULT=PASS
+phase 4  lint=ok unit=908/908 props=29/29 corpus=69/69 (warn 0) golden=74/74 parity=ok lock=ok RESULT=PASS
+phase 5  lint=ok unit=908/908 props=29/29 corpus=69/70 (warn 0) golden=74/74 parity=ok lock=ok RESULT=FAIL  (CORPUS draft-004 trust verified is below enclosed)
+phase 6  lint=ok unit=908/908 props=29/29 corpus=69/70 (warn 0) golden=74/74 parity=ok lock=ok RESULT=FAIL  (the same case)
+phase 7  lint=ok unit=908/908 props=29/29 corpus=69/70 (warn 0) golden=74/74 parity=ok lock=ok RESULT=FAIL  (the same case)
+```
+
+The comparison with the original app (`docs/coordination/compare.mjs` from the manager branch) on `sonnet-a` before these corpus cases: `COMPARE sheets=140 accepted=121 open=0 new=0 RESULT=PASS`.
+
 ## Needs human
 
 1. Resolved: the user confirmed, in the notes of `sonnet-1`, that `plan/BUILD-PLAN.md` does not exist and no more files are coming. The step order derived from `PLAN.md` section 4, `CONTRACTS.md` and `TESTS.md` stands. Decisions that `PLAN.md` lists under "Must decide" are made by the builder who owns that item and written in that builder's notes file.
