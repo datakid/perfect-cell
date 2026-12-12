@@ -208,6 +208,8 @@ footer span:before{content:"";display:inline-block;width:5px;height:5px;margin-r
 .acts .dd{position:static}
 .card:has(.menu.open){position:relative;z-index:21;overflow:visible}
 @media print{.acts{display:none}}
+.worth{margin-top:14px}
+.worth .cap{display:block;margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -1187,7 +1189,7 @@ function affine(n, ctx) {
   }
 }
 
-const MAX_POWER = 64;
+const MAX_POWER = 512;
 
 const scaleQ = (f, k) => ({ c0: Q.mul(f.c0, k), coef: new Map([...f.coef].map(([i, v]) => [i, Q.mul(v, k)])) });
 const shrinkQ = (f, k) => ({ c0: Q.div(f.c0, k), coef: new Map([...f.coef].map(([i, v]) => [i, Q.div(v, k)])) });
@@ -1714,7 +1716,8 @@ const ZERO = { n: 0n, d: 1n };
 const ONE = { n: 1n, d: 1n };
 const KINDS_OF = { optimal: ['lp-optimal', 'milp'], solved: ['lp-feasible', 'lp-optimal', 'milp'], infeasible: ['lp-infeasible', 'milp'], unbounded: ['lp-unbounded'] };
 const OPERATOR = { '<': '<=', '>': '>=', '=': '=' };
-const MAX_POWER = 64;
+const MAX_POWER = 512;
+const MAX_BITS = 20000;
 const MAX_EXPONENT = 400;
 const AGREE = { n: 1n, d: 1000000000n };
 
@@ -1826,15 +1829,18 @@ function affineReader(M) {
       }
       case 'pow': {
         const k = read(node.b);
-        if (!isConstant(k) || k.c.d !== 1n || k.c.n < 0n || k.c.n > BigInt(MAX_POWER)) throw new Unsupported('power');
-        const times = Number(k.c.n);
+        if (!isConstant(k) || k.c.d !== 1n || abs(k.c).n > BigInt(MAX_POWER)) throw new Unsupported('power');
+        const times = Number(abs(k.c).n);
         if (times === 0) return constant(ONE);
         const base = read(node.a);
-        if (times === 1) return base;
+        if (times === 1 && k.c.n > 0n) return base;
         if (!isConstant(base)) throw new Unsupported('power of an unknown');
-        let out = ONE;
-        for (let i = 0; i < times; i++) out = mul(out, base.c);
-        return constant(out);
+        const width = Math.max(abs(base.c).n.toString(2).length, base.c.d.toString(2).length);
+        if (width * times > MAX_BITS) throw new Unsupported('size');
+        const e = BigInt(times);
+        const top = abs(base.c).n ** e;
+        const out = { n: base.c.n < 0n && times % 2 === 1 ? -top : top, d: base.c.d ** e };
+        return constant(k.c.n < 0n ? ratio(out.d, out.n) : out);
       }
       default:
         throw new Unsupported(node.t);
@@ -3039,6 +3045,553 @@ function exactProblem(M) {
 }
 return { BIT_CAP, slackBounds, fromFloats, verifyFeasible, verifyOptimal, verifyInfeasible, verifyUnbounded, solveExact, certificateOf, proveWhole, exactProblem };
 })();
+const __m_engine_analysis_infeasible = (() => {
+'use strict';
+const { Q } = __m_engine_num_rational;
+const { solveExact, exactProblem } = __m_engine_solvers_lp_exact;
+const ZERO = Q.from(0);
+const ONE = Q.from(1);
+const MAX_SOLVES = 60;
+const MAX_PLACES = 12;
+const NICE_SLACK = Q.ratio(1n, 10n);
+
+function counter(options) {
+  return { solves: 0, limit: options.maxSolves ?? MAX_SOLVES, budget: options.budget };
+}
+
+function ownersOf(problem, owners) {
+  const pick = (list, size) => Array.from({ length: size }, (_, k) => list?.[k] ?? null);
+  return { rows: pick(owners.rows, problem.rows.length), lo: pick(owners.lo, problem.n), hi: pick(owners.hi, problem.n) };
+}
+
+function subset(problem, owners, kept) {
+  const keep = line => line === null || kept.has(line);
+  return {
+    n: problem.n,
+    rows: problem.rows.filter((_, i) => keep(owners.rows[i])),
+    lo: problem.lo.map((v, j) => (keep(owners.lo[j]) ? v : null)),
+    hi: problem.hi.map((v, j) => (keep(owners.hi[j]) ? v : null)),
+    c: problem.c.map(() => ZERO)
+  };
+}
+
+function judge(ctx, problem) {
+  if (ctx.solves >= ctx.limit) return { status: 'limit' };
+  ctx.solves++;
+  return solveExact(problem, ctx.budget);
+}
+
+function verdict(ctx, problem, owners, kept) {
+  const r = judge(ctx, subset(problem, owners, kept));
+  return r.status === 'infeasible' ? 'infeasible' : r.status === 'optimal' ? 'feasible' : 'unknown';
+}
+
+function support(problem, owners, result) {
+  const lines = new Set();
+  if (result.crossed !== undefined) lines.add(owners.lo[result.crossed]).add(owners.hi[result.crossed]);
+  else {
+    result.farkas.forEach((y, i) => {
+      if (!Q.isZero(y)) lines.add(owners.rows[i]);
+    });
+    for (let j = 0; j < problem.n; j++) {
+      let g = ZERO;
+      result.farkas.forEach((y, i) => {
+        if (!Q.isZero(y) && !Q.isZero(problem.rows[i].a[j])) g = Q.add(g, Q.mul(y, problem.rows[i].a[j]));
+      });
+      lines.add(Q.sign(g) > 0 ? owners.hi[j] : Q.sign(g) < 0 ? owners.lo[j] : null);
+    }
+  }
+  lines.delete(null);
+  return lines;
+}
+
+function allLines(owners) {
+  const lines = new Set([...owners.rows, ...owners.lo, ...owners.hi]);
+  lines.delete(null);
+  return lines;
+}
+
+function explainInfeasible(problem, ownersIn, options = {}) {
+  const owners = ownersOf(problem, ownersIn);
+  const ctx = counter(options);
+  const everything = allLines(owners);
+  const first = judge(ctx, subset(problem, owners, everything));
+  if (first.status !== 'infeasible') return null;
+  let kept = support(problem, owners, first);
+  if (verdict(ctx, problem, owners, kept) !== 'infeasible') kept = everything;
+  for (const line of [...kept].sort((a, b) => a - b)) {
+    const trial = new Set(kept);
+    trial.delete(line);
+    const v = verdict(ctx, problem, owners, trial);
+    if (v === 'infeasible') kept = trial;
+  }
+  if (verdict(ctx, problem, owners, kept) !== 'infeasible') return null;
+  for (const line of kept) {
+    const trial = new Set(kept);
+    trial.delete(line);
+    if (verdict(ctx, problem, owners, trial) !== 'feasible') return null;
+  }
+  const lines = [...kept].sort((a, b) => a - b);
+  return {
+    lines,
+    rows: problem.rows.map((_, i) => i).filter(i => kept.has(owners.rows[i])),
+    bounds: problem.lo.flatMap((_, j) => [kept.has(owners.lo[j]) ? { var: j, side: 'lo' } : null, kept.has(owners.hi[j]) ? { var: j, side: 'hi' } : null]).filter(Boolean),
+    solves: ctx.solves
+  };
+}
+
+function floorQ(v) {
+  const q = v.n / v.d;
+  return v.n < 0n && q * v.d !== v.n ? q - 1n : q;
+}
+
+function roundAway(value, from, places) {
+  const step = Q.ratio(1n, 10n ** BigInt(places));
+  const scaled = Q.div(value, step);
+  const down = floorQ(scaled);
+  const up = Q.cmp(Q.from(down), scaled) === 0 ? down : down + 1n;
+  return Q.mul(Q.from(Q.cmp(value, from) > 0 ? up : down), step);
+}
+
+function niceValue(from, to) {
+  const change = Q.abs(Q.sub(to, from));
+  for (let places = 0; places <= MAX_PLACES; places++) {
+    const candidate = roundAway(to, from, places);
+    if (Q.cmp(Q.abs(Q.sub(candidate, to)), Q.mul(change, NICE_SLACK)) <= 0) return candidate;
+  }
+  return to;
+}
+
+function replaced(problem, target, value) {
+  if (target.kind === 'row') return { ...problem, rows: problem.rows.map((r, i) => (i === target.row ? { ...r, b: value } : r)) };
+  const key = target.side === 'lo' ? 'lo' : 'hi';
+  return { ...problem, [key]: problem[key].map((v, j) => (j === target.var ? value : v)) };
+}
+
+function without(problem, target) {
+  if (target.kind === 'row') return { ...problem, rows: problem.rows.filter((_, i) => i !== target.row) };
+  const key = target.side === 'lo' ? 'lo' : 'hi';
+  return { ...problem, [key]: problem[key].map((v, j) => (j === target.var ? null : v)) };
+}
+
+function unit(n, j, sign) {
+  return Array.from({ length: n }, (_, k) => (k === j ? sign : ZERO));
+}
+
+function constantOf(problem, target) {
+  return target.kind === 'row' ? problem.rows[target.row].b : target.side === 'lo' ? problem.lo[target.var] : problem.hi[target.var];
+}
+
+function direction(problem, target) {
+  if (target.kind === 'row') return { vector: problem.rows[target.row].a, at: target.row, op: problem.rows[target.row].op };
+  return { vector: unit(problem.n, target.var, ONE), at: -1, op: target.side === 'lo' ? '>=' : '<=' };
+}
+
+function boundary(ctx, problem, target, from) {
+  const { vector, op } = direction(problem, target);
+  const rest = without(problem, target);
+  const low = op !== '>=';
+  const high = op !== '<=';
+  const probe = sign => judge(ctx, { ...rest, c: vector.map(v => (sign > 0 ? v : Q.neg(v))) });
+  let best = null;
+  if (low) {
+    const r = probe(1);
+    if (r.status === 'limit') return null;
+    if (r.status === 'infeasible') return null;
+    if (r.status === 'optimal' && Q.cmp(r.f, from) > 0) best = r.f;
+  }
+  if (high && best === null) {
+    const r = probe(-1);
+    if (r.status === 'limit') return null;
+    if (r.status === 'infeasible') return null;
+    if (r.status === 'optimal' && Q.cmp(Q.neg(r.f), from) < 0) best = Q.neg(r.f);
+  }
+  return best;
+}
+
+function suggestFixes(problem, ownersIn, conflict, options = {}) {
+  const owners = ownersOf(problem, ownersIn);
+  const ctx = counter(options);
+  const targets = [
+    ...conflict.rows.map(row => ({ kind: 'row', row, line: owners.rows[row] })),
+    ...conflict.bounds.map(b => ({ kind: 'bound', var: b.var, side: b.side, line: owners[b.side][b.var] }))
+  ];
+  const found = [];
+  for (const target of targets) {
+    const from = constantOf(problem, target);
+    const to = boundary(ctx, problem, target, from);
+    if (to === null) continue;
+    const feasible = value => judge(ctx, { ...replaced(problem, target, value), c: problem.c.map(() => ZERO) }).status === 'optimal';
+    const nice = niceValue(from, to);
+    const chosen = Q.cmp(nice, to) !== 0 && feasible(nice) ? nice : feasible(to) ? to : null;
+    if (chosen === null) continue;
+    const scale = Q.cmp(Q.abs(from), ONE) > 0 ? Q.abs(from) : ONE;
+    found.push({ ...target, from, to, value: chosen, change: Q.toNumber(Q.div(Q.abs(Q.sub(chosen, from)), scale)) });
+  }
+  return found.sort((a, b) => a.change - b.change || a.line - b.line);
+}
+
+
+function slotsIn(node, out) {
+  if (!node || typeof node !== 'object') return out;
+  if (Array.isArray(node)) {
+    for (const item of node) slotsIn(item, out);
+    return out;
+  }
+  if (node.t === 'var' && Number.isInteger(node.slot)) out.add(node.slot);
+  for (const key of Object.keys(node)) if (key !== 's') slotsIn(node[key], out);
+  return out;
+}
+
+function involvedLines(M, rows) {
+  const defs = new Map(M.defs.map(d => [d.slot, d.ast]));
+  const seen = new Set();
+  const lines = new Set();
+  const visit = slot => {
+    if (seen.has(slot) || !defs.has(slot)) return;
+    seen.add(slot);
+    const ast = defs.get(slot);
+    lines.add(ast.line);
+    for (const next of slotsIn(ast, new Set())) visit(next);
+  };
+  for (const i of rows) for (const slot of slotsIn([M.cons[i].la, M.cons[i].ra], new Set())) visit(slot);
+  return [...lines].sort((a, b) => a - b);
+}
+
+function decimalText(q) {
+  let k = 0;
+  let scale = 1n;
+  while (scale % q.d !== 0n && k < MAX_PLACES) {
+    scale *= 10n;
+    k++;
+  }
+  if (scale % q.d !== 0n) return null;
+  const digits = (q.n < 0n ? -q.n : q.n) * (scale / q.d);
+  const text = digits.toString().padStart(k + 1, '0');
+  const body = k ? text.slice(0, -k) + '.' + text.slice(-k) : text;
+  return (q.n < 0n ? '-' : '') + (body === '' ? '0' : body);
+}
+
+function literalSpan(node) {
+  if (node.t === 'num') return { from: node.s[0], to: node.s[1], sign: 1 };
+  if (node.t === 'neg' && node.a.t === 'num') return { from: node.s[0], to: node.s[1], sign: -1 };
+  return null;
+}
+
+function fixOf(M, found) {
+  for (const target of found) {
+    const k = M.cons[target.row];
+    const left = M.affineExact(k.la);
+    const right = M.affineExact(k.ra);
+    const own = right.coef.size === 0 && Q.isZero(left.c0) ? { node: k.ra, flip: 1 } : left.coef.size === 0 && Q.isZero(right.c0) ? { node: k.la, flip: -1 } : null;
+    const span = own && literalSpan(own.node);
+    if (!span) continue;
+    const insert = decimalText(own.flip < 0 ? Q.neg(target.value) : target.value);
+    if (insert === null) continue;
+    const old = M.lines[k.line].slice(span.from, span.to);
+    return { label: 'Line ' + (k.line + 1) + ': ' + old + ' → ' + insert, line: k.line, from: span.from, to: span.to, insert };
+  }
+  return null;
+}
+
+function conflictOf(M, options = {}) {
+  const problem = exactProblem(M);
+  if (!problem) return null;
+  const owners = { rows: M.cons.map(k => k.line) };
+  const found = explainInfeasible(problem, owners, options);
+  if (!found) return null;
+  const fixes = suggestFixes(problem, owners, found, options);
+  return { lines: found.lines, involved: involvedLines(M, found.rows), fix: fixOf(M, fixes) };
+}
+return { MAX_SOLVES, explainInfeasible, niceValue, suggestFixes, conflictOf };
+})();
+const __m_engine_analysis_sensitivity = (() => {
+'use strict';
+const { Q } = __m_engine_num_rational;
+const { solveExact, slackBounds } = __m_engine_solvers_lp_exact;
+const ZERO = Q.from(0);
+const ONE = Q.from(1);
+const TWO = Q.from(2);
+const MAX_SOLVES = 200;
+const HALVINGS = 10;
+
+const sum = (terms, f) => terms.reduce((s, t, k) => (Q.isZero(t) ? s : Q.add(s, f(t, k))), ZERO);
+
+function invert(M) {
+  const m = M.length;
+  const A = M.map((row, i) => [...row, ...Array.from({ length: m }, (_, j) => (i === j ? ONE : ZERO))]);
+  for (let c = 0; c < m; c++) {
+    let p = c;
+    while (p < m && Q.isZero(A[p][c])) p++;
+    if (p === m) return null;
+    [A[c], A[p]] = [A[p], A[c]];
+    const inv = Q.div(ONE, A[c][c]);
+    A[c] = A[c].map(v => (Q.isZero(v) ? v : Q.mul(v, inv)));
+    for (let i = 0; i < m; i++) {
+      if (i === c) continue;
+      const f = A[i][c];
+      A[i] = A[i].map((v, j) => (Q.isZero(A[c][j]) ? v : Q.sub(v, Q.mul(f, A[c][j]))));
+    }
+  }
+  return A.map(r => r.slice(m));
+}
+
+const times = (M, v) => M.map(row => sum(row, (a, k) => Q.mul(a, v[k])));
+
+function transposed(M) {
+  return M.length ? M[0].map((_, j) => M.map(row => row[j])) : [];
+}
+
+function column(problem, j) {
+  const n = problem.n;
+  return problem.rows.map((r, i) => (j < n ? r.a[j] : i === j - n ? ONE : ZERO));
+}
+
+function bounds(problem) {
+  const slacks = problem.rows.map(r => slackBounds(r.op));
+  return { lo: [...problem.lo, ...slacks.map(s => s.lo)], hi: [...problem.hi, ...slacks.map(s => s.hi)] };
+}
+
+function frame(problem, result) {
+  if (!result || result.status !== 'optimal' || !result.basis) return null;
+  const { n, rows } = problem;
+  const m = rows.length;
+  const { head, atUpper } = result.basis;
+  if (head.length !== m) return null;
+  const binv = invert(Array.from({ length: m }, (_, i) => head.map(h => column(problem, h)[i])));
+  if (!binv) return null;
+  const { lo, hi } = bounds(problem);
+  const basic = new Set(head);
+  const held = Array.from({ length: n + m }, (_, j) => {
+    if (basic.has(j)) return ZERO;
+    return atUpper[j] ? hi[j] : lo[j] ?? ZERO;
+  });
+  const rest = rows.map(r => Q.sub(r.b, sum(held.slice(0, n), (v, j) => Q.mul(r.a[j], v))));
+  const beta = times(binv, rest);
+  const cost = [...problem.c, ...rows.map(() => ZERO)];
+  const y = times(transposed(binv), head.map(h => cost[h]));
+  const consistent = head.every((h, i) => h >= n || Q.cmp(beta[i], result.x[h]) === 0) && y.every((v, i) => Q.cmp(v, result.y[i]) === 0);
+  return consistent ? { binv, beta, y, head, basic, held, lo, hi, cost, atUpper } : null;
+}
+
+function interval(F, shift) {
+  let low = null;
+  let high = null;
+  F.head.forEach((h, i) => {
+    const w = shift[i];
+    if (Q.isZero(w)) return;
+    const toLo = F.lo[h] === null ? null : Q.div(Q.sub(F.lo[h], F.beta[i]), w);
+    const toHi = F.hi[h] === null ? null : Q.div(Q.sub(F.hi[h], F.beta[i]), w);
+    const [floor, ceil] = Q.sign(w) > 0 ? [toLo, toHi] : [toHi, toLo];
+    if (floor !== null && (low === null || Q.cmp(floor, low) > 0)) low = floor;
+    if (ceil !== null && (high === null || Q.cmp(ceil, high) < 0)) high = ceil;
+  });
+  return [low, high];
+}
+
+function rhsRanging(problem, result, direction) {
+  const F = frame(problem, result);
+  if (!F || direction.length !== problem.rows.length) return null;
+  return { slope: sum(F.y, (v, i) => Q.mul(v, direction[i])), range: interval(F, times(F.binv, direction)) };
+}
+
+function costRanging(problem, result, direction) {
+  const F = frame(problem, result);
+  if (!F || direction.length !== problem.n) return null;
+  const { n, rows } = problem;
+  const cols = Array.from({ length: n + rows.length }, (_, j) => column(problem, j));
+  const dc = [...direction, ...rows.map(() => ZERO)];
+  const yd = times(transposed(F.binv), F.head.map(h => dc[h]));
+  let low = null;
+  let high = null;
+  const raise = edge => {
+    if (low === null || Q.cmp(edge, low) > 0) low = edge;
+  };
+  const lower = edge => {
+    if (high === null || Q.cmp(edge, high) < 0) high = edge;
+  };
+  for (let j = 0; j < n + rows.length; j++) {
+    const fixed = F.lo[j] !== null && F.hi[j] !== null && Q.cmp(F.lo[j], F.hi[j]) === 0;
+    if (fixed) continue;
+    const delta = Q.sub(dc[j], sum(yd, (v, i) => Q.mul(v, cols[j][i])));
+    if (Q.isZero(delta)) continue;
+    const reduced = Q.sub(F.cost[j], sum(F.y, (v, i) => Q.mul(v, cols[j][i])));
+    const edge = Q.neg(Q.div(reduced, delta));
+    if (F.lo[j] === null && F.hi[j] === null) {
+      raise(edge);
+      lower(edge);
+    } else if (F.atUpper[j] === (Q.sign(delta) > 0)) lower(edge);
+    else raise(edge);
+  }
+  return { slope: sum(result.x, (v, j) => Q.mul(v, direction[j])), range: [low, high] };
+}
+
+function withRhs(problem, i, value) {
+  return { ...problem, rows: problem.rows.map((r, k) => (k === i ? { ...r, b: value } : r)) };
+}
+
+function side(ctx, problem, i, sign, f0) {
+  const b0 = problem.rows[i].b;
+  const scale = Q.cmp(Q.abs(b0), ONE) > 0 ? Q.abs(b0) : ONE;
+  let step = Q.div(scale, Q.from(16));
+  const probe = h => {
+    if (ctx.solves >= ctx.limit) return 'stop';
+    ctx.solves++;
+    const r = solveExact(withRhs(problem, i, sign > 0 ? Q.add(b0, h) : Q.sub(b0, h)), ctx.budget);
+    return r.status === 'optimal' ? Q.div(Q.sub(r.f, f0), sign > 0 ? h : Q.neg(h)) : r.status === 'limit' ? 'stop' : null;
+  };
+  for (let k = 0; k < HALVINGS; k++) {
+    const half = Q.div(step, TWO);
+    const full = probe(step);
+    const mid = full === null ? null : probe(half);
+    if (full === 'stop' || mid === 'stop') return 'stop';
+    if (mid !== null && Q.cmp(full, mid) === 0) return full;
+    step = half;
+  }
+  return null;
+}
+
+function rulePrices(problem, result, options = {}) {
+  const F = frame(problem, result);
+  if (!F) return null;
+  const ctx = { solves: 0, limit: options.maxSolves ?? MAX_SOLVES, budget: options.budget };
+  const prices = [];
+  let complete = true;
+  for (let i = 0; i < problem.rows.length; i++) {
+    const r = problem.rows[i];
+    const gap = Q.sub(r.b, sum(r.a, (v, j) => Q.mul(v, result.x[j])));
+    if (!Q.isZero(gap)) continue;
+    const up = side(ctx, problem, i, 1, result.f);
+    const down = side(ctx, problem, i, -1, result.f);
+    if (up === 'stop' || down === 'stop') {
+      complete = false;
+      break;
+    }
+    const price = F.y[i];
+    if (up === null || down === null || Q.cmp(down, price) > 0 || Q.cmp(price, up) > 0) continue;
+    const direction = problem.rows.map((_, k) => (k === i ? ONE : ZERO));
+    const [low, high] = interval(F, times(F.binv, direction));
+    prices.push({ row: i, price, down, up, degenerate: Q.cmp(down, up) !== 0, range: [low === null ? null : Q.add(r.b, low), high === null ? null : Q.add(r.b, high)] });
+  }
+  return { prices, solves: ctx.solves, complete };
+}
+
+function plainNumber(v) {
+  if (!isFinite(v)) return v !== v ? 'undefined' : v > 0 ? '∞' : '−∞';
+  if (Math.abs(v) < 1e-9) return '0';
+  if (Math.abs(v) >= 1e12 || Math.abs(v) < 1e-5) return v.toExponential(4).replace('e+', 'e').replace(/-/g, '−');
+  return (+v.toPrecision(7)).toLocaleString('en-US', { maximumFractionDigits: 7 }).replace('-', '−');
+}
+
+const bound = (q, infinity) => (q === null ? infinity : Q.toNumber(q));
+
+function sensitivityOf(M, problem, result, options = {}) {
+  if (!M.obj) return null;
+  const found = rulePrices(problem, result, options);
+  if (!found) return null;
+  const maximise = M.obj.sign < 0;
+  const own = q => (maximise ? Q.neg(q) : q);
+  const rules = [];
+  for (const p of found.prices) {
+    const price = own(p.price);
+    const below = maximise ? Q.neg(p.up) : p.down;
+    const above = maximise ? Q.neg(p.down) : p.up;
+    if (Q.isZero(price) && Q.isZero(below) && Q.isZero(above)) continue;
+    const range = [bound(p.range[0], -Infinity), bound(p.range[1], Infinity)];
+    const number = Q.toNumber(price);
+    const line = M.cons[p.row].line;
+    const rule = { line, row: p.row, price: number, priceQ: problem.inexact ? null : Q.toString(price) };
+    if (p.degenerate) {
+      rule.down = Q.toNumber(below);
+      rule.up = Q.toNumber(above);
+    }
+    rule.range = range;
+    rule.sentence = 'One more on line ' + (line + 1) + ' ' + (number >= 0 ? 'adds ' : 'removes ') + plainNumber(Math.abs(number)) + ' ' + M.obj.label + '. Holds from ' + plainNumber(range[0]) + ' to ' + plainNumber(range[1]);
+    rules.push(rule);
+  }
+  return { rules, inputs: [] };
+}
+return { MAX_SOLVES, rhsRanging, costRanging, rulePrices, plainNumber, sensitivityOf };
+})();
+const __m_engine_analysis_report = (() => {
+'use strict';
+const { Q } = __m_engine_num_rational;
+const { Budget } = __m_engine_budget;
+const { note } = __m_engine_notes;
+const { explainInfeasible } = __m_engine_analysis_infeasible;
+const { rulePrices } = __m_engine_analysis_sensitivity;
+const WORK = 2e6;
+
+const shown = v => String(+v.toPrecision(7));
+const edge = (q, none) => (q === null ? none : shown(Q.toNumber(q)));
+
+function names(lines) {
+  const one = lines.map(l => l + 1);
+  return one.length === 1 ? 'Line ' + one[0] : 'Lines ' + one.slice(0, -1).join(', ') + ' and ' + one[one.length - 1];
+}
+
+function involvedOf(M, lines) {
+  const used = new Set();
+  for (const k of M.cons) if (lines.includes(k.line)) for (const id of k.ids) used.add(id);
+  const found = [];
+  M.out.forEach((r, line) => {
+    if (r && r.k === 'def' && used.has(r.slot) && !lines.includes(line)) found.push(line);
+  });
+  return found;
+}
+
+function conflictOf(M, problem) {
+  const found = explainInfeasible(problem, { rows: M.cons.map(k => k.line) }, { budget: new Budget(WORK) });
+  return found && found.lines.length ? { lines: found.lines, involved: involvedOf(M, found.lines), fix: null } : null;
+}
+
+function conflictText(c) {
+  const who = names(c.lines);
+  const from = c.involved.length ? names(c.involved).toLowerCase() : '';
+  if (c.lines.length === 1) return c.involved.length ? who + ' cannot hold with the values from ' + from + '. Change one of them.' : who + ' cannot hold on its own. Change or remove it.';
+  return who + ' cannot all hold together' + (c.involved.length ? ', using the values from ' + from : '') + '. Change or remove one of them.';
+}
+
+function sensitivityOf(M, problem, result) {
+  const found = rulePrices(problem, result, { budget: new Budget(WORK) });
+  if (!found) return null;
+  const plain = /^[A-Za-z_]\w*$/.test(M.obj.label);
+  const flip = M.obj.sign < 0 ? -1 : 1;
+  const rules = [];
+  for (const p of found.prices) {
+    const change = Q.toNumber(p.price) * flip;
+    if (change === 0) continue;
+    const line = M.cons[p.row].line;
+    rules.push({
+      line,
+      row: p.row,
+      price: change,
+      priceQ: Q.toString(p.price),
+      down: Q.toNumber(p.down),
+      up: Q.toNumber(p.up),
+      range: [p.range[0] === null ? null : Q.toNumber(p.range[0]), p.range[1] === null ? null : Q.toNumber(p.range[1])],
+      sentence: 'One more on line ' + (line + 1) + (change > 0 ? ' adds ' : ' removes ') + shown(Math.abs(change)) + (plain ? ' ' + M.obj.label : change > 0 ? ' to the goal' : ' from the goal') + '. Holds from ' + edge(p.range[0], '−∞') + ' to ' + edge(p.range[1], '∞')
+    });
+  }
+  return rules.length ? { rules, inputs: [] } : null;
+}
+
+function analyse(M, out, proof) {
+  try {
+    if (out.status === 'infeasible' && !M.ints.length) {
+      const conflict = conflictOf(M, proof.problem);
+      if (!conflict) return;
+      out.conflict = conflict;
+      out.notes.push(note('N_CONFLICT', conflictText(conflict)));
+    } else if (out.status === 'optimal' && out.trust === 'exact' && M.obj && proof.result && proof.result.status === 'optimal') {
+      out.sensitivity = sensitivityOf(M, proof.problem, proof.result);
+    }
+  } catch (e) {
+    if (!(e instanceof RangeError)) throw e;
+  }
+}
+return { analyse };
+})();
 const __m_engine_solve = (() => {
 'use strict';
 const { makeResult } = __m_engine_result;
@@ -3055,15 +3608,18 @@ const { polish } = __m_engine_solvers_numeric;
 const { meterWork, Budget } = __m_engine_budget;
 const { exactProblem, solveExact, certificateOf, proveWhole } = __m_engine_solvers_lp_exact;
 const { residual } = __m_engine_audit_residual;
-const EXACT_WORK = 2e6;
+const { analyse } = __m_engine_analysis_report;
+const EXACT_WORK = 3e7;
 
-function exactCertificate(M, out) {
+function exactProof(M, out) {
   const problem = exactProblem(M);
   if (!problem || problem.inexact || problem.n * problem.rows.length > 2500) return null;
   const budget = new Budget(EXACT_WORK);
   try {
-    if (M.ints.length) return proveWhole(problem, M.ints, out.status === 'infeasible' ? null : out.x, budget);
-    return certificateOf(problem, solveExact(problem, budget));
+    if (M.ints.length) return { problem, certificate: proveWhole(problem, M.ints, out.status === 'infeasible' ? null : out.x, budget) };
+    const result = solveExact(problem, budget);
+    if (result.reason === 'bits') out.notes.push(note('N_EXACT_BITS', 'Numbers grew too large for the exact check, so this answer is verified, not proven exact.'));
+    return { problem, result, certificate: certificateOf(problem, result) };
   } catch (e) {
     if (e instanceof RangeError) return null;
     throw e;
@@ -3077,8 +3633,12 @@ function solve(M, options = {}) {
   const audit = x => { const E = M.run(x); let v = 0; for (const c of M.cons) { const d = (c.l(E) - c.r(E)) * c.s; v = Math.max(v, c.op === '=' ? Math.abs(d) : c.op === '<' ? d : -d); } for (const i of M.ints) v = Math.max(v, Math.abs(x[i] - Math.round(x[i]))); return v; };
   const fin = (status, x) => {
     const out = makeResult(M, R, status, x, M.run(x), performance.now() - t0);
-    const certificate = R.legacy === 'proven' ? exactCertificate(M, out) : null;
-    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: false, sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: T.set > 0 && certificate?.kind === 'lp-infeasible' && out.status !== 'infeasible' });
+    const proof = R.legacy === 'proven' ? exactProof(M, out) : null;
+    const certificate = proof ? proof.certificate : null;
+    const overrides = T.set > 0 && certificate !== null && certificate.kind === 'lp-infeasible' && out.status !== 'infeasible';
+    if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
+    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: false, sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides });
+    if (proof) analyse(M, out, proof);
     return out;
   };
   if (!M.lines.some(l => l.trim())) return fin('empty', []);
@@ -3678,8 +4238,9 @@ function verdict(M, SOL, pv, plot) {
   if (n && st !== 'ask') verdictHtml += '<ul class="ans">' + M.unk.slice(0, 14).map((s, i) => '<li><button class="arow' + (i === Math.min(pv, n - 1) && n > 1 && st !== 'free' ? ' on' : '') + '" data-v="' + i + '"><span>' + esc(M.names[s]) + '</span><b>' + (st === 'free' ? '?' : (good ? '' : '≈ ') + fmt(S.x[i])) + (S.ranges && !S.unique ? '<small>' + fmt(S.ranges[i][0]) + ' to ' + fmt(S.ranges[i][1]) + '</small>' : '') + '</b></button></li>').join('') + '</ul>';
   if (S.alts.length) verdictHtml += '<div class="alts"><span class="cap">Also works</span>' + S.alts.map(a => '<span class="chip2">' + M.unk.map((s, i) => esc(M.names[s]) + ' = ' + fmt(a.x[i])).join(', ') + '</span>').join('') + '</div>';
   verdictHtml += plotHtml(plot, M);
+  if (S.sensitivity) verdictHtml += '<div class="worth"><span class="cap">What a rule is worth</span><ul class="notes">' + S.sensitivity.rules.map(r => '<li>' + esc(r.sentence) + '</li>').join('') + '</ul></div>';
   const notes = [...S.notes, ...infoNotes(M).map(text => ({ text }))];
-  if (notes.length) verdictHtml += '<ul class="notes">' + notes.map(t => '<li>' + esc(t.text === undefined ? t : t.text) + '</li>').join('') + '</ul>';
+  if (notes.length) verdictHtml += '<ul class="notes">' + notes.map(t => '<li' + (t.code === 'N_CONFLICT' ? ' class="why"' : '') + '>' + esc(t.text === undefined ? t : t.text) + '</li>').join('') + '</ul>';
   if (S.method) verdictHtml += '<div class="stat">' + n + ' unknown' + (n === 1 ? '' : 's') + ' · ' + M.cons.length + ' rule' + (M.cons.length === 1 ? '' : 's') + ' · ' + S.runs + ' run' + (S.runs === 1 ? '' : 's') + ' · miss ' + S.resid.toExponential(1) + '<br>' + S.method + '</div>';
   const vb = $('vbody'), key = st + [S.f, ...S.E].map(fmt);
   vb.classList.toggle('tick', key !== vkey); vkey = key; vb.innerHTML = verdictHtml; vb.dataset.t = tr ? S.trust : '';

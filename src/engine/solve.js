@@ -12,16 +12,19 @@ import { polish } from './solvers/numeric.js';
 import { meterWork, Budget } from './budget.js';
 import { exactProblem, solveExact, certificateOf, proveWhole } from './solvers/lp/exact.js';
 import { residual } from './audit/residual.js';
+import { analyse } from './analysis/report.js';
 
-const EXACT_WORK = 2e6;
+const EXACT_WORK = 3e7;
 
-function exactCertificate(M, out) {
+function exactProof(M, out) {
   const problem = exactProblem(M);
   if (!problem || problem.inexact || problem.n * problem.rows.length > 2500) return null;
   const budget = new Budget(EXACT_WORK);
   try {
-    if (M.ints.length) return proveWhole(problem, M.ints, out.status === 'infeasible' ? null : out.x, budget);
-    return certificateOf(problem, solveExact(problem, budget));
+    if (M.ints.length) return { problem, certificate: proveWhole(problem, M.ints, out.status === 'infeasible' ? null : out.x, budget) };
+    const result = solveExact(problem, budget);
+    if (result.reason === 'bits') out.notes.push(note('N_EXACT_BITS', 'Numbers grew too large for the exact check, so this answer is verified, not proven exact.'));
+    return { problem, result, certificate: certificateOf(problem, result) };
   } catch (e) {
     if (e instanceof RangeError) return null;
     throw e;
@@ -35,8 +38,12 @@ export function solve(M, options = {}) {
   const audit = x => { const E = M.run(x); let v = 0; for (const c of M.cons) { const d = (c.l(E) - c.r(E)) * c.s; v = Math.max(v, c.op === '=' ? Math.abs(d) : c.op === '<' ? d : -d); } for (const i of M.ints) v = Math.max(v, Math.abs(x[i] - Math.round(x[i]))); return v; };
   const fin = (status, x) => {
     const out = makeResult(M, R, status, x, M.run(x), performance.now() - t0);
-    const certificate = R.legacy === 'proven' ? exactCertificate(M, out) : null;
-    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: false, sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: T.set > 0 && certificate?.kind === 'lp-infeasible' && out.status !== 'infeasible' });
+    const proof = R.legacy === 'proven' ? exactProof(M, out) : null;
+    const certificate = proof ? proof.certificate : null;
+    const overrides = T.set > 0 && certificate !== null && certificate.kind === 'lp-infeasible' && out.status !== 'infeasible';
+    if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
+    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: false, sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides });
+    if (proof) analyse(M, out, proof);
     return out;
   };
   if (!M.lines.some(l => l.trim())) return fin('empty', []);

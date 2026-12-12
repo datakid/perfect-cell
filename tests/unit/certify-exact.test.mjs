@@ -284,3 +284,11 @@ test('certify: a model or result that cannot be read is a refusal, not an error'
   eq(certify(c.M, { status: 'optimal', x: null, resid: 0 }, good, CTX), 'verified');
   eq(certify(c.M, { status: 'optimal', x: [10, 0], resid: 0 }, { kind: 'lp-optimal', x: null, y: null }, CTX), 'verified');
 });
+
+test('certify: a power that would grow past 20000 bits is refused at once, before it is computed', () => {
+  const M = build('x <= (1.0000000001^250)^500\nmaximize x');
+  const started = performance.now();
+  const trust = certify(M, { status: 'optimal', x: [1], resid: 0 }, { kind: 'lp-optimal', x: ['1'], y: ['-1'] }, CTX);
+  ok(performance.now() - started < 3000, 'took ' + Math.round(performance.now() - started) + ' ms');
+  eq(trust === 'exact', false);
+});

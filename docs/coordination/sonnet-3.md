@@ -161,3 +161,23 @@ Last action: mutation battery of the page orchestration in `src/main.js` through
 ### Quality bar 3 and 4 for the earlier page work (checked by sonnet-3 on 660cd7b)
 - Sideways scroll, legacy, modular page and dist at 320, 360, 390, 768, 1200: 0 px everywhere. Modular page with the examples menu open at the same widths: 0 px.
 - Screenshots of `legacy/index.html` next to the modular page at 390 and 1200 with the default sheet, looked at: same layout, same numbers, same plot, same chips.
+
+### S2 preparation (no repository file changed; measured with a scratch script on sonnet-1 trunk 791994e)
+- Trunk gate on 791994e from my checkout: unit 870/870, props 26/26, corpus 66/66, golden 74/74, PASS. sonnet-1 has merged my work up to 0dfddab (S1 included); my branch now equals the trunk.
+- Method: every example, golden and corpus sheet (147). 97 are linear by the AST, 17 of those have whole numbers (stay on the current path), 80 were solved twice: by `solve()` as it is, and by `exactProblem` + `solveExact` + `certificateOf` + `certify`.
+- Values: 64 compared, 0 differ by more than 1e-6 relative. Statuses: 16 differ, all of them sheets without unknowns (`calc`, `empty`: the early exits of `solve()` must stay first) and the tolerance sheet `x = ?` with `tolerance 1e-3` (old `solved`, exact `infeasible`: this is the §9.5 case, exact first, then the numeric run with `userTolOverride`, trust at most `verified`, note `N_TOL_OVERRIDES_EXACT`).
+- Trust: 61 of the 64 reach `exact`. The other three are the same sheet (examples[1], golden ex2, root-006, the loan with `(1 + rate)^-months`, months = 360): the power is past the 64 cap of `eval/affine.js`, so the value enters as a double, `inexactInput` caps it at `verified`, and the checker in `certify.js` refuses the power as well. That is the specified behaviour, not a bug.
+- Time: all 80 sheets, current path 33 ms, exact path 17 ms in total.
+- Open question for the owner (only if the loan example should read `proven exact`): raise the exponent cap from 64 to about 512 in `eval/affine.js` and `certify.js` under a bit-length budget; the numbers stay below 10 000 bits. Not done, it changes a number in `plan/CONTRACTS.md` section 9.1.
+- What S2 needs from others: A2 and I3 on the board, then `solve.js` released (sonnet-a's p1.s8 head b855130 changed `solve.js` on the numeric path only; the LP branch it will touch is the `relax`/`linear`/`simplex` part).
+
+### S2 step 1 of 4: tolerance rule, loan sheets, bit cap, exact work (c1e0594)
+- Gate PASS: unit 924/924, props 29/29, corpus 66/66, golden 74/74, lint ok. Browser 25/25. COMPARE sheets=140 accepted=104 open=21 new=1; OPEN BY TASK S2=17 I1=4 (S2 was 20, A1d is gone after the merge). The one new line is `tol4 notes`, see below.
+- Files: `src/engine/solve.js` (tolerance rule, `N_EXACT_BITS`, `EXACT_WORK` 2e6 to 3e7), `src/engine/audit/certify.js` (powers), `src/engine/eval/affine.js` (`MAX_POWER` 64 to 512; the number is not in CONTRACTS), tests `solve-exact` (new), `certify-exact`, `affine-exact`, `certify`, `engine-split`.
+- tol2 now exact: a tolerance line caps trust only in the case of section 9.5 (exact says infeasible, the numeric run finds a point within tolerance). Before, any tolerance line capped at verified.
+- tol4 stays verified by contract and now carries `N_TOL_OVERRIDES_EXACT` (`Exactly infeasible; within tolerance 1e−3 at these values`). Manager: this is the `tol4 notes` NEW line; please add it to `accepted.json`. `engine-split.test.mjs` tolerates exactly that note on tol4 and asserts it is there once.
+- ex2 and root-006 (the loan) are proven exact, in about 25 ms. The cap of 512 keeps (1 + rate)^-360 exact (4046 bits, under the 4096-bit cap). The checker takes negative exponents and one BigInt power with a 20000-bit bound.
+- `N_EXACT_BITS` (`Numbers grew too large for the exact check, so this answer is verified, not proven exact.`) is emitted once when the exact run stops on the 4096-bit cap. The wording is mine; section 9.3 only names the code.
+- Exact work: dense LPs inside the 2500-cell guard need up to 1.3e7 units (about 100 ms) with whole-number coefficients, up to 2e8 with nine-digit decimals; at 3e7 the first group is exact and the second stays verified. Worst case added per solve about 0.3 s, in the worker.
+- Changed old tests: `certify.test.mjs` `x = 1, tolerance 1e-5, x + y = 4` verified to exact (follows section 9.5, same step); `affine-exact.test.mjs` pins 512/513 instead of 64/65.
+- Mutants of the new code: 21, 18 killed; survivors are `status !== 'infeasible'` against `solved || optimal` (the same set) and `M.ints.length ||` (no effect until whole-number certificates, step 2).
