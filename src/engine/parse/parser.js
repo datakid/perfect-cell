@@ -32,7 +32,7 @@ export function parse(tokens, line = 0) {
   const primary = () => {
     const k = tokens[p++];
     if (!k) return fail(k);
-    if (k.t === 'num') return node('num', [k.from, k.to], line, { v: k.v, text: k.text });
+    if (k.t === 'num') return node('num', [k.from, k.to], line, k.date ? { v: k.v, text: String(k.v), date: true } : { v: k.v, text: k.text });
     if (op(k, '(')) {
       const a = add();
       close();

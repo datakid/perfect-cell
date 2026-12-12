@@ -1,5 +1,21 @@
 const NUM = /(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/iy;
 const IDENT = /[A-Za-z_]\w*/y;
+const DATE = /(\d{4})-(\d{2})-(\d{2})/y;
+
+function dayNumber(y, m, d) {
+  y = +y;
+  m = +m;
+  d = +d;
+  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const length = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
+  if (y < 1000 || m < 1 || m > 12 || d < 1 || d > length) return null;
+  const shifted = m <= 2 ? y - 1 : y;
+  const era = Math.floor(shifted / 400);
+  const yoe = shifted - era * 400;
+  const doy = Math.floor((153 * (m + (m > 2 ? -3 : 9)) + 2) / 5) + d - 1;
+  return era * 146097 + yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy - 719468;
+}
+
 const PAIRS = new Set(['<=', '>=', '=<', '=>', '==']);
 
 export function lex(src, a = 0, b = src.text.length) {
@@ -18,6 +34,17 @@ export function lex(src, a = 0, b = src.text.length) {
       out.push({ t: 'phrase', v, text: v, raw: line.slice(from[i], to[i]), from: from[i], to: to[i] });
       i = j;
       continue;
+    }
+    DATE.lastIndex = i;
+    const when = DATE.exec(text);
+    if (when && !/[\w.]/.test(text[i - 1] ?? '') && !/^(\d|\.\d)/.test(text.slice(i + 10, i + 12))) {
+      const days = dayNumber(when[1], when[2], when[3]);
+      if (days !== null) {
+        push('num', days, i, i + 10);
+        out[out.length - 1].date = true;
+        i += 10;
+        continue;
+      }
     }
     let end = i;
     NUM.lastIndex = i;

@@ -432,6 +432,22 @@ const __m_engine_parse_lexer = (() => {
 'use strict';
 const NUM = /(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/iy;
 const IDENT = /[A-Za-z_]\w*/y;
+const DATE = /(\d{4})-(\d{2})-(\d{2})/y;
+
+function dayNumber(y, m, d) {
+  y = +y;
+  m = +m;
+  d = +d;
+  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const length = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
+  if (y < 1000 || m < 1 || m > 12 || d < 1 || d > length) return null;
+  const shifted = m <= 2 ? y - 1 : y;
+  const era = Math.floor(shifted / 400);
+  const yoe = shifted - era * 400;
+  const doy = Math.floor((153 * (m + (m > 2 ? -3 : 9)) + 2) / 5) + d - 1;
+  return era * 146097 + yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy - 719468;
+}
+
 const PAIRS = new Set(['<=', '>=', '=<', '=>', '==']);
 
 function lex(src, a = 0, b = src.text.length) {
@@ -450,6 +466,17 @@ function lex(src, a = 0, b = src.text.length) {
       out.push({ t: 'phrase', v, text: v, raw: line.slice(from[i], to[i]), from: from[i], to: to[i] });
       i = j;
       continue;
+    }
+    DATE.lastIndex = i;
+    const when = DATE.exec(text);
+    if (when && !/[\w.]/.test(text[i - 1] ?? '') && !/^(\d|\.\d)/.test(text.slice(i + 10, i + 12))) {
+      const days = dayNumber(when[1], when[2], when[3]);
+      if (days !== null) {
+        push('num', days, i, i + 10);
+        out[out.length - 1].date = true;
+        i += 10;
+        continue;
+      }
     }
     let end = i;
     NUM.lastIndex = i;
@@ -630,7 +657,7 @@ function parse(tokens, line = 0) {
   const primary = () => {
     const k = tokens[p++];
     if (!k) return fail(k);
-    if (k.t === 'num') return node('num', [k.from, k.to], line, { v: k.v, text: k.text });
+    if (k.t === 'num') return node('num', [k.from, k.to], line, k.date ? { v: k.v, text: String(k.v), date: true } : { v: k.v, text: k.text });
     if (op(k, '(')) {
       const a = add();
       close();
@@ -4310,6 +4337,7 @@ return { build, solve, toJSON, fromJSON, version, examples, spec };
 /*ENGINE-END*/
 const __m_engine_view = (() => {
 'use strict';
+const { children } = __m_engine_parse_ast;
 const GOOD = ['solved', 'optimal', 'calc'];
 const PLOTTED = ['solved', 'optimal', 'infeasible'];
 const STEPS = 96;
@@ -4331,11 +4359,39 @@ function unknownView(M, R, row, good) {
   return view;
 }
 
+function dateCount(M, n, seen) {
+  switch (n.t) {
+    case 'num':
+      return n.date ? 1 : 0;
+    case 'neg':
+      return -dateCount(M, n.a, seen);
+    case 'pct':
+      return dateCount(M, n.a, seen);
+    case 'add':
+      return dateCount(M, n.a, seen) + dateCount(M, n.b, seen);
+    case 'sub':
+      return dateCount(M, n.a, seen) - dateCount(M, n.b, seen);
+    case 'var':
+    case 'ref': {
+      const d = seen.has(n.slot) ? null : M.defs.find(k => k.slot === n.slot);
+      if (!d) return 0;
+      seen.add(n.slot);
+      const c = dateCount(M, d.ast, seen);
+      seen.delete(n.slot);
+      return c;
+    }
+    default:
+      return children(n).some(k => dateCount(M, k, seen) !== 0) ? NaN : 0;
+  }
+}
+
 function lineView(M, R, row, i, good) {
   const E = R.E;
   switch (row.k) {
-    case 'def':
-      return { k: 'def', value: E[row.slot] };
+    case 'def': {
+      const d = M.defs.find(k => k.slot === row.slot);
+      return d && Number.isFinite(E[row.slot]) && dateCount(M, d.ast, new Set([row.slot])) === 1 ? { k: 'def', value: E[row.slot], date: true } : { k: 'def', value: E[row.slot] };
+    }
     case 'val':
       return { k: 'val', value: row.f(E) };
     case 'decl':
@@ -4577,6 +4633,8 @@ const OPS = { '=': '=', '<': '≤', '>': '≥' };
 
 const val = (v, c) => '<span class="' + c + '" data-c="' + v + '">' + fmt(v) + '</span>';
 
+const dayText = days => (Math.abs(days) < 2.9e6 ? new Date(Math.floor(days) * 86400000).toISOString().slice(0, 10) : fmt(days));
+
 const quiet = text => '<span class="m" style="margin:0">' + text + '</span>';
 
 function consHtml(cons) {
@@ -4591,6 +4649,7 @@ function unknownHtml(view) {
 function cell(view) {
   switch (view.k) {
     case 'def':
+      return view.date ? '<span class="v" data-c="' + view.value + '">' + dayText(view.value) + '</span>' : val(view.value, 'v');
     case 'val':
       return val(view.value, 'v');
     case 'decl':
