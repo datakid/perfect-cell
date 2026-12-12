@@ -72,20 +72,22 @@ test('affineExact: named constants, functions and fractional powers go through d
   }
 });
 
-test('affineExact: huge powers and exponents out of range are flagged rather than expanded', () => {
+test('affineExact: powers up to 512 in either direction are exact, beyond that they are flagged rather than expanded', () => {
   const M = build('2 ^ 100 * x <= 1');
-  const f = M.affineExact(M.cons[0].la);
-  eq(M.inexactInput(), true);
-  eq(Q.toNumber(f.coef.get(0)), 2 ** 100);
-  const over = build('2 ^ 65 * x <= 1');
-  eq(Q.toNumber(over.affineExact(over.cons[0].la).coef.get(0)), 2 ** 65);
+  eq(Q.toString(M.affineExact(M.cons[0].la).coef.get(0)), '1267650600228229401496703205376');
+  eq(M.inexactInput(), false);
+  const over = build('2 ^ 513 * x <= 1');
+  eq(Q.toNumber(over.affineExact(over.cons[0].la).coef.get(0)), 2 ** 513);
   eq(over.inexactInput(), true);
-  const negative = build('2 ^ -65 * x <= 1');
+  const negative = build('2 ^ -513 * x <= 1');
   negative.affineExact(negative.cons[0].la);
   eq(negative.inexactInput(), true);
-  const N = build('2 ^ 64 * x <= 1');
-  eq(Q.toString(N.affineExact(N.cons[0].la).coef.get(0)), '18446744073709551616');
+  const N = build('2 ^ 512 * x <= 1');
+  eq(Q.toString(N.affineExact(N.cons[0].la).coef.get(0)), (2n ** 512n).toString());
   eq(N.inexactInput(), false);
+  const D = build('2 ^ -512 * x <= 1');
+  eq(Q.toString(D.affineExact(D.cons[0].la).coef.get(0)), '1/' + (2n ** 512n).toString());
+  eq(D.inexactInput(), false);
 });
 
 test('affineExact: non-affine expressions are refused the same way as the float form', () => {

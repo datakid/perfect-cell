@@ -10,18 +10,44 @@ import { linear, simplex } from './solvers/lp/tableau.js';
 import { milp } from './solvers/milp.js';
 import { polish } from './solvers/numeric.js';
 import { meterWork, Budget } from './budget.js';
-import { exactProblem, solveExact, certificateOf, proveWhole } from './solvers/lp/exact.js';
+import { exactProblem, exactQuadratic, solveExact, certificateOf, proveWhole } from './solvers/lp/exact.js';
+import { solveQP } from './solvers/qp.js';
+import { Q } from './num/rational.js';
 import { residual } from './audit/residual.js';
+import { analyse } from './analysis/report.js';
 
-const EXACT_WORK = 2e6;
+const EXACT_WORK = 3e7;
 
-function exactCertificate(M, out) {
+const WHOLE_NODES = 300;
+
+function quadraticProof(M, x) {
+  const problem = exactQuadratic(M);
+  if (!problem || problem.inexact) return null;
+  try {
+    const found = solveQP(problem, new Budget(EXACT_WORK), { guess: Array.from(x) });
+    if (found.status !== 'optimal') return null;
+    const text = v => Q.toString(v);
+    return {
+      problem,
+      x: found.x.map(v => Q.toNumber(v)),
+      certificate: { kind: 'qp-kkt', x: found.x.map(text), lam: found.y.map(text), active: found.active, H: problem.H.map(r => r.map(text)), psd: 'exact' }
+    };
+  } catch (e) {
+    if (e instanceof RangeError) return null;
+    throw e;
+  }
+}
+
+function exactProof(M, out, nodes) {
+  if (M.ints.length && nodes > WHOLE_NODES) return null;
   const problem = exactProblem(M);
   if (!problem || problem.inexact || problem.n * problem.rows.length > 2500) return null;
   const budget = new Budget(EXACT_WORK);
   try {
-    if (M.ints.length) return proveWhole(problem, M.ints, out.status === 'infeasible' ? null : out.x, budget);
-    return certificateOf(problem, solveExact(problem, budget));
+    if (M.ints.length) return { problem, certificate: proveWhole(problem, M.ints, out.status === 'infeasible' ? null : out.x, budget) };
+    const result = solveExact(problem, budget);
+    if (result.reason === 'bits') out.notes.push(note('N_EXACT_BITS', 'Numbers grew too large for the exact check, so this answer is verified, not proven exact.'));
+    return { problem, result, certificate: certificateOf(problem, result) };
   } catch (e) {
     if (e instanceof RangeError) return null;
     throw e;
@@ -34,9 +60,15 @@ export function solve(M, options = {}) {
   if (T.set) R.notes.push(note('N_TOLERANCE_SET', 'Tolerance set: rules within ' + EXP(T.feas) + ', whole numbers and audit within ' + EXP(T.audit) + '.'));
   const audit = x => { const E = M.run(x); let v = 0; for (const c of M.cons) { const d = (c.l(E) - c.r(E)) * c.s; v = Math.max(v, c.op === '=' ? Math.abs(d) : c.op === '<' ? d : -d); } for (const i of M.ints) v = Math.max(v, Math.abs(x[i] - Math.round(x[i]))); return v; };
   const fin = (status, x) => {
-    const out = makeResult(M, R, status, x, M.run(x), performance.now() - t0);
-    const certificate = R.legacy === 'proven' ? exactCertificate(M, out) : null;
-    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: false, sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: T.set > 0 && certificate?.kind === 'lp-infeasible' && out.status !== 'infeasible' });
+    const quad = status === 'optimal' ? quadraticProof(M, x) : null;
+    const answer = quad ? quad.x : x;
+    const out = makeResult(M, R, status, answer, M.run(answer), performance.now() - t0);
+    const proof = quad || (R.legacy === 'proven' ? exactProof(M, out, R.nodes) : null);
+    const certificate = proof ? proof.certificate : null;
+    const overrides = T.set > 0 && certificate !== null && certificate.kind === 'lp-infeasible' && out.status !== 'infeasible';
+    if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
+    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: false, sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides });
+    if (proof) analyse(M, out, proof);
     return out;
   };
   if (!M.lines.some(l => l.trim())) return fin('empty', []);

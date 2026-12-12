@@ -9,6 +9,9 @@ import { bundle, engineFromDist, collect, parseModule, emit } from '../../tools/
 const ROOT = new URL('../../', import.meta.url).pathname;
 const dist = () => readFileSync(ROOT + 'dist/perfect-cell.html', 'utf8');
 const FIXED = new Set(['g7-arity', 'g7-sqr', 'g1-kink']);
+const TOL_NOTE = 'Exactly infeasible; within tolerance 1e−3 at these values';
+const withoutTolNote = g => (g.notes ? { ...g, notes: g.notes.filter(n => n !== TOL_NOTE) } : g);
+const tolNotes = g => (g.notes ? g.notes.filter(n => n === TOL_NOTE).length : 0);
 const project = r => ({ status: r.status, values: r.values, f: r.f, ranges: r.ranges, unique: r.unique, altCount: r.altCount, notes: r.notes.map(n => (typeof n === 'string' ? n : n.text)).filter(n => !/^Strict < and > are treated|^Nothing marked free\./.test(n)) });
 
 test('the engine gives the oracle snapshot on every golden sheet it was not meant to change', () => {
@@ -16,7 +19,8 @@ test('the engine gives the oracle snapshot on every golden sheet it was not mean
   eq(sheets.length, 74);
   for (const s of sheets) {
     if (FIXED.has(s.id)) continue;
-    const want = legacyAsV2(snapshotSheet(oracle, s.text)), got = v2Normal(snapshotSheet(engine, s.text));
+    const want = legacyAsV2(snapshotSheet(oracle, s.text)), full = v2Normal(snapshotSheet(engine, s.text)), got = withoutTolNote(full);
+    eq(tolNotes(full), s.id === 'tol4' ? 1 : 0, s.id);
     if (isNumericMethod(want)) ok(closeEnough(want, got), s.id + ' is not within 1e-6 of the oracle');
     else eq(canonical(got), canonical(want), s.id);
   }
@@ -42,7 +46,8 @@ test('the engine section of dist, run in a vm, gives the oracle snapshot', () =>
   eq(Object.keys(api).sort(), ['build', 'examples', 'fromJSON', 'solve', 'spec', 'toJSON', 'version']);
   for (const s of readSheets()) {
     if (FIXED.has(s.id)) continue;
-    const want = legacyAsV2(snapshotSheet(oracle, s.text)), got = v2Normal(snapshotSheet(api, s.text));
+    const want = legacyAsV2(snapshotSheet(oracle, s.text)), full = v2Normal(snapshotSheet(api, s.text)), got = withoutTolNote(full);
+    eq(tolNotes(full), s.id === 'tol4' ? 1 : 0, s.id);
     if (isNumericMethod(want)) ok(closeEnough(want, got), s.id + ' is not within 1e-6 of the oracle');
     else eq(canonical(got), canonical(want), s.id);
   }

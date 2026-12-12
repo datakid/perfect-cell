@@ -280,6 +280,7 @@ export function engineGoldenFailures(engine, root = ROOT, phase = 1) {
     else {
       const want = legacyAsV2(snap), got = v2Normal(snapshotSheet(engine, s.text));
       if (phase < 3 && snap.trust === 'proven' && got.trust === 'exact') got.trust = want.trust;
+      if (got.notes) got.notes = got.notes.filter(n => !/^Exactly infeasible; within tolerance/.test(n));
       const same = isNumericMethod(want) ? snapshotClose(want, got) : canonical(got) === canonical(want);
       problems = same ? [] : ['differs from the snapshot'];
     }

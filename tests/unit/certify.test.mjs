@@ -76,7 +76,7 @@ test('solve assigns trust through certify on real sheets', () => {
   eq(trust('x >= 3\nmaximize x'), 'exact');
   eq(trust('x + y = 10\nx >= 7\ny >= 7'), 'exact');
   eq(trust('x^2 = 2\nx >= 0'), 'verified');
-  eq(trust('minimize 1 * (x - 3)^2 + (y + 1)^2'), 'unproven');
+  eq(trust('minimize 1 * (x - 3)^2 + (y + 1)^2'), 'exact');
   eq(trust('x^2 = -1'), 'unproven');
   eq(trust('y <= min(x, 5000)\nmaximize y'), 'unproven');
   eq(trust('x is whole\n2x = 7'), 'exact');
