@@ -131,7 +131,7 @@ export function initPhase7({ ed, seed, get, setText, toast, copy }) {
 
   const mark = () => {
     const { M } = get();
-    if (!M || M.err >= 0 || M.unk.length < 2) return;
+    if (!M || M.err >= 0 || (M.vis ?? M.unk.length) < 2) return;
     for (const el of $('vbody').querySelectorAll('.arow')) {
       el.tabIndex = 0;
       el.setAttribute('role', 'button');
@@ -240,7 +240,7 @@ export function initPhase7({ ed, seed, get, setText, toast, copy }) {
 
   const exportMenuHtml = () => '<button role="menuitem" data-a="csv"><b>CSV</b><span>One row per line with its value</span></button><button role="menuitem" data-a="json"><b>JSON</b><span>The whole result, exact values included</span></button><button role="menuitem" data-a="print"><b>Print</b><span>Sheet and verdict on paper</span></button>';
 
-  const summaryOf = (M, SOL) => (M.err >= 0 || !SOL ? null : verdictSummary(SOL, { names: M.unk.map(s => M.names[s]), goal: M.obj ? M.obj.label : null, format: fmt }));
+  const summaryOf = (M, SOL) => (M.err >= 0 || !SOL ? null : verdictSummary(SOL, { names: M.unk.slice(0, M.vis ?? M.unk.length).map(s => M.names[s]), goal: M.obj ? M.obj.label : null, format: fmt }));
 
   const exportAction = b => {
     flush();

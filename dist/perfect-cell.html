@@ -275,6 +275,7 @@ const CATALOGUE = {
   E_UNKNOWN_CHAR: ['error', a => 'Unexpected character “' + a.c + '”'],
   E_EMPTY_SIDE: ['error', a => 'Missing value ' + a.side + ' ' + a.op],
   E_GUESS_NOT_NUMBER: ['error', () => 'Starting guess must be a number'],
+  E_SET_VALUES: ['error', () => 'A set looks like x in {1, 2, 5}: up to 100 plain numbers'],
   E_IF_CONDITION: ['error', () => 'if needs one comparison: if a > b then … else …'],
   E_LIST_LENGTH: ['error', a => 'The lists have different lengths: ' + a.a + ' and ' + a.b],
   E_LIST_DIVIDE: ['error', () => 'A list cannot be divided by zero'],
@@ -1399,6 +1400,37 @@ function foldLists(P, tables = { found: [] }) {
     for (const c of t.columns) lists.set(c.name, c.items);
     P[t.line] = { ...P[t.line], table: { names: t.names, rows: t.rows } };
   }
+  const mkSet = (p, i) => {
+    const t = p.tokens;
+    if (!t || t.length < 5 || t[0].t !== 'name' || !t[1] || t[1].t !== 'name' || t[1].text.toLowerCase() !== 'in' || !isOp(t[2], '{') || !isOp(t[t.length - 1], '}')) return false;
+    const values = [];
+    let at = 3;
+    for (;;) {
+      const neg = isOp(t[at], '-');
+      if (neg) at++;
+      if (!t[at] || t[at].t !== 'num' || t[at].date) throw new ParseError('E_SET_VALUES', [t[0].from, t[t.length - 1].to]);
+      values.push({ text: t[at].text, neg });
+      at++;
+      if (isOp(t[at], ',')) {
+        at++;
+        continue;
+      }
+      break;
+    }
+    if (at !== t.length - 1) throw new ParseError('E_SET_VALUES', [t[0].from, t[t.length - 1].to]);
+    if (values.length > 100) throw new ParseError('E_SET_VALUES', [t[0].from, t[t.length - 1].to]);
+    P[i] = { k: 'none', comment: P[i].comment, currency: P[i].currency, vary: [], varySpans: [], set: { name: t[0].text, key: t[0].text.toLowerCase(), values, from: t[0].from, to: t[t.length - 1].to } };
+    return true;
+  };
+  P.forEach((p, i) => {
+    if (p.k !== 'rel' || p.fail) return;
+    try {
+      mkSet(p, i);
+    } catch (e) {
+      if (!(e instanceof ParseError)) throw e;
+      p.fail = e;
+    }
+  });
   const taken = new Set();
   let again = true;
   while (again) {
@@ -1922,6 +1954,7 @@ function core(text, hints) {
       if (q.ops.length === 1 && single(q.parts[0])) S.claimed.add(q.parts[0][0].text.toLowerCase());
     }
   });
+  P.forEach(p => p.set && want.add(p.set.key));
   want.forEach(n => S.claimed.add(n));
   const facts = survey(P, X);
   const known = key => facts.plain.has(key) || S.claimed.has(key);
@@ -1931,6 +1964,23 @@ function core(text, hints) {
     const o = j === 0 ? q.ops[0] : q.ops[j - 1];
     if (!o) throw new ParseError('E_UNFINISHED', [lines[line].length, lines[line].length]);
     throw new ParseError('E_EMPTY_SIDE', [o.from, o.to], { op: o.v, side: j === 0 ? 'before' : 'after' });
+  };
+  const hidden = new Set();
+  const declareSet = (p, line) => {
+    const { name, key, values, from, to } = p.set;
+    S.slot(key, name);
+    const z = values.map((_, k) => {
+      const s = S.slot(key + '$' + k, key + '$' + k);
+      hidden.add(s);
+      ints.add(s);
+      return s;
+    });
+    const tok = (t, v) => ({ t, v, text: String(v), raw: String(v), from, to });
+    const word = k => tok('name', key + '$' + k);
+    const amount = v => (v.neg ? [tok('op', '('), tok('op', '-'), tok('num', v.text), tok('op', ')')] : [tok('num', v.text)]);
+    const lines = [[tok('name', name), tok('op', '='), ...values.flatMap((v, k) => [...(k ? [tok('op', '+')] : []), ...amount(v), tok('op', '*'), word(k)])], [...z.flatMap((_, k) => [...(k ? [tok('op', '+')] : []), word(k)]), tok('op', '='), tok('num', 1)], ...z.map((_, k) => [word(k), tok('op', '>='), tok('num', 0)])];
+    for (const tokens of lines) rel(tokens, line);
+    return { k: 'decl', tag: 'in {' + values.map(v => (v.neg ? '−' : '') + v.text).join(', ') + '}' };
   };
   const rel = (tokens, line) => {
     const q = split(tokens);
@@ -1982,6 +2032,7 @@ function core(text, hints) {
       if (p.fail) throw p.fail;
       (p.vary || []).forEach(n => S.slot(n, n));
       if (p.k === 'int') { R = { k: 'decl', tag: 'whole' }; p.names.forEach(n => ints.add(S.slot(n, n))); }
+      else if (p.set) R = declareSet(p, i);
       else if (p.k === 'vary') R = { k: 'decl', tag: 'free' };
       else if (p.k === 'ask') {
         R = { k: 'unk', slot: S.slot(p.name, p.name) };
@@ -2037,6 +2088,7 @@ function core(text, hints) {
   [...defs.keys()].forEach(visit);
   const N = S.names.length;
   let unk = S.names.map((_, s) => s).filter(s => !defs.has(s));
+  unk = [...unk.filter(s => !hidden.has(s)), ...unk.filter(s => hidden.has(s))];
   const run = x => { const E = new Float64Array(N); for (let i = 0; i < unk.length; i++) E[unk[i]] = x[i]; for (const d of order) E[d.slot] = d.f(E); return E; };
   const holds = (c, E) => { const d = (c.l(E) - c.r(E)) * c.s; return c.op === '=' ? Math.abs(d) <= tol.audit : (c.op === '<' ? d : -d) <= tol.audit; };
   if (!unk.length && (obj || cons.length)) {
@@ -2069,7 +2121,7 @@ function core(text, hints) {
   const g0 = unk.map((s, i) => guess.has(s) ? guess.get(s) : 1 + .137 * i), E0 = run(g0);
   cons.forEach(c => { const m = Math.max(1, Math.abs(c.l(E0)), Math.abs(c.r(E0))); c.s = isFinite(m) ? 1 / m : 1; });
   let sf = 1; if (obj) { const v = Math.abs(obj.f(E0)); if (isFinite(v) && v > 1) sf = 1 / v; }
-  return { lines, tables: P.flatMap((p, line) => (p.table ? [{ line, names: p.table.names, rows: p.table.rows }] : [])), lists: P.flatMap((p, line) => (p.list ? [{ line, name: p.list.name, items: p.list.items.map(v => Q.toNumber(v)) }] : [])), out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), affineExact: node => affineExact(node, ctx), quadExact: node => quadExact(node, ctx), inexactInput: () => Boolean(ctx.exact && ctx.exact.inexact), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
+  return { vis: unk.filter(s => !hidden.has(s)).length, lines, tables: P.flatMap((p, line) => (p.table ? [{ line, names: p.table.names, rows: p.table.rows }] : [])), lists: P.flatMap((p, line) => (p.list ? [{ line, name: p.list.name, items: p.list.items.map(v => Q.toNumber(v)) }] : [])), out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), affineExact: node => affineExact(node, ctx), quadExact: node => quadExact(node, ctx), inexactInput: () => Boolean(ctx.exact && ctx.exact.inexact), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
 }
 return { build };
 })();
@@ -4838,7 +4890,7 @@ function lineViews(M, R) {
 }
 
 function plotData(M, R, plotVar) {
-  const n = M.unk.length;
+  const n = M.vis ?? M.unk.length;
   if (!n || !PLOTTED.includes(R.status)) return null;
   const vi = Math.min(plotVar, n - 1);
   const x0 = R.x[vi];
@@ -5180,13 +5232,13 @@ function infoNotes(M) {
 }
 
 function verdict(M, SOL, pv, plot) {
-  const S = SOL, n = M.unk.length, st = S.status, good = st === 'solved' || st === 'optimal', H = HEAD[st];
+  const S = SOL, n = M.vis ?? M.unk.length, st = S.status, good = st === 'solved' || st === 'optimal', H = HEAD[st];
   const tr = n && ['solved', 'optimal', 'infeasible', 'unbounded'].includes(st) ? TRUST[S.trust] : null;
   let verdictHtml = '<div class="vh"><span class="bs"><span class="badge ' + (good ? 'g' : st === 'infeasible' || st === 'false' ? 'b' : 'w') + '">' + (st === 'calc' ? 'arithmetic' : st) + '</span>' + (tr ? '<span class="badge ' + (S.trust === 'unproven' ? 'w' : 'g') + '">' + tr[0] + '</span>' : '') + '</span><span class="ms">' + (S.ms < 1 ? '<1' : Math.round(S.ms)) + ' ms</span></div><h2>' + (st === 'optimal' ? (M.obj.sign < 0 ? 'Maximum' : 'Minimum') : H[0]) + '</h2><p class="sub">' + (st === 'optimal' && !M.cons.length ? '' : H[1] + ' ') + (tr ? tr[1] : '') + '</p>';
   if (st === 'optimal') verdictHtml += '<div class="big"><span>' + esc(M.obj.label) + '</span><b>' + fmt(S.f) + '</b></div>';
   if (st === 'calc') { const i = M.out.map(r => r.k === 'def' || r.k === 'val').lastIndexOf(true); if (i >= 0) { const r = M.out[i]; verdictHtml += '<div class="big"><span>' + (r.k === 'def' ? esc(M.names[r.slot]) : 'line ' + (i + 1)) + '</span><b>' + fmt(r.k === 'def' ? S.E[r.slot] : r.f(S.E)) + '</b></div>'; } }
-  if (n && st !== 'ask') verdictHtml += '<ul class="ans">' + M.unk.slice(0, 14).map((s, i) => '<li><button class="arow' + (i === Math.min(pv, n - 1) && n > 1 && st !== 'free' ? ' on' : '') + '" data-v="' + i + '"><span>' + esc(M.names[s]) + '</span><b>' + (st === 'free' ? '?' : (good ? '' : '≈ ') + fmt(S.x[i])) + (S.ranges && !S.unique ? '<small>' + fmt(S.ranges[i][0]) + ' to ' + fmt(S.ranges[i][1]) + '</small>' : '') + '</b></button></li>').join('') + '</ul>';
-  if (S.alts.length) verdictHtml += '<div class="alts"><span class="cap">Also works</span>' + S.alts.map(a => '<span class="chip2">' + M.unk.map((s, i) => esc(M.names[s]) + ' = ' + fmt(a.x[i])).join(', ') + '</span>').join('') + '</div>';
+  if (n && st !== 'ask') verdictHtml += '<ul class="ans">' + M.unk.slice(0, Math.min(14, n)).map((s, i) => '<li><button class="arow' + (i === Math.min(pv, n - 1) && n > 1 && st !== 'free' ? ' on' : '') + '" data-v="' + i + '"><span>' + esc(M.names[s]) + '</span><b>' + (st === 'free' ? '?' : (good ? '' : '≈ ') + fmt(S.x[i])) + (S.ranges && !S.unique ? '<small>' + fmt(S.ranges[i][0]) + ' to ' + fmt(S.ranges[i][1]) + '</small>' : '') + '</b></button></li>').join('') + '</ul>';
+  if (S.alts.length) verdictHtml += '<div class="alts"><span class="cap">Also works</span>' + S.alts.map(a => '<span class="chip2">' + M.unk.slice(0, n).map((s, i) => esc(M.names[s]) + ' = ' + fmt(a.x[i])).join(', ') + '</span>').join('') + '</div>';
   verdictHtml += plotHtml(plot, M);
   if (S.sensitivity) verdictHtml += '<div class="worth"><span class="cap">What a rule is worth</span><ul class="notes">' + S.sensitivity.rules.map(r => '<li>' + esc(r.sentence) + '</li>').join('') + '</ul></div>';
   const notes = [...S.notes, ...infoNotes(M).map(text => ({ text }))];
@@ -5999,7 +6051,7 @@ function initPhase7({ ed, seed, get, setText, toast, copy }) {
 
   const mark = () => {
     const { M } = get();
-    if (!M || M.err >= 0 || M.unk.length < 2) return;
+    if (!M || M.err >= 0 || (M.vis ?? M.unk.length) < 2) return;
     for (const el of $('vbody').querySelectorAll('.arow')) {
       el.tabIndex = 0;
       el.setAttribute('role', 'button');
@@ -6108,7 +6160,7 @@ function initPhase7({ ed, seed, get, setText, toast, copy }) {
 
   const exportMenuHtml = () => '<button role="menuitem" data-a="csv"><b>CSV</b><span>One row per line with its value</span></button><button role="menuitem" data-a="json"><b>JSON</b><span>The whole result, exact values included</span></button><button role="menuitem" data-a="print"><b>Print</b><span>Sheet and verdict on paper</span></button>';
 
-  const summaryOf = (M, SOL) => (M.err >= 0 || !SOL ? null : verdictSummary(SOL, { names: M.unk.map(s => M.names[s]), goal: M.obj ? M.obj.label : null, format: fmt }));
+  const summaryOf = (M, SOL) => (M.err >= 0 || !SOL ? null : verdictSummary(SOL, { names: M.unk.slice(0, M.vis ?? M.unk.length).map(s => M.names[s]), goal: M.obj ? M.obj.label : null, format: fmt }));
 
   const exportAction = b => {
     flush();
@@ -6228,7 +6280,7 @@ const client = createSolverClient({
     LV = lines;
     PLOT = plot;
     paint();
-    if (plot && plot.var !== Math.min(pv, RM.unk.length - 1)) client.plot(pv);
+    if (plot && plot.var !== Math.min(pv, (RM.vis ?? RM.unk.length) - 1)) client.plot(pv);
   },
   onPlot: ({ plot }) => {
     PLOT = plot;
@@ -6276,10 +6328,10 @@ document.addEventListener('click', () => menu(false));
 document.addEventListener('keydown', e => e.key === 'Escape' && menu(false));
 $('exBtn').parentNode.addEventListener('keydown', e => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); if (!$('exMenu').classList.contains('open')) menu(true); const b = [...$('exMenu').children], i = b.indexOf(document.activeElement); b[i < 0 ? (d > 0 ? 0 : b.length - 1) : (i + d + b.length) % b.length].focus(); });
 $('res').addEventListener('click', e => { const s = e.target.closest('[data-c]'); if (s) copy(String(+(+s.dataset.c).toPrecision(12)), s.textContent.replace(/^[→≈▲▼]\s*/, '')); });
-$('vbody').addEventListener('click', e => { const b = e.target.closest('.arow'); if (b && RM.unk.length > 1) { pv = +b.dataset.v; if (!client.plot(pv)) verdict(RM, SOL, pv, PLOT); } });
+$('vbody').addEventListener('click', e => { const b = e.target.closest('.arow'); if (b && (RM.vis ?? RM.unk.length) > 1) { pv = +b.dataset.v; if (!client.plot(pv)) verdict(RM, SOL, pv, PLOT); } });
 $('copyBtn').addEventListener('click', () => {
   if (!SOL || M.err >= 0 || SOL.status === 'free') return toast('Nothing to copy');
-  const t = RM.unk.map((s, i) => RM.names[s] + ' = ' + +SOL.x[i].toPrecision(10)).concat(RM.obj ? [RM.obj.label + ' = ' + +SOL.f.toPrecision(10)] : []).join('\n');
+  const t = RM.unk.slice(0, RM.vis ?? RM.unk.length).map((s, i) => RM.names[s] + ' = ' + +SOL.x[i].toPrecision(10)).concat(RM.obj ? [RM.obj.label + ' = ' + +SOL.f.toPrecision(10)] : []).join('\n');
   t ? copy(t, 'answer') : toast('Nothing to copy');
 });
 ['theme', 'skin'].forEach(k => setLook(k, document.documentElement.dataset[k]));

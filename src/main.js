@@ -38,7 +38,7 @@ const client = createSolverClient({
     LV = lines;
     PLOT = plot;
     paint();
-    if (plot && plot.var !== Math.min(pv, RM.unk.length - 1)) client.plot(pv);
+    if (plot && plot.var !== Math.min(pv, (RM.vis ?? RM.unk.length) - 1)) client.plot(pv);
   },
   onPlot: ({ plot }) => {
     PLOT = plot;
@@ -86,10 +86,10 @@ document.addEventListener('click', () => menu(false));
 document.addEventListener('keydown', e => e.key === 'Escape' && menu(false));
 $('exBtn').parentNode.addEventListener('keydown', e => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); if (!$('exMenu').classList.contains('open')) menu(true); const b = [...$('exMenu').children], i = b.indexOf(document.activeElement); b[i < 0 ? (d > 0 ? 0 : b.length - 1) : (i + d + b.length) % b.length].focus(); });
 $('res').addEventListener('click', e => { const s = e.target.closest('[data-c]'); if (s) copy(String(+(+s.dataset.c).toPrecision(12)), s.textContent.replace(/^[→≈▲▼]\s*/, '')); });
-$('vbody').addEventListener('click', e => { const b = e.target.closest('.arow'); if (b && RM.unk.length > 1) { pv = +b.dataset.v; if (!client.plot(pv)) verdict(RM, SOL, pv, PLOT); } });
+$('vbody').addEventListener('click', e => { const b = e.target.closest('.arow'); if (b && (RM.vis ?? RM.unk.length) > 1) { pv = +b.dataset.v; if (!client.plot(pv)) verdict(RM, SOL, pv, PLOT); } });
 $('copyBtn').addEventListener('click', () => {
   if (!SOL || M.err >= 0 || SOL.status === 'free') return toast('Nothing to copy');
-  const t = RM.unk.map((s, i) => RM.names[s] + ' = ' + +SOL.x[i].toPrecision(10)).concat(RM.obj ? [RM.obj.label + ' = ' + +SOL.f.toPrecision(10)] : []).join('\n');
+  const t = RM.unk.slice(0, RM.vis ?? RM.unk.length).map((s, i) => RM.names[s] + ' = ' + +SOL.x[i].toPrecision(10)).concat(RM.obj ? [RM.obj.label + ' = ' + +SOL.f.toPrecision(10)] : []).join('\n');
   t ? copy(t, 'answer') : toast('Nothing to copy');
 });
 ['theme', 'skin'].forEach(k => setLook(k, document.documentElement.dataset[k]));
