@@ -1,5 +1,6 @@
 import { Q } from '../num/rational.js';
 import { ParseError } from './parser.js';
+import { wrapConditions } from './conditions.js';
 
 const AGG = new Set(['sum', 'avg', 'count', 'min', 'max']);
 const LIMIT = 10000;
@@ -226,6 +227,22 @@ function listOf(P, i, lists) {
 }
 
 export function foldLists(P) {
+  const wrap = (p, field) => {
+    if (!p[field]) return;
+    try {
+      p[field] = wrapConditions(p[field]);
+    } catch (e) {
+      if (!(e instanceof ParseError)) throw e;
+      p.fail = p.fail || e;
+    }
+  };
+  P.forEach(p => {
+    if (p.k === 'rel') wrap(p, 'tokens');
+    else if (p.k === 'obj') {
+      wrap(p, 'expr');
+      wrap(p, 'rel');
+    } else if (p.k === 'ask') wrap(p, 'guess');
+  });
   const lists = new Map();
   const taken = new Set();
   let again = true;

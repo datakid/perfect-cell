@@ -2,7 +2,7 @@ import { FN } from '../constants.js';
 import { node } from './ast.js';
 
 const KNOWN = new Set(['+', '-', '*', '/', '^', '%', '(', ')', ',', '=', '<', '>', '?', '<=', '>=', '=<', '=>', '==']);
-const MULTI = new Set(['min', 'max']);
+const MULTI = new Set(['min', 'max', 'if$']);
 
 export class ParseError extends Error {
   constructor(code, s, args = {}) {

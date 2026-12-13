@@ -245,14 +245,19 @@ const PERFECT_CELL_SOURCE = typeof document === 'undefined' ? '' : document.curr
 /*ENGINE-BEGIN*/
 const __m_engine_constants = (() => {
 'use strict';
+function holdsCode(code, a, b) {
+  return code === 0 ? a === b : code === 1 ? a < b : code === 2 ? a <= b : code === 3 ? a > b : a >= b;
+}
+
 const FN = { sqrt: Math.sqrt, abs: Math.abs, sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan, ln: Math.log, log: Math.log10, exp: Math.exp, min: Math.min, max: Math.max, round: Math.round, floor: Math.floor, ceil: Math.ceil, sign: Math.sign };
+FN['if$'] = (code, a, b, yes, no) => (holdsCode(code, a, b) ? yes : no);
 const CONST = { pi: Math.PI, e: Math.E };
 const IDENT = /^[A-Za-z_]\w*$/;
 const RELRE = /(<=|>=|=<|=>|==|=|<|>)/;
 const NAMES = s => s.toLowerCase().split(/[\s,]+|\band\b/).filter(Boolean);
 const BUDGET = { start: 4e6, whole: 1.5e6, tree: 1.5e7, exact: 1.2e9 };
 const EXP = v => (+v.toPrecision(3)).toExponential().replace('-', '−');
-return { FN, CONST, IDENT, RELRE, NAMES, BUDGET, EXP };
+return { holdsCode, FN, CONST, IDENT, RELRE, NAMES, BUDGET, EXP };
 })();
 const __m_engine_diagnostics = (() => {
 'use strict';
@@ -270,6 +275,7 @@ const CATALOGUE = {
   E_UNKNOWN_CHAR: ['error', a => 'Unexpected character “' + a.c + '”'],
   E_EMPTY_SIDE: ['error', a => 'Missing value ' + a.side + ' ' + a.op],
   E_GUESS_NOT_NUMBER: ['error', () => 'Starting guess must be a number'],
+  E_IF_CONDITION: ['error', () => 'if needs one comparison: if a > b then … else …'],
   E_LIST_LENGTH: ['error', a => 'The lists have different lengths: ' + a.a + ' and ' + a.b],
   E_LIST_DIVIDE: ['error', () => 'A list cannot be divided by zero'],
   E_LIST_EMPTY: ['error', () => 'A list needs at least one value'],
@@ -332,7 +338,7 @@ function nearest(word, candidates) {
 }
 
 function functionNames() {
-  return Object.keys(FN);
+  return Object.keys(FN).filter(k => !k.includes('$'));
 }
 return { diag, errorRow, fix, byChanging, distance, nearest, functionNames };
 })();
@@ -596,7 +602,7 @@ function statement(line) {
 function objective(src, dir, a, b, out) {
   const text = src.text.slice(a, b);
   const q = text.split(RELOP);
-  if (q.length === 3) return { k: 'obj', dir, expr: lex(src, a, a + q[0].length), rel: lex(src, a, b), label: q[0].trim(), ...out };
+  if (q.length === 3 && !/\bif\b[^]*\bthen\b[^]*\belse\b/i.test(text)) return { k: 'obj', dir, expr: lex(src, a, a + q[0].length), rel: lex(src, a, b), label: q[0].trim(), ...out };
   return { k: 'obj', dir, expr: lex(src, a, b), rel: null, label: text.trim(), ...out };
 }
 return { statement };
@@ -633,7 +639,7 @@ const __m_engine_parse_parser = (() => {
 const { FN } = __m_engine_constants;
 const { node } = __m_engine_parse_ast;
 const KNOWN = new Set(['+', '-', '*', '/', '^', '%', '(', ')', ',', '=', '<', '>', '?', '<=', '>=', '=<', '=>', '==']);
-const MULTI = new Set(['min', 'max']);
+const MULTI = new Set(['min', 'max', 'if$']);
 
 class ParseError extends Error {
   constructor(code, s, args = {}) {
@@ -1040,10 +1046,82 @@ const Q = {
 };
 return { bitLength, Q };
 })();
+const __m_engine_parse_conditions = (() => {
+'use strict';
+const { ParseError } = __m_engine_parse_parser;
+const CODES = { '=': 0, '==': 0, '<': 1, '<=': 2, '=<': 2, '>': 3, '>=': 4, '=>': 4 };
+
+const isOp = (t, v) => !!t && t.t === 'op' && t.v === v;
+const isWord = (t, w) => !!t && t.t === 'name' && t.text.toLowerCase() === w;
+const opens = t => isOp(t, '(') || isOp(t, '[');
+const closes = t => isOp(t, ')') || isOp(t, ']');
+const starts = (tokens, i) => isWord(tokens[i], 'if') && !isOp(tokens[i + 1], '(');
+
+function wrapConditions(tokens) {
+  const at = tokens.findIndex((t, i) => starts(tokens, i));
+  if (at < 0) return tokens;
+  const first = tokens[at];
+  let depth = 0;
+  let thenAt = -1;
+  let elseAt = -1;
+  let nested = 0;
+  let end = tokens.length;
+  for (let i = at + 1; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (opens(t)) depth++;
+    else if (closes(t)) {
+      depth--;
+      if (depth < 0) {
+        end = i;
+        break;
+      }
+    } else if (depth === 0 && isOp(t, ',')) {
+      end = i;
+      break;
+    } else if (depth === 0 && thenAt < 0 && isWord(t, 'then')) thenAt = i;
+    else if (depth === 0 && thenAt >= 0 && starts(tokens, i)) nested++;
+    else if (depth === 0 && thenAt >= 0 && isWord(t, 'else')) {
+      if (nested > 0) nested--;
+      else if (elseAt < 0) elseAt = i;
+    }
+  }
+  const last = tokens[Math.max(at, end - 1)];
+  const bad = () => new ParseError('E_IF_CONDITION', [first.from, last.to]);
+  if (thenAt < 0 || elseAt < 0 || elseAt === end - 1) throw bad();
+  const cond = tokens.slice(at + 1, thenAt);
+  const marks = [];
+  let level = 0;
+  cond.forEach((t, i) => {
+    if (opens(t)) level++;
+    else if (closes(t)) level--;
+    else if (level === 0 && t.t === 'op' && Object.prototype.hasOwnProperty.call(CODES, t.v)) marks.push(i);
+  });
+  if (marks.length !== 1 || marks[0] === 0 || marks[0] === cond.length - 1) throw bad();
+  const make = (t, v) => ({ t, v, text: String(v), raw: String(v), from: first.from, to: last.to });
+  const part = list => wrapConditions(list);
+  const call = [
+    make('name', 'if$'),
+    make('op', '('),
+    make('num', CODES[cond[marks[0]].v]),
+    make('op', ','),
+    ...part(cond.slice(0, marks[0])),
+    make('op', ','),
+    ...part(cond.slice(marks[0] + 1)),
+    make('op', ','),
+    ...part(tokens.slice(thenAt + 1, elseAt)),
+    make('op', ','),
+    ...part(tokens.slice(elseAt + 1, end)),
+    make('op', ')'),
+  ];
+  return [...tokens.slice(0, at), ...call, ...wrapConditions(tokens.slice(end))];
+}
+return { wrapConditions };
+})();
 const __m_engine_parse_lists = (() => {
 'use strict';
 const { Q } = __m_engine_num_rational;
 const { ParseError } = __m_engine_parse_parser;
+const { wrapConditions } = __m_engine_parse_conditions;
 const AGG = new Set(['sum', 'avg', 'count', 'min', 'max']);
 const LIMIT = 10000;
 const RELATION = /^(<=|>=|=<|=>|==|=|<|>)$/;
@@ -1269,6 +1347,22 @@ function listOf(P, i, lists) {
 }
 
 function foldLists(P) {
+  const wrap = (p, field) => {
+    if (!p[field]) return;
+    try {
+      p[field] = wrapConditions(p[field]);
+    } catch (e) {
+      if (!(e instanceof ParseError)) throw e;
+      p.fail = p.fail || e;
+    }
+  };
+  P.forEach(p => {
+    if (p.k === 'rel') wrap(p, 'tokens');
+    else if (p.k === 'obj') {
+      wrap(p, 'expr');
+      wrap(p, 'rel');
+    } else if (p.k === 'ask') wrap(p, 'guess');
+  });
   const lists = new Map();
   const taken = new Set();
   let again = true;
@@ -1372,7 +1466,7 @@ const __m_engine_classify_classify = (() => {
 const CLASSES = ['constant', 'affine', 'quadratic', 'polynomial', 'smooth', 'nonsmooth'];
 
 const SMOOTH = new Set(['sqrt', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'ln', 'log', 'exp']);
-const NONSMOOTH = new Set(['abs', 'min', 'max', 'round', 'floor', 'ceil', 'sign']);
+const NONSMOOTH = new Set(['abs', 'min', 'max', 'round', 'floor', 'ceil', 'sign', 'if$']);
 
 const rank = c => CLASSES.indexOf(c);
 
@@ -1946,6 +2040,8 @@ return { build };
 })();
 const __m_engine_audit_evaluate = (() => {
 'use strict';
+const holdsCode = (code, a, b) => (code === 0 ? a === b : code === 1 ? a < b : code === 2 ? a <= b : code === 3 ? a > b : a >= b);
+
 const FUNCTIONS = {
   sqrt: x => Math.sqrt(x),
   abs: x => Math.abs(x),
@@ -1991,6 +2087,7 @@ function evaluate(n, E) {
       return evaluate(n.a, E) - evaluate(n.b, E);
     case 'call': {
       const values = n.args.map(a => evaluate(a, E));
+      if (n.fn === 'if$') return holdsCode(values[0], values[1], values[2]) ? values[3] : values[4];
       if (n.fn === 'min') return Math.min(...values);
       if (n.fn === 'max') return Math.max(...values);
       return FUNCTIONS[n.fn](values[0]);
@@ -2606,6 +2703,7 @@ return { certify };
 })();
 const __m_engine_eval_forward = (() => {
 'use strict';
+const { holdsCode } = __m_engine_constants;
 const zeros = n => new Float64Array(n);
 
 const lin = (n, a, ka, b, kb) => {
@@ -2691,6 +2789,10 @@ function dual(n, env, size) {
         for (const a of args) if (n.fn === 'min' ? a.v < best.v : a.v > best.v) best = a;
         return { v: n.fn === 'min' ? Math.min(...args.map(a => a.v)) : Math.max(...args.map(a => a.v)), g: scaled(best, 1) };
       }
+      if (n.fn === 'if$') {
+        const pick = holdsCode(args[0].v, args[1].v, args[2].v) ? args[3] : args[4];
+        return { v: pick.v, g: scaled(pick, 1) };
+      }
       const a = args[0];
       return { v: VALUE[n.fn](a.v), g: scaled(a, slope[n.fn](a.v)) };
     }
@@ -2725,6 +2827,7 @@ return { dual, seed, jacobian };
 })();
 const __m_engine_eval_reverse = (() => {
 'use strict';
+const { holdsCode } = __m_engine_constants;
 const VALUE = {
   sqrt: Math.sqrt, abs: Math.abs, sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan,
   ln: Math.log, log: Math.log10, exp: Math.exp, round: Math.round, floor: Math.floor, ceil: Math.ceil, sign: Math.sign
@@ -2764,7 +2867,7 @@ function forward(n, E, tape) {
     case 'pow': v = Math.pow(forward(n.a, E, tape), forward(n.b, E, tape)); break;
     case 'call': {
       const args = n.args.map(a => forward(a, E, tape));
-      v = n.fn === 'min' ? Math.min(...args) : n.fn === 'max' ? Math.max(...args) : VALUE[n.fn](args[0]);
+      v = n.fn === 'if$' ? (holdsCode(args[0], args[1], args[2]) ? args[3] : args[4]) : n.fn === 'min' ? Math.min(...args) : n.fn === 'max' ? Math.max(...args) : VALUE[n.fn](args[0]);
       break;
     }
     default:
@@ -2828,6 +2931,10 @@ function backward(n, a, cx) {
       return;
     }
     case 'call': {
+      if (n.fn === 'if$') {
+        backward(n.args[holdsCode(val(n.args[0]), val(n.args[1]), val(n.args[2])) ? 3 : 4], a, cx);
+        return;
+      }
       if (n.fn === 'min' || n.fn === 'max') {
         let best = 0;
         n.args.forEach((arg, i) => { if (n.fn === 'min' ? val(arg) < val(n.args[best]) : val(arg) > val(n.args[best])) best = i; });

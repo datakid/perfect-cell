@@ -22,6 +22,16 @@ function unknownIndex(model) {
   return new Map(model.unk.map((slot, i) => [slot, i]));
 }
 
+function decided(code, a, b) {
+  const c = code.lo;
+  if (c === 1) return a.hi < b.lo ? true : a.lo >= b.hi ? false : null;
+  if (c === 2) return a.hi <= b.lo ? true : a.lo > b.hi ? false : null;
+  if (c === 3) return a.lo > b.hi ? true : a.hi <= b.lo ? false : null;
+  if (c === 4) return a.lo >= b.hi ? true : a.hi < b.lo ? false : null;
+  if (a.lo === a.hi && b.lo === b.hi) return a.lo === b.lo;
+  return a.hi < b.lo || a.lo > b.hi ? false : null;
+}
+
 export function compileInterval(node, model) {
   const index = unknownIndex(model);
   const done = new Map();
@@ -84,6 +94,13 @@ export function compileInterval(node, model) {
       case 'call': {
         const args = n.args.map(build);
         if (!args.length) throw new Error('Function ' + n.fn + ' needs an argument');
+        if (n.fn === 'if$') {
+          return (box, c) => {
+            const t = args.map(f => f(box, c));
+            const sure = decided(t[0], t[1], t[2]);
+            return sure === true ? t[3] : sure === false ? t[4] : iv(ivMin(t[3], t[4]).lo, ivMax(t[3], t[4]).hi);
+          };
+        }
         if (n.fn === 'min' || n.fn === 'max') {
           const fold = n.fn === 'min' ? ivMin : ivMax;
           return (box, c) => args.slice(1).reduce((acc, f) => fold(acc, f(box, c)), args[0](box, c));
