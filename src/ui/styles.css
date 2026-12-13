@@ -197,3 +197,5 @@ footer span:before{content:"";display:inline-block;width:5px;height:5px;margin-r
 .acts .dd{position:static}
 .card:has(.menu.open){position:relative;z-index:21;overflow:visible}
 @media print{.acts{display:none}}
+.worth{margin-top:14px}
+.worth .cap{display:block;margin-bottom:4px}

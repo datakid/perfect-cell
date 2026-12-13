@@ -1,4 +1,8 @@
-import { Unsupported, ZERO, ONE, MAX_POWER, ratio, add, sub, mul, div, neg, sign, compare, parseDecimal, parseRational, fromDouble, dot, vector, holds, sensible, combination } from './rational.js';
+import { Unsupported, ZERO, ONE, ratio, add, sub, mul, div, neg, sign, compare, parseDecimal, parseRational, fromDouble } from './rational.js';
+
+const MAX_POWER = 64;
+const dot = (u, v) => u.reduce((acc, x, j) => add(acc, mul(x, v[j])), ZERO);
+
 class Indeterminate extends Error {}
 
 const lesser = (a, b) => (compare(a, b) <= 0 ? a : b);
@@ -118,59 +122,6 @@ function wholePower(M, node) {
   const k = walker(M, exactAlgebra)(node, none);
   if (k.d !== 1n || k.n > BigInt(MAX_POWER) || k.n < BigInt(-MAX_POWER)) throw new Unsupported('power');
   return Number(k.n);
-}
-
-export function quadraticForm(M, n) {
-  if (!M.obj) throw new Unsupported('goal');
-  if (walker(M, degreeAlgebra)(M.obj.ast, Array(n).fill(1)) > 2) throw new Unsupported('degree');
-  const walk = walker(M, exactAlgebra);
-  const sgn = M.obj.sign > 0 ? ONE : neg(ONE);
-  const point = (j, v, k = -1, w = ZERO) => Array.from({ length: n }, (_, i) => (i === j ? v : i === k ? w : ZERO));
-  const at = x => mul(walk(M.obj.ast, x), sgn);
-  const c0 = at(Array(n).fill(ZERO));
-  const up = Array.from({ length: n }, (_, j) => at(point(j, ONE)));
-  const down = Array.from({ length: n }, (_, j) => at(point(j, neg(ONE))));
-  const g = up.map((v, j) => mul(sub(v, down[j]), ratio(1n, 2n)));
-  const H = Array.from({ length: n }, () => Array(n).fill(ZERO));
-  for (let i = 0; i < n; i++) {
-    H[i][i] = sub(add(up[i], down[i]), mul(c0, ratio(2n)));
-    for (let j = 0; j < i; j++) H[i][j] = H[j][i] = add(sub(sub(at(point(i, ONE, j, ONE)), up[i]), up[j]), c0);
-  }
-  return { H, g };
-}
-
-function semidefinite(H) {
-  const A = H.map(r => r.slice());
-  for (let k = 0; k < A.length; k++) {
-    const d = A[k][k];
-    if (sign(d) < 0) return false;
-    if (sign(d) === 0) {
-      if (A[k].slice(k).some(v => sign(v) !== 0)) return false;
-      continue;
-    }
-    for (let i = k + 1; i < A.length; i++) {
-      if (sign(A[i][k]) === 0) continue;
-      const f = div(A[i][k], d);
-      for (let j = k; j < A.length; j++) A[i][j] = sub(A[i][j], mul(f, A[k][j]));
-    }
-  }
-  return true;
-}
-
-export function provesQuadratic(problem, cert) {
-  const { rows, n, quad } = problem;
-  if (!quad || cert.psd !== 'exact' || !Array.isArray(cert.active) || !Array.isArray(cert.H)) return false;
-  if (cert.H.length !== n || cert.H.some(r => !Array.isArray(r) || r.length !== n)) return false;
-  if (!cert.H.every((r, i) => r.every((v, j) => compare(parseRational(v), quad.H[i][j]) === 0))) return false;
-  const x = vector(cert.x, n);
-  const lam = vector(cert.lam, rows.length);
-  if (!rows.every(r => holds(r, x)) || !sensible(rows, lam)) return false;
-  const tight = rows.map(r => sign(sub(dot(r.a, x), r.b)) === 0);
-  if (cert.active.some(i => !Number.isInteger(i) || i < 0 || i >= rows.length || !tight[i])) return false;
-  if (!rows.every((r, i) => sign(lam[i]) === 0 || (tight[i] && (r.op === '=' || cert.active.includes(i))))) return false;
-  const pull = combination(problem, lam);
-  if (!quad.H.every((row, j) => sign(sub(add(dot(row, x), quad.g[j]), pull[j])) === 0)) return false;
-  return semidefinite(quad.H);
 }
 
 const boundOf = v => (typeof v === 'number' ? fromDouble(v) : parseRational(v));

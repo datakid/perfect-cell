@@ -2,9 +2,8 @@ export class Unsupported extends Error {}
 
 export const ZERO = { n: 0n, d: 1n };
 export const ONE = { n: 1n, d: 1n };
-export const MAX_POWER = 64;
-export const MAX_EXPONENT = 400;
-export function gcd(a, b) {
+const MAX_EXPONENT = 400;
+function gcd(a, b) {
   let x = a < 0n ? -a : a;
   let y = b < 0n ? -b : b;
   while (y) [x, y] = [y, x % y];
@@ -56,24 +55,4 @@ export function fromDouble(v) {
   const shift = exponent - 1075;
   const signed = high >>> 31 ? -mantissa : mantissa;
   return shift >= 0 ? ratio(signed * (1n << BigInt(shift))) : ratio(signed, 1n << BigInt(-shift));
-}
-
-export const dot = (u, v) => u.reduce((s, x, j) => add(s, mul(x, v[j])), ZERO);
-
-export const vector = (list, length) => {
-  if (!Array.isArray(list) || list.length !== length) throw new Unsupported('vector length');
-  return list.map(parseRational);
-};
-
-export function holds(row, value) {
-  const gap = sub(dot(row.a, value), row.b);
-  return row.op === '=' ? sign(gap) === 0 : row.op === '<=' ? sign(gap) <= 0 : sign(gap) >= 0;
-}
-
-export function sensible(rows, y) {
-  return rows.every((r, i) => (r.op === '=' ? true : r.op === '>=' ? sign(y[i]) >= 0 : sign(y[i]) <= 0));
-}
-
-export function combination(problem, weights) {
-  return Array.from({ length: problem.n }, (_, j) => weights.reduce((s, w, i) => add(s, mul(w, problem.rows[i].a[j])), ZERO));
 }

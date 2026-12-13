@@ -1,3 +1,5 @@
+import { holdsCode } from '../constants.js';
+
 const zeros = n => new Float64Array(n);
 
 const lin = (n, a, ka, b, kb) => {
@@ -82,6 +84,10 @@ export function dual(n, env, size) {
         let best = args[0];
         for (const a of args) if (n.fn === 'min' ? a.v < best.v : a.v > best.v) best = a;
         return { v: n.fn === 'min' ? Math.min(...args.map(a => a.v)) : Math.max(...args.map(a => a.v)), g: scaled(best, 1) };
+      }
+      if (n.fn === 'if$') {
+        const pick = holdsCode(args[0].v, args[1].v, args[2].v) ? args[3] : args[4];
+        return { v: pick.v, g: scaled(pick, 1) };
       }
       const a = args[0];
       return { v: VALUE[n.fn](a.v), g: scaled(a, slope[n.fn](a.v)) };

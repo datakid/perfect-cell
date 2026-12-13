@@ -1,7 +1,7 @@
 export const CLASSES = ['constant', 'affine', 'quadratic', 'polynomial', 'smooth', 'nonsmooth'];
 
 const SMOOTH = new Set(['sqrt', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'ln', 'log', 'exp']);
-const NONSMOOTH = new Set(['abs', 'min', 'max', 'round', 'floor', 'ceil', 'sign']);
+const NONSMOOTH = new Set(['abs', 'min', 'max', 'round', 'floor', 'ceil', 'sign', 'if$']);
 
 export const rank = c => CLASSES.indexOf(c);
 

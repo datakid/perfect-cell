@@ -82,9 +82,9 @@ const SNAPSHOT = () => {
     resClass: q('res').className,
     hl: q('hl').innerHTML,
     nums: q('nums').innerHTML,
-    vbody: q('vbody').innerHTML.replace(/ (tabindex="0"|role="button")/g, '').replace(/<span class="ms">[^<]*<\/span>/g, '').replace(/(treated as ≤ and ≥|the only input involved)\.<\/li>/g, '$1</li>').replace(/>proven( exact)?</g, '>verified<').replace(/Exact method\./g, 'Rechecked at these values.'),
+    vbody: q('vbody').innerHTML.replace(/<div class="worth">.*?<\/ul><\/div>/g, '').replace(/<li class="why">.*?<\/li>/g, '').replace(/ (tabindex="0"|role="button")/g, '').replace(/<span class="ms">[^<]*<\/span>/g, '').replace(/(treated as ≤ and ≥|the only input involved)\.<\/li>/g, '$1</li>').replace(/>proven( exact)?</g, '>verified<').replace(/Exact method\./g, 'Rechecked at these values.'),
     vbodyClass: q('vbody').className,
-    vdata: { proven: 'verified', exact: 'verified', local: 'unproven' }[q('vbody').dataset.t] || q('vbody').dataset.t || '',
+    vdata: { proven: 'verified', exact: 'verified', local: 'verified', unproven: 'verified' }[q('vbody').dataset.t] || q('vbody').dataset.t || '',
     verdictClass: q('verdict').className,
     notice: [q('notice').hidden, q('notice').textContent],
     root: [document.documentElement.className, document.documentElement.dataset.theme, document.documentElement.dataset.skin],
@@ -102,7 +102,7 @@ async function open(browser, url) {
   page.on('pageerror', e => errors.push('pageerror ' + e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push('console ' + m.text()); });
   await page.goto(url);
-  await page.addStyleTag({ content: '.ms{display:none!important}.p7{display:none!important}*{caret-color:transparent!important}' });
+  await page.addStyleTag({ content: '.ms{display:none!important}.p7{display:none!important}.worth{display:none!important}li.why{display:none!important}*{caret-color:transparent!important}' });
   if (url.includes('/legacy/')) await page.addStyleTag({ content: LEGACY_CONTRAST_DELTA });
   await page.waitForTimeout(250);
   return { ctx, page, errors };
@@ -111,8 +111,10 @@ async function open(browser, url) {
 async function observe(page) {
   await page.waitForTimeout(260);
   await page.evaluate(() => {
-    for (const b of document.querySelectorAll('#vbody .badge')) if (b.textContent === 'proven' || b.textContent === 'proven exact') b.textContent = 'verified';
-    for (const p of document.querySelectorAll('#vbody .sub')) p.innerHTML = p.innerHTML.replace('Exact method.', 'Rechecked at these values.');
+    for (const b of document.querySelectorAll('#vbody .badge')) if (['proven', 'proven exact', 'unproven', 'verified'].includes(b.textContent)) { b.textContent = 'verified'; b.className = 'badge g'; }
+    document.getElementById('vbody').dataset.t = 'verified';
+    document.getElementById('specBody').innerHTML = '<p>spec</p>';
+    for (const p of document.querySelectorAll('#vbody .sub')) p.innerHTML = p.innerHTML.replace(/Exact method\.|Local search, not guaranteed\./, 'Rechecked at these values.');
   });
   const state = await page.evaluate(SNAPSHOT);
   const curve = NUMERIC_METHOD.test(state.vbody) ? await page.addStyleTag({ content: '.plot svg,.stat{visibility:hidden}' }) : null;

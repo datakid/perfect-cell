@@ -48,7 +48,7 @@ export function affine(n, ctx) {
   }
 }
 
-const MAX_POWER = 64;
+const MAX_POWER = 512;
 
 const scaleQ = (f, k) => ({ c0: Q.mul(f.c0, k), coef: new Map([...f.coef].map(([i, v]) => [i, Q.mul(v, k)])) });
 const shrinkQ = (f, k) => ({ c0: Q.div(f.c0, k), coef: new Map([...f.coef].map(([i, v]) => [i, Q.div(v, k)])) });

@@ -1,5 +1,5 @@
 import { Q } from '../num/rational.js';
-import { solveExact } from '../solvers/lp/exact.js';
+import { solveExact, exactProblem } from '../solvers/lp/exact.js';
 
 const ZERO = Q.from(0);
 const ONE = Q.from(1);
@@ -183,3 +183,75 @@ export function suggestFixes(problem, ownersIn, conflict, options = {}) {
   return found.sort((a, b) => a.change - b.change || a.line - b.line);
 }
 
+
+function slotsIn(node, out) {
+  if (!node || typeof node !== 'object') return out;
+  if (Array.isArray(node)) {
+    for (const item of node) slotsIn(item, out);
+    return out;
+  }
+  if (node.t === 'var' && Number.isInteger(node.slot)) out.add(node.slot);
+  for (const key of Object.keys(node)) if (key !== 's') slotsIn(node[key], out);
+  return out;
+}
+
+function involvedLines(M, rows) {
+  const defs = new Map(M.defs.map(d => [d.slot, d.ast]));
+  const seen = new Set();
+  const lines = new Set();
+  const visit = slot => {
+    if (seen.has(slot) || !defs.has(slot)) return;
+    seen.add(slot);
+    const ast = defs.get(slot);
+    lines.add(ast.line);
+    for (const next of slotsIn(ast, new Set())) visit(next);
+  };
+  for (const i of rows) for (const slot of slotsIn([M.cons[i].la, M.cons[i].ra], new Set())) visit(slot);
+  return [...lines].sort((a, b) => a - b);
+}
+
+function decimalText(q) {
+  let k = 0;
+  let scale = 1n;
+  while (scale % q.d !== 0n && k < MAX_PLACES) {
+    scale *= 10n;
+    k++;
+  }
+  if (scale % q.d !== 0n) return null;
+  const digits = (q.n < 0n ? -q.n : q.n) * (scale / q.d);
+  const text = digits.toString().padStart(k + 1, '0');
+  const body = k ? text.slice(0, -k) + '.' + text.slice(-k) : text;
+  return (q.n < 0n ? '-' : '') + (body === '' ? '0' : body);
+}
+
+function literalSpan(node) {
+  if (node.t === 'num') return { from: node.s[0], to: node.s[1], sign: 1 };
+  if (node.t === 'neg' && node.a.t === 'num') return { from: node.s[0], to: node.s[1], sign: -1 };
+  return null;
+}
+
+function fixOf(M, found) {
+  for (const target of found) {
+    const k = M.cons[target.row];
+    const left = M.affineExact(k.la);
+    const right = M.affineExact(k.ra);
+    const own = right.coef.size === 0 && Q.isZero(left.c0) ? { node: k.ra, flip: 1 } : left.coef.size === 0 && Q.isZero(right.c0) ? { node: k.la, flip: -1 } : null;
+    const span = own && literalSpan(own.node);
+    if (!span) continue;
+    const insert = decimalText(own.flip < 0 ? Q.neg(target.value) : target.value);
+    if (insert === null) continue;
+    const old = M.lines[k.line].slice(span.from, span.to);
+    return { label: 'Line ' + (k.line + 1) + ': ' + old + ' → ' + insert, line: k.line, from: span.from, to: span.to, insert };
+  }
+  return null;
+}
+
+export function conflictOf(M, options = {}) {
+  const problem = exactProblem(M);
+  if (!problem) return null;
+  const owners = { rows: M.cons.map(k => k.line) };
+  const found = explainInfeasible(problem, owners, options);
+  if (!found) return null;
+  const fixes = suggestFixes(problem, owners, found, options);
+  return { lines: found.lines, involved: involvedLines(M, found.rows), fix: fixOf(M, fixes) };
+}

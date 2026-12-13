@@ -77,7 +77,7 @@ export function analyse(node, model, box) {
       case 'pow':
         return power(n);
       case 'call':
-        return call(n);
+        return n.fn === 'if$' ? 'unknown' : call(n);
       default:
         return 'unknown';
     }
