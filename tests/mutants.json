@@ -1027,5 +1027,19 @@
   "file": "src/engine/classify/convexity.js",
   "find": "    const nonneg = !base.d && base.lo >= 0;",
   "replace": "    const nonneg = !base.d && base.lo > 0;"
+ },
+ {
+  "id": "K006",
+  "phase": 5,
+  "file": "src/engine/solvers/krawczyk.js",
+  "find": "  if (!center.every((c, i) => Number.isFinite(c) && c >= box[i].lo && c <= box[i].hi)) return false;",
+  "replace": "  if (!center.every((c, i) => Number.isFinite(c) && c > box[i].lo && c <= box[i].hi)) return false;"
+ },
+ {
+  "id": "K021",
+  "phase": 5,
+  "file": "src/engine/solvers/krawczyk.js",
+  "find": "  for (let i = 0; i < order.length; i += size) {",
+  "replace": "  for (let i = 0; i <= order.length; i += size) {"
  }
 ]

@@ -229,6 +229,10 @@ Seeded operator mutants, each run against the relevant tests and then the full u
 
 33 seeded mutants, 2 survived the full suite. V021 (a base starting exactly at 0 is non-negative) is killed by `tests/unit/convexity-hardening.test.mjs` and listed, phase 5. V016 (`||` for `&&` in the sum rule) is equivalent: every mixed pair with an unknown falls through to `unknown`. The same file also pins that a sum with an unknown part is never convex, on either side and under subtraction. `tests/mutants.json` 147 mutants, relocked: `0d1f87d0607ab379697a9719e81635dbb29268f5fcdde2413fdb12fa7af5eb9d` to `332a8ec7afdf0dac82a2b3883e5e53fe6ae7948c07d93921b9ff5f65adfc6ac1`.
 
+## A3: mutation coverage, qp.js and krawczyk.js
+
+`qp.js` (30 mutants): 4 survived, all equivalent (a zero product added, a tolerance edge, a diagonal that is zero in that branch, a bounded sub-LP that cannot be anything but optimal). `krawczyk.js` (31 mutants): 6 survived the subset, 4 equivalent (K011 the order of disjoint boxes, K017 one more pass after convergence, K027 a group of size 1, K029 an infinite box that cannot be proven either way). `tests/unit/roots-hardening.test.mjs` kills K006 (a centre exactly on either end of the box is valid) and K021 (the merged report of unresolved boxes: group bounds, order, never a dropped box); listed, phase 5. `tests/mutants.json` 149 mutants, relocked: `332a8ec7afdf0dac82a2b3883e5e53fe6ae7948c07d93921b9ff5f65adfc6ac1` to `77ab354f6d49a6304fadbd8053167ab52f600d5d1d2c87fc515323eba4645aaf`.
+
 ## Needs human
 
 1. Resolved: the user confirmed, in the notes of `sonnet-1`, that `plan/BUILD-PLAN.md` does not exist and no more files are coming. The step order derived from `PLAN.md` section 4, `CONTRACTS.md` and `TESTS.md` stands. Decisions that `PLAN.md` lists under "Must decide" are made by the builder who owns that item and written in that builder's notes file.
