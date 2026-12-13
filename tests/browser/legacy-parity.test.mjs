@@ -81,7 +81,7 @@ const SNAPSHOT = () => {
     res: q('res').innerHTML.replace(/<span class="t (cx|iv)"[^>]*><\/span>/g, ''),
     resClass: q('res').className,
     hl: q('hl').innerHTML,
-    nums: q('nums').innerHTML,
+    nums: q('nums').innerHTML.replace(/ (cx|iv)"/g, '"').replace(/class="(cx|iv)"/g, '').replace(/<div >/g, '<div>'),
     vbody: q('vbody').innerHTML.replace(/<div class="worth">.*?<\/ul><\/div>/g, '').replace(/<li class="why">.*?<\/li>/g, '').replace(/<button class="fix".*?<\/button>/g, '').replace(/ (tabindex="0"|role="button")/g, '').replace(/<span class="ms">[^<]*<\/span>/g, '').replace(/(treated as ≤ and ≥|the only input involved)\.<\/li>/g, '$1</li>').replace(/>proven( exact)?</g, '>verified<').replace(/Exact method\./g, 'Rechecked at these values.'),
     vbodyClass: q('vbody').className,
     vdata: { proven: 'verified', exact: 'verified', local: 'verified', unproven: 'verified' }[q('vbody').dataset.t] || q('vbody').dataset.t || '',
@@ -102,7 +102,7 @@ async function open(browser, url) {
   page.on('pageerror', e => errors.push('pageerror ' + e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push('console ' + m.text()); });
   await page.goto(url);
-  await page.addStyleTag({ content: '.ms{display:none!important}.p7{display:none!important}.worth{display:none!important}li.why{display:none!important}button.fix,.t.cx,.t.iv{display:none!important}*{caret-color:transparent!important}' });
+  await page.addStyleTag({ content: '.ms{display:none!important}.p7{display:none!important}.worth{display:none!important}li.why{display:none!important}button.fix,.t.cx,.t.iv{display:none!important}.nums .cx,.nums .iv{opacity:var(--faint)!important;color:var(--mute)!important;font-weight:400!important}.nums .on.cx,.nums .on.iv{opacity:1!important;color:var(--ink)!important}.nums .cx:before{content:none!important}*{caret-color:transparent!important}' });
   if (url.includes('/legacy/')) await page.addStyleTag({ content: LEGACY_CONTRAST_DELTA });
   await page.waitForTimeout(250);
   return { ctx, page, errors };

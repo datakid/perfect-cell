@@ -105,3 +105,54 @@ test('a conflict whose numbers are all computed shows the lines and no fix butto
     ok((await page.evaluate(() => document.querySelector('#vbody li.why')?.textContent ?? '')).startsWith('Lines 3 and 4 cannot all hold together'), name);
   });
 });
+
+const gutter = page => page.evaluate(() => [...document.querySelectorAll('#nums > div')].map(d => (d.classList.contains('cx') ? 'cx' : d.classList.contains('iv') ? 'iv' : '')));
+
+test('the editor gutter marks the conflicting lines and the definitions behind them, and loses the marks when the text changes', async () => {
+  await withPages(async (page, name) => {
+    await fill(page, SHEET);
+    await until(page, async () => (await gutter(page)).includes('cx'), name + ' gutter marks');
+    eq(await gutter(page), ['iv', 'iv', 'iv', 'cx', 'cx', ''], name);
+    await fill(page, SHEET.replace('x >= 0', 'x >= -80'));
+    await until(page, async () => !(await gutter(page)).includes('cx'), name + ' marks gone');
+    eq(await gutter(page), ['', '', '', '', '', ''], name);
+  });
+});
+
+test('the numbers of a sheet that is solved are not marked', async () => {
+  await withPages(async (page, name) => {
+    await fill(page, 'x + y = 10\nx - y = 2');
+    await until(page, async () => (await page.evaluate(() => document.querySelector('#vbody .badge')?.textContent)) === 'solved', name + ' solved');
+    eq(await gutter(page), ['', ''], name);
+  });
+});
+
+test('the inputs of an optimal sheet are listed after the rule prices', async () => {
+  await withPages(async (page, name) => {
+    await fill(page, 'cost = 4.50\nprice = 12\nwood = 280\nhours = 120\nchairs >= 0\ntables >= 0\n4*chairs + 7*tables <= wood\n3*chairs + 2*tables <= hours\nprofit = (price - cost) * chairs + 50 * tables\nmaximize profit');
+    await until(page, async () => (await page.evaluate(() => document.querySelectorAll('#vbody .worth ul').length)) === 2, name + ' two lists');
+    const lines = await page.evaluate(() => [...document.querySelectorAll('#vbody .worth ul:nth-of-type(2) li')].map(li => li.textContent));
+    eq(lines.length, 4, name);
+    ok(lines[0].startsWith('cost can move from −16.57'), lines[0]);
+    ok(lines[3].startsWith('hours can move from 80.0'), lines[3]);
+    eq(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0, name);
+  });
+});
+
+test('a repaint of an older answer while the text has moved on does not put marks on the wrong lines', async () => {
+  await withPages(async (page, name) => {
+    await fill(page, 'x + y = 1\nx + y = 2');
+    await until(page, async () => (await gutter(page)).includes('cx'), name + ' marks');
+    const during = await page.evaluate(async () => {
+      const ed = document.getElementById('ed');
+      ed.value = '# note\n' + ed.value;
+      ed.dispatchEvent(new Event('input', { bubbles: true }));
+      document.querySelectorAll('#vbody .arow')[1].click();
+      await new Promise(done => setTimeout(done, 70));
+      return [...document.querySelectorAll('#nums > div')].map(d => d.className);
+    });
+    eq(during.length, 3, name);
+    eq(during.some(c => c.includes('cx') || c.includes('iv')), false, name + ' ' + during.join('|'));
+    await until(page, async () => (await gutter(page)).join() === ',cx,cx', name + ' marks for the new text');
+  });
+});

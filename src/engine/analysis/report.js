@@ -2,7 +2,7 @@ import { Q } from '../num/rational.js';
 import { Budget } from '../budget.js';
 import { note } from '../notes.js';
 import { conflictOf } from './infeasible.js';
-import { rulePrices } from './sensitivity.js';
+import { rulePrices, inputRanges } from './sensitivity.js';
 
 const WORK = 2e6;
 
@@ -42,7 +42,8 @@ function sensitivityOf(M, problem, result) {
       sentence: 'One more on line ' + (line + 1) + (change > 0 ? ' adds ' : ' removes ') + shown(Math.abs(change)) + (plain ? ' ' + M.obj.label : change > 0 ? ' to the goal' : ' from the goal') + '. Holds from ' + edge(p.range[0], '−∞') + ' to ' + edge(p.range[1], '∞')
     });
   }
-  return rules.length ? { rules, inputs: [] } : null;
+  const inputs = rules.length ? inputRanges(M, problem, result, { work: WORK }) : [];
+  return rules.length ? { rules, inputs } : null;
 }
 
 export function analyse(M, out, proof) {
