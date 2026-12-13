@@ -1,3 +1,5 @@
+const holdsCode = (code, a, b) => (code === 0 ? a === b : code === 1 ? a < b : code === 2 ? a <= b : code === 3 ? a > b : a >= b);
+
 const FUNCTIONS = {
   sqrt: x => Math.sqrt(x),
   abs: x => Math.abs(x),
@@ -43,6 +45,7 @@ export function evaluate(n, E) {
       return evaluate(n.a, E) - evaluate(n.b, E);
     case 'call': {
       const values = n.args.map(a => evaluate(a, E));
+      if (n.fn === 'if$') return holdsCode(values[0], values[1], values[2]) ? values[3] : values[4];
       if (n.fn === 'min') return Math.min(...values);
       if (n.fn === 'max') return Math.max(...values);
       return FUNCTIONS[n.fn](values[0]);

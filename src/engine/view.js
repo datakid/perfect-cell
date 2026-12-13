@@ -1,3 +1,4 @@
+import { children } from './parse/ast.js';
 const GOOD = ['solved', 'optimal', 'calc'];
 const PLOTTED = ['solved', 'optimal', 'infeasible'];
 const STEPS = 96;
@@ -19,11 +20,43 @@ function unknownView(M, R, row, good) {
   return view;
 }
 
+function dateCount(M, n, seen) {
+  switch (n.t) {
+    case 'num':
+      return n.date ? 1 : 0;
+    case 'neg':
+      return -dateCount(M, n.a, seen);
+    case 'pct':
+      return dateCount(M, n.a, seen);
+    case 'add':
+      return dateCount(M, n.a, seen) + dateCount(M, n.b, seen);
+    case 'sub':
+      return dateCount(M, n.a, seen) - dateCount(M, n.b, seen);
+    case 'var':
+    case 'ref': {
+      const d = seen.has(n.slot) ? null : M.defs.find(k => k.slot === n.slot);
+      if (!d) return 0;
+      seen.add(n.slot);
+      const c = dateCount(M, d.ast, seen);
+      seen.delete(n.slot);
+      return c;
+    }
+    default:
+      return children(n).some(k => dateCount(M, k, seen) !== 0) ? NaN : 0;
+  }
+}
+
 function lineView(M, R, row, i, good) {
+  const listed = row.k === 'none' ? M.lists.find(l => l.line === i) : null;
+  if (listed) return { k: 'list', name: listed.name, items: listed.items };
+  const tabled = row.k === 'none' ? M.tables.find(l => l.line === i) : null;
+  if (tabled) return { k: 'table', names: tabled.names, rows: tabled.rows };
   const E = R.E;
   switch (row.k) {
-    case 'def':
-      return { k: 'def', value: E[row.slot] };
+    case 'def': {
+      const d = M.defs.find(k => k.slot === row.slot);
+      return d && Number.isFinite(E[row.slot]) && dateCount(M, d.ast, new Set([row.slot])) === 1 ? { k: 'def', value: E[row.slot], date: true } : { k: 'def', value: E[row.slot] };
+    }
     case 'val':
       return { k: 'val', value: row.f(E) };
     case 'decl':
@@ -49,7 +82,7 @@ export function lineViews(M, R) {
 }
 
 export function plotData(M, R, plotVar) {
-  const n = M.unk.length;
+  const n = M.vis ?? M.unk.length;
   if (!n || !PLOTTED.includes(R.status)) return null;
   const vi = Math.min(plotVar, n - 1);
   const x0 = R.x[vi];

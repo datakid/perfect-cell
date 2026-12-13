@@ -245,14 +245,19 @@ const PERFECT_CELL_SOURCE = typeof document === 'undefined' ? '' : document.curr
 /*ENGINE-BEGIN*/
 const __m_engine_constants = (() => {
 'use strict';
+function holdsCode(code, a, b) {
+  return code === 0 ? a === b : code === 1 ? a < b : code === 2 ? a <= b : code === 3 ? a > b : a >= b;
+}
+
 const FN = { sqrt: Math.sqrt, abs: Math.abs, sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan, ln: Math.log, log: Math.log10, exp: Math.exp, min: Math.min, max: Math.max, round: Math.round, floor: Math.floor, ceil: Math.ceil, sign: Math.sign };
+FN['if$'] = (code, a, b, yes, no) => (holdsCode(code, a, b) ? yes : no);
 const CONST = { pi: Math.PI, e: Math.E };
 const IDENT = /^[A-Za-z_]\w*$/;
 const RELRE = /(<=|>=|=<|=>|==|=|<|>)/;
 const NAMES = s => s.toLowerCase().split(/[\s,]+|\band\b/).filter(Boolean);
 const BUDGET = { start: 4e6, whole: 1.5e6, tree: 1.5e7, exact: 1.2e9 };
 const EXP = v => (+v.toPrecision(3)).toExponential().replace('-', '−');
-return { FN, CONST, IDENT, RELRE, NAMES, BUDGET, EXP };
+return { holdsCode, FN, CONST, IDENT, RELRE, NAMES, BUDGET, EXP };
 })();
 const __m_engine_diagnostics = (() => {
 'use strict';
@@ -270,6 +275,13 @@ const CATALOGUE = {
   E_UNKNOWN_CHAR: ['error', a => 'Unexpected character “' + a.c + '”'],
   E_EMPTY_SIDE: ['error', a => 'Missing value ' + a.side + ' ' + a.op],
   E_GUESS_NOT_NUMBER: ['error', () => 'Starting guess must be a number'],
+  E_SET_VALUES: ['error', () => 'A set looks like x in {1, 2, 5}: up to 100 plain numbers'],
+  E_IF_CONDITION: ['error', () => 'if needs one comparison: if a > b then … else …'],
+  E_LIST_LENGTH: ['error', a => 'The lists have different lengths: ' + a.a + ' and ' + a.b],
+  E_LIST_DIVIDE: ['error', () => 'A list cannot be divided by zero'],
+  E_LIST_EMPTY: ['error', () => 'A list needs at least one value'],
+  E_LIST_USE: ['error', a => a.name + ' is a list; use sum, avg, min, max or count'],
+  E_RANGE_BAD: ['error', () => 'A range needs whole numbers, first to last, at most 10000 long'],
   E_TOLERANCE_RANGE: ['error', () => 'Tolerance must be a number from 1e-12 to 1e-3'],
   E_TOLERANCE_TWICE: ['error', a => 'Tolerance already set on line ' + a.n],
   W_NAME_USED_ONCE: ['warning', a => a.name + ' appears only once'],
@@ -327,7 +339,7 @@ function nearest(word, candidates) {
 }
 
 function functionNames() {
-  return Object.keys(FN);
+  return Object.keys(FN).filter(k => !k.includes('$'));
 }
 return { diag, errorRow, fix, byChanging, distance, nearest, functionNames };
 })();
@@ -432,7 +444,23 @@ const __m_engine_parse_lexer = (() => {
 'use strict';
 const NUM = /(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/iy;
 const IDENT = /[A-Za-z_]\w*/y;
-const PAIRS = new Set(['<=', '>=', '=<', '=>', '==']);
+const DATE = /(\d{4})-(\d{2})-(\d{2})/y;
+
+function dayNumber(y, m, d) {
+  y = +y;
+  m = +m;
+  d = +d;
+  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const length = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
+  if (y < 1000 || m < 1 || m > 12 || d < 1 || d > length) return null;
+  const shifted = m <= 2 ? y - 1 : y;
+  const era = Math.floor(shifted / 400);
+  const yoe = shifted - era * 400;
+  const doy = Math.floor((153 * (m + (m > 2 ? -3 : 9)) + 2) / 5) + d - 1;
+  return era * 146097 + yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy - 719468;
+}
+
+const PAIRS = new Set(['<=', '>=', '=<', '=>', '==', '..']);
 
 function lex(src, a = 0, b = src.text.length) {
   const text = src.text.slice(0, b);
@@ -451,6 +479,17 @@ function lex(src, a = 0, b = src.text.length) {
       i = j;
       continue;
     }
+    DATE.lastIndex = i;
+    const when = DATE.exec(text);
+    if (when && !/[\w.]/.test(text[i - 1] ?? '') && !/^(\d|\.\d)/.test(text.slice(i + 10, i + 12))) {
+      const days = dayNumber(when[1], when[2], when[3]);
+      if (days !== null) {
+        push('num', days, i, i + 10);
+        out[out.length - 1].date = true;
+        i += 10;
+        continue;
+      }
+    }
     let end = i;
     NUM.lastIndex = i;
     let m = NUM.exec(text);
@@ -462,6 +501,7 @@ function lex(src, a = 0, b = src.text.length) {
     }
     if (m) {
       end = i + m[0].length;
+      if (type === 'num' && text[end - 1] === '.' && text[end] === '.') end--;
       push(type, type === 'num' ? +text.slice(i, end) : text.slice(i, end), i, end);
     } else {
       end = i + 1;
@@ -563,7 +603,7 @@ function statement(line) {
 function objective(src, dir, a, b, out) {
   const text = src.text.slice(a, b);
   const q = text.split(RELOP);
-  if (q.length === 3) return { k: 'obj', dir, expr: lex(src, a, a + q[0].length), rel: lex(src, a, b), label: q[0].trim(), ...out };
+  if (q.length === 3 && !/\bif\b[^]*\bthen\b[^]*\belse\b/i.test(text)) return { k: 'obj', dir, expr: lex(src, a, a + q[0].length), rel: lex(src, a, b), label: q[0].trim(), ...out };
   return { k: 'obj', dir, expr: lex(src, a, b), rel: null, label: text.trim(), ...out };
 }
 return { statement };
@@ -600,7 +640,7 @@ const __m_engine_parse_parser = (() => {
 const { FN } = __m_engine_constants;
 const { node } = __m_engine_parse_ast;
 const KNOWN = new Set(['+', '-', '*', '/', '^', '%', '(', ')', ',', '=', '<', '>', '?', '<=', '>=', '=<', '=>', '==']);
-const MULTI = new Set(['min', 'max']);
+const MULTI = new Set(['min', 'max', 'if$']);
 
 class ParseError extends Error {
   constructor(code, s, args = {}) {
@@ -630,7 +670,7 @@ function parse(tokens, line = 0) {
   const primary = () => {
     const k = tokens[p++];
     if (!k) return fail(k);
-    if (k.t === 'num') return node('num', [k.from, k.to], line, { v: k.v, text: k.text });
+    if (k.t === 'num') return node('num', [k.from, k.to], line, k.date ? { v: k.v, text: String(k.v), date: true } : { v: k.v, text: k.text });
     if (op(k, '(')) {
       const a = add();
       close();
@@ -727,67 +767,6 @@ function parse(tokens, line = 0) {
   }
 }
 return { ParseError, parse };
-})();
-const __m_engine_eval_float = (() => {
-'use strict';
-const { CONST, FN } = __m_engine_constants;
-function compileFloat(n) {
-  switch (n.t) {
-    case 'num': {
-      const v = n.v;
-      return () => v;
-    }
-    case 'var':
-    case 'ref': {
-      const i = n.slot;
-      return E => E[i];
-    }
-    case 'konst': {
-      const v = CONST[n.key];
-      return () => v;
-    }
-    case 'neg': {
-      const a = compileFloat(n.a);
-      return E => -a(E);
-    }
-    case 'pct': {
-      const x = compileFloat(n.a);
-      return E => x(E) / 100;
-    }
-    case 'pow': {
-      const a = compileFloat(n.a), b = compileFloat(n.b);
-      return E => Math.pow(a(E), b(E));
-    }
-    case 'mul': {
-      const x = compileFloat(n.a), b = compileFloat(n.b);
-      return E => x(E) * b(E);
-    }
-    case 'div': {
-      const x = compileFloat(n.a), b = compileFloat(n.b);
-      return E => x(E) / b(E);
-    }
-    case 'add': {
-      const x = compileFloat(n.a), b = compileFloat(n.b);
-      return E => x(E) + b(E);
-    }
-    case 'sub': {
-      const x = compileFloat(n.a), b = compileFloat(n.b);
-      return E => x(E) - b(E);
-    }
-    case 'call': {
-      const f = FN[n.fn];
-      const a = n.args.map(compileFloat);
-      if (a.length === 1) {
-        const a0 = a[0];
-        return E => f(a0(E));
-      }
-      return E => f(...a.map(g => g(E)));
-    }
-    default:
-      throw new Error('cannot evaluate a ' + n.t + ' node');
-  }
-}
-return { compileFloat };
 })();
 const __m_engine_budget = (() => {
 'use strict';
@@ -1068,12 +1047,493 @@ const Q = {
 };
 return { bitLength, Q };
 })();
+const __m_engine_parse_conditions = (() => {
+'use strict';
+const { ParseError } = __m_engine_parse_parser;
+const CODES = { '=': 0, '==': 0, '<': 1, '<=': 2, '=<': 2, '>': 3, '>=': 4, '=>': 4 };
+
+const isOp = (t, v) => !!t && t.t === 'op' && t.v === v;
+const isWord = (t, w) => !!t && t.t === 'name' && t.text.toLowerCase() === w;
+const opens = t => isOp(t, '(') || isOp(t, '[');
+const closes = t => isOp(t, ')') || isOp(t, ']');
+const starts = (tokens, i) => isWord(tokens[i], 'if') && !isOp(tokens[i + 1], '(');
+
+function wrapConditions(tokens) {
+  const at = tokens.findIndex((t, i) => starts(tokens, i));
+  if (at < 0) return tokens;
+  const first = tokens[at];
+  let depth = 0;
+  let thenAt = -1;
+  let elseAt = -1;
+  let nested = 0;
+  let end = tokens.length;
+  for (let i = at + 1; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (opens(t)) depth++;
+    else if (closes(t)) {
+      depth--;
+      if (depth < 0) {
+        end = i;
+        break;
+      }
+    } else if (depth === 0 && isOp(t, ',')) {
+      end = i;
+      break;
+    } else if (depth === 0 && thenAt < 0 && isWord(t, 'then')) thenAt = i;
+    else if (depth === 0 && thenAt >= 0 && starts(tokens, i)) nested++;
+    else if (depth === 0 && thenAt >= 0 && isWord(t, 'else')) {
+      if (nested > 0) nested--;
+      else if (elseAt < 0) elseAt = i;
+    }
+  }
+  const last = tokens[Math.max(at, end - 1)];
+  const bad = () => new ParseError('E_IF_CONDITION', [first.from, last.to]);
+  if (thenAt < 0 || elseAt < 0 || elseAt === end - 1) throw bad();
+  const cond = tokens.slice(at + 1, thenAt);
+  const marks = [];
+  let level = 0;
+  cond.forEach((t, i) => {
+    if (opens(t)) level++;
+    else if (closes(t)) level--;
+    else if (level === 0 && t.t === 'op' && Object.prototype.hasOwnProperty.call(CODES, t.v)) marks.push(i);
+  });
+  if (marks.length !== 1 || marks[0] === 0 || marks[0] === cond.length - 1) throw bad();
+  const make = (t, v) => ({ t, v, text: String(v), raw: String(v), from: first.from, to: last.to });
+  const part = list => wrapConditions(list);
+  const call = [
+    make('name', 'if$'),
+    make('op', '('),
+    make('num', CODES[cond[marks[0]].v]),
+    make('op', ','),
+    ...part(cond.slice(0, marks[0])),
+    make('op', ','),
+    ...part(cond.slice(marks[0] + 1)),
+    make('op', ','),
+    ...part(tokens.slice(thenAt + 1, elseAt)),
+    make('op', ','),
+    ...part(tokens.slice(elseAt + 1, end)),
+    make('op', ')'),
+  ];
+  return [...tokens.slice(0, at), ...call, ...wrapConditions(tokens.slice(end))];
+}
+return { wrapConditions };
+})();
+const __m_engine_parse_lists = (() => {
+'use strict';
+const { Q } = __m_engine_num_rational;
+const { ParseError } = __m_engine_parse_parser;
+const { wrapConditions } = __m_engine_parse_conditions;
+const AGG = new Set(['sum', 'avg', 'count', 'min', 'max']);
+const LIMIT = 10000;
+const RELATION = /^(<=|>=|=<|=>|==|=|<|>)$/;
+
+class Skip extends Error {}
+class ZeroDivide extends Error {}
+
+const skip = () => {
+  throw new Skip();
+};
+const isOp = (t, v) => !!t && t.t === 'op' && t.v === v;
+const span = tokens => [tokens[0].from, tokens[tokens.length - 1].to];
+
+function aggregate(key, items) {
+  if (key === 'count') return Q.from(items.length);
+  const total = items.reduce((a, b) => Q.add(a, b), Q.from(0));
+  if (key === 'sum') return total;
+  if (key === 'avg') return Q.div(total, Q.from(items.length));
+  return items.reduce((a, b) => ((key === 'min') === (Q.cmp(b, a) < 0) ? b : a));
+}
+
+function evaluate(tokens, lists) {
+  if (!tokens.length) skip();
+  let p = 0;
+  const fail = (code, args = {}) => {
+    throw new ParseError(code, span(tokens), args);
+  };
+  const lift = (x, y, f) => {
+    if (x.n && y.n) {
+      try {
+        return { n: f(x.n, y.n) };
+      } catch (e) {
+        if (e instanceof ZeroDivide) skip();
+        throw e;
+      }
+    }
+    if (x.l && y.l) {
+      if (x.l.length !== y.l.length) fail('E_LIST_LENGTH', { a: x.l.length, b: y.l.length });
+      try {
+        return { l: x.l.map((v, i) => f(v, y.l[i])) };
+      } catch (e) {
+        if (e instanceof ZeroDivide) fail('E_LIST_DIVIDE');
+        throw e;
+      }
+    }
+    try {
+      return x.l ? { l: x.l.map(v => f(v, y.n)) } : { l: y.l.map(v => f(x.n, v)) };
+    } catch (e) {
+      if (e instanceof ZeroDivide) fail('E_LIST_DIVIDE');
+      throw e;
+    }
+  };
+  const ops = {
+    '+': Q.add,
+    '-': Q.sub,
+    '*': Q.mul,
+    '/': (a, b) => {
+      if (Q.sign(b) === 0) throw new ZeroDivide();
+      return Q.div(a, b);
+    },
+  };
+  const close = want => {
+    if (!isOp(tokens[p++], want)) skip();
+  };
+  const atom = () => {
+    const k = tokens[p++];
+    if (!k) skip();
+    if (k.t === 'num') {
+      try {
+        return { n: k.date ? Q.from(k.v) : Q.fromDecimal(k.text) };
+      } catch (e) {
+        if (/not a decimal/.test(e.message)) skip();
+        throw e;
+      }
+    }
+    if (k.t === 'name') {
+      const key = k.text.toLowerCase();
+      if (AGG.has(key) && isOp(tokens[p], '(')) {
+        p++;
+        const x = range();
+        close(')');
+        if (!x.l) skip();
+        return { n: aggregate(key, x.l) };
+      }
+      if (lists.has(key)) return { l: lists.get(key) };
+      skip();
+    }
+    if (isOp(k, '(')) {
+      const x = range();
+      close(')');
+      return x;
+    }
+    if (isOp(k, '[')) {
+      if (isOp(tokens[p], ']')) fail('E_LIST_EMPTY');
+      const items = [];
+      for (;;) {
+        const x = range();
+        if (!x.n) skip();
+        items.push(x.n);
+        if (isOp(tokens[p], ',')) {
+          p++;
+          continue;
+        }
+        close(']');
+        break;
+      }
+      return { l: items };
+    }
+    return skip();
+  };
+  const unary = () => {
+    if (!isOp(tokens[p], '-')) return atom();
+    p++;
+    const x = unary();
+    return x.n ? { n: Q.neg(x.n) } : { l: x.l.map(v => Q.neg(v)) };
+  };
+  const term = () => {
+    let x = unary();
+    while (isOp(tokens[p], '*') || isOp(tokens[p], '/')) {
+      const o = tokens[p++].v;
+      x = lift(x, unary(), ops[o]);
+    }
+    return x;
+  };
+  const sum = () => {
+    let x = term();
+    while (isOp(tokens[p], '+') || isOp(tokens[p], '-')) {
+      const o = tokens[p++].v;
+      x = lift(x, term(), ops[o]);
+    }
+    return x;
+  };
+  const range = () => {
+    const a = sum();
+    if (!isOp(tokens[p], '..')) return a;
+    p++;
+    const b = sum();
+    if (!a.n || !b.n || !Q.isInt(a.n) || !Q.isInt(b.n)) fail('E_RANGE_BAD');
+    const first = Number(a.n.n);
+    const last = Number(b.n.n);
+    if (last < first || last - first >= LIMIT) fail('E_RANGE_BAD');
+    return { l: Array.from({ length: last - first + 1 }, (_, i) => Q.from(first + i)) };
+  };
+  const value = range();
+  if (p !== tokens.length) skip();
+  return value;
+}
+
+function numberTokens(v, from, to) {
+  const make = (t, x) => ({ t, v: t === 'num' ? Number(x) : x, text: String(x), raw: String(x), from, to });
+  const negative = Q.sign(v) < 0;
+  const mag = negative ? Q.neg(v) : v;
+  const body = mag.d === 1n ? [make('num', mag.n)] : [make('op', '('), make('num', mag.n), make('op', '/'), make('num', mag.d), make('op', ')')];
+  return negative || mag.d !== 1n ? [make('op', '('), ...(negative ? [make('op', '-')] : []), ...body, make('op', ')')] : body;
+}
+
+function closing(tokens, open) {
+  let depth = 0;
+  for (let j = open; j < tokens.length; j++) {
+    if (isOp(tokens[j], '(') || isOp(tokens[j], '[')) depth++;
+    else if (isOp(tokens[j], ')') || isOp(tokens[j], ']')) {
+      depth--;
+      if (depth === 0) return j;
+    }
+  }
+  return -1;
+}
+
+function topComma(tokens) {
+  let depth = 0;
+  for (const t of tokens) {
+    if (isOp(t, '(') || isOp(t, '[')) depth++;
+    else if (isOp(t, ')') || isOp(t, ']')) depth--;
+    else if (depth === 0 && isOp(t, ',')) return true;
+  }
+  return false;
+}
+
+function fold(tokens, lists) {
+  const out = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (t.t === 'name' && AGG.has(t.text.toLowerCase()) && isOp(tokens[i + 1], '(')) {
+      const j = closing(tokens, i + 1);
+      const inner = j < 0 ? [] : tokens.slice(i + 2, j);
+      if (j > 0 && inner.length && !topComma(inner)) {
+        try {
+          const x = evaluate(inner, lists);
+          if (x.l) {
+            out.push(...numberTokens(aggregate(t.text.toLowerCase(), x.l), t.from, tokens[j].to));
+            i = j;
+            continue;
+          }
+        } catch (e) {
+          if (!(e instanceof Skip)) throw e;
+        }
+      }
+    }
+    out.push(t);
+  }
+  return out;
+}
+
+const isDefinition = tokens => tokens && tokens.length >= 3 && tokens[0].t === 'name' && isOp(tokens[1], '=');
+const hasRelation = tokens => tokens.some(t => t.t === 'op' && RELATION.test(t.v));
+
+function listOf(P, i, lists) {
+  const tokens = P[i].tokens;
+  const named = isDefinition(tokens);
+  if (!named && hasRelation(tokens)) return null;
+  const rest = named ? tokens.slice(2) : tokens;
+  try {
+    const x = evaluate(fold(rest, lists), lists);
+    return x.l ? { name: named ? tokens[0].text : null, key: named ? tokens[0].text.toLowerCase() : null, items: x.l } : null;
+  } catch (e) {
+    if (e instanceof Skip) return null;
+    if (e instanceof ParseError) {
+      P[i].fail = e;
+      return null;
+    }
+    throw e;
+  }
+}
+
+const decimal = v => (v.startsWith('-') ? Q.neg(Q.fromDecimal(v.slice(1))) : Q.fromDecimal(v));
+
+function readTable(block) {
+  const names = block[0].map(h => h.toLowerCase().replace(/\s+/g, '_'));
+  if (!names.every(n => /^[a-z_]\w*$/.test(n))) return null;
+  const columns = [];
+  names.forEach((name, c) => {
+    const cells = block.slice(1).map(r => r[c]);
+    if (cells.every(v => v !== undefined && /^-?(\d+\.?\d*|\.\d+)$/.test(v))) columns.push({ name, items: cells.map(decimal) });
+  });
+  return columns.length ? { names: columns.map(c => c.name), columns } : null;
+}
+
+function tablesOf(lines) {
+  const skip = new Set();
+  const found = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!lines[i].includes('\t')) continue;
+    let j = i;
+    while (j < lines.length && lines[j].includes('\t')) j++;
+    const block = lines.slice(i, j).map(l => l.split('\t').map(c => c.trim()));
+    const table = block.length >= 2 ? readTable(block) : null;
+    if (table) {
+      for (let k = i; k < j; k++) skip.add(k);
+      found.push({ line: i, rows: block.length - 1, ...table });
+    }
+    i = j - 1;
+  }
+  return { skip, found };
+}
+
+function foldLists(P, tables = { found: [] }) {
+  const wrap = (p, field) => {
+    if (!p[field]) return;
+    try {
+      p[field] = wrapConditions(p[field]);
+    } catch (e) {
+      if (!(e instanceof ParseError)) throw e;
+      p.fail = p.fail || e;
+    }
+  };
+  P.forEach(p => {
+    if (p.k === 'rel') wrap(p, 'tokens');
+    else if (p.k === 'obj') {
+      wrap(p, 'expr');
+      wrap(p, 'rel');
+    } else if (p.k === 'ask') wrap(p, 'guess');
+  });
+  const lists = new Map();
+  for (const t of tables.found) {
+    for (const c of t.columns) lists.set(c.name, c.items);
+    P[t.line] = { ...P[t.line], table: { names: t.names, rows: t.rows } };
+  }
+  const mkSet = (p, i) => {
+    const t = p.tokens;
+    if (!t || t.length < 5 || t[0].t !== 'name' || !t[1] || t[1].t !== 'name' || t[1].text.toLowerCase() !== 'in' || !isOp(t[2], '{') || !isOp(t[t.length - 1], '}')) return false;
+    const values = [];
+    let at = 3;
+    for (;;) {
+      const neg = isOp(t[at], '-');
+      if (neg) at++;
+      if (!t[at] || t[at].t !== 'num' || t[at].date) throw new ParseError('E_SET_VALUES', [t[0].from, t[t.length - 1].to]);
+      values.push({ text: t[at].text, neg });
+      at++;
+      if (isOp(t[at], ',')) {
+        at++;
+        continue;
+      }
+      break;
+    }
+    if (at !== t.length - 1) throw new ParseError('E_SET_VALUES', [t[0].from, t[t.length - 1].to]);
+    if (values.length > 100) throw new ParseError('E_SET_VALUES', [t[0].from, t[t.length - 1].to]);
+    P[i] = { k: 'none', comment: P[i].comment, currency: P[i].currency, vary: [], varySpans: [], set: { name: t[0].text, key: t[0].text.toLowerCase(), values, from: t[0].from, to: t[t.length - 1].to } };
+    return true;
+  };
+  P.forEach((p, i) => {
+    if (p.k !== 'rel' || p.fail) return;
+    try {
+      mkSet(p, i);
+    } catch (e) {
+      if (!(e instanceof ParseError)) throw e;
+      p.fail = e;
+    }
+  });
+  const taken = new Set();
+  let again = true;
+  while (again) {
+    again = false;
+    P.forEach((p, i) => {
+      if (p.k !== 'rel' || taken.has(i) || p.fail) return;
+      const found = listOf(P, i, lists);
+      if (!found || (found.key && lists.has(found.key))) return;
+      if (found.key) lists.set(found.key, found.items);
+      taken.add(i);
+      again = again || !!found.key;
+      P[i] = { k: 'none', comment: p.comment, currency: p.currency, vary: [], varySpans: [], list: { name: found.name, items: found.items } };
+    });
+  }
+  const apply = (p, field) => {
+    if (!p[field]) return;
+    try {
+      p[field] = fold(p[field], lists);
+      const leftover = p[field].find(t => t.t === 'name' && lists.has(t.text.toLowerCase()));
+      if (leftover) throw new ParseError('E_LIST_USE', [leftover.from, leftover.to], { name: leftover.text });
+    } catch (e) {
+      if (!(e instanceof ParseError)) throw e;
+      p.fail = p.fail || e;
+    }
+  };
+  P.forEach(p => {
+    if (p.k === 'rel') apply(p, 'tokens');
+    else if (p.k === 'obj') {
+      apply(p, 'expr');
+      apply(p, 'rel');
+    } else if (p.k === 'ask') apply(p, 'guess');
+  });
+  return P;
+}
+return { tablesOf, foldLists };
+})();
+const __m_engine_eval_float = (() => {
+'use strict';
+const { CONST, FN } = __m_engine_constants;
+function compileFloat(n) {
+  switch (n.t) {
+    case 'num': {
+      const v = n.v;
+      return () => v;
+    }
+    case 'var':
+    case 'ref': {
+      const i = n.slot;
+      return E => E[i];
+    }
+    case 'konst': {
+      const v = CONST[n.key];
+      return () => v;
+    }
+    case 'neg': {
+      const a = compileFloat(n.a);
+      return E => -a(E);
+    }
+    case 'pct': {
+      const x = compileFloat(n.a);
+      return E => x(E) / 100;
+    }
+    case 'pow': {
+      const a = compileFloat(n.a), b = compileFloat(n.b);
+      return E => Math.pow(a(E), b(E));
+    }
+    case 'mul': {
+      const x = compileFloat(n.a), b = compileFloat(n.b);
+      return E => x(E) * b(E);
+    }
+    case 'div': {
+      const x = compileFloat(n.a), b = compileFloat(n.b);
+      return E => x(E) / b(E);
+    }
+    case 'add': {
+      const x = compileFloat(n.a), b = compileFloat(n.b);
+      return E => x(E) + b(E);
+    }
+    case 'sub': {
+      const x = compileFloat(n.a), b = compileFloat(n.b);
+      return E => x(E) - b(E);
+    }
+    case 'call': {
+      const f = FN[n.fn];
+      const a = n.args.map(compileFloat);
+      if (a.length === 1) {
+        const a0 = a[0];
+        return E => f(a0(E));
+      }
+      return E => f(...a.map(g => g(E)));
+    }
+    default:
+      throw new Error('cannot evaluate a ' + n.t + ' node');
+  }
+}
+return { compileFloat };
+})();
 const __m_engine_classify_classify = (() => {
 'use strict';
 const CLASSES = ['constant', 'affine', 'quadratic', 'polynomial', 'smooth', 'nonsmooth'];
 
 const SMOOTH = new Set(['sqrt', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'ln', 'log', 'exp']);
-const NONSMOOTH = new Set(['abs', 'min', 'max', 'round', 'floor', 'ceil', 'sign']);
+const NONSMOOTH = new Set(['abs', 'min', 'max', 'round', 'floor', 'ceil', 'sign', 'if$']);
 
 const rank = c => CLASSES.indexOf(c);
 
@@ -1376,6 +1836,8 @@ const { statement } = __m_engine_parse_statements;
 const { expandPhrases } = __m_engine_parse_lexer;
 const { RESERVED } = __m_engine_parse_phrases;
 const { parse, ParseError } = __m_engine_parse_parser;
+const { foldLists, tablesOf } = __m_engine_parse_lists;
+const { Q } = __m_engine_num_rational;
 const { children, resolveNames } = __m_engine_parse_ast;
 const { compileFloat } = __m_engine_eval_float;
 const { affine, affineExact } = __m_engine_eval_affine;
@@ -1479,7 +1941,7 @@ function build(text) {
 }
 
 function core(text, hints) {
-  const lines = text.split('\n'), P = lines.map(statement), X = P.map(expanded), want = new Set(), ints = new Set(), guess = new Map(), defs = new Map(), cons = [], out = [], diagnostics = [], redefs = [], tol = { feas: 1e-7, whole: 1e-6, audit: 1e-6, set: 0, line: -1 };
+  const lines = text.split('\n'), T = tablesOf(lines), P = foldLists(lines.map((l, i) => (T.skip.has(i) ? '' : l)).map(statement), T), X = P.map(expanded), want = new Set(), ints = new Set(), guess = new Map(), defs = new Map(), cons = [], out = [], diagnostics = [], redefs = [], tol = { feas: 1e-7, whole: 1e-6, audit: 1e-6, set: 0, line: -1 };
   const S = { names: [], idx: new Map(), claimed: new Set(), slot(n, d) { let i = this.idx.get(n); if (i === undefined) { i = this.names.length; this.idx.set(n, i); this.names.push(d); } return i; } };
   let obj = null, strict = false, auto = null, ask = false;
   P.forEach((p, i) => {
@@ -1492,6 +1954,7 @@ function core(text, hints) {
       if (q.ops.length === 1 && single(q.parts[0])) S.claimed.add(q.parts[0][0].text.toLowerCase());
     }
   });
+  P.forEach(p => p.set && want.add(p.set.key));
   want.forEach(n => S.claimed.add(n));
   const facts = survey(P, X);
   const known = key => facts.plain.has(key) || S.claimed.has(key);
@@ -1501,6 +1964,23 @@ function core(text, hints) {
     const o = j === 0 ? q.ops[0] : q.ops[j - 1];
     if (!o) throw new ParseError('E_UNFINISHED', [lines[line].length, lines[line].length]);
     throw new ParseError('E_EMPTY_SIDE', [o.from, o.to], { op: o.v, side: j === 0 ? 'before' : 'after' });
+  };
+  const hidden = new Set();
+  const declareSet = (p, line) => {
+    const { name, key, values, from, to } = p.set;
+    S.slot(key, name);
+    const z = values.map((_, k) => {
+      const s = S.slot(key + '$' + k, key + '$' + k);
+      hidden.add(s);
+      ints.add(s);
+      return s;
+    });
+    const tok = (t, v) => ({ t, v, text: String(v), raw: String(v), from, to });
+    const word = k => tok('name', key + '$' + k);
+    const amount = v => (v.neg ? [tok('op', '('), tok('op', '-'), tok('num', v.text), tok('op', ')')] : [tok('num', v.text)]);
+    const lines = [[tok('name', name), tok('op', '='), ...values.flatMap((v, k) => [...(k ? [tok('op', '+')] : []), ...amount(v), tok('op', '*'), word(k)])], [...z.flatMap((_, k) => [...(k ? [tok('op', '+')] : []), word(k)]), tok('op', '='), tok('num', 1)], ...z.map((_, k) => [word(k), tok('op', '>='), tok('num', 0)])];
+    for (const tokens of lines) rel(tokens, line);
+    return { k: 'decl', tag: 'in {' + values.map(v => (v.neg ? '−' : '') + v.text).join(', ') + '}' };
   };
   const rel = (tokens, line) => {
     const q = split(tokens);
@@ -1549,8 +2029,10 @@ function core(text, hints) {
     let R = { k: p.k };
     (p.currency || []).forEach(c => note(diag('W_CURRENCY_IGNORED', i, c.from, c.to)));
     try {
+      if (p.fail) throw p.fail;
       (p.vary || []).forEach(n => S.slot(n, n));
       if (p.k === 'int') { R = { k: 'decl', tag: 'whole' }; p.names.forEach(n => ints.add(S.slot(n, n))); }
+      else if (p.set) R = declareSet(p, i);
       else if (p.k === 'vary') R = { k: 'decl', tag: 'free' };
       else if (p.k === 'ask') {
         R = { k: 'unk', slot: S.slot(p.name, p.name) };
@@ -1606,6 +2088,7 @@ function core(text, hints) {
   [...defs.keys()].forEach(visit);
   const N = S.names.length;
   let unk = S.names.map((_, s) => s).filter(s => !defs.has(s));
+  unk = [...unk.filter(s => !hidden.has(s)), ...unk.filter(s => hidden.has(s))];
   const run = x => { const E = new Float64Array(N); for (let i = 0; i < unk.length; i++) E[unk[i]] = x[i]; for (const d of order) E[d.slot] = d.f(E); return E; };
   const holds = (c, E) => { const d = (c.l(E) - c.r(E)) * c.s; return c.op === '=' ? Math.abs(d) <= tol.audit : (c.op === '<' ? d : -d) <= tol.audit; };
   if (!unk.length && (obj || cons.length)) {
@@ -1638,12 +2121,14 @@ function core(text, hints) {
   const g0 = unk.map((s, i) => guess.has(s) ? guess.get(s) : 1 + .137 * i), E0 = run(g0);
   cons.forEach(c => { const m = Math.max(1, Math.abs(c.l(E0)), Math.abs(c.r(E0))); c.s = isFinite(m) ? 1 / m : 1; });
   let sf = 1; if (obj) { const v = Math.abs(obj.f(E0)); if (isFinite(v) && v > 1) sf = 1 / v; }
-  return { lines, out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), affineExact: node => affineExact(node, ctx), quadExact: node => quadExact(node, ctx), inexactInput: () => Boolean(ctx.exact && ctx.exact.inexact), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
+  return { vis: unk.filter(s => !hidden.has(s)).length, lines, tables: P.flatMap((p, line) => (p.table ? [{ line, names: p.table.names, rows: p.table.rows }] : [])), lists: P.flatMap((p, line) => (p.list ? [{ line, name: p.list.name, items: p.list.items.map(v => Q.toNumber(v)) }] : [])), out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), affineExact: node => affineExact(node, ctx), quadExact: node => quadExact(node, ctx), inexactInput: () => Boolean(ctx.exact && ctx.exact.inexact), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
 }
 return { build };
 })();
 const __m_engine_audit_evaluate = (() => {
 'use strict';
+const holdsCode = (code, a, b) => (code === 0 ? a === b : code === 1 ? a < b : code === 2 ? a <= b : code === 3 ? a > b : a >= b);
+
 const FUNCTIONS = {
   sqrt: x => Math.sqrt(x),
   abs: x => Math.abs(x),
@@ -1689,6 +2174,7 @@ function evaluate(n, E) {
       return evaluate(n.a, E) - evaluate(n.b, E);
     case 'call': {
       const values = n.args.map(a => evaluate(a, E));
+      if (n.fn === 'if$') return holdsCode(values[0], values[1], values[2]) ? values[3] : values[4];
       if (n.fn === 'min') return Math.min(...values);
       if (n.fn === 'max') return Math.max(...values);
       return FUNCTIONS[n.fn](values[0]);
@@ -2304,6 +2790,7 @@ return { certify };
 })();
 const __m_engine_eval_forward = (() => {
 'use strict';
+const { holdsCode } = __m_engine_constants;
 const zeros = n => new Float64Array(n);
 
 const lin = (n, a, ka, b, kb) => {
@@ -2389,6 +2876,10 @@ function dual(n, env, size) {
         for (const a of args) if (n.fn === 'min' ? a.v < best.v : a.v > best.v) best = a;
         return { v: n.fn === 'min' ? Math.min(...args.map(a => a.v)) : Math.max(...args.map(a => a.v)), g: scaled(best, 1) };
       }
+      if (n.fn === 'if$') {
+        const pick = holdsCode(args[0].v, args[1].v, args[2].v) ? args[3] : args[4];
+        return { v: pick.v, g: scaled(pick, 1) };
+      }
       const a = args[0];
       return { v: VALUE[n.fn](a.v), g: scaled(a, slope[n.fn](a.v)) };
     }
@@ -2423,6 +2914,7 @@ return { dual, seed, jacobian };
 })();
 const __m_engine_eval_reverse = (() => {
 'use strict';
+const { holdsCode } = __m_engine_constants;
 const VALUE = {
   sqrt: Math.sqrt, abs: Math.abs, sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan,
   ln: Math.log, log: Math.log10, exp: Math.exp, round: Math.round, floor: Math.floor, ceil: Math.ceil, sign: Math.sign
@@ -2462,7 +2954,7 @@ function forward(n, E, tape) {
     case 'pow': v = Math.pow(forward(n.a, E, tape), forward(n.b, E, tape)); break;
     case 'call': {
       const args = n.args.map(a => forward(a, E, tape));
-      v = n.fn === 'min' ? Math.min(...args) : n.fn === 'max' ? Math.max(...args) : VALUE[n.fn](args[0]);
+      v = n.fn === 'if$' ? (holdsCode(args[0], args[1], args[2]) ? args[3] : args[4]) : n.fn === 'min' ? Math.min(...args) : n.fn === 'max' ? Math.max(...args) : VALUE[n.fn](args[0]);
       break;
     }
     default:
@@ -2526,6 +3018,10 @@ function backward(n, a, cx) {
       return;
     }
     case 'call': {
+      if (n.fn === 'if$') {
+        backward(n.args[holdsCode(val(n.args[0]), val(n.args[1]), val(n.args[2])) ? 3 : 4], a, cx);
+        return;
+      }
       if (n.fn === 'min' || n.fn === 'max') {
         let best = 0;
         n.args.forEach((arg, i) => { if (n.fn === 'min' ? val(arg) < val(n.args[best]) : val(arg) > val(n.args[best])) best = i; });
@@ -4273,21 +4769,21 @@ const SPEC = [
   [1, 'Numeric path', 'Levenberg-Marquardt for equations, augmented Lagrangian with BFGS for goals, seeded multi-start, agreement count reported.'],
   [1, 'Tolerances', 'One documented set: feasibility 1e-7 scaled, whole 1e-6, audit 1e-6. A line such as “tolerance 1e-9” sets feasibility; whole and audit follow at ten times it.'],
   [1, 'Determinism', 'Same sheet gives the same answer bit for bit. Work budgets replace clock cut-offs. Seeded starts only.'],
-  [0, 'AST and exact derivatives', 'Replace closures with an AST. Automatic differentiation, symbolic linear, quadratic and convex detection instead of numeric probing.'],
+  [1, 'AST and exact derivatives', 'Replace closures with an AST. Automatic differentiation, symbolic linear, quadratic and convex detection instead of numeric probing.'],
   [0, 'Exact arithmetic', 'BigInt rationals for linear sheets. 1/3 prints as 1/3. No rounding anywhere on the proven path.'],
   [0, 'Proven nonlinear roots', 'Interval Newton or Krawczyk: enclose each root, prove it exists, list all roots inside a stated box.'],
   [0, 'Proven nonlinear optimum', 'Convex sheets promote to proven. Otherwise interval branch and bound with a budget and a reported gap.'],
-  [0, 'Quadratic goals', 'Dedicated QP solver for quadratic goal with linear rules. Proven when convex.'],
+  [1, 'Quadratic goals', 'Dedicated QP solver for quadratic goal with linear rules. Proven when convex.'],
   [0, 'Explain infeasible', 'Smallest set of conflicting lines, highlighted, with the cheapest single change that fixes it.'],
   [0, 'Sensitivity', 'Shadow price for each tight rule and how far each input can move before the answer changes.'],
   [0, 'Units', '5 kg, 3 m/s, 20%, currency. Convert automatically, refuse to add metres to seconds.'],
   [0, 'Language', 'if/then/else, lists with sum and avg, ranges 1..12, pasted spreadsheet tables, dates, x in {1,2,5}, strict inequalities with real meaning.'],
   [0, 'Errors', 'Every unreadable line gets a caret position and one suggested fix. Never reinterpret silently. Warn on a name used once.'],
   [0, 'Scale', '500 unknowns and 2000 rules under 200 ms: bounded revised simplex with LU, presolve, best-bound search, cuts.'],
-  [0, 'Worker', 'Engine in a worker, cancellable, with progress and a budget. Main thread never blocks.'],
+  [1, 'Worker', 'Engine in a worker, cancellable, with progress and a budget. Main thread never blocks.'],
   [0, 'Test corpus', '300 sheets with known answers across LP, MILP, roots and nonlinear goals, runnable in CI and in-app with ?selftest.'],
-  [0, 'Sharing', 'Sheet in the URL hash, CSV and JSON export, print view, installable offline, undo history per sheet.'],
-  [0, 'Accessibility', 'Full keyboard use, results announced per line, contrast AA in both themes.']
+  [1, 'Sharing', 'Sheet in the URL hash, CSV and JSON export, print view, installable offline, undo history per sheet.'],
+  [1, 'Accessibility', 'Full keyboard use, results announced per line, contrast AA in both themes.']
 ];
 return { SPEC };
 })();
@@ -4310,6 +4806,7 @@ return { build, solve, toJSON, fromJSON, version, examples, spec };
 /*ENGINE-END*/
 const __m_engine_view = (() => {
 'use strict';
+const { children } = __m_engine_parse_ast;
 const GOOD = ['solved', 'optimal', 'calc'];
 const PLOTTED = ['solved', 'optimal', 'infeasible'];
 const STEPS = 96;
@@ -4331,11 +4828,43 @@ function unknownView(M, R, row, good) {
   return view;
 }
 
+function dateCount(M, n, seen) {
+  switch (n.t) {
+    case 'num':
+      return n.date ? 1 : 0;
+    case 'neg':
+      return -dateCount(M, n.a, seen);
+    case 'pct':
+      return dateCount(M, n.a, seen);
+    case 'add':
+      return dateCount(M, n.a, seen) + dateCount(M, n.b, seen);
+    case 'sub':
+      return dateCount(M, n.a, seen) - dateCount(M, n.b, seen);
+    case 'var':
+    case 'ref': {
+      const d = seen.has(n.slot) ? null : M.defs.find(k => k.slot === n.slot);
+      if (!d) return 0;
+      seen.add(n.slot);
+      const c = dateCount(M, d.ast, seen);
+      seen.delete(n.slot);
+      return c;
+    }
+    default:
+      return children(n).some(k => dateCount(M, k, seen) !== 0) ? NaN : 0;
+  }
+}
+
 function lineView(M, R, row, i, good) {
+  const listed = row.k === 'none' ? M.lists.find(l => l.line === i) : null;
+  if (listed) return { k: 'list', name: listed.name, items: listed.items };
+  const tabled = row.k === 'none' ? M.tables.find(l => l.line === i) : null;
+  if (tabled) return { k: 'table', names: tabled.names, rows: tabled.rows };
   const E = R.E;
   switch (row.k) {
-    case 'def':
-      return { k: 'def', value: E[row.slot] };
+    case 'def': {
+      const d = M.defs.find(k => k.slot === row.slot);
+      return d && Number.isFinite(E[row.slot]) && dateCount(M, d.ast, new Set([row.slot])) === 1 ? { k: 'def', value: E[row.slot], date: true } : { k: 'def', value: E[row.slot] };
+    }
     case 'val':
       return { k: 'val', value: row.f(E) };
     case 'decl':
@@ -4361,7 +4890,7 @@ function lineViews(M, R) {
 }
 
 function plotData(M, R, plotVar) {
-  const n = M.unk.length;
+  const n = M.vis ?? M.unk.length;
   if (!n || !PLOTTED.includes(R.status)) return null;
   const vi = Math.min(plotVar, n - 1);
   const x0 = R.x[vi];
@@ -4577,6 +5106,8 @@ const OPS = { '=': '=', '<': '≤', '>': '≥' };
 
 const val = (v, c) => '<span class="' + c + '" data-c="' + v + '">' + fmt(v) + '</span>';
 
+const dayText = days => (Math.abs(days) < 2.9e6 ? new Date(Math.floor(days) * 86400000).toISOString().slice(0, 10) : fmt(days));
+
 const quiet = text => '<span class="m" style="margin:0">' + text + '</span>';
 
 function consHtml(cons) {
@@ -4591,8 +5122,13 @@ function unknownHtml(view) {
 function cell(view) {
   switch (view.k) {
     case 'def':
+      return view.date ? '<span class="v" data-c="' + view.value + '">' + dayText(view.value) + '</span>' : val(view.value, 'v');
     case 'val':
       return val(view.value, 'v');
+    case 'table':
+      return quiet('table · ' + view.names.join(', ') + ' · ' + view.rows + (view.rows === 1 ? ' row' : ' rows'));
+    case 'list':
+      return '<span class="v">[' + view.items.slice(0, 8).map(fmt).join(', ') + (view.items.length > 8 ? ', … ' + view.items.length + ' values' : '') + ']</span>';
     case 'decl':
       return quiet(view.tag);
     case 'obj':
@@ -4696,13 +5232,13 @@ function infoNotes(M) {
 }
 
 function verdict(M, SOL, pv, plot) {
-  const S = SOL, n = M.unk.length, st = S.status, good = st === 'solved' || st === 'optimal', H = HEAD[st];
+  const S = SOL, n = M.vis ?? M.unk.length, st = S.status, good = st === 'solved' || st === 'optimal', H = HEAD[st];
   const tr = n && ['solved', 'optimal', 'infeasible', 'unbounded'].includes(st) ? TRUST[S.trust] : null;
   let verdictHtml = '<div class="vh"><span class="bs"><span class="badge ' + (good ? 'g' : st === 'infeasible' || st === 'false' ? 'b' : 'w') + '">' + (st === 'calc' ? 'arithmetic' : st) + '</span>' + (tr ? '<span class="badge ' + (S.trust === 'unproven' ? 'w' : 'g') + '">' + tr[0] + '</span>' : '') + '</span><span class="ms">' + (S.ms < 1 ? '<1' : Math.round(S.ms)) + ' ms</span></div><h2>' + (st === 'optimal' ? (M.obj.sign < 0 ? 'Maximum' : 'Minimum') : H[0]) + '</h2><p class="sub">' + (st === 'optimal' && !M.cons.length ? '' : H[1] + ' ') + (tr ? tr[1] : '') + '</p>';
   if (st === 'optimal') verdictHtml += '<div class="big"><span>' + esc(M.obj.label) + '</span><b>' + fmt(S.f) + '</b></div>';
   if (st === 'calc') { const i = M.out.map(r => r.k === 'def' || r.k === 'val').lastIndexOf(true); if (i >= 0) { const r = M.out[i]; verdictHtml += '<div class="big"><span>' + (r.k === 'def' ? esc(M.names[r.slot]) : 'line ' + (i + 1)) + '</span><b>' + fmt(r.k === 'def' ? S.E[r.slot] : r.f(S.E)) + '</b></div>'; } }
-  if (n && st !== 'ask') verdictHtml += '<ul class="ans">' + M.unk.slice(0, 14).map((s, i) => '<li><button class="arow' + (i === Math.min(pv, n - 1) && n > 1 && st !== 'free' ? ' on' : '') + '" data-v="' + i + '"><span>' + esc(M.names[s]) + '</span><b>' + (st === 'free' ? '?' : (good ? '' : '≈ ') + fmt(S.x[i])) + (S.ranges && !S.unique ? '<small>' + fmt(S.ranges[i][0]) + ' to ' + fmt(S.ranges[i][1]) + '</small>' : '') + '</b></button></li>').join('') + '</ul>';
-  if (S.alts.length) verdictHtml += '<div class="alts"><span class="cap">Also works</span>' + S.alts.map(a => '<span class="chip2">' + M.unk.map((s, i) => esc(M.names[s]) + ' = ' + fmt(a.x[i])).join(', ') + '</span>').join('') + '</div>';
+  if (n && st !== 'ask') verdictHtml += '<ul class="ans">' + M.unk.slice(0, Math.min(14, n)).map((s, i) => '<li><button class="arow' + (i === Math.min(pv, n - 1) && n > 1 && st !== 'free' ? ' on' : '') + '" data-v="' + i + '"><span>' + esc(M.names[s]) + '</span><b>' + (st === 'free' ? '?' : (good ? '' : '≈ ') + fmt(S.x[i])) + (S.ranges && !S.unique ? '<small>' + fmt(S.ranges[i][0]) + ' to ' + fmt(S.ranges[i][1]) + '</small>' : '') + '</b></button></li>').join('') + '</ul>';
+  if (S.alts.length) verdictHtml += '<div class="alts"><span class="cap">Also works</span>' + S.alts.map(a => '<span class="chip2">' + M.unk.slice(0, n).map((s, i) => esc(M.names[s]) + ' = ' + fmt(a.x[i])).join(', ') + '</span>').join('') + '</div>';
   verdictHtml += plotHtml(plot, M);
   if (S.sensitivity) verdictHtml += '<div class="worth"><span class="cap">What a rule is worth</span><ul class="notes">' + S.sensitivity.rules.map(r => '<li>' + esc(r.sentence) + '</li>').join('') + '</ul></div>';
   const notes = [...S.notes, ...infoNotes(M).map(text => ({ text }))];
@@ -5515,7 +6051,7 @@ function initPhase7({ ed, seed, get, setText, toast, copy }) {
 
   const mark = () => {
     const { M } = get();
-    if (!M || M.err >= 0 || M.unk.length < 2) return;
+    if (!M || M.err >= 0 || (M.vis ?? M.unk.length) < 2) return;
     for (const el of $('vbody').querySelectorAll('.arow')) {
       el.tabIndex = 0;
       el.setAttribute('role', 'button');
@@ -5624,7 +6160,7 @@ function initPhase7({ ed, seed, get, setText, toast, copy }) {
 
   const exportMenuHtml = () => '<button role="menuitem" data-a="csv"><b>CSV</b><span>One row per line with its value</span></button><button role="menuitem" data-a="json"><b>JSON</b><span>The whole result, exact values included</span></button><button role="menuitem" data-a="print"><b>Print</b><span>Sheet and verdict on paper</span></button>';
 
-  const summaryOf = (M, SOL) => (M.err >= 0 || !SOL ? null : verdictSummary(SOL, { names: M.unk.map(s => M.names[s]), goal: M.obj ? M.obj.label : null, format: fmt }));
+  const summaryOf = (M, SOL) => (M.err >= 0 || !SOL ? null : verdictSummary(SOL, { names: M.unk.slice(0, M.vis ?? M.unk.length).map(s => M.names[s]), goal: M.obj ? M.obj.label : null, format: fmt }));
 
   const exportAction = b => {
     flush();
@@ -5744,7 +6280,7 @@ const client = createSolverClient({
     LV = lines;
     PLOT = plot;
     paint();
-    if (plot && plot.var !== Math.min(pv, RM.unk.length - 1)) client.plot(pv);
+    if (plot && plot.var !== Math.min(pv, (RM.vis ?? RM.unk.length) - 1)) client.plot(pv);
   },
   onPlot: ({ plot }) => {
     PLOT = plot;
@@ -5792,10 +6328,10 @@ document.addEventListener('click', () => menu(false));
 document.addEventListener('keydown', e => e.key === 'Escape' && menu(false));
 $('exBtn').parentNode.addEventListener('keydown', e => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); if (!$('exMenu').classList.contains('open')) menu(true); const b = [...$('exMenu').children], i = b.indexOf(document.activeElement); b[i < 0 ? (d > 0 ? 0 : b.length - 1) : (i + d + b.length) % b.length].focus(); });
 $('res').addEventListener('click', e => { const s = e.target.closest('[data-c]'); if (s) copy(String(+(+s.dataset.c).toPrecision(12)), s.textContent.replace(/^[→≈▲▼]\s*/, '')); });
-$('vbody').addEventListener('click', e => { const b = e.target.closest('.arow'); if (b && RM.unk.length > 1) { pv = +b.dataset.v; if (!client.plot(pv)) verdict(RM, SOL, pv, PLOT); } });
+$('vbody').addEventListener('click', e => { const b = e.target.closest('.arow'); if (b && (RM.vis ?? RM.unk.length) > 1) { pv = +b.dataset.v; if (!client.plot(pv)) verdict(RM, SOL, pv, PLOT); } });
 $('copyBtn').addEventListener('click', () => {
   if (!SOL || M.err >= 0 || SOL.status === 'free') return toast('Nothing to copy');
-  const t = RM.unk.map((s, i) => RM.names[s] + ' = ' + +SOL.x[i].toPrecision(10)).concat(RM.obj ? [RM.obj.label + ' = ' + +SOL.f.toPrecision(10)] : []).join('\n');
+  const t = RM.unk.slice(0, RM.vis ?? RM.unk.length).map((s, i) => RM.names[s] + ' = ' + +SOL.x[i].toPrecision(10)).concat(RM.obj ? [RM.obj.label + ' = ' + +SOL.f.toPrecision(10)] : []).join('\n');
   t ? copy(t, 'answer') : toast('Nothing to copy');
 });
 ['theme', 'skin'].forEach(k => setLook(k, document.documentElement.dataset[k]));

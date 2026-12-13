@@ -5,6 +5,8 @@ const OPS = { '=': '=', '<': '≤', '>': '≥' };
 
 const val = (v, c) => '<span class="' + c + '" data-c="' + v + '">' + fmt(v) + '</span>';
 
+const dayText = days => (Math.abs(days) < 2.9e6 ? new Date(Math.floor(days) * 86400000).toISOString().slice(0, 10) : fmt(days));
+
 const quiet = text => '<span class="m" style="margin:0">' + text + '</span>';
 
 function consHtml(cons) {
@@ -19,8 +21,13 @@ function unknownHtml(view) {
 function cell(view) {
   switch (view.k) {
     case 'def':
+      return view.date ? '<span class="v" data-c="' + view.value + '">' + dayText(view.value) + '</span>' : val(view.value, 'v');
     case 'val':
       return val(view.value, 'v');
+    case 'table':
+      return quiet('table · ' + view.names.join(', ') + ' · ' + view.rows + (view.rows === 1 ? ' row' : ' rows'));
+    case 'list':
+      return '<span class="v">[' + view.items.slice(0, 8).map(fmt).join(', ') + (view.items.length > 8 ? ', … ' + view.items.length + ' values' : '') + ']</span>';
     case 'decl':
       return quiet(view.tag);
     case 'obj':
