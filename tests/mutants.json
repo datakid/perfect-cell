@@ -964,5 +964,33 @@
   "file": "src/engine/audit/certify.js",
   "find": "    if (f.q.size || g.q.size) throw new Unsupported('degree');",
   "replace": "    if (f.q.size && g.q.size) throw new Unsupported('degree');"
+ },
+ {
+  "id": "U006",
+  "phase": 3,
+  "file": "src/engine/model/units.js",
+  "find": "  if (!m || !(m[2] || m[3])) throw new TypeError('not a number: ' + s);",
+  "replace": "  if (!m && !(m[2] || m[3])) throw new TypeError('not a number: ' + s);"
+ },
+ {
+  "id": "U034",
+  "phase": 3,
+  "file": "src/engine/model/units.js",
+  "find": "      if (!a || !b) return null;",
+  "replace": "      if (!a && !b) return null;"
+ },
+ {
+  "id": "U035",
+  "phase": 3,
+  "file": "src/engine/model/units.js",
+  "find": "  if (!a.ok) return { ok: false, error: a.error, unit: a.unit || from };",
+  "replace": "  if (!a.ok) return { ok: false, error: a.error, unit: a.unit && from };"
+ },
+ {
+  "id": "U036",
+  "phase": 3,
+  "file": "src/engine/model/units.js",
+  "find": "  if (!b.ok) return { ok: false, error: b.error, unit: b.unit || to };",
+  "replace": "  if (!b.ok) return { ok: false, error: b.error, unit: b.unit && to };"
  }
 ]
