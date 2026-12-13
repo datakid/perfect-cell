@@ -36,7 +36,11 @@ export function intervalSystem(expressions, names, box, definition = () => null)
   const multiply = (a, b) => ({ value: I.mul(a.value, b.value), gradient: a.gradient.map((v, i) => I.add(I.mul(v, b.value), I.mul(a.value, b.gradient[i]))) });
   function power(a, e) {
     let r = { value: one, gradient: zeros() };
-    for (let i = 0; i < e; i++) r = multiply(r, a);
+    while (e > 0) {
+      if (e & 1) r = multiply(r,a);
+      e >>= 1;
+      if (e) a = {value:I.square(a.value),gradient:a.gradient.map(v => I.mul(I.mul(I.point(2),a.value),v))};
+    }
     return r;
   }
   function visit(node) {

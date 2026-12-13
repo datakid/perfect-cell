@@ -7,11 +7,15 @@ const constant = p => p.size === 1 && p.has('[]');
 
 export function polynomial(node, { definition = () => null, maxDegree = 2, spend = () => true } = {}) {
   const visiting = new Set(), cache = new Map();
+  function bounded(v) {
+    if (v.n.toString(2).length > 8192 || v.d.toString(2).length > 8192) throw new RangeError('Polynomial coefficient exceeds exact budget');
+    return v;
+  }
   function combine(a, b, op) {
     const out = new Map(a);
     for (const [k, v] of b) {
       if (!spend(1)) return null;
-      out.set(k, op(out.get(k) ?? zero, v));
+      out.set(k, bounded(op(out.get(k) ?? zero, v)));
     }
     return out;
   }
@@ -22,7 +26,7 @@ export function polynomial(node, { definition = () => null, maxDegree = 2, spend
       const vars = [...JSON.parse(ka), ...JSON.parse(kb)].sort();
       if (vars.length > maxDegree) return null;
       const k = JSON.stringify(vars);
-      out.set(k, add(out.get(k) ?? zero, mul(va, vb)));
+      out.set(k, bounded(add(out.get(k) ?? zero, mul(va, vb))));
     }
     return out;
   }

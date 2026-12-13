@@ -1,4 +1,8 @@
-# Sonnet handoff
+# Engine handoff
+
+Read [the current entry points and limitations](../README.md) first. The sections below describe the upstream snapshot before this engine pass. In particular, `two-phase.mjs`, `solve-sheet.mjs`, the expression language, strict bounds and the offline editor engine have changed. Keep `dense-reference.mjs` and `tests/oracle/original.html` unchanged for comparisons.
+
+# Historical Sonnet handoff
 
 Port useful pieces from this directory into the current repository step by step. This is an **untested, unintegrated draft**, not a release branch. The snapshot supplied here had `index.html`, `CLAUDE.md` and `PLAN.md`, but not `docs/STATUS.md`, `plan/BUILD-PLAN.md`, `plan/CONTRACTS.md` or `plan/TESTS.md`. The signatures in this directory are local to these drafts, not proposed public contracts. Use your copy of those documents to settle names, phase order, numerical policy and diagnostics. Do not copy this workspace's `index.html` over newer source or authoritative legacy fixtures. Do not update `PHASE`, `SPEC`, the lock files or official status based on this draft.
 

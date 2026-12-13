@@ -13,6 +13,9 @@ const element = (tag, text) => {
   return node;
 };
 const labels = {
+  supremum: 'Least upper bound, not attained.',
+  infimum: 'Greatest lower bound, not attained.',
+  'global-bound': 'Audited candidate with interval bounds.',
   optimal: 'Exact LP certificate checked against the normalized model.',
   infeasible: 'A contradiction certificate was checked against the normalized model.',
   unbounded: 'An improving ray was checked against the normalized model.',
@@ -24,6 +27,12 @@ const labels = {
   unsupported: 'Not supported by this draft.',
   inconclusive: 'The draft could not establish a result.'
 };
+if (new URLSearchParams(location.search).has('selftest')) {
+  const {runCorpus} = await import('../tests/corpus.mjs');
+  const {total,failures} = runCorpus();
+  status.textContent = `${total-failures.length}/${total} engine checks passed.`;
+  for (const failure of failures) diagnostics.append(element('li',JSON.stringify(failure)));
+}
 let request = 0;
 function invalidate(message) {
   request++;
@@ -48,6 +57,10 @@ form.addEventListener('submit', async event => {
     for (const row of value.definitions ?? []) pair(row.name, row.value ?? 'Not evaluated');
     for (const row of value.displays ?? []) pair(`Line ${row.line + 1}`, row.value ?? 'Not evaluated');
     if (value.goal !== null && value.goal !== undefined) pair('Goal', value.goal);
+    if (value.bound != null) pair('Bound',value.bound);
+    if (value.gap != null) pair('Absolute gap',value.gap);
+    if (value.conflict) pair('Conflicting lines',value.conflict.lines.map(i => i+1).join(', '));
+    for (const row of value.rows ?? []) if (row.price !== null) pair(`Line ${row.line+1} RHS price`,row.price);
     if (list.children.length) results.append(list);
     if (value.reason) results.append(element('p', value.reason));
     if (value.kind === 'root-search') {
@@ -60,7 +73,7 @@ form.addEventListener('submit', async event => {
     }
     if (value.audit?.ok === false) results.append(element('p', 'The separate float audit did not confirm the reported point.'));
     if (fallbackReason !== null) results.append(element('p', 'The worker did not start; this result used the main-thread fallback.'));
-    for (const d of value.diagnostics ?? []) diagnostics.append(element('li', `${d.severity} · line ${d.line + 1}, column ${d.start + 1}: ${d.message}`));
+    for (const d of value.diagnostics ?? []) diagnostics.append(element('li', `${d.severity} · line ${d.line + 1}, column ${d.start + 1}: ${d.message} ${d.suggestion ?? ''}`));
   } catch (error) {
     if (id === request && error.name !== 'AbortError') status.textContent = `Could not solve: ${error.message}`;
   } finally {

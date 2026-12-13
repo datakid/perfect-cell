@@ -22,11 +22,16 @@ export function decimal(text, maxShift = 1000) {
 }
 export function neg(x) { return { n: -x.n, d: x.d }; }
 export function add(x, y) {
+  if (!x.n) return y;
+  if (!y.n) return x;
+  if (x.d === y.d) return q(x.n + y.n,x.d);
   const g = gcd(x.d, y.d);
   return q(x.n * (y.d / g) + y.n * (x.d / g), x.d * (y.d / g));
 }
 export function sub(x, y) { return add(x, neg(y)); }
 export function mul(x, y) {
+  if (!x.n || !y.n) return zero;
+  if (x.d === 1n && y.d === 1n) return {n:x.n*y.n,d:1n};
   const a = gcd(x.n, y.d), b = gcd(y.n, x.d);
   return q((x.n / a) * (y.n / b), (x.d / b) * (y.d / a));
 }
@@ -43,7 +48,9 @@ export function toNumber({ n, d }) {
 }
 export const exactText = v => v.d === 1n ? String(v.n) : `${v.n}/${v.d}`;
 export function qdot(a, b) {
-  return a.reduce((acc, ai, i) => add(acc, mul(ai, b[i])), zero);
+  let sum = zero;
+  for (let i = 0; i < a.length; i++) if (a[i].n && b[i].n) sum = add(sum,mul(a[i],b[i]));
+  return sum;
 }
 export function exactSolve(A, b, { maxBits = 4096, spend = () => true } = {}) {
   const n = b.length;

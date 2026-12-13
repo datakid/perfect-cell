@@ -64,7 +64,12 @@ export function parseSheet(text) {
   const lines = text.split('\n'), diagnostics = [], rows = [], free = new Set(), integers = new Set(), claimed = new Set();
   const guesses = new Map(), candidates = new Map(), rules = [], displays = [];
   let objective = null, tolerance = null, offset = 0;
-  const add = (line, token, message, severity = 'error') => diagnostics.push({ line: line.line, start: (token?.start ?? line.offset) - line.offset, end: (token?.end ?? line.offset + line.source.length) - line.offset, message, severity });
+  function add(line, token, message, severity = 'error') {
+    const start = Math.max(0,(token?.start ?? line.offset+line.leading)-line.offset);
+    const end = Math.max(start,(token?.end ?? line.offset+line.source.length)-line.offset);
+    const suggestion = message === 'Expected )' ? 'Close the open parenthesis.' : message.includes('expression') ? 'Provide a number, name or parenthesized expression.' : message.includes('function') ? 'Check the function name or insert * before ( for multiplication.' : message.includes('once') ? 'Check the spelling or declare this name explicitly.' : message.includes('Cyclic') ? 'Declare the dependent names as unknowns.' : message.includes('Tolerance') ? 'Use a single line such as tolerance 1e-8.' : 'Check the marked expression and its operators.';
+    diagnostics.push({line:line.line,start,end,message,severity,suggestion});
+  }
   for (let line = 0; line < lines.length; line++) {
     const source = lines[line], leading = /^\s*/.exec(source)[0].length;
     let code = source.replace(/(?:#|\/\/).*$/, '').trim(), match;
@@ -72,6 +77,30 @@ export function parseSheet(text) {
     offset += source.length + 1;
     rows.push(row);
     if (!code) { row.kind = 'blank'; continue; }
+    if ((match = /^([A-Za-z_]\w*)\s+in\s*\{([^{}]*)\}$/i.exec(code))) {
+      row.kind = 'domain';
+      row.name = match[1].toLowerCase();
+      row.values = [...new Set(match[2].split(',').map(v => v.trim()))];
+      if (row.values.length > 64 || !row.values.every(v => /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(v) && Number.isFinite(Number(v)))) {
+        add(row,null,'Use 1 to 64 finite numeric choices, for example x in {1,2,5}');
+        continue;
+      }
+      claimed.add(row.name);
+      const span = {start:row.offset+leading,end:row.offset+leading+code.length};
+      const number = raw => ({...span,kind:'number',raw,value:Number(raw)});
+      const name = name => ({...span,kind:'name',name});
+      const binary = (op,left,right) => ({...span,kind:'binary',op,left,right});
+      const sum = nodes => nodes.reduce((a,b) => binary('+',a,b));
+      const selectors = row.values.map((_,i) => name(`$choice:${line}:${i}`));
+      for (const node of selectors) {
+        integers.add(node.name);
+        claimed.add(node.name);
+        rules.push({line,left:node,op:'>=',right:number('0')});
+      }
+      rules.push({line,left:sum(selectors),op:'=',right:number('1')});
+      rules.push({line,left:name(row.name),op:'=',right:sum(selectors.map((v,i) => binary('*',v,number(row.values[i]))))});
+      continue;
+    }
     if ((match = whole.exec(code))) {
       row.kind = 'integer';
       namesOf(match[1] ?? match[2]).forEach(n => { integers.add(n); claimed.add(n); });
@@ -98,7 +127,7 @@ export function parseSheet(text) {
       else tolerance = value;
       continue;
     }
-    if ((match = /^(maximi[sz]e|minimi[sz]e|max|min)\s+(?!\s*[(=<>])(.+)$/i.exec(code))) {
+    if ((match = /^(?!m(?:ax|in)\s+\()(maximi[sz]e|minimi[sz]e|max|min)\s+(?![=<>])(.+)$/i.exec(code))) {
       row.kind = 'objective'; row.direction = /^max/i.test(match[1]) ? 'max' : 'min'; row.leading += match[0].length - match[2].length; code = match[2];
     } else if ((match = /^(make\s+)?(.+?)\s+as\s+(large|big|high|great|small|low|little)\s+as\s+possible$/i.exec(code))) {
       row.kind = 'objective'; row.direction = /^(small|low|little)$/i.test(match[3]) ? 'min' : 'max'; row.leading += match[1]?.length ?? 0; code = match[2];

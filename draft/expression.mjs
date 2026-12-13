@@ -27,6 +27,35 @@ export function parseExpression(tokens, { claimed = new Set(), eof = tokens.at(-
   const eat = kind => peek() === kind ? tokens[i++] : null;
   const need = kind => eat(kind) ?? fail(`Expected ${kind}`);
   const binary = (op, left, right) => ({ kind: 'binary', op, left, right, start: left.start, end: right.end });
+  function aggregate(name, token) {
+    const list = eat('['), args = [];
+    let count = 0n;
+    const literal = (n,span) => ({kind:'number',raw:String(n),value:Number(n),start:span.start,end:span.end});
+    do {
+      const term = add();
+      if (eat('..')) {
+        const last = add();
+        const integer = node => {
+          if (node.kind === 'unary' && ['+','-'].includes(node.op)) return (node.op === '-' ? -1n : 1n)*integer(node.arg);
+          if (node.kind !== 'number' || !/^\d{1,100}$/.test(node.raw)) fail('Use integer endpoints for a range',node);
+          return BigInt(node.raw);
+        };
+        const a = integer(term), b = integer(last), length = (a < b ? b-a : a-b)+1n;
+        args.push(literal((a+b)*length/2n,{start:term.start,end:last.end}));
+        count += length;
+      } else { args.push(term); count++; }
+    } while (eat(','));
+    if (list) need(']');
+    const close = need(')');
+    function sum(lo,hi) {
+      if (hi-lo === 1) return args[lo];
+      const mid = (lo+hi) >>> 1;
+      return binary('+',sum(lo,mid),sum(mid,hi));
+    }
+    const total = sum(0,args.length);
+    const arg = name === 'avg' ? binary('/',total,literal(count,close)) : total;
+    return {kind:'group',arg,start:token.start,end:close.end};
+  }
   function primary() {
     const t = eat('number');
     if (t) return { ...t, value: Number(t.raw) };
@@ -39,6 +68,7 @@ export function parseExpression(tokens, { claimed = new Set(), eof = tokens.at(-
     if (!n) return fail('Expected an expression');
     const name = n.raw.toLowerCase();
     if (eat('(')) {
+      if (name === 'sum' || name === 'avg') return aggregate(name,n);
       if (!Object.hasOwn(builtins, name)) return fail(`Unknown function ${n.raw}`, n);
       const args = [add()];
       while (eat(',')) args.push(add());

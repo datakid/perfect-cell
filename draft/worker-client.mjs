@@ -5,7 +5,7 @@ export function createSolveClient({ startWorker, fallback, delay = 160 }) {
     id++;
     if (active) active.cancel();
   }
-  function solve(sheet, { progress = () => {} } = {}) {
+  function solve(sheet, { progress = () => {}, options = {} } = {}) {
     cancel();
     const request = id;
     return new Promise((resolve, reject) => {
@@ -28,7 +28,7 @@ export function createSolveClient({ startWorker, fallback, delay = 160 }) {
         if (!fallback) return end(reject, new Error(reason));
         fallbackTimer = setTimeout(() => {
           if (closed || id !== request) return;
-          Promise.resolve().then(() => fallback(sheet)).then(
+          Promise.resolve().then(() => fallback(sheet,options)).then(
             value => end(resolve, { value, fallbackReason: reason }), error => end(reject, error)
           );
         }, 0);
@@ -43,7 +43,7 @@ export function createSolveClient({ startWorker, fallback, delay = 160 }) {
         };
         worker.onerror = event => recover(event.message || 'Worker unavailable');
         worker.onmessageerror = () => end(reject, new Error('Could not read worker result'));
-        worker.postMessage({ id: request, sheet });
+        worker.postMessage({ id: request, sheet, options });
       } catch (error) {
         recover(error.message || 'Worker unavailable');
       }
@@ -57,7 +57,7 @@ export function attachSolver(scope, solveSheet) {
     const data = event.data;
     if (!Number.isSafeInteger(data?.id) || typeof data.sheet !== 'string') return;
     try {
-      const value = await solveSheet(data.sheet);
+      const value = await solveSheet(data.sheet,data.options);
       scope.postMessage({ id: data.id, ok: true, value });
     } catch (error) {
       scope.postMessage({ id: data.id, ok: false, error: String(error?.message || error) });

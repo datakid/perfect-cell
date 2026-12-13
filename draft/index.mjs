@@ -1,3 +1,4 @@
+export { solveGlobalSheet } from './global.mjs';
 export * as exact from './exact.mjs';
 export * as expression from './expression.mjs';
 export * as polynomial from './polynomial.mjs';
