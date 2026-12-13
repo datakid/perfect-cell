@@ -1,3 +1,5 @@
+import { holdsCode } from '../constants.js';
+
 const VALUE = {
   sqrt: Math.sqrt, abs: Math.abs, sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan,
   ln: Math.log, log: Math.log10, exp: Math.exp, round: Math.round, floor: Math.floor, ceil: Math.ceil, sign: Math.sign
@@ -37,7 +39,7 @@ function forward(n, E, tape) {
     case 'pow': v = Math.pow(forward(n.a, E, tape), forward(n.b, E, tape)); break;
     case 'call': {
       const args = n.args.map(a => forward(a, E, tape));
-      v = n.fn === 'min' ? Math.min(...args) : n.fn === 'max' ? Math.max(...args) : VALUE[n.fn](args[0]);
+      v = n.fn === 'if$' ? (holdsCode(args[0], args[1], args[2]) ? args[3] : args[4]) : n.fn === 'min' ? Math.min(...args) : n.fn === 'max' ? Math.max(...args) : VALUE[n.fn](args[0]);
       break;
     }
     default:
@@ -101,6 +103,10 @@ function backward(n, a, cx) {
       return;
     }
     case 'call': {
+      if (n.fn === 'if$') {
+        backward(n.args[holdsCode(val(n.args[0]), val(n.args[1]), val(n.args[2])) ? 3 : 4], a, cx);
+        return;
+      }
       if (n.fn === 'min' || n.fn === 'max') {
         let best = 0;
         n.args.forEach((arg, i) => { if (n.fn === 'min' ? val(arg) < val(n.args[best]) : val(arg) > val(n.args[best])) best = i; });

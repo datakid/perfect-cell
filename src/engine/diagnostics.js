@@ -13,6 +13,12 @@ const CATALOGUE = {
   E_UNKNOWN_CHAR: ['error', a => 'Unexpected character “' + a.c + '”'],
   E_EMPTY_SIDE: ['error', a => 'Missing value ' + a.side + ' ' + a.op],
   E_GUESS_NOT_NUMBER: ['error', () => 'Starting guess must be a number'],
+  E_IF_CONDITION: ['error', () => 'if needs one comparison: if a > b then … else …'],
+  E_LIST_LENGTH: ['error', a => 'The lists have different lengths: ' + a.a + ' and ' + a.b],
+  E_LIST_DIVIDE: ['error', () => 'A list cannot be divided by zero'],
+  E_LIST_EMPTY: ['error', () => 'A list needs at least one value'],
+  E_LIST_USE: ['error', a => a.name + ' is a list; use sum, avg, min, max or count'],
+  E_RANGE_BAD: ['error', () => 'A range needs whole numbers, first to last, at most 10000 long'],
   E_TOLERANCE_RANGE: ['error', () => 'Tolerance must be a number from 1e-12 to 1e-3'],
   E_TOLERANCE_TWICE: ['error', a => 'Tolerance already set on line ' + a.n],
   W_NAME_USED_ONCE: ['warning', a => a.name + ' appears only once'],
@@ -70,5 +76,5 @@ export function nearest(word, candidates) {
 }
 
 export function functionNames() {
-  return Object.keys(FN);
+  return Object.keys(FN).filter(k => !k.includes('$'));
 }

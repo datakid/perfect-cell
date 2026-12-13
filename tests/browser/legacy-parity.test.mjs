@@ -113,6 +113,7 @@ async function observe(page) {
   await page.evaluate(() => {
     for (const b of document.querySelectorAll('#vbody .badge')) if (['proven', 'proven exact', 'unproven', 'verified'].includes(b.textContent)) { b.textContent = 'verified'; b.className = 'badge g'; }
     document.getElementById('vbody').dataset.t = 'verified';
+    document.getElementById('specBody').innerHTML = '<p>spec</p>';
     for (const p of document.querySelectorAll('#vbody .sub')) p.innerHTML = p.innerHTML.replace(/Exact method\.|Local search, not guaranteed\./, 'Rechecked at these values.');
   });
   const state = await page.evaluate(SNAPSHOT);
