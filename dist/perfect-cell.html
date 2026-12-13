@@ -2047,6 +2047,7 @@ const RANK = { unproven: 1, verified: 2, enclosed: 3, exact: 4 };
 
 const KINDS_OF = { optimal: ['lp-optimal', 'milp', 'qp-kkt'], solved: ['lp-feasible', 'lp-optimal', 'milp', 'enclosure'], infeasible: ['lp-infeasible', 'milp'], unbounded: ['lp-unbounded'] };
 const OPERATOR = { '<': '<=', '>': '>=', '=': '=' };
+const MODE_OF = { 'qp-kkt': 'quadratic', 'lp-infeasible': 'rows' };
 const AGREE = { n: 1n, d: 1000000000n };
 
 const constant = c => ({ c, a: new Map() });
@@ -2133,7 +2134,7 @@ function affineReader(M) {
   return read;
 }
 
-function problemOf(M, quadratic = false) {
+function problemOf(M, mode = 'linear') {
   if (![M.cons, M.defs, M.unk, M.ints].every(Array.isArray)) throw new Unsupported('model');
   const n = M.unk.length;
   const read = affineReader(M);
@@ -2144,11 +2145,11 @@ function problemOf(M, quadratic = false) {
     const a = dense(L).map((v, j) => sub(v, dense(R)[j]));
     return { a, op: OPERATOR[k.op], b: sub(R.c, L.c) };
   });
-  if (quadratic) {
+  if (mode === 'quadratic') {
     const quad = quadraticForm(M, n);
     return { n, rows, c: quad.g, ints: M.ints, quad };
   }
-  const goal = M.obj ? dense(read(M.obj.ast)).map(v => (M.obj.sign > 0 ? v : neg(v))) : Array(n).fill(ZERO);
+  const goal = M.obj && mode === 'linear' ? dense(read(M.obj.ast)).map(v => (M.obj.sign > 0 ? v : neg(v))) : Array(n).fill(ZERO);
   return { n, rows, c: goal, ints: M.ints };
 }
 
@@ -2316,7 +2317,7 @@ function agrees(M, R, cert) {
 function accepts(certificate, M, R) {
   if (!certificate || !(KINDS_OF[R.status] ?? []).includes(certificate.kind)) return false;
   try {
-    const proof = certificate.kind === 'enclosure' ? provesEnclosure(M, certificate) : proves(problemOf(M, certificate.kind === 'qp-kkt'), certificate);
+    const proof = certificate.kind === 'enclosure' ? provesEnclosure(M, certificate) : proves(problemOf(M, MODE_OF[certificate.kind] || 'linear'), certificate);
     return proof && agrees(M, R, certificate);
   } catch (e) {
     if (e instanceof Unsupported || e instanceof SyntaxError || e instanceof RangeError) return false;
