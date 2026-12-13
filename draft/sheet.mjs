@@ -63,7 +63,7 @@ function references(node, visit) {
 export function parseSheet(text) {
   const lines = text.split('\n'), diagnostics = [], rows = [], free = new Set(), integers = new Set(), claimed = new Set();
   const guesses = new Map(), candidates = new Map(), rules = [], displays = [];
-  let objective = null, tolerance = null, offset = 0;
+  let objective = null, tolerance = null, budget = null, offset = 0;
   function add(line, token, message, severity = 'error') {
     const start = Math.max(0,(token?.start ?? line.offset+line.leading)-line.offset);
     const end = Math.max(start,(token?.end ?? line.offset+line.source.length)-line.offset);
@@ -77,6 +77,13 @@ export function parseSheet(text) {
     offset += source.length + 1;
     rows.push(row);
     if (!code) { row.kind = 'blank'; continue; }
+    if (/^budget\s+(?:[+-]?\d|\.\d|[a-z_]\w*$)/i.test(code)) {
+      row.kind = 'budget';
+      const amount = Number(/^budget\s+(\d+)$/i.exec(code)?.[1]);
+      if (budget !== null || !Number.isSafeInteger(amount) || amount < 1) add(row,null,'Use one positive whole work limit, for example budget 50000.');
+      else budget = amount;
+      continue;
+    }
     if ((match = /^([A-Za-z_]\w*)\s+in\s*\{([^{}]*)\}$/i.exec(code))) {
       row.kind = 'domain';
       row.name = match[1].toLowerCase();
@@ -208,5 +215,5 @@ export function parseSheet(text) {
       if (row) add(row, expression, 'Starting guess must be constant');
     }
   }
-  return { lines, diagnostics, definitions, rules, displays, objective, guesses, integers: [...integers], unknowns: [...new Set([...free, ...integers, ...seen.keys()])].filter(n => !defined.has(n)), tolerance };
+  return { lines, budget, diagnostics, definitions, rules, displays, objective, guesses, integers: [...integers], unknowns: [...new Set([...free, ...integers, ...seen.keys()])].filter(n => !defined.has(n)), tolerance };
 }

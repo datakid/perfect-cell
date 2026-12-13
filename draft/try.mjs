@@ -59,8 +59,27 @@ form.addEventListener('submit', async event => {
     if (value.goal !== null && value.goal !== undefined) pair('Goal', value.goal);
     if (value.bound != null) pair('Bound',value.bound);
     if (value.gap != null) pair('Absolute gap',value.gap);
-    if (value.conflict) pair('Conflicting lines',value.conflict.lines.map(i => i+1).join(', '));
-    for (const row of value.rows ?? []) if (row.price !== null) pair(`Line ${row.line+1} RHS price`,row.price);
+    if (value.budget != null) pair('Work limit',value.budget);
+    if (value.kind === 'inconclusive' && value.names) status.textContent = 'Partial answer. Optimality was not established.';
+    if (value.conflict) pair(value.conflict.irreducible ? 'Conflicting lines' : 'Conflict, possibly redundant',value.conflict.lines.map(i => i+1).join(', '));
+    if (value.fix) {
+      const {line,before,after} = value.fix;
+      const button = element('button',`Apply change to line ${line+1} and solve`);
+      button.type = 'button';
+      button.addEventListener('click',() => {
+        const lines = editor.value.split('\n');
+        if (id !== request || lines[line] !== before) return;
+        lines[line] = after;
+        editor.value = lines.join('\n');
+        form.requestSubmit();
+      });
+      pair('Checked change',`${before} → ${after}`);
+      results.append(button);
+    }
+    for (const row of value.rows ?? []) if (row.price !== null) {
+      const effect = row.price === '0' ? 'No goal change' : row.price.startsWith('-') ? `Goal decreases by ${row.price.slice(1)}` : `Goal increases by ${row.price}`;
+      pair(`Line ${row.line+1} · per +1 normalized RHS`,`${effect} · valid change [${row.delta[0] ?? '−∞'}, ${row.delta[1] ?? '+∞'}]`);
+    }
     if (list.children.length) results.append(list);
     if (value.reason) results.append(element('p', value.reason));
     if (value.kind === 'root-search') {

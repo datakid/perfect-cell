@@ -1,6 +1,6 @@
 import { parseSheet } from './sheet.mjs';
 import { polynomial } from './polynomial.mjs';
-import { q, add, sub, neg, mul, qdot, toNumber, exactText } from './exact.mjs';
+import { q, add, sub, neg, mul, decimal, cmp, div, qdot, toNumber, exactText } from './exact.mjs';
 import { solveStandard } from './two-phase.mjs';
 import { open, tighten, solveOpen } from './strict.mjs';
 import { integerSearch } from './integer.mjs';
@@ -45,6 +45,10 @@ export function standardize(model, spend = () => true) {
 
 function conflict(lp, result, limits) {
   let lines = new Set(lp.rows.filter((_,i) => result.y[i].n).map(row => row.line));
+  const subset = (_,i) => lines.has(lp.rows[i].line);
+  const check = solveStandard(lp.A.filter(subset),lp.b.filter(subset),lp.c.map(() => zero),{...limits,sensitivity:false,workLimit:limits.workLimit-result.work});
+  result.work += check.work;
+  if (check.kind !== 'infeasible') return null;
   let irreducible = true;
   for (const line of lines) {
     const keep = (_,i) => lines.has(lp.rows[i].line) && lp.rows[i].line !== line;
@@ -54,6 +58,37 @@ function conflict(lp, result, limits) {
     if (trial.kind === 'inconclusive') { irreducible = false; break; }
   }
   return {lines:[...lines].sort((a,b) => a-b),irreducible};
+}
+
+function findFix(model,lp,lines,result,limits) {
+  let best = null;
+  const absolute = x => x.n < 0n ? neg(x) : x;
+  for (const line of lines) {
+    const source = model.lines[line];
+    const match = /([<>]=\s*)([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)(\s*(?:(?:#|\/\/).*)?)$/i.exec(source);
+    if (!match) continue;
+    const index = lp.rows.findLastIndex(row => row.line === line);
+    const sign = match[1][0] === '<' ? one : minusOne;
+    if (lp.rows[index].op !== match[1].trim()) continue;
+    const left = () => limits.workLimit-result.work;
+    if (left() < lp.A.length * lp.c.length) break;
+    const matrix = lp.A.map((row,i) => [...row,i === index ? neg(sign) : zero]);
+    const trial = solveStandard(matrix,lp.b,[...lp.c.map(() => zero),minusOne],{...limits,sensitivity:false,workLimit:left()});
+    result.work += trial.work;
+    if (trial.kind !== 'optimal' || !trial.x.at(-1).n || !left()) continue;
+    const original = decimal(match[2]);
+    const shift = trial.x.at(-1);
+    const score = div(shift,original.n ? absolute(original) : one);
+    if (best && cmp(score,best.score) >= 0) continue;
+    const replacement = exactText(add(original,mul(sign,shift)));
+    const after = source.slice(0,match.index)+match[1]+replacement+match[3];
+    const edited = model.lines.slice();
+    edited[line] = after;
+    const replay = solveSheet(edited.join('\n'),{...limits,explain:false,sensitivity:false,workLimit:left()});
+    result.work += replay.work ?? left();
+    if (replay.kind === 'optimal' && replay.audit?.ok) best = {score,fix:{line,before:source,after}};
+  }
+  return best?.fix;
 }
 
 function liftIntegers(model) {
@@ -92,7 +127,14 @@ function solve(model, {workLimit,nodeLimit,maxBits,explain,sensitivity}) {
   const result = strict ? solveOpen(lp,limits) : slots.length ? integerSearch(lp,slots,limits) : solveStandard(lp.A,lp.b,lp.c,limits);
   const out = {kind:result.kind,diagnostics};
   for (const key of ['nodes','pivots','bound','gap','goal','reason']) if (result[key] !== undefined) out[key] = result[key];
-  if (explain && result.kind === 'infeasible' && result.y) out.conflict = conflict(lp,result,limits);
+  if (explain && !strict && !slots.length && result.kind === 'infeasible' && result.y) {
+    const group = conflict(lp,result,{...limits,sensitivity:false});
+    if (group) out.conflict = group;
+    if (group?.irreducible) {
+      const fix = findFix(model,lp,group.lines,result,limits);
+      if (fix) out.fix = fix;
+    }
+  }
   if (!strict && !slots.length && result.kind !== 'inconclusive') {
     out.certificate = {kind:result.kind};
     for (const key of ['x','y','ray']) if (result[key]) out.certificate[key] = result[key].map(exactText);
@@ -121,17 +163,35 @@ function solve(model, {workLimit,nodeLimit,maxBits,explain,sensitivity}) {
   const displays = model.displays.map(d => ({line:d.line,value:textOf(rational(d.expression))}));
   if (result.kind === 'optimal' && result.y && sensitivity) out.rows = lp.rows.map((row,i) => {
     const range = result.ranges?.[i];
-    return {line:row.line,slack:exactText(vector[lp.width+i]),price:range ? exactText(mul(result.y[i],lp.direction)) : null,delta:range ? [textOf(range.lower),textOf(range.upper)] : null};
+    let price = null;
+    if (range && workLimit-work > lp.A.length*lp.c.length) {
+      const step = range.upper?.n === 0n ? (range.lower ? mul(range.lower,q(1n,2n)) : minusOne) : (range.upper ? mul(range.upper,q(1n,2n)) : one);
+      if (step.n) {
+        const rhs = lp.b.slice();
+        rhs[i] = add(rhs[i],step);
+        const probe = solveStandard(lp.A,rhs,lp.c,{maxBits,workLimit:workLimit-work});
+        spend(probe.work);
+        const predicted = add(qdot(lp.c,vector),mul(result.y[i],step));
+        if (probe.kind === 'optimal' && !cmp(predicted,qdot(lp.c,probe.x))) price = exactText(mul(result.y[i],lp.direction));
+      }
+    }
+    return {line:row.line,slack:exactText(vector[lp.width+i]),price,delta:range ? [textOf(range.lower),textOf(range.upper)] : null};
   });
   return {...out,names,definitions,displays,goal:textOf(goal),audit,work};
 }
 
 export function solveSheet(text,{workLimit=1000000,nodeLimit=128,maxBits=2048,explain=true,sensitivity=true}={}) {
   if (![workLimit,nodeLimit,maxBits].every(v => Number.isSafeInteger(v) && v > 0)) throw new RangeError('Invalid work limits');
+  let model;
   try {
-    return solve(parseSheet(text),{workLimit,nodeLimit,maxBits,explain,sensitivity});
+    model = parseSheet(text);
+    workLimit = Math.min(workLimit,model.budget ?? workLimit);
+    const answer = solve(model,{workLimit,nodeLimit,maxBits,explain,sensitivity});
+    if (model.budget !== null) answer.budget = workLimit;
+    if (answer.kind === 'inconclusive' && answer.work >= workLimit) answer.reason ??= 'Work limit reached. Any candidate is partial.';
+    return answer;
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
-    return {kind:'inconclusive',diagnostics:[],reason:error.message};
+    return {kind:'inconclusive',diagnostics:model?.diagnostics ?? [],reason:error.message,...(model?.budget != null ? {budget:workLimit} : {})};
   }
 }
