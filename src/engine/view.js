@@ -88,7 +88,7 @@ export function lineViews(M, R) {
 }
 
 export function plotData(M, R, plotVar) {
-  const n = M.unk.length;
+  const n = M.vis ?? M.unk.length;
   if (!n || !PLOTTED.includes(R.status)) return null;
   const vi = Math.min(plotVar, n - 1);
   const x0 = R.x[vi];

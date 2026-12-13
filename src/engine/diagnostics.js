@@ -13,6 +13,7 @@ const CATALOGUE = {
   E_UNKNOWN_CHAR: ['error', a => 'Unexpected character “' + a.c + '”'],
   E_EMPTY_SIDE: ['error', a => 'Missing value ' + a.side + ' ' + a.op],
   E_GUESS_NOT_NUMBER: ['error', () => 'Starting guess must be a number'],
+  E_SET_VALUES: ['error', () => 'A set looks like x in {1, 2, 5}: up to 100 plain numbers'],
   E_IF_CONDITION: ['error', () => 'if needs one comparison: if a > b then … else …'],
   E_LIST_LENGTH: ['error', a => 'The lists have different lengths: ' + a.a + ' and ' + a.b],
   E_LIST_DIVIDE: ['error', () => 'A list cannot be divided by zero'],

@@ -279,6 +279,37 @@ export function foldLists(P, tables = { found: [] }) {
     for (const c of t.columns) lists.set(c.name, c.items);
     P[t.line] = { ...P[t.line], table: { names: t.names, rows: t.rows } };
   }
+  const mkSet = (p, i) => {
+    const t = p.tokens;
+    if (!t || t.length < 5 || t[0].t !== 'name' || !t[1] || t[1].t !== 'name' || t[1].text.toLowerCase() !== 'in' || !isOp(t[2], '{') || !isOp(t[t.length - 1], '}')) return false;
+    const values = [];
+    let at = 3;
+    for (;;) {
+      const neg = isOp(t[at], '-');
+      if (neg) at++;
+      if (!t[at] || t[at].t !== 'num' || t[at].date) throw new ParseError('E_SET_VALUES', [t[0].from, t[t.length - 1].to]);
+      values.push({ text: t[at].text, neg });
+      at++;
+      if (isOp(t[at], ',')) {
+        at++;
+        continue;
+      }
+      break;
+    }
+    if (at !== t.length - 1) throw new ParseError('E_SET_VALUES', [t[0].from, t[t.length - 1].to]);
+    if (values.length > 100) throw new ParseError('E_SET_VALUES', [t[0].from, t[t.length - 1].to]);
+    P[i] = { k: 'none', comment: P[i].comment, currency: P[i].currency, vary: [], varySpans: [], set: { name: t[0].text, key: t[0].text.toLowerCase(), values, from: t[0].from, to: t[t.length - 1].to } };
+    return true;
+  };
+  P.forEach((p, i) => {
+    if (p.k !== 'rel' || p.fail) return;
+    try {
+      mkSet(p, i);
+    } catch (e) {
+      if (!(e instanceof ParseError)) throw e;
+      p.fail = e;
+    }
+  });
   const taken = new Set();
   let again = true;
   while (again) {
