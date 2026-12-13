@@ -82,7 +82,7 @@ export function snapshotAll(oracle, sheets) {
   return out;
 }
 
-const MOVED = /^Strict < and > are treated|^Nothing marked free\./;
+const MOVED = /^Strict < and > are treated|^Nothing marked free\.|^A strict rule is tight/;
 const BLANK = new Set(['empty', 'calc', 'false', 'ask', 'free']);
 const TRUST = { proven: 'verified', verified: 'verified', local: 'unproven' };
 

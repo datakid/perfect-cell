@@ -288,6 +288,7 @@ const CATALOGUE = {
   W_REDEFINED_AS_RULE: ['warning', a => a.name + ' already has a value on line ' + a.n + '; this line is a rule'],
   W_GOAL_SUPERSEDED: ['warning', a => 'Replaced by the goal on line ' + a.n],
   W_CURRENCY_IGNORED: ['warning', () => 'Currency symbol ignored until units are on'],
+  I_STRICT_INTEGER: ['info', () => 'Strict < and > on whole numbers are tightened: x < 5 is read as x ≤ 4.'],
   I_STRICT_AS_NONSTRICT: ['info', () => 'Strict < and > are treated as ≤ and ≥.'],
   I_AUTO_FREE: ['info', a => 'Nothing marked free. Moved ' + a.name + ', the only input involved.'],
   I_CYCLE_AS_EQUATION: ['info', () => 'Circular definition solved as an equation.']
@@ -1994,11 +1995,8 @@ function core(text, hints) {
     const es = q.parts.map((_, j) => side(q, j, line)), made = [];
     for (let j = 0; j < q.ops.length; j++) {
       const a = es[j], b = es[j + 1], v = q.ops[j].v, o = v.replace(/=/g, '');
-      if (v === '<' || v === '>') {
-        strict = true;
-        note(diag('I_STRICT_AS_NONSTRICT', line, q.ops[j].from, q.ops[j].to));
-      }
-      made.push({ op: o || '=', l: a.f, r: b.f, la: a.ast, ra: b.ast, ids: new Set([...a.ids, ...b.ids]), line, s: 1 });
+      if (v === '<' || v === '>') strict = true;
+      made.push({ op: o || '=', l: a.f, r: b.f, la: a.ast, ra: b.ast, ids: new Set([...a.ids, ...b.ids]), line, s: 1, strict: v === '<' || v === '>', at: [q.ops[j].from, q.ops[j].to] });
     }
     cons.push(...made);
     return { k: 'con', cons: made };
@@ -2116,6 +2114,30 @@ function core(text, hints) {
   const unkIndex = new Map(unk.map((s, i) => [s, i]));
   let zero = null;
   const ctx = { defs, memo: new Map(), forms: new Map(), unkIndex, value: node => compileFloat(node)(zero || (zero = run(unk.map(() => 0)))) };
+  const floorQ = q => (q.n >= 0n ? q.n / q.d : -((-q.n + q.d - 1n) / q.d));
+  const tighten = c => {
+    try {
+      const L = affineExact(c.la, ctx);
+      const Rr = affineExact(c.ra, ctx);
+      const coefs = new Map(L.coef);
+      for (const [j, v] of Rr.coef) coefs.set(j, coefs.has(j) ? Q.sub(coefs.get(j), v) : Q.neg(v));
+      const live = [...coefs].filter(([, v]) => Q.sign(v) !== 0);
+      if (!live.length || live.some(([j, v]) => !Q.isInt(v) || !ints.has(unk[j]))) return false;
+      const b = Q.sub(Rr.c0, L.c0);
+      const below = c.op === '<';
+      const whole = n => ({ n, d: 1n });
+      const shift = Q.toNumber(below ? Q.sub(b, Q.sub(Q.neg(whole(floorQ(Q.neg(b)))), Q.from(1))) : Q.sub(Q.add(whole(floorQ(b)), Q.from(1)), b));
+      const old = c.r;
+      c.r = E => (below ? old(E) - shift : old(E) + shift);
+      c.ra = { t: below ? 'sub' : 'add', s: c.ra.s, line: c.line, a: c.ra, b: { t: 'num', s: c.ra.s, line: c.line, v: shift, text: String(shift) } };
+      c.tightened = true;
+      return true;
+    } catch (e) {
+      if (e instanceof RangeError || e instanceof TypeError || /^affine form of/.test(e.message)) return false;
+      throw e;
+    }
+  };
+  for (const c of cons) if (c.strict) note(diag(tighten(c) ? 'I_STRICT_INTEGER' : 'I_STRICT_AS_NONSTRICT', c.line, c.at[0], c.at[1]));
   const byCons = cons.map(c => worst(classOf(c.la, ctx), classOf(c.ra, ctx))), byObj = obj ? classOf(obj.ast, ctx) : null;
   const classes = { cons: byCons, obj: byObj, sheet: worst(...byCons, byObj || 'constant') };
   const g0 = unk.map((s, i) => guess.has(s) ? guess.get(s) : 1 + .137 * i), E0 = run(g0);
@@ -4598,6 +4620,10 @@ function solve(M, options = {}) {
     const proof = quad || (R.legacy === 'proven' ? exactProof(M, out, R.nodes) : null);
     const certificate = proof ? proof.certificate : null;
     const overrides = T.set > 0 && certificate !== null && certificate.kind === 'lp-infeasible' && out.status !== 'infeasible';
+    if (out.status === 'optimal' && M.cons.some(c => c.strict && !c.tightened && Math.abs(c.l(out.E) - c.r(out.E)) * c.s < 1e-6)) {
+      out.attained = false;
+      out.notes.push(note('N_STRICT_APPROACHED', 'A strict rule is tight at this answer: approached, not reached.'));
+    }
     if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
     certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: false, sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides });
     if (proof) analyse(M, out, proof);
@@ -5216,7 +5242,7 @@ const HEAD = {
 const TRUST = { exact: ['proven exact', 'Exact method.'], enclosed: ['proven enclosed', 'Bounds are proven.'], verified: ['verified', 'Rechecked at these values.'], unproven: ['unproven', 'Local search, not guaranteed.'] };
 let vkey;
 
-const INFO_ORDER = ['I_STRICT_AS_NONSTRICT', 'I_AUTO_FREE', 'I_CYCLE_AS_EQUATION'];
+const INFO_ORDER = ['I_STRICT_INTEGER', 'I_STRICT_AS_NONSTRICT', 'I_AUTO_FREE', 'I_CYCLE_AS_EQUATION'];
 
 function infoNotes(M) {
   const seen = new Set(), out = [];
@@ -5234,7 +5260,7 @@ function infoNotes(M) {
 function verdict(M, SOL, pv, plot) {
   const S = SOL, n = M.vis ?? M.unk.length, st = S.status, good = st === 'solved' || st === 'optimal', H = HEAD[st];
   const tr = n && ['solved', 'optimal', 'infeasible', 'unbounded'].includes(st) ? TRUST[S.trust] : null;
-  let verdictHtml = '<div class="vh"><span class="bs"><span class="badge ' + (good ? 'g' : st === 'infeasible' || st === 'false' ? 'b' : 'w') + '">' + (st === 'calc' ? 'arithmetic' : st) + '</span>' + (tr ? '<span class="badge ' + (S.trust === 'unproven' ? 'w' : 'g') + '">' + tr[0] + '</span>' : '') + '</span><span class="ms">' + (S.ms < 1 ? '<1' : Math.round(S.ms)) + ' ms</span></div><h2>' + (st === 'optimal' ? (M.obj.sign < 0 ? 'Maximum' : 'Minimum') : H[0]) + '</h2><p class="sub">' + (st === 'optimal' && !M.cons.length ? '' : H[1] + ' ') + (tr ? tr[1] : '') + '</p>';
+  let verdictHtml = '<div class="vh"><span class="bs"><span class="badge ' + (good ? 'g' : st === 'infeasible' || st === 'false' ? 'b' : 'w') + '">' + (st === 'calc' ? 'arithmetic' : st) + '</span>' + (tr ? '<span class="badge ' + (S.trust === 'unproven' ? 'w' : 'g') + '">' + tr[0] + '</span>' : '') + '</span><span class="ms">' + (S.ms < 1 ? '<1' : Math.round(S.ms)) + ' ms</span></div><h2>' + (st === 'optimal' ? (S.attained === false ? (M.obj.sign < 0 ? 'Supremum' : 'Infimum') : M.obj.sign < 0 ? 'Maximum' : 'Minimum') : H[0]) + '</h2><p class="sub">' + (st === 'optimal' && !M.cons.length ? '' : H[1] + ' ') + (tr ? tr[1] : '') + '</p>';
   if (st === 'optimal') verdictHtml += '<div class="big"><span>' + esc(M.obj.label) + '</span><b>' + fmt(S.f) + '</b></div>';
   if (st === 'calc') { const i = M.out.map(r => r.k === 'def' || r.k === 'val').lastIndexOf(true); if (i >= 0) { const r = M.out[i]; verdictHtml += '<div class="big"><span>' + (r.k === 'def' ? esc(M.names[r.slot]) : 'line ' + (i + 1)) + '</span><b>' + fmt(r.k === 'def' ? S.E[r.slot] : r.f(S.E)) + '</b></div>'; } }
   if (n && st !== 'ask') verdictHtml += '<ul class="ans">' + M.unk.slice(0, Math.min(14, n)).map((s, i) => '<li><button class="arow' + (i === Math.min(pv, n - 1) && n > 1 && st !== 'free' ? ' on' : '') + '" data-v="' + i + '"><span>' + esc(M.names[s]) + '</span><b>' + (st === 'free' ? '?' : (good ? '' : '≈ ') + fmt(S.x[i])) + (S.ranges && !S.unique ? '<small>' + fmt(S.ranges[i][0]) + ' to ' + fmt(S.ranges[i][1]) + '</small>' : '') + '</b></button></li>').join('') + '</ul>';
