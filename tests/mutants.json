@@ -1020,5 +1020,12 @@
   "file": "src/engine/num/interval.js",
   "find": "  return elem(Math.asin(lo), Math.asin(hi), a.d || a.lo < -1 || a.hi > 1);",
   "replace": "  return elem(Math.asin(lo), Math.asin(hi), a.d || a.lo <= -1 || a.hi > 1);"
+ },
+ {
+  "id": "V021",
+  "phase": 5,
+  "file": "src/engine/classify/convexity.js",
+  "find": "    const nonneg = !base.d && base.lo >= 0;",
+  "replace": "    const nonneg = !base.d && base.lo > 0;"
  }
 ]
