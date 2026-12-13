@@ -1346,7 +1346,38 @@ function listOf(P, i, lists) {
   }
 }
 
-function foldLists(P) {
+const decimal = v => (v.startsWith('-') ? Q.neg(Q.fromDecimal(v.slice(1))) : Q.fromDecimal(v));
+
+function readTable(block) {
+  const names = block[0].map(h => h.toLowerCase().replace(/\s+/g, '_'));
+  if (!names.every(n => /^[a-z_]\w*$/.test(n))) return null;
+  const columns = [];
+  names.forEach((name, c) => {
+    const cells = block.slice(1).map(r => r[c]);
+    if (cells.every(v => v !== undefined && /^-?(\d+\.?\d*|\.\d+)$/.test(v))) columns.push({ name, items: cells.map(decimal) });
+  });
+  return columns.length ? { names: columns.map(c => c.name), columns } : null;
+}
+
+function tablesOf(lines) {
+  const skip = new Set();
+  const found = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!lines[i].includes('\t')) continue;
+    let j = i;
+    while (j < lines.length && lines[j].includes('\t')) j++;
+    const block = lines.slice(i, j).map(l => l.split('\t').map(c => c.trim()));
+    const table = block.length >= 2 ? readTable(block) : null;
+    if (table) {
+      for (let k = i; k < j; k++) skip.add(k);
+      found.push({ line: i, rows: block.length - 1, ...table });
+    }
+    i = j - 1;
+  }
+  return { skip, found };
+}
+
+function foldLists(P, tables = { found: [] }) {
   const wrap = (p, field) => {
     if (!p[field]) return;
     try {
@@ -1364,6 +1395,10 @@ function foldLists(P) {
     } else if (p.k === 'ask') wrap(p, 'guess');
   });
   const lists = new Map();
+  for (const t of tables.found) {
+    for (const c of t.columns) lists.set(c.name, c.items);
+    P[t.line] = { ...P[t.line], table: { names: t.names, rows: t.rows } };
+  }
   const taken = new Set();
   let again = true;
   while (again) {
@@ -1398,7 +1433,7 @@ function foldLists(P) {
   });
   return P;
 }
-return { foldLists };
+return { tablesOf, foldLists };
 })();
 const __m_engine_eval_float = (() => {
 'use strict';
@@ -1769,7 +1804,7 @@ const { statement } = __m_engine_parse_statements;
 const { expandPhrases } = __m_engine_parse_lexer;
 const { RESERVED } = __m_engine_parse_phrases;
 const { parse, ParseError } = __m_engine_parse_parser;
-const { foldLists } = __m_engine_parse_lists;
+const { foldLists, tablesOf } = __m_engine_parse_lists;
 const { Q } = __m_engine_num_rational;
 const { children, resolveNames } = __m_engine_parse_ast;
 const { compileFloat } = __m_engine_eval_float;
@@ -1874,7 +1909,7 @@ function build(text) {
 }
 
 function core(text, hints) {
-  const lines = text.split('\n'), P = foldLists(lines.map(statement)), X = P.map(expanded), want = new Set(), ints = new Set(), guess = new Map(), defs = new Map(), cons = [], out = [], diagnostics = [], redefs = [], tol = { feas: 1e-7, whole: 1e-6, audit: 1e-6, set: 0, line: -1 };
+  const lines = text.split('\n'), T = tablesOf(lines), P = foldLists(lines.map((l, i) => (T.skip.has(i) ? '' : l)).map(statement), T), X = P.map(expanded), want = new Set(), ints = new Set(), guess = new Map(), defs = new Map(), cons = [], out = [], diagnostics = [], redefs = [], tol = { feas: 1e-7, whole: 1e-6, audit: 1e-6, set: 0, line: -1 };
   const S = { names: [], idx: new Map(), claimed: new Set(), slot(n, d) { let i = this.idx.get(n); if (i === undefined) { i = this.names.length; this.idx.set(n, i); this.names.push(d); } return i; } };
   let obj = null, strict = false, auto = null, ask = false;
   P.forEach((p, i) => {
@@ -2034,7 +2069,7 @@ function core(text, hints) {
   const g0 = unk.map((s, i) => guess.has(s) ? guess.get(s) : 1 + .137 * i), E0 = run(g0);
   cons.forEach(c => { const m = Math.max(1, Math.abs(c.l(E0)), Math.abs(c.r(E0))); c.s = isFinite(m) ? 1 / m : 1; });
   let sf = 1; if (obj) { const v = Math.abs(obj.f(E0)); if (isFinite(v) && v > 1) sf = 1 / v; }
-  return { lines, lists: P.flatMap((p, line) => (p.list ? [{ line, name: p.list.name, items: p.list.items.map(v => Q.toNumber(v)) }] : [])), out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), affineExact: node => affineExact(node, ctx), quadExact: node => quadExact(node, ctx), inexactInput: () => Boolean(ctx.exact && ctx.exact.inexact), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
+  return { lines, tables: P.flatMap((p, line) => (p.table ? [{ line, names: p.table.names, rows: p.table.rows }] : [])), lists: P.flatMap((p, line) => (p.list ? [{ line, name: p.list.name, items: p.list.items.map(v => Q.toNumber(v)) }] : [])), out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), affineExact: node => affineExact(node, ctx), quadExact: node => quadExact(node, ctx), inexactInput: () => Boolean(ctx.exact && ctx.exact.inexact), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
 }
 return { build };
 })();
@@ -4770,6 +4805,8 @@ function dateCount(M, n, seen) {
 function lineView(M, R, row, i, good) {
   const listed = row.k === 'none' ? M.lists.find(l => l.line === i) : null;
   if (listed) return { k: 'list', name: listed.name, items: listed.items };
+  const tabled = row.k === 'none' ? M.tables.find(l => l.line === i) : null;
+  if (tabled) return { k: 'table', names: tabled.names, rows: tabled.rows };
   const E = R.E;
   switch (row.k) {
     case 'def': {
@@ -5036,6 +5073,8 @@ function cell(view) {
       return view.date ? '<span class="v" data-c="' + view.value + '">' + dayText(view.value) + '</span>' : val(view.value, 'v');
     case 'val':
       return val(view.value, 'v');
+    case 'table':
+      return quiet('table · ' + view.names.join(', ') + ' · ' + view.rows + (view.rows === 1 ? ' row' : ' rows'));
     case 'list':
       return '<span class="v">[' + view.items.slice(0, 8).map(fmt).join(', ') + (view.items.length > 8 ? ', … ' + view.items.length + ' values' : '') + ']</span>';
     case 'decl':
