@@ -992,5 +992,33 @@
   "file": "src/engine/model/units.js",
   "find": "  if (!b.ok) return { ok: false, error: b.error, unit: b.unit || to };",
   "replace": "  if (!b.ok) return { ok: false, error: b.error, unit: b.unit && to };"
+ },
+ {
+  "id": "N004",
+  "phase": 5,
+  "file": "src/engine/num/interval.js",
+  "find": "  if (!(Math.abs(a.lo) <= TRIG_LIMIT && Math.abs(a.hi) <= TRIG_LIMIT) || a.hi - a.lo >= TWO_PI) return iv(-1, 1, a.d);",
+  "replace": "  if (!(Math.abs(a.lo) <= TRIG_LIMIT && Math.abs(a.hi) < TRIG_LIMIT) || a.hi - a.lo >= TWO_PI) return iv(-1, 1, a.d);"
+ },
+ {
+  "id": "N012",
+  "phase": 5,
+  "file": "src/engine/num/interval.js",
+  "find": "  if (!(Math.abs(a.lo) <= TRIG_LIMIT && Math.abs(a.hi) <= TRIG_LIMIT) || a.hi - a.lo >= Math.PI) return entire(a.d);",
+  "replace": "  if (!(Math.abs(a.lo) <= TRIG_LIMIT && Math.abs(a.hi) < TRIG_LIMIT) || a.hi - a.lo >= Math.PI) return entire(a.d);"
+ },
+ {
+  "id": "N021",
+  "phase": 5,
+  "file": "src/engine/num/interval.js",
+  "find": "  if (a.hi < 0) return entire(true);",
+  "replace": "  if (a.hi <= 0) return entire(true);"
+ },
+ {
+  "id": "N026",
+  "phase": 5,
+  "file": "src/engine/num/interval.js",
+  "find": "  return elem(Math.asin(lo), Math.asin(hi), a.d || a.lo < -1 || a.hi > 1);",
+  "replace": "  return elem(Math.asin(lo), Math.asin(hi), a.d || a.lo <= -1 || a.hi > 1);"
  }
 ]
