@@ -43,7 +43,23 @@ export function verdict(M, SOL, pv, plot) {
   if (S.sensitivity) verdictHtml += '<div class="worth"><span class="cap">What a rule is worth</span><ul class="notes">' + S.sensitivity.rules.map(r => '<li>' + esc(r.sentence) + '</li>').join('') + '</ul></div>';
   const notes = [...S.notes, ...infoNotes(M).map(text => ({ text }))];
   if (notes.length) verdictHtml += '<ul class="notes">' + notes.map(t => '<li' + (t.code === 'N_CONFLICT' ? ' class="why"' : '') + '>' + esc(t.text === undefined ? t : t.text) + '</li>').join('') + '</ul>';
+  if (S.conflict && S.conflict.fix) {
+    const f = S.conflict.fix;
+    verdictHtml += '<button class="fix" data-line="' + f.line + '" data-from="' + f.from + '" data-to="' + f.to + '" data-insert="' + esc(f.insert) + '" data-old="' + esc(M.lines[f.line].slice(f.from, f.to)) + '">Try it: ' + esc(f.label) + '</button>';
+  }
   if (S.method) verdictHtml += '<div class="stat">' + n + ' unknown' + (n === 1 ? '' : 's') + ' · ' + M.cons.length + ' rule' + (M.cons.length === 1 ? '' : 's') + ' · ' + S.runs + ' run' + (S.runs === 1 ? '' : 's') + ' · miss ' + S.resid.toExponential(1) + '<br>' + S.method + '</div>';
   const vb = $('vbody'), key = st + [S.f, ...S.E].map(fmt);
   vb.classList.toggle('tick', key !== vkey); vkey = key; vb.innerHTML = verdictHtml; vb.dataset.t = tr ? S.trust : '';
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', e => {
+    const b = e.target.closest ? e.target.closest('button.fix') : null;
+    if (!b) return;
+    const ed = $('ed'), lines = ed.value.split('\n'), at = +b.dataset.line, from = +b.dataset.from, to = +b.dataset.to;
+    if (lines[at] === undefined || lines[at].slice(from, to) !== b.dataset.old) return;
+    lines[at] = lines[at].slice(0, from) + b.dataset.insert + lines[at].slice(to);
+    ed.value = lines.join('\n');
+    ed.dispatchEvent(new Event('input', { bubbles: true }));
+  });
 }

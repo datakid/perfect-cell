@@ -19,6 +19,7 @@ import { analyse } from './analysis/report.js';
 const EXACT_WORK = 3e7;
 
 const WHOLE_WORK = 2.5e6;
+const WHOLE_NODES = 1000;
 
 function quadraticProof(M, x) {
   const problem = exactQuadratic(M);
@@ -38,7 +39,8 @@ function quadraticProof(M, x) {
   }
 }
 
-function exactProof(M, out) {
+function exactProof(M, out, nodes) {
+  if (M.ints.length && nodes > WHOLE_NODES) return null;
   const problem = exactProblem(M);
   if (!problem || problem.inexact || problem.n * problem.rows.length > 2500) return null;
   try {
@@ -62,7 +64,7 @@ export function solve(M, options = {}) {
     const quad = status === 'optimal' ? quadraticProof(M, x) : null;
     const answer = quad ? quad.x : x;
     const out = makeResult(M, R, status, answer, M.run(answer), performance.now() - t0);
-    const proof = quad || (R.legacy === 'proven' ? exactProof(M, out) : null);
+    const proof = quad || (R.legacy === 'proven' ? exactProof(M, out, R.nodes) : null);
     const certificate = proof ? proof.certificate : null;
     const overrides = T.set > 0 && certificate !== null && certificate.kind === 'lp-infeasible' && out.status !== 'infeasible';
     if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));

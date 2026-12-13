@@ -32,7 +32,7 @@ test('painting rows from worker views gives the same html as painting from the m
     const M = build(text);
     if (M.err >= 0) continue;
     const R = solve(M);
-    const views = lineViews(M, R);
+    const views = lineViews(M, R).map(({ mark, ...rest }) => rest);
     const good = GOOD.includes(R.status);
     const before = M.out.map((r, i) => old.row(r, i, good, M, R));
     const after = M.out.map((r, i) => row(views[i], i, M));

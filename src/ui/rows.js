@@ -39,7 +39,7 @@ function cell(view) {
 
 export function row(view, i, M) {
   const text = M.diagnostics.filter(d => d.line === i && d.severity === 'warning').map(d => d.message).join('; ');
-  return cell(view) + (text ? '<span class="wm" title="' + esc(text) + '"> · ' + esc(text) + '</span>' : '');
+  return cell(view) + (view.mark ? '<span class="t ' + (view.mark === 'conflict' ? 'cx' : 'iv') + '" data-tag="' + (view.mark === 'conflict' ? 'conflict' : 'feeds it') + '"></span>' : '') + (text ? '<span class="wm" title="' + esc(text) + '"> · ' + esc(text) + '</span>' : '');
 }
 
 export function rowsHtml(rowsH) {
