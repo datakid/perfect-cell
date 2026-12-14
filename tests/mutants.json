@@ -1041,5 +1041,33 @@
   "file": "src/engine/solvers/krawczyk.js",
   "find": "  for (let i = 0; i < order.length; i += size) {",
   "replace": "  for (let i = 0; i <= order.length; i += size) {"
+ },
+ {
+  "id": "L013",
+  "phase": 6,
+  "file": "src/engine/parse/lists.js",
+  "find": "    if (!t || t.length < 5 || t[0].t !== 'name' || !t[1] || t[1].t !== 'name' || t[1].text.toLowerCase() !== 'in' || !isOp(t[2], '{') || !isOp(t[t.length - 1], '}')) return false;",
+  "replace": "    if (!t || t.length <= 5 || t[0].t !== 'name' || !t[1] || t[1].t !== 'name' || t[1].text.toLowerCase() !== 'in' || !isOp(t[2], '{') || !isOp(t[t.length - 1], '}')) return false;"
+ },
+ {
+  "id": "L015",
+  "phase": 6,
+  "file": "src/engine/parse/lists.js",
+  "find": "    if (values.length > 100) throw new ParseError('E_SET_VALUES', [t[0].from, t[t.length - 1].to]);",
+  "replace": "    if (values.length >= 100) throw new ParseError('E_SET_VALUES', [t[0].from, t[t.length - 1].to]);"
+ },
+ {
+  "id": "L018",
+  "phase": 6,
+  "file": "src/engine/parse/lists.js",
+  "find": "    if (last < first || last - first >= LIMIT) fail('E_RANGE_BAD');",
+  "replace": "    if (last < first || last - first > LIMIT) fail('E_RANGE_BAD');"
+ },
+ {
+  "id": "L033",
+  "phase": 6,
+  "file": "src/engine/parse/lists.js",
+  "find": "    const table = block.length >= 2 ? readTable(block) : null;",
+  "replace": "    const table = block.length > 2 ? readTable(block) : null;"
  }
 ]
