@@ -16,7 +16,7 @@ export const SPEC = [
   [0, 'Explain infeasible', 'Smallest set of conflicting lines, highlighted, with the cheapest single change that fixes it.'],
   [0, 'Sensitivity', 'Shadow price for each tight rule and how far each input can move before the answer changes.'],
   [0, 'Units', '5 kg, 3 m/s, 20%, currency. Convert automatically, refuse to add metres to seconds.'],
-  [0, 'Language', 'if/then/else, lists with sum and avg, ranges 1..12, pasted spreadsheet tables, dates, x in {1,2,5}, strict inequalities with real meaning.'],
+  [1, 'Language', 'if/then/else, lists with sum and avg, ranges 1..12, pasted spreadsheet tables, dates, x in {1,2,5}, strict inequalities with real meaning.'],
   [0, 'Errors', 'Every unreadable line gets a caret position and one suggested fix. Never reinterpret silently. Warn on a name used once.'],
   [0, 'Scale', '500 unknowns and 2000 rules under 200 ms: bounded revised simplex with LU, presolve, best-bound search, cuts.'],
   [1, 'Worker', 'Engine in a worker, cancellable, with progress and a budget. Main thread never blocks.'],

@@ -74,10 +74,16 @@ function lineView(M, R, row, i, good) {
 
 export function lineViews(M, R) {
   const good = GOOD.includes(R.status);
+  const marks = new Map();
+  if (R.conflict) {
+    for (const line of R.conflict.involved) marks.set(line, 'involved');
+    for (const line of R.conflict.lines) marks.set(line, 'conflict');
+  }
   return M.out.map((row, i) => {
     const view = lineView(M, R, row, i, good);
     const warning = M.diagnostics.find(d => d.line === i && d.severity === 'warning');
-    return warning ? { ...view, diag: warning } : view;
+    const marked = warning ? { ...view, diag: warning } : view;
+    return marks.has(i) ? { ...marked, mark: marks.get(i) } : marked;
   });
 }
 

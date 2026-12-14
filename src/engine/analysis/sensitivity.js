@@ -1,5 +1,7 @@
 import { Q } from '../num/rational.js';
-import { solveExact, slackBounds } from '../solvers/lp/exact.js';
+import { solveExact, slackBounds, exactProblem } from '../solvers/lp/exact.js';
+import { build } from '../model/build.js';
+import { Budget } from '../budget.js';
 
 const ZERO = Q.from(0);
 const ONE = Q.from(1);
@@ -202,4 +204,95 @@ export function sensitivityOf(M, problem, result, options = {}) {
     rules.push(rule);
   }
   return { rules, inputs: [] };
+}
+
+const MAX_RANGE_SOLVES = 200;
+const MAX_INPUTS = 6;
+const FIRST_STEP = 0.01;
+const GROWTH = 8;
+const LAST_STEP = 1e6;
+const RANGE_HALVINGS = 14;
+
+function reachable(M) {
+  const defs = new Map(M.defs.map(d => [d.slot, d.ast]));
+  const seen = new Set();
+  const walk = node => {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) {
+      node.forEach(walk);
+      return;
+    }
+    if (node.t === 'var' && defs.has(node.slot) && !seen.has(node.slot)) {
+      seen.add(node.slot);
+      walk(defs.get(node.slot));
+    }
+    for (const key of Object.keys(node)) if (key !== 's') walk(node[key]);
+  };
+  walk([M.cons.map(k => [k.la, k.ra]), M.obj ? M.obj.ast : null]);
+  return seen;
+}
+
+function typedNumber(ast) {
+  if (ast.t === 'num') return { value: ast.v, span: ast.s, line: ast.line };
+  if (ast.t === 'neg' && ast.a.t === 'num') return { value: -ast.a.v, span: ast.s, line: ast.line };
+  return null;
+}
+
+function tightRows(problem, x) {
+  return problem.rows.map((r, i) => (Q.cmp(r.a.reduce((s, v, j) => (Q.isZero(v) ? s : Q.add(s, Q.mul(v, x[j]))), Q.from(0)), r.b) === 0 ? i : -1)).filter(i => i >= 0).join(',');
+}
+
+export function inputRanges(M, problem, result, options = {}) {
+  const used = reachable(M);
+  const base = tightRows(problem, result.x);
+  const text = M.lines.join('\n');
+  const lineStarts = M.lines.map((_, i) => M.lines.slice(0, i).reduce((s, l) => s + l.length + 1, 0));
+  let solves = 0;
+  const holds = (input, value) => {
+    if (solves >= (options.solves ?? MAX_RANGE_SOLVES)) return null;
+    solves++;
+    const at = lineStarts[input.line];
+    const changed = text.slice(0, at + input.span[0]) + String(value) + text.slice(at + input.span[1]);
+    const model = build(changed);
+    if (model.err >= 0 || model.ints.length || model.unk.length !== M.unk.length) return false;
+    const next = exactProblem(model);
+    if (!next) return false;
+    const found = solveExact(next, new Budget(options.work ?? 5e6));
+    return found.status === 'optimal' && tightRows(next, found.x) === base;
+  };
+  const reach = (input, direction) => {
+    let good = 0;
+    let bad = null;
+    for (let step = Math.max(Math.abs(input.value), 1) * FIRST_STEP; step <= Math.max(Math.abs(input.value), 1) * LAST_STEP; step *= GROWTH) {
+      const ok = holds(input, input.value + direction * step);
+      if (ok === null) return null;
+      if (!ok) {
+        bad = step;
+        break;
+      }
+      good = step;
+    }
+    if (bad === null) return direction > 0 ? Infinity : -Infinity;
+    for (let i = 0; i < RANGE_HALVINGS; i++) {
+      const middle = (good + bad) / 2;
+      const ok = holds(input, input.value + direction * middle);
+      if (ok === null) return null;
+      if (ok) good = middle;
+      else bad = middle;
+    }
+    return input.value + direction * good;
+  };
+  const inputs = [];
+  for (const d of M.defs) {
+    if (!used.has(d.slot) || inputs.length >= MAX_INPUTS) continue;
+    const typed = typedNumber(d.ast);
+    if (!typed) continue;
+    const input = { ...typed, name: M.names[d.slot] };
+    const low = reach(input, -1);
+    const high = reach(input, 1);
+    if (low === null || high === null) break;
+    const range = [Number.isFinite(low) ? low : null, Number.isFinite(high) ? high : null];
+    inputs.push({ name: input.name, line: input.line, value: input.value, range, approx: true, sentence: input.name + ' can move from ' + plainNumber(low) + ' to ' + plainNumber(high) + ' before the tight rules change' });
+  }
+  return inputs;
 }

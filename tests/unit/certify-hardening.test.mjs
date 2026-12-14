@@ -1,12 +1,14 @@
 import { test, eq, ok } from '../lib/t.mjs';
 import { build, solve } from '../../src/engine/index.js';
 import { certify } from '../../src/engine/audit/certify.js';
-import { exactProblem, solveExact, certificateOf, proveWhole } from '../../src/engine/solvers/lp/exact.js';
+import { exactProblem, exactQuadratic, solveExact, certificateOf, proveWhole } from '../../src/engine/solvers/lp/exact.js';
+import { Q } from '../../src/engine/num/rational.js';
 import { Budget } from '../../src/engine/budget.js';
 
 const CTX = { completeSearch: true, crossChecked: true, convex: false, budgetHit: false, inexactInput: false, userTolOverride: false, sheetClass: 'affine' };
 const verdict = (M, R, cert, ctx = CTX) => certify(M, { ...R, x: Array.from(R.x) }, cert, ctx);
 const refusedOrLower = (M, R, cert, ctx) => verdict(M, R, cert, ctx) !== 'exact';
+const withH = (M, cert) => ({ ...cert, H: exactQuadratic(M).H.map(r => r.map(v => Q.toString(v))) });
 
 const wholeCase = sheet => {
   const M = build(sheet), R = solve(M);
@@ -93,7 +95,7 @@ test('whole-number proofs: the point must be whole and must keep every rule, eac
 test('quadratic proofs: a zero multiplier on an inactive rule is allowed, a wrong sign is not', () => {
   const s = 'minimize (x - 3) ^ 2 + (y - 1) ^ 2\nx >= 1\nx <= 10';
   const M = build(s), R = { status: 'optimal', x: [3, 1], resid: 0 };
-  const cert = { kind: 'qp-kkt', x: ['3', '1'], lam: ['0', '0'], active: [], psd: 'exact' };
+  const cert = withH(M, { kind: 'qp-kkt', x: ['3', '1'], lam: ['0', '0'], active: [], psd: 'exact' });
   const ctx = { ...CTX, sheetClass: 'quadratic' };
   eq(verdict(M, R, cert, ctx), 'exact');
   const wrong = { ...cert, lam: ['-1', '0'] };
@@ -108,11 +110,11 @@ test('quadratic proofs: stationarity must hold at every variable', () => {
   const s = 'minimize (x - 3) ^ 2 + (y - 1) ^ 2\nx >= 1';
   const M = build(s), ctx = { ...CTX, sheetClass: 'quadratic' };
   const ok1 = { status: 'optimal', x: [3, 1], resid: 0 };
-  eq(verdict(M, ok1, { kind: 'qp-kkt', x: ['3', '1'], lam: ['0'], active: [], psd: 'exact' }, ctx), 'exact');
+  eq(verdict(M, ok1, withH(M, { kind: 'qp-kkt', x: ['3', '1'], lam: ['0'], active: [], psd: 'exact' }), ctx), 'exact');
   const off = { status: 'optimal', x: [3.5, 1], resid: 0 };
-  eq(refusedOrLower(M, off, { kind: 'qp-kkt', x: ['7/2', '1'], lam: ['0'], active: [], psd: 'exact' }, ctx), true, 'x moved');
+  eq(refusedOrLower(M, off, withH(M, { kind: 'qp-kkt', x: ['7/2', '1'], lam: ['0'], active: [], psd: 'exact' }), ctx), true, 'x moved');
   const offY = { status: 'optimal', x: [3, 2], resid: 0 };
-  eq(refusedOrLower(M, offY, { kind: 'qp-kkt', x: ['3', '2'], lam: ['0'], active: [], psd: 'exact' }, ctx), true, 'y moved');
+  eq(refusedOrLower(M, offY, withH(M, { kind: 'qp-kkt', x: ['3', '2'], lam: ['0'], active: [], psd: 'exact' }), ctx), true, 'y moved');
 });
 
 test('quadratic proofs: only a positive semidefinite Hessian is accepted, with or without cross terms and zero pivots', () => {
@@ -130,7 +132,7 @@ test('quadratic proofs: only a positive semidefinite Hessian is accepted, with o
   ];
   for (const [sheet, want, why] of cases) {
     const M = build(sheet);
-    eq(verdict(M, at0, cert, ctx) === 'exact', want, why);
+    eq(verdict(M, at0, withH(M, cert), ctx) === 'exact', want, why);
   }
 });
 
