@@ -12,7 +12,7 @@ Only the manager edits this branch. It is never merged.
 
 ## State
 
-`trunk` is the trunk. It holds everything the agents pushed through A3, exact proofs for linear, whole-number and convex quadratic sheets, line conflicts and rule prices, dates, lists and ranges, if/then/else, and the original header. Phase 1 gate PASS (unit 981), browser 25/25, comparison `new=0 open=0`. `PHASE` is 1. Still to build: enclosures for nonlinear roots, tables, sets, units, strict inequalities, scale.
+`trunk` is the trunk. It holds everything the agents pushed through the latest merge, exact proofs for linear, whole-number and convex quadratic sheets, line conflicts with fixes, rule prices and input ranges, and the whole language: dates, lists, ranges, tables, `if`, sets, strict inequalities. Phase 1 gate PASS (unit 1058), browser 34/34, comparison `new=0 open=0`. `PHASE` is 1. Still to build: enclosures for nonlinear roots and gap proofs for convex goals (sonnet-1), units (manager), errors, scale.
 
 Before any task: `git merge origin/trunk` into your branch.
 
@@ -50,7 +50,8 @@ Trunk already has, with tests and the oracle agreeing: exact proofs for linear s
 |---|---|---|---|---|
 | [>] | S2c: your whole-number step 2 is already on trunk. Merge trunk, drop your duplicate, and run your `milp-cert.test.mjs` against trunk's implementation as extra tests and mutants; fix trunk's code only where one of them shows a real fault | `src/engine/audit/certify.js`, `src/engine/solvers/lp/exact.js`, tests | none | your tests pass or each difference is explained |
 | [>] | S2d: finish explain-infeasible and sensitivity: a suggested fix per conflict (`conflict.fix`, the cheapest single change in nice numbers), "how far each input can move" (`sensitivity.inputs`), conflict lines marked in the editor. Hook is `src/engine/analysis/report.js`; UI in `src/ui/rows.js` and `src/ui/verdict.js` | as stated | S2c | each shows on the page, comparison `new=0` |
-| [!] | S3: `budget N` sheet line | `solve.js` hook, `budget.js` | S2d | labelled partial result |
+| [>] | S3: `budget N` sheet line | `solve.js` hook, `budget.js` | none | labelled partial result |
+| [>] | S4: the Errors spec item: every unreadable line gets a caret position and one suggested fix, nothing is silently reinterpreted. List each `E_` and `W_` code without a fix, add the fix, add tests | `src/engine/diagnostics.js`, `src/engine/parse/` for the fixes only, tests | none | every error code has a fix or a stated reason it cannot |
 
 ## Waiting on the owner
 
