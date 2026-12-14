@@ -237,6 +237,10 @@ Seeded operator mutants, each run against the relevant tests and then the full u
 
 50 seeded mutants of `src/engine/parse/lists.js`, 20 survived the full suite. `tests/unit/lists-hardening.test.mjs` kills L013 (a set of one value), L015 (a hundred values allowed, a hundred and one refused), L018 (a range of ten thousand allowed, one more refused), L033 (a header and one row make a table); listed, phase 6. **Not separated and not yet shown equivalent** (owner of the language work: either pin each with a sheet or show it cannot change a result): L158 L006, L7 L007, L187 L019, L318 L021, L190 L022, L142 L023, L189 L025, L82 L028, L155 L029, L302 L034, L343 L039, L163 L043, L177 L047, L275 L048, L209 L049, L323 L050. Among them L049 (`hasRelation` counts any operator, not only a relation), L019 and L028 (a name followed by a bracket is taken for an aggregate call), L021 and L050 (statement bookkeeping loops), L039 and L048 (the `ask` statements wrap their guess). `tests/mutants.json` 153 mutants, relocked: `77ab354f6d49a6304fadbd8053167ab52f600d5d1d2c87fc515323eba4645aaf` to `3e7d3fcb93f926b61c9db15fdf46dfb356091510d9022609eb9ed9c66fb90672`.
 
+## A3: mutation coverage, parse/conditions.js
+
+18 seeded mutants, 7 survived the full suite. `tests/unit/conditions-hardening.test.mjs` kills D005 (a condition in the first branch keeps its own `else`), D008, D011 and D016 (brackets and commas inside a branch belong to the branch); listed, phase 6. Equivalent and not listed: D003 and D007 (index 0 cannot hold `else` or `then` after `if`), D017 (one more pass over a missing token reads nothing). `tests/mutants.json` 157 mutants, relocked: `3e7d3fcb93f926b61c9db15fdf46dfb356091510d9022609eb9ed9c66fb90672` to `695dab8c5e4835ee6a304a234f2d5d5671750cda2d1c98d55072cf4cad53ea37`.
+
 ## Needs human
 
 1. Resolved: the user confirmed, in the notes of `sonnet-1`, that `plan/BUILD-PLAN.md` does not exist and no more files are coming. The step order derived from `PLAN.md` section 4, `CONTRACTS.md` and `TESTS.md` stands. Decisions that `PLAN.md` lists under "Must decide" are made by the builder who owns that item and written in that builder's notes file.

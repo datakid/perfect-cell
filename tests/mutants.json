@@ -1069,5 +1069,33 @@
   "file": "src/engine/parse/lists.js",
   "find": "    const table = block.length >= 2 ? readTable(block) : null;",
   "replace": "    const table = block.length > 2 ? readTable(block) : null;"
+ },
+ {
+  "id": "D005",
+  "phase": 6,
+  "file": "src/engine/parse/conditions.js",
+  "find": "    else if (depth === 0 && thenAt >= 0 && starts(tokens, i)) nested++;",
+  "replace": "    else if (depth !== 0 && thenAt >= 0 && starts(tokens, i)) nested++;"
+ },
+ {
+  "id": "D008",
+  "phase": 6,
+  "file": "src/engine/parse/conditions.js",
+  "find": "      if (depth < 0) {",
+  "replace": "      if (depth <= 0) {"
+ },
+ {
+  "id": "D011",
+  "phase": 6,
+  "file": "src/engine/parse/conditions.js",
+  "find": "const opens = t => isOp(t, '(') || isOp(t, '[');",
+  "replace": "const opens = t => isOp(t, '(') && isOp(t, '[');"
+ },
+ {
+  "id": "D016",
+  "phase": 6,
+  "file": "src/engine/parse/conditions.js",
+  "find": "    } else if (depth === 0 && isOp(t, ',')) {",
+  "replace": "    } else if (depth !== 0 && isOp(t, ',')) {"
  }
 ]
