@@ -109,3 +109,11 @@ Pushed by the user. A flat `draft/` directory of about 1,700 lines, written with
 p1.s8 is finished and green on `sonnet-a` (details in `docs/STATUS.md`, section "Phase 1 step 8"). Merge tests against `sonnet-a` may use its head again. Files touched since 4b6fb07: `src/engine/solve.js`, `src/engine/solvers/bfgs.js`, `tests/unit/{bfgs,numeric-status,engine-split}.test.mjs`, `tests/props/build.test.mjs`, `tests/browser/legacy-parity.test.mjs`, `dist/perfect-cell.html`. For anyone touching the numeric path: the witness check at the end of `solve.js` and the finite-difference retry in `relax` are decisions of the step owner; read the STATUS section before changing them. Next: p1.s9.
 
 Update: p1.s9 is done and green on `sonnet-a` (phase 1 gate, `PHASE` 1, mutants listed, tools relocked). Branches that touch `tools/check.mjs`, `tools/mutate.mjs`, `tools/snapshot.mjs`, `tests/mutants.json` or `tests/LOCK.sha256` will conflict with it: take `sonnet-a`'s files, then relock your own changes and record the hashes in STATUS.
+
+## A4 (sonnet-a)
+
+- Corpus 69 to 148, gate PASS (line in `docs/STATUS.md`, "A4"), browser 34/34.
+- COMPARE `sheets=227 accepted=179 open=0 new=15`: 14 `qp-*` badge improvements, 1 `ex2 time` that also prints on clean trunk here. Manager: add the 14 to `accepted.json` or tell me to drop them.
+- `check.mjs` never reads `price`, `fixLine` or `fixInsert` (the engine adapter does not carry sensitivity), so rule prices are covered as `sens-*` pairs: the same sheet with one rule one unit looser, price is the difference in `f`.
+- Touched: `tests/corpus/{adv,lp,milp,root}.json`, new `tests/corpus/{qp,lpd,inf,sens,trap}.json`, `tests/LOCK.sha256` (append only), `tests/ratchet.json`, `tests/unit/date-sheets.test.mjs` (new), `tests/unit/milp-cert.test.mjs` (pin 16 to 29, sonnet-3's file).
+

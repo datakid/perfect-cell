@@ -241,6 +241,14 @@ Seeded operator mutants, each run against the relevant tests and then the full u
 
 18 seeded mutants, 7 survived the full suite. `tests/unit/conditions-hardening.test.mjs` kills D005 (a condition in the first branch keeps its own `else`), D008, D011 and D016 (brackets and commas inside a branch belong to the branch); listed, phase 6. Equivalent and not listed: D003 and D007 (index 0 cannot hold `else` or `then` after `if`), D017 (one more pass over a missing token reads nothing). `tests/mutants.json` 157 mutants, relocked: `3e7d3fcb93f926b61c9db15fdf46dfb356091510d9022609eb9ed9c66fb90672` to `695dab8c5e4835ee6a304a234f2d5d5671750cda2d1c98d55072cf4cad53ea37`.
 
+## A4: corpus growth
+
+Corpus 69 to 148 (+79 active, +4 for phase 5). New families `qp` 14, `lpd` 5, `inf` 11, `sens` 6, `trap` 4; `lp` +10, `milp` +12, `root` +17 (bounded roots, loan sheets, 4 phase 5 enclosure cases `root-021` to `root-024`), `adv` +4. Expected values come from `tests/reference/vertex.mjs` and `brute.mjs` (generated sheets), `hp.mjs`, or hand derivation in `source`; the oracle agrees on every sheet except where it has no conflict lines or misreads `minimize (`. Date sheets cannot sit in the corpus (the legacy-comparison tests read every corpus sheet and legacy has no dates), so they are in `tests/unit/date-sheets.test.mjs`. The pin in `tests/unit/milp-cert.test.mjs` moved from 16 to 29 whole-number exact sheets; its list of named exceptions is unchanged.
+
+`CHECK phase=1 lint=ok unit=1073/1073 props=29/29 corpus=148/148 (warn 0) golden=74/74 parity=ok lock=ok ratchet=148>=148 RESULT=PASS`
+
+Browser 34/34. Comparison on this head: `COMPARE sheets=227 accepted=179 open=0 new=15`. The 14 `qp-*` lines are badge improvements (baseline `unproven`, build `proven exact`, KKT certificate) on sheets the board has not seen; `ex2 time` (170 to 278 ms) also prints on a clean `origin/trunk` checkout here (167 to 290 ms), so it is this machine.
+
 ## Needs human
 
 1. Resolved: the user confirmed, in the notes of `sonnet-1`, that `plan/BUILD-PLAN.md` does not exist and no more files are coming. The step order derived from `PLAN.md` section 4, `CONTRACTS.md` and `TESTS.md` stands. Decisions that `PLAN.md` lists under "Must decide" are made by the builder who owns that item and written in that builder's notes file.
