@@ -32,3 +32,13 @@
 3. Never put the GitHub token in a file, commit, URL or message. It was pasted into chat early on; the owner has been told to revoke it. Remind the owner to revoke it if it is still live.
 4. Nothing goes to main without the owner's "ship it".
 5. Reports to the owner are short and about the product. Agent status goes in the repo, not in chat.
+
+## Owner directive (binding for every future manager and agent)
+
+- The manager owns the plan. Before each task the manager checks it against the plan document and the spec in `src/data/spec.js`. Anything in the plan not built, tested and gated is open, and nothing is reported done until it is.
+- Each phase must pass its own gate (`node tools/check.mjs --phase N` printing PASS, plus browser tests and the comparison) before the next phase starts. No phase is skipped, and no gate is loosened to make a phase pass.
+- Every agent has its own branch (sonnet-a, sonnet-1, sonnet-3) and access to the repo files and the docs/coordination folder. Agents read the board and the handover from the repo, not from chat.
+- The manager does not build features that belong to an agent. It reviews, merges green heads and assigns work.
+- The word "astra" in the owners brief is not defined in the repo. The next manager must ask the owner what it refers to before acting on it.
+- Reports to the owner are short and about the product.
+
