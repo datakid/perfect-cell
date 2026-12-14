@@ -1,72 +1,16 @@
+import { Unsupported, ZERO, ONE, ratio, add, sub, mul, div, neg, sign, abs, compare, parseDecimal, parseRational, fromDouble } from './rational.js';
+import { provesEnclosure, boxesOf } from './enclosure.js';
+
 const BLANK = new Set(['empty', 'calc', 'false', 'ask', 'free']);
 const EXACT_KINDS = new Set(['lp-optimal', 'lp-feasible', 'lp-infeasible', 'lp-unbounded', 'milp', 'qp-kkt']);
 const ENCLOSED_KINDS = new Set(['enclosure', 'gap']);
 const RANK = { unproven: 1, verified: 2, enclosed: 3, exact: 4 };
 
-class Unsupported extends Error {}
-
-const ZERO = { n: 0n, d: 1n };
-const ONE = { n: 1n, d: 1n };
-const KINDS_OF = { optimal: ['lp-optimal', 'milp', 'qp-kkt'], solved: ['lp-feasible', 'lp-optimal', 'milp'], infeasible: ['lp-infeasible', 'milp'], unbounded: ['lp-unbounded'] };
+const KINDS_OF = { optimal: ['lp-optimal', 'milp', 'qp-kkt'], solved: ['lp-feasible', 'lp-optimal', 'milp', 'enclosure'], infeasible: ['lp-infeasible', 'milp'], unbounded: ['lp-unbounded'] };
 const OPERATOR = { '<': '<=', '>': '>=', '=': '=' };
 const MAX_POWER = 512;
 const MAX_BITS = 20000;
-const MAX_EXPONENT = 400;
 const AGREE = { n: 1n, d: 1000000000n };
-
-function gcd(a, b) {
-  let x = a < 0n ? -a : a;
-  let y = b < 0n ? -b : b;
-  while (y) [x, y] = [y, x % y];
-  return x;
-}
-
-function ratio(n, d = 1n) {
-  if (d === 0n) throw new Unsupported('zero denominator');
-  const s = d < 0n ? -1n : 1n;
-  const g = gcd(n, d);
-  return { n: (s * n) / g, d: (s * d) / g };
-}
-
-const add = (a, b) => ratio(a.n * b.d + b.n * a.d, a.d * b.d);
-const sub = (a, b) => ratio(a.n * b.d - b.n * a.d, a.d * b.d);
-const mul = (a, b) => ratio(a.n * b.n, a.d * b.d);
-const div = (a, b) => ratio(a.n * b.d, a.d * b.n);
-const neg = a => ({ n: -a.n, d: a.d });
-const sign = a => (a.n > 0n ? 1 : a.n < 0n ? -1 : 0);
-const abs = a => (a.n < 0n ? neg(a) : a);
-const compare = (a, b) => sign(sub(a, b));
-
-function parseDecimal(text) {
-  const m = /^(\d*)\.?(\d*)(?:[eE]([+-]?\d+))?$/.exec(text);
-  if (!m || m[1].length + m[2].length === 0) throw new Unsupported('number ' + text);
-  const e = m[3] === undefined ? 0 : parseInt(m[3], 10);
-  if (Math.abs(e) > MAX_EXPONENT) throw new Unsupported('exponent');
-  const shift = e - m[2].length;
-  const digits = BigInt(m[1] + m[2]);
-  return shift >= 0 ? ratio(digits * 10n ** BigInt(shift)) : ratio(digits, 10n ** BigInt(-shift));
-}
-
-function parseRational(text) {
-  const m = typeof text === 'string' ? /^(-?\d+)(?:\/(\d+))?$/.exec(text) : null;
-  if (!m) throw new Unsupported('rational ' + text);
-  return ratio(BigInt(m[1]), BigInt(m[2] ?? '1'));
-}
-
-function fromDouble(v) {
-  if (!Number.isFinite(v)) throw new Unsupported('not finite');
-  if (v === 0) return ZERO;
-  const view = new DataView(new ArrayBuffer(8));
-  view.setFloat64(0, v);
-  const high = view.getUint32(0);
-  const low = view.getUint32(4);
-  const exponent = (high >>> 20) & 0x7ff;
-  if (exponent === 0) return ZERO;
-  const mantissa = (BigInt(high & 0xfffff) << 32n) | BigInt(low) | (1n << 52n);
-  const shift = exponent - 1075;
-  const signed = high >>> 31 ? -mantissa : mantissa;
-  return shift >= 0 ? ratio(signed * (1n << BigInt(shift))) : ratio(signed, 1n << BigInt(-shift));
-}
 
 const constant = c => ({ c, a: new Map() });
 const isConstant = f => f.a.size === 0;
@@ -190,6 +134,9 @@ function isPSD(H) {
 function provesQP(problem, cert) {
   const { n, rows, H, c } = problem;
   if (problem.ints.length || !Array.isArray(cert.lam)) return false;
+  if (cert.psd !== 'exact' || !Array.isArray(cert.active) || !Array.isArray(cert.H)) return false;
+  if (cert.H.length !== n || cert.H.some(r => !Array.isArray(r) || r.length !== n)) return false;
+  if (!cert.H.every((r, i) => r.every((v, j) => compare(parseRational(v), H[i][j]) === 0))) return false;
   const x = vector(cert.x, n);
   const lam = vector(cert.lam, rows.length);
   if (!rows.every(r => holds(r, x))) return false;
@@ -198,6 +145,9 @@ function provesQP(problem, cert) {
     if ((rows[i].op === '<=' && s > 0) || (rows[i].op === '>=' && s < 0)) return false;
     if (s !== 0 && sign(sub(dot(rows[i].a, x), rows[i].b)) !== 0) return false;
   }
+  const tight = rows.map(r => sign(sub(dot(r.a, x), r.b)) === 0);
+  if (cert.active.some(i => !Number.isInteger(i) || i < 0 || i >= rows.length || !tight[i])) return false;
+  if (!rows.every((r, i) => sign(lam[i]) === 0 || r.op === '=' || cert.active.includes(i))) return false;
   for (let j = 0; j < n; j++) {
     let r = add(dot(H[j], x), c[j]);
     for (let i = 0; i < rows.length; i++) r = sub(r, mul(lam[i], rows[i].a[j]));
@@ -471,6 +421,15 @@ function proves(problem, cert) {
 }
 
 function agrees(M, R, cert) {
+  if (cert.kind === 'enclosure') {
+    if (!Array.isArray(R.x) && !(R.x instanceof Float64Array)) return false;
+    if (R.x.length !== M.unk.length) return false;
+    return boxesOf(cert, M.unk.length).some(box => box.every(([l, h], j) => {
+      const v = fromDouble(R.x[j]);
+      const slack = mul(AGREE, add(ONE, abs(v)));
+      return compare(v, sub(l, slack)) >= 0 && compare(v, add(h, slack)) <= 0;
+    }));
+  }
   if (cert.kind === 'milp' && (R.status === 'infeasible') !== (cert.x === null)) return false;
   if (cert.kind === 'lp-infeasible' || R.status === 'infeasible') return true;
   if (!Array.isArray(R.x) && !(R.x instanceof Float64Array)) return false;
@@ -484,7 +443,8 @@ function agrees(M, R, cert) {
 function accepts(certificate, M, R) {
   if (!certificate || !(KINDS_OF[R.status] ?? []).includes(certificate.kind)) return false;
   try {
-    return proves(problemOf(M), certificate) && agrees(M, R, certificate);
+    const proof = certificate.kind === 'enclosure' ? provesEnclosure(M, certificate) : proves(problemOf(M), certificate);
+    return proof && agrees(M, R, certificate);
   } catch (e) {
     if (e instanceof Unsupported || e instanceof SyntaxError || e instanceof RangeError) return false;
     throw e;
