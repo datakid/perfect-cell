@@ -306,6 +306,26 @@
    "id": "nlp-004",
    "field": "badge",
    "new": "optimal|proven exact"
+  },
+  {
+   "id": "ph-row-gt",
+   "field": "notes",
+   "new": "A strict rule is tight at this answer: approached, not reached.|Strict < and > are treated as ≤ and ≥."
+  },
+  {
+   "id": "ph-row-lt",
+   "field": "notes",
+   "new": "A strict rule is tight at this answer: approached, not reached.|Strict < and > are treated as ≤ and ≥."
+  },
+  {
+   "id": "words-003",
+   "field": "notes",
+   "new": "A strict rule is tight at this answer: approached, not reached.|Strict < and > are treated as ≤ and ≥."
+  },
+  {
+   "id": "words-004",
+   "field": "notes",
+   "new": "A strict rule is tight at this answer: approached, not reached.|Strict < and > are treated as ≤ and ≥."
   }
  ],
  "open": [
