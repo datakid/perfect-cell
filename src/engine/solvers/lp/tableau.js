@@ -93,6 +93,7 @@ export function simplex(A, ops, b, c, feas = 1e-7, W = { work: 0 }) {
     const z = new Float64Array(w + 1);
     for (let j = 0; j <= w; j++) { let s = j < w ? cost[j] : 0; for (let i = 0; i < m; i++) s -= cost[B[i]] * T[i][j]; z[j] = s; }
     for (let it = 0; it < 20000; it++) {
+      if (W.work > (W.limit ?? Infinity)) { W.stopped ??= 'simplex'; return NaN; }
       let e = -1, l = -1, best = Infinity;
       for (let j = 0; j < a0; j++) if (z[j] < -EPS) { e = j; break; }
       if (e < 0) return -z[w];

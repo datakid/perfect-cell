@@ -110,7 +110,7 @@ export function build(text) {
 }
 
 function core(text, hints) {
-  const lines = text.split('\n'), T = tablesOf(lines), P = foldLists(lines.map((l, i) => (T.skip.has(i) ? '' : l)).map(statement), T), X = P.map(expanded), want = new Set(), ints = new Set(), guess = new Map(), defs = new Map(), cons = [], out = [], diagnostics = [], redefs = [], tol = { feas: 1e-7, whole: 1e-6, audit: 1e-6, set: 0, line: -1 };
+  const lines = text.split('\n'), T = tablesOf(lines), P = foldLists(lines.map((l, i) => (T.skip.has(i) ? '' : l)).map(statement), T), X = P.map(expanded), want = new Set(), ints = new Set(), guess = new Map(), defs = new Map(), cons = [], out = [], diagnostics = [], redefs = [], tol = { feas: 1e-7, whole: 1e-6, audit: 1e-6, set: 0, line: -1 }, budget = { set: 0, line: -1 };
   const S = { names: [], idx: new Map(), claimed: new Set(), slot(n, d) { let i = this.idx.get(n); if (i === undefined) { i = this.names.length; this.idx.set(n, i); this.names.push(d); } return i; } };
   let obj = null, strict = false, auto = null, ask = false;
   P.forEach((p, i) => {
@@ -181,7 +181,7 @@ function core(text, hints) {
       const w = nearest(e.args.name, functionNames());
       return w ? fix('Use ' + w, i, a, b, w) : null;
     }
-    if (e.code === 'E_TOLERANCE_TWICE') return fix('Delete line', i, 0, lines[i].length, '');
+    if (e.code === 'E_TOLERANCE_TWICE' || e.code === 'E_BUDGET_TWICE') return fix('Delete line', i, 0, lines[i].length, '');
     return null;
   };
   const reserved = i => {
@@ -225,6 +225,13 @@ function core(text, hints) {
         if (!(v >= 1e-12 && v <= 1e-3)) throw new ParseError('E_TOLERANCE_RANGE', p.span);
         tol.set = v; tol.line = i; tol.feas = v; tol.whole = tol.audit = 10 * v;
         R = { k: 'decl', tag: '± ' + EXP(v) };
+      }
+      else if (p.k === 'budget') {
+        const v = Number(p.v);
+        if (budget.set) throw new ParseError('E_BUDGET_TWICE', p.span, { n: budget.line + 1 });
+        if (!(v >= 1e4 && v <= 1e10)) throw new ParseError('E_BUDGET_RANGE', p.span);
+        budget.set = v; budget.line = i;
+        R = { k: 'decl', tag: 'budget ' + v.toLocaleString('en-US') };
       }
     } catch (e) {
       if (!(e instanceof ParseError)) throw e;
@@ -290,5 +297,5 @@ function core(text, hints) {
   const g0 = unk.map((s, i) => guess.has(s) ? guess.get(s) : 1 + .137 * i), E0 = run(g0);
   cons.forEach(c => { const m = Math.max(1, Math.abs(c.l(E0)), Math.abs(c.r(E0))); c.s = isFinite(m) ? 1 / m : 1; });
   let sf = 1; if (obj) { const v = Math.abs(obj.f(E0)); if (isFinite(v) && v > 1) sf = 1 / v; }
-  return { vis: unk.filter(s => !hidden.has(s)).length, lines, tables: P.flatMap((p, line) => (p.table ? [{ line, names: p.table.names, rows: p.table.rows }] : [])), lists: P.flatMap((p, line) => (p.list ? [{ line, name: p.list.name, items: p.list.items.map(v => Q.toNumber(v)) }] : [])), out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), affineExact: node => affineExact(node, ctx), quadExact: node => quadExact(node, ctx), inexactInput: () => Boolean(ctx.exact && ctx.exact.inexact), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
+  return { vis: unk.filter(s => !hidden.has(s)).length, budget: budget.set ? { value: budget.set, line: budget.line } : null, lines, tables: P.flatMap((p, line) => (p.table ? [{ line, names: p.table.names, rows: p.table.rows }] : [])), lists: P.flatMap((p, line) => (p.list ? [{ line, name: p.list.name, items: p.list.items.map(v => Q.toNumber(v)) }] : [])), out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), affineExact: node => affineExact(node, ctx), quadExact: node => quadExact(node, ctx), inexactInput: () => Boolean(ctx.exact && ctx.exact.inexact), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
 }

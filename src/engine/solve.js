@@ -56,15 +56,19 @@ function exactProof(M, out, nodes) {
 }
 
 export function solve(M, options = {}) {
-  const t0 = performance.now(), n = M.unk.length, R = { alts: [], notes: [], nodes: 0, runs: 0, work: 0 }, T = M.tol, sz = M.names.length + M.cons.length + 1;
+  const t0 = performance.now(), n = M.unk.length, R = { alts: [], notes: [], nodes: 0, runs: 0, work: 0, limit: M.budget ? M.budget.value : Infinity, stopped: null }, T = M.tol, sz = M.names.length + M.cons.length + 1;
   if (options.onProgress) meterWork(R, options.onProgress);
   if (T.set) R.notes.push(note('N_TOLERANCE_SET', 'Tolerance set: rules within ' + EXP(T.feas) + ', whole numbers and audit within ' + EXP(T.audit) + '.'));
   const audit = x => { const E = M.run(x); let v = 0; for (const c of M.cons) { const d = (c.l(E) - c.r(E)) * c.s; v = Math.max(v, c.op === '=' ? Math.abs(d) : c.op === '<' ? d : -d); } for (const i of M.ints) v = Math.max(v, Math.abs(x[i] - Math.round(x[i]))); return v; };
   const fin = (status, x) => {
+    if (R.stopped) {
+      R.cut = true;
+      R.notes.push(note('N_BUDGET', 'Stopped at the budget on line ' + (M.budget.line + 1) + ' in the ' + R.stopped + '. The answer is the best found so far.'));
+    }
     const quad = status === 'optimal' ? quadraticProof(M, x) : null;
     const answer = quad ? quad.x : x;
     const out = makeResult(M, R, status, answer, M.run(answer), performance.now() - t0);
-    const proof = quad || (R.legacy === 'proven' ? exactProof(M, out, R.nodes) : null);
+    const proof = quad || (R.legacy === 'proven' && !R.stopped ? exactProof(M, out, R.nodes) : null);
     const certificate = proof ? proof.certificate : null;
     const overrides = T.set > 0 && certificate !== null && certificate.kind === 'lp-infeasible' && out.status !== 'infeasible';
     if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
@@ -120,7 +124,10 @@ export function solve(M, options = {}) {
     };
     const failed = [];
     for (const s0 of starts(k, lo, hi, seed)) {
-      if (j++ && R.work - w0 > cap) break;
+      if (j++ && (R.work - w0 > cap || R.work > R.limit)) {
+        if (R.work > R.limit) R.stopped ??= 'multi-start search';
+        break;
+      }
       R.runs++;
       const q = attempt(C, s0), v = q ? q.v : Infinity;
       if (v > T.feas) failed.push({ s0, v });
@@ -163,7 +170,8 @@ export function solve(M, options = {}) {
   if (M.ints.length && root.ok && !root.drift && !R.proof) {
     let best = null; const wb = R.work;
     const bb = (lo, hi, r) => {
-      if (R.nodes++ > 80 || R.work - wb > BUDGET.tree) return;
+      if (R.work > R.limit) R.stopped ??= 'branch and bound';
+      if (R.nodes++ > 80 || R.work - wb > BUDGET.tree || R.work > R.limit) return;
       if (!r.ok || (best && (!M.obj || r.f >= best.f - 1e-9))) return;
       const i = M.ints.find(j => Math.abs(r.x[j] - Math.round(r.x[j])) > T.whole);
       if (i === undefined) { M.ints.forEach(j => r.x[j] = Math.round(r.x[j])); best = r; return; }

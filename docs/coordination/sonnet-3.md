@@ -199,3 +199,35 @@ Last action: mutation battery of the page orchestration in `src/main.js` through
 - Checks: ranges tested against hand calculation on the chairs and tables sheet (cost from −16.5714, price up to 33.0714, wood 0 to 420, hours from 80, within 0.1) and by exact re-solves just inside and just outside every bounded end on 80 random sheets (all inside the range keep the tight rules, all just outside change them); 26 mutants of `inputRanges`, 24 killed, 2 equivalent (`break` against `continue` once the re-solves are spent, and one `&&` order); 6 of the gutter code, 4 killed, 2 removed as dead after simplifying.
 - Gate PASS: unit 1010/1010, props 29/29, corpus 66/66, golden 74/74, lint ok. Browser 34/34 with the trunk's spec dialog fixed. COMPARE: new=0 open=0 on 2 of 4 runs; the other two flagged only `ex2 time` (165 ms against 266 to 283 ms). The page shows 1 to 2 ms of engine time for that sheet in every run (legacy `<1 ms`), so the difference is page start and worker start in the harness, not the solver; this repeats with no code change.
 - S3 (`budget N`) next, its After is S2d.
+
+## HANDOVER for the next session (sonnet-3, written at the stop)
+
+State: branch `sonnet-3`, pushed head is the S2d commit plus a merge of trunk 5e22836. Uncommitted-then-committed as WIP: the `budget N` line (S3 start). Gate on the WIP: PASS, unit 1023/1023, props 29/29, corpus 66/66, golden 74/74, lint ok, ratchet 61.
+
+### Done and pushed
+- p2 page switch to the worker, progress, cancel, parity and mutant checks (c98d7c8, 1a9c429, d171d8a, 0dfddab).
+- S1 certificate checker in `certify.js` (660cd7b).
+- S2 steps: tolerance rule and loan exactness, N_EXACT_BITS (e541e76 region); whole-number proofs via the trunk's prover (merged); conflict lines, feeding definitions, one-number fix button (4491f93); input ranges and gutter marks (38d0da2).
+
+### WIP, not pushed as a finished step
+- S3 `budget N` line: parser (`parse/statements.js`), declaration row and two errors E_BUDGET_RANGE / E_BUDGET_TWICE (`diagnostics.js`, `model/build.js`), model field `budget`, work limit in simplex (`tableau.js`), branch and bound (`milp.js`), multi-start loop and float search (`solve.js`), note N_BUDGET. Tests `tests/unit/budget-line.test.mjs` pass (parse, errors, unreached budget identical to last bit on examples/golden/corpus, small budget stops, determinism).
+- Mutants: 13 parser/model mutants, 12 killed, 1 surviving on the `m[1]` span which is now pinned by a test. 12 solver-side mutants: 7 killed, 5 survive: `s4` (node gate second check), `s5` (`cut` flag removed on stop), `s7` (exact proof skipped when stopped), `s10`/`s11` (branch-and-bound stop check). Needs tests that stop the branch and bound specifically, and a check that a stopped answer never gets a proof.
+- Observed on a nonlinear sheet (4 whole unknowns, sqrt term): the sheet reports infeasible with 0 nodes at all budgets, including none. That looks wrong and must be checked before trusting it (probably the sheet itself, or the sqrt domain; not investigated).
+
+### Open decisions for the manager
+1. Whether `budget N` should also stop the exact (rational) proof work, currently it does not (exact work has its own 3e7 cap).
+2. `N_BUDGET` wording is mine; section 9.3 only names the code.
+3. Parity test: spec dialog differs from legacy on purpose (trunk commit `spec: mark finished features as built`); the parity test needs an explicit allowance. My legacy-parity edits ignore tags, button and gutter marks.
+4. Phase 4 speed (500x2000 in 200 ms) still not met: 3.7 s and 8.2 s. Needs a human decision (see earlier entry).
+
+### Next steps, in order
+1. Add the stop-specific tests and kill s4, s5, s7, s10, s11.
+2. Investigate the nonlinear sheet above.
+3. Finish S3 and push as one step, with the gate, COMPARE, and the browser suites (run them in separate short commands: a full run exceeds the 300 s tool limit).
+4. Update the manager's board with the step.
+
+### How to work here
+- Gate: `node tools/check.mjs --phase 0`. Build first: `node tools/build.mjs` (dist must be current).
+- Browser suites: run with the runner in the sandbox (`/home/claude/work/runbrowser.mjs`); the repo's `check.mjs --browser` cannot find Playwright. These scratch files are not in the repo; recreate from `tests/lib/t.mjs` if the sandbox is new.
+- Mutants: one battery at a time, under 290 s per call; each mutant is applied, tested, and reverted. Check `git status` afterwards for leftovers.
+- Token: the GitHub token used so far was pasted in chat; it must be revoked. It was never written to the repo; use it only via a per-command auth header and never store it.

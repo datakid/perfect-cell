@@ -294,6 +294,8 @@ const CATALOGUE = {
   E_RANGE_BAD: ['error', () => 'A range needs whole numbers, first to last, at most 10000 long'],
   E_TOLERANCE_RANGE: ['error', () => 'Tolerance must be a number from 1e-12 to 1e-3'],
   E_TOLERANCE_TWICE: ['error', a => 'Tolerance already set on line ' + a.n],
+  E_BUDGET_RANGE: ['error', () => 'Budget must be a number from 1e4 to 1e10'],
+  E_BUDGET_TWICE: ['error', a => 'Budget already set on line ' + a.n],
   W_NAME_USED_ONCE: ['warning', a => a.name + ' appears only once'],
   W_REDEFINED_AS_RULE: ['warning', a => a.name + ' already has a value on line ' + a.n + '; this line is a rule'],
   W_GOAL_SUPERSEDED: ['warning', a => 'Replaced by the goal on line ' + a.n],
@@ -569,6 +571,11 @@ function statement(line) {
   if (m) {
     const at = t.length - m[1].length;
     return { k: 'tol', v: m[1], span: [src.from[at], src.to[t.length - 1]], ...base };
+  }
+  m = t.match(/^budget\s+(\S+)$/i);
+  if (m) {
+    const at = t.length - m[1].length;
+    return { k: 'budget', v: m[1], span: [src.from[at], src.to[t.length - 1]], ...base };
   }
   src = normalize(src);
   base.currency = src.currency;
@@ -1951,7 +1958,7 @@ function build(text) {
 }
 
 function core(text, hints) {
-  const lines = text.split('\n'), T = tablesOf(lines), P = foldLists(lines.map((l, i) => (T.skip.has(i) ? '' : l)).map(statement), T), X = P.map(expanded), want = new Set(), ints = new Set(), guess = new Map(), defs = new Map(), cons = [], out = [], diagnostics = [], redefs = [], tol = { feas: 1e-7, whole: 1e-6, audit: 1e-6, set: 0, line: -1 };
+  const lines = text.split('\n'), T = tablesOf(lines), P = foldLists(lines.map((l, i) => (T.skip.has(i) ? '' : l)).map(statement), T), X = P.map(expanded), want = new Set(), ints = new Set(), guess = new Map(), defs = new Map(), cons = [], out = [], diagnostics = [], redefs = [], tol = { feas: 1e-7, whole: 1e-6, audit: 1e-6, set: 0, line: -1 }, budget = { set: 0, line: -1 };
   const S = { names: [], idx: new Map(), claimed: new Set(), slot(n, d) { let i = this.idx.get(n); if (i === undefined) { i = this.names.length; this.idx.set(n, i); this.names.push(d); } return i; } };
   let obj = null, strict = false, auto = null, ask = false;
   P.forEach((p, i) => {
@@ -2022,7 +2029,7 @@ function core(text, hints) {
       const w = nearest(e.args.name, functionNames());
       return w ? fix('Use ' + w, i, a, b, w) : null;
     }
-    if (e.code === 'E_TOLERANCE_TWICE') return fix('Delete line', i, 0, lines[i].length, '');
+    if (e.code === 'E_TOLERANCE_TWICE' || e.code === 'E_BUDGET_TWICE') return fix('Delete line', i, 0, lines[i].length, '');
     return null;
   };
   const reserved = i => {
@@ -2066,6 +2073,13 @@ function core(text, hints) {
         if (!(v >= 1e-12 && v <= 1e-3)) throw new ParseError('E_TOLERANCE_RANGE', p.span);
         tol.set = v; tol.line = i; tol.feas = v; tol.whole = tol.audit = 10 * v;
         R = { k: 'decl', tag: '± ' + EXP(v) };
+      }
+      else if (p.k === 'budget') {
+        const v = Number(p.v);
+        if (budget.set) throw new ParseError('E_BUDGET_TWICE', p.span, { n: budget.line + 1 });
+        if (!(v >= 1e4 && v <= 1e10)) throw new ParseError('E_BUDGET_RANGE', p.span);
+        budget.set = v; budget.line = i;
+        R = { k: 'decl', tag: 'budget ' + v.toLocaleString('en-US') };
       }
     } catch (e) {
       if (!(e instanceof ParseError)) throw e;
@@ -2131,7 +2145,7 @@ function core(text, hints) {
   const g0 = unk.map((s, i) => guess.has(s) ? guess.get(s) : 1 + .137 * i), E0 = run(g0);
   cons.forEach(c => { const m = Math.max(1, Math.abs(c.l(E0)), Math.abs(c.r(E0))); c.s = isFinite(m) ? 1 / m : 1; });
   let sf = 1; if (obj) { const v = Math.abs(obj.f(E0)); if (isFinite(v) && v > 1) sf = 1 / v; }
-  return { vis: unk.filter(s => !hidden.has(s)).length, lines, tables: P.flatMap((p, line) => (p.table ? [{ line, names: p.table.names, rows: p.table.rows }] : [])), lists: P.flatMap((p, line) => (p.list ? [{ line, name: p.list.name, items: p.list.items.map(v => Q.toNumber(v)) }] : [])), out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), affineExact: node => affineExact(node, ctx), quadExact: node => quadExact(node, ctx), inexactInput: () => Boolean(ctx.exact && ctx.exact.inexact), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
+  return { vis: unk.filter(s => !hidden.has(s)).length, budget: budget.set ? { value: budget.set, line: budget.line } : null, lines, tables: P.flatMap((p, line) => (p.table ? [{ line, names: p.table.names, rows: p.table.rows }] : [])), lists: P.flatMap((p, line) => (p.list ? [{ line, name: p.list.name, items: p.list.items.map(v => Q.toNumber(v)) }] : [])), out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), affineExact: node => affineExact(node, ctx), quadExact: node => quadExact(node, ctx), inexactInput: () => Boolean(ctx.exact && ctx.exact.inexact), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
 }
 return { build };
 })();
@@ -3291,6 +3305,7 @@ function simplex(A, ops, b, c, feas = 1e-7, W = { work: 0 }) {
     const z = new Float64Array(w + 1);
     for (let j = 0; j <= w; j++) { let s = j < w ? cost[j] : 0; for (let i = 0; i < m; i++) s -= cost[B[i]] * T[i][j]; z[j] = s; }
     for (let it = 0; it < 20000; it++) {
+      if (W.work > (W.limit ?? Infinity)) { W.stopped ??= 'simplex'; return NaN; }
       let e = -1, l = -1, best = Infinity;
       for (let j = 0; j < a0; j++) if (z[j] < -EPS) { e = j; break; }
       if (e < 0) return -z[w];
@@ -3322,7 +3337,9 @@ function milp(L, ints, R, tol = { feas: 1e-7, whole: 1e-6 }) {
   const n = L.c.length; let best = null, cut = false, frac = false, unb = null;
   R.work = R.work || 0;
   const go = ex => {
-    if (R.nodes++ > 3000 || R.work > BUDGET.exact) { cut = true; return; }
+    const over = R.work > (R.limit ?? Infinity);
+    if (over) R.stopped ??= 'branch and bound';
+    if (R.nodes++ > 3000 || R.work > BUDGET.exact || over) { cut = true; return; }
     const r = simplex(L.A.concat(ex.map(e => e[0])), L.ops.concat(ex.map(e => e[1])), L.b.concat(ex.map(e => e[2])), L.c, tol.feas, R);
     if (!r) { cut = true; return; }
     if (r.status === 'unbounded') { unb = r; return; }
@@ -4678,15 +4695,19 @@ function exactProof(M, out, nodes) {
 }
 
 function solve(M, options = {}) {
-  const t0 = performance.now(), n = M.unk.length, R = { alts: [], notes: [], nodes: 0, runs: 0, work: 0 }, T = M.tol, sz = M.names.length + M.cons.length + 1;
+  const t0 = performance.now(), n = M.unk.length, R = { alts: [], notes: [], nodes: 0, runs: 0, work: 0, limit: M.budget ? M.budget.value : Infinity, stopped: null }, T = M.tol, sz = M.names.length + M.cons.length + 1;
   if (options.onProgress) meterWork(R, options.onProgress);
   if (T.set) R.notes.push(note('N_TOLERANCE_SET', 'Tolerance set: rules within ' + EXP(T.feas) + ', whole numbers and audit within ' + EXP(T.audit) + '.'));
   const audit = x => { const E = M.run(x); let v = 0; for (const c of M.cons) { const d = (c.l(E) - c.r(E)) * c.s; v = Math.max(v, c.op === '=' ? Math.abs(d) : c.op === '<' ? d : -d); } for (const i of M.ints) v = Math.max(v, Math.abs(x[i] - Math.round(x[i]))); return v; };
   const fin = (status, x) => {
+    if (R.stopped) {
+      R.cut = true;
+      R.notes.push(note('N_BUDGET', 'Stopped at the budget on line ' + (M.budget.line + 1) + ' in the ' + R.stopped + '. The answer is the best found so far.'));
+    }
     const quad = status === 'optimal' ? quadraticProof(M, x) : null;
     const answer = quad ? quad.x : x;
     const out = makeResult(M, R, status, answer, M.run(answer), performance.now() - t0);
-    const proof = quad || (R.legacy === 'proven' ? exactProof(M, out, R.nodes) : null);
+    const proof = quad || (R.legacy === 'proven' && !R.stopped ? exactProof(M, out, R.nodes) : null);
     const certificate = proof ? proof.certificate : null;
     const overrides = T.set > 0 && certificate !== null && certificate.kind === 'lp-infeasible' && out.status !== 'infeasible';
     if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
@@ -4742,7 +4763,10 @@ function solve(M, options = {}) {
     };
     const failed = [];
     for (const s0 of starts(k, lo, hi, seed)) {
-      if (j++ && R.work - w0 > cap) break;
+      if (j++ && (R.work - w0 > cap || R.work > R.limit)) {
+        if (R.work > R.limit) R.stopped ??= 'multi-start search';
+        break;
+      }
       R.runs++;
       const q = attempt(C, s0), v = q ? q.v : Infinity;
       if (v > T.feas) failed.push({ s0, v });
@@ -4785,7 +4809,8 @@ function solve(M, options = {}) {
   if (M.ints.length && root.ok && !root.drift && !R.proof) {
     let best = null; const wb = R.work;
     const bb = (lo, hi, r) => {
-      if (R.nodes++ > 80 || R.work - wb > BUDGET.tree) return;
+      if (R.work > R.limit) R.stopped ??= 'branch and bound';
+      if (R.nodes++ > 80 || R.work - wb > BUDGET.tree || R.work > R.limit) return;
       if (!r.ok || (best && (!M.obj || r.f >= best.f - 1e-9))) return;
       const i = M.ints.find(j => Math.abs(r.x[j] - Math.round(r.x[j])) > T.whole);
       if (i === undefined) { M.ints.forEach(j => r.x[j] = Math.round(r.x[j])); best = r; return; }
