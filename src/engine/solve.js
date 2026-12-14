@@ -18,7 +18,8 @@ import { analyse } from './analysis/report.js';
 
 const EXACT_WORK = 3e7;
 
-const WHOLE_NODES = 300;
+const WHOLE_WORK = 2.5e6;
+const WHOLE_NODES = 1000;
 
 function quadraticProof(M, x) {
   const problem = exactQuadratic(M);
@@ -42,9 +43,9 @@ function exactProof(M, out, nodes) {
   if (M.ints.length && nodes > WHOLE_NODES) return null;
   const problem = exactProblem(M);
   if (!problem || problem.inexact || problem.n * problem.rows.length > 2500) return null;
-  const budget = new Budget(EXACT_WORK);
   try {
-    if (M.ints.length) return { problem, certificate: proveWhole(problem, M.ints, out.status === 'infeasible' ? null : out.x, budget) };
+    if (M.ints.length) return { problem, certificate: proveWhole(problem, M.ints, out.status === 'infeasible' ? null : out.x, new Budget(WHOLE_WORK)) };
+    const budget = new Budget(EXACT_WORK);
     const result = solveExact(problem, budget);
     if (result.reason === 'bits') out.notes.push(note('N_EXACT_BITS', 'Numbers grew too large for the exact check, so this answer is verified, not proven exact.'));
     return { problem, result, certificate: certificateOf(problem, result) };

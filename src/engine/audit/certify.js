@@ -367,6 +367,7 @@ function provesWhole(problem, cert) {
   }
   const boxes = [];
   for (const leaf of cert.leaves) {
+    if (!leaf || typeof leaf !== 'object') return false;
     const box = boxOf(leaf, problem);
     const proof = leaf.cert;
     const sound = proof?.kind === 'lp-infeasible' ? contradiction(problem, box, proof) : proof?.kind === 'lp-optimal' && best !== null && noBetter(problem, box, proof, best);
