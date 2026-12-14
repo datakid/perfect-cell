@@ -24,6 +24,8 @@ function cell(view) {
       return view.date ? '<span class="v" data-c="' + view.value + '">' + dayText(view.value) + '</span>' : val(view.value, 'v');
     case 'val':
       return val(view.value, 'v');
+    case 'table':
+      return quiet('table · ' + view.names.join(', ') + ' · ' + view.rows + (view.rows === 1 ? ' row' : ' rows'));
     case 'list':
       return '<span class="v">[' + view.items.slice(0, 8).map(fmt).join(', ') + (view.items.length > 8 ? ', … ' + view.items.length + ' values' : '') + ']</span>';
     case 'decl':
@@ -41,7 +43,7 @@ function cell(view) {
 
 export function row(view, i, M) {
   const text = M.diagnostics.filter(d => d.line === i && d.severity === 'warning').map(d => d.message).join('; ');
-  return cell(view) + (text ? '<span class="wm" title="' + esc(text) + '"> · ' + esc(text) + '</span>' : '');
+  return cell(view) + (view.mark ? '<span class="t ' + (view.mark === 'conflict' ? 'cx' : 'iv') + '" data-tag="' + (view.mark === 'conflict' ? 'conflict' : 'feeds it') + '"></span>' : '') + (text ? '<span class="wm" title="' + esc(text) + '"> · ' + esc(text) + '</span>' : '');
 }
 
 export function rowsHtml(rowsH) {

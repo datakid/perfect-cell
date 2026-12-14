@@ -49,6 +49,8 @@ function dateCount(M, n, seen) {
 function lineView(M, R, row, i, good) {
   const listed = row.k === 'none' ? M.lists.find(l => l.line === i) : null;
   if (listed) return { k: 'list', name: listed.name, items: listed.items };
+  const tabled = row.k === 'none' ? M.tables.find(l => l.line === i) : null;
+  if (tabled) return { k: 'table', names: tabled.names, rows: tabled.rows };
   const E = R.E;
   switch (row.k) {
     case 'def': {
@@ -72,15 +74,21 @@ function lineView(M, R, row, i, good) {
 
 export function lineViews(M, R) {
   const good = GOOD.includes(R.status);
+  const marks = new Map();
+  if (R.conflict) {
+    for (const line of R.conflict.involved) marks.set(line, 'involved');
+    for (const line of R.conflict.lines) marks.set(line, 'conflict');
+  }
   return M.out.map((row, i) => {
     const view = lineView(M, R, row, i, good);
     const warning = M.diagnostics.find(d => d.line === i && d.severity === 'warning');
-    return warning ? { ...view, diag: warning } : view;
+    const marked = warning ? { ...view, diag: warning } : view;
+    return marks.has(i) ? { ...marked, mark: marks.get(i) } : marked;
   });
 }
 
 export function plotData(M, R, plotVar) {
-  const n = M.unk.length;
+  const n = M.vis ?? M.unk.length;
   if (!n || !PLOTTED.includes(R.status)) return null;
   const vi = Math.min(plotVar, n - 1);
   const x0 = R.x[vi];

@@ -226,7 +226,38 @@ function listOf(P, i, lists) {
   }
 }
 
-export function foldLists(P) {
+const decimal = v => (v.startsWith('-') ? Q.neg(Q.fromDecimal(v.slice(1))) : Q.fromDecimal(v));
+
+function readTable(block) {
+  const names = block[0].map(h => h.toLowerCase().replace(/\s+/g, '_'));
+  if (!names.every(n => /^[a-z_]\w*$/.test(n))) return null;
+  const columns = [];
+  names.forEach((name, c) => {
+    const cells = block.slice(1).map(r => r[c]);
+    if (cells.every(v => v !== undefined && /^-?(\d+\.?\d*|\.\d+)$/.test(v))) columns.push({ name, items: cells.map(decimal) });
+  });
+  return columns.length ? { names: columns.map(c => c.name), columns } : null;
+}
+
+export function tablesOf(lines) {
+  const skip = new Set();
+  const found = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!lines[i].includes('\t')) continue;
+    let j = i;
+    while (j < lines.length && lines[j].includes('\t')) j++;
+    const block = lines.slice(i, j).map(l => l.split('\t').map(c => c.trim()));
+    const table = block.length >= 2 ? readTable(block) : null;
+    if (table) {
+      for (let k = i; k < j; k++) skip.add(k);
+      found.push({ line: i, rows: block.length - 1, ...table });
+    }
+    i = j - 1;
+  }
+  return { skip, found };
+}
+
+export function foldLists(P, tables = { found: [] }) {
   const wrap = (p, field) => {
     if (!p[field]) return;
     try {
@@ -244,6 +275,41 @@ export function foldLists(P) {
     } else if (p.k === 'ask') wrap(p, 'guess');
   });
   const lists = new Map();
+  for (const t of tables.found) {
+    for (const c of t.columns) lists.set(c.name, c.items);
+    P[t.line] = { ...P[t.line], table: { names: t.names, rows: t.rows } };
+  }
+  const mkSet = (p, i) => {
+    const t = p.tokens;
+    if (!t || t.length < 5 || t[0].t !== 'name' || !t[1] || t[1].t !== 'name' || t[1].text.toLowerCase() !== 'in' || !isOp(t[2], '{') || !isOp(t[t.length - 1], '}')) return false;
+    const values = [];
+    let at = 3;
+    for (;;) {
+      const neg = isOp(t[at], '-');
+      if (neg) at++;
+      if (!t[at] || t[at].t !== 'num' || t[at].date) throw new ParseError('E_SET_VALUES', [t[0].from, t[t.length - 1].to]);
+      values.push({ text: t[at].text, neg });
+      at++;
+      if (isOp(t[at], ',')) {
+        at++;
+        continue;
+      }
+      break;
+    }
+    if (at !== t.length - 1) throw new ParseError('E_SET_VALUES', [t[0].from, t[t.length - 1].to]);
+    if (values.length > 100) throw new ParseError('E_SET_VALUES', [t[0].from, t[t.length - 1].to]);
+    P[i] = { k: 'none', comment: P[i].comment, currency: P[i].currency, vary: [], varySpans: [], set: { name: t[0].text, key: t[0].text.toLowerCase(), values, from: t[0].from, to: t[t.length - 1].to } };
+    return true;
+  };
+  P.forEach((p, i) => {
+    if (p.k !== 'rel' || p.fail) return;
+    try {
+      mkSet(p, i);
+    } catch (e) {
+      if (!(e instanceof ParseError)) throw e;
+      p.fail = e;
+    }
+  });
   const taken = new Set();
   let again = true;
   while (again) {

@@ -4,7 +4,7 @@ import { statement } from '../parse/statements.js';
 import { expandPhrases } from '../parse/lexer.js';
 import { RESERVED } from '../parse/phrases.js';
 import { parse, ParseError } from '../parse/parser.js';
-import { foldLists } from '../parse/lists.js';
+import { foldLists, tablesOf } from '../parse/lists.js';
 import { Q } from '../num/rational.js';
 import { children, resolveNames } from '../parse/ast.js';
 import { compileFloat } from '../eval/float.js';
@@ -110,7 +110,7 @@ export function build(text) {
 }
 
 function core(text, hints) {
-  const lines = text.split('\n'), P = foldLists(lines.map(statement)), X = P.map(expanded), want = new Set(), ints = new Set(), guess = new Map(), defs = new Map(), cons = [], out = [], diagnostics = [], redefs = [], tol = { feas: 1e-7, whole: 1e-6, audit: 1e-6, set: 0, line: -1 };
+  const lines = text.split('\n'), T = tablesOf(lines), P = foldLists(lines.map((l, i) => (T.skip.has(i) ? '' : l)).map(statement), T), X = P.map(expanded), want = new Set(), ints = new Set(), guess = new Map(), defs = new Map(), cons = [], out = [], diagnostics = [], redefs = [], tol = { feas: 1e-7, whole: 1e-6, audit: 1e-6, set: 0, line: -1 };
   const S = { names: [], idx: new Map(), claimed: new Set(), slot(n, d) { let i = this.idx.get(n); if (i === undefined) { i = this.names.length; this.idx.set(n, i); this.names.push(d); } return i; } };
   let obj = null, strict = false, auto = null, ask = false;
   P.forEach((p, i) => {
@@ -123,6 +123,7 @@ function core(text, hints) {
       if (q.ops.length === 1 && single(q.parts[0])) S.claimed.add(q.parts[0][0].text.toLowerCase());
     }
   });
+  P.forEach(p => p.set && want.add(p.set.key));
   want.forEach(n => S.claimed.add(n));
   const facts = survey(P, X);
   const known = key => facts.plain.has(key) || S.claimed.has(key);
@@ -132,6 +133,23 @@ function core(text, hints) {
     const o = j === 0 ? q.ops[0] : q.ops[j - 1];
     if (!o) throw new ParseError('E_UNFINISHED', [lines[line].length, lines[line].length]);
     throw new ParseError('E_EMPTY_SIDE', [o.from, o.to], { op: o.v, side: j === 0 ? 'before' : 'after' });
+  };
+  const hidden = new Set();
+  const declareSet = (p, line) => {
+    const { name, key, values, from, to } = p.set;
+    S.slot(key, name);
+    const z = values.map((_, k) => {
+      const s = S.slot(key + '$' + k, key + '$' + k);
+      hidden.add(s);
+      ints.add(s);
+      return s;
+    });
+    const tok = (t, v) => ({ t, v, text: String(v), raw: String(v), from, to });
+    const word = k => tok('name', key + '$' + k);
+    const amount = v => (v.neg ? [tok('op', '('), tok('op', '-'), tok('num', v.text), tok('op', ')')] : [tok('num', v.text)]);
+    const lines = [[tok('name', name), tok('op', '='), ...values.flatMap((v, k) => [...(k ? [tok('op', '+')] : []), ...amount(v), tok('op', '*'), word(k)])], [...z.flatMap((_, k) => [...(k ? [tok('op', '+')] : []), word(k)]), tok('op', '='), tok('num', 1)], ...z.map((_, k) => [word(k), tok('op', '>='), tok('num', 0)])];
+    for (const tokens of lines) rel(tokens, line);
+    return { k: 'decl', tag: 'in {' + values.map(v => (v.neg ? '−' : '') + v.text).join(', ') + '}' };
   };
   const rel = (tokens, line) => {
     const q = split(tokens);
@@ -145,11 +163,8 @@ function core(text, hints) {
     const es = q.parts.map((_, j) => side(q, j, line)), made = [];
     for (let j = 0; j < q.ops.length; j++) {
       const a = es[j], b = es[j + 1], v = q.ops[j].v, o = v.replace(/=/g, '');
-      if (v === '<' || v === '>') {
-        strict = true;
-        note(diag('I_STRICT_AS_NONSTRICT', line, q.ops[j].from, q.ops[j].to));
-      }
-      made.push({ op: o || '=', l: a.f, r: b.f, la: a.ast, ra: b.ast, ids: new Set([...a.ids, ...b.ids]), line, s: 1 });
+      if (v === '<' || v === '>') strict = true;
+      made.push({ op: o || '=', l: a.f, r: b.f, la: a.ast, ra: b.ast, ids: new Set([...a.ids, ...b.ids]), line, s: 1, strict: v === '<' || v === '>', at: [q.ops[j].from, q.ops[j].to] });
     }
     cons.push(...made);
     return { k: 'con', cons: made };
@@ -183,6 +198,7 @@ function core(text, hints) {
       if (p.fail) throw p.fail;
       (p.vary || []).forEach(n => S.slot(n, n));
       if (p.k === 'int') { R = { k: 'decl', tag: 'whole' }; p.names.forEach(n => ints.add(S.slot(n, n))); }
+      else if (p.set) R = declareSet(p, i);
       else if (p.k === 'vary') R = { k: 'decl', tag: 'free' };
       else if (p.k === 'ask') {
         R = { k: 'unk', slot: S.slot(p.name, p.name) };
@@ -238,6 +254,7 @@ function core(text, hints) {
   [...defs.keys()].forEach(visit);
   const N = S.names.length;
   let unk = S.names.map((_, s) => s).filter(s => !defs.has(s));
+  unk = [...unk.filter(s => !hidden.has(s)), ...unk.filter(s => hidden.has(s))];
   const run = x => { const E = new Float64Array(N); for (let i = 0; i < unk.length; i++) E[unk[i]] = x[i]; for (const d of order) E[d.slot] = d.f(E); return E; };
   const holds = (c, E) => { const d = (c.l(E) - c.r(E)) * c.s; return c.op === '=' ? Math.abs(d) <= tol.audit : (c.op === '<' ? d : -d) <= tol.audit; };
   if (!unk.length && (obj || cons.length)) {
@@ -265,10 +282,34 @@ function core(text, hints) {
   const unkIndex = new Map(unk.map((s, i) => [s, i]));
   let zero = null;
   const ctx = { defs, memo: new Map(), forms: new Map(), unkIndex, value: node => compileFloat(node)(zero || (zero = run(unk.map(() => 0)))) };
+  const floorQ = q => (q.n >= 0n ? q.n / q.d : -((-q.n + q.d - 1n) / q.d));
+  const tighten = c => {
+    try {
+      const L = affineExact(c.la, ctx);
+      const Rr = affineExact(c.ra, ctx);
+      const coefs = new Map(L.coef);
+      for (const [j, v] of Rr.coef) coefs.set(j, coefs.has(j) ? Q.sub(coefs.get(j), v) : Q.neg(v));
+      const live = [...coefs].filter(([, v]) => Q.sign(v) !== 0);
+      if (!live.length || live.some(([j, v]) => !Q.isInt(v) || !ints.has(unk[j]))) return false;
+      const b = Q.sub(Rr.c0, L.c0);
+      const below = c.op === '<';
+      const whole = n => ({ n, d: 1n });
+      const shift = Q.toNumber(below ? Q.sub(b, Q.sub(Q.neg(whole(floorQ(Q.neg(b)))), Q.from(1))) : Q.sub(Q.add(whole(floorQ(b)), Q.from(1)), b));
+      const old = c.r;
+      c.r = E => (below ? old(E) - shift : old(E) + shift);
+      c.ra = { t: below ? 'sub' : 'add', s: c.ra.s, line: c.line, a: c.ra, b: { t: 'num', s: c.ra.s, line: c.line, v: shift, text: String(shift) } };
+      c.tightened = true;
+      return true;
+    } catch (e) {
+      if (e instanceof RangeError || e instanceof TypeError || /^affine form of/.test(e.message)) return false;
+      throw e;
+    }
+  };
+  for (const c of cons) if (c.strict) note(diag(tighten(c) ? 'I_STRICT_INTEGER' : 'I_STRICT_AS_NONSTRICT', c.line, c.at[0], c.at[1]));
   const byCons = cons.map(c => worst(classOf(c.la, ctx), classOf(c.ra, ctx))), byObj = obj ? classOf(obj.ast, ctx) : null;
   const classes = { cons: byCons, obj: byObj, sheet: worst(...byCons, byObj || 'constant') };
   const g0 = unk.map((s, i) => guess.has(s) ? guess.get(s) : 1 + .137 * i), E0 = run(g0);
   cons.forEach(c => { const m = Math.max(1, Math.abs(c.l(E0)), Math.abs(c.r(E0))); c.s = isFinite(m) ? 1 / m : 1; });
   let sf = 1; if (obj) { const v = Math.abs(obj.f(E0)); if (isFinite(v) && v > 1) sf = 1 / v; }
-  return { lines, lists: P.flatMap((p, line) => (p.list ? [{ line, name: p.list.name, items: p.list.items.map(v => Q.toNumber(v)) }] : [])), out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), affineExact: node => affineExact(node, ctx), quadExact: node => quadExact(node, ctx), inexactInput: () => Boolean(ctx.exact && ctx.exact.inexact), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
+  return { vis: unk.filter(s => !hidden.has(s)).length, lines, tables: P.flatMap((p, line) => (p.table ? [{ line, names: p.table.names, rows: p.table.rows }] : [])), lists: P.flatMap((p, line) => (p.list ? [{ line, name: p.list.name, items: p.list.items.map(v => Q.toNumber(v)) }] : [])), out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), affineExact: node => affineExact(node, ctx), quadExact: node => quadExact(node, ctx), inexactInput: () => Boolean(ctx.exact && ctx.exact.inexact), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
 }

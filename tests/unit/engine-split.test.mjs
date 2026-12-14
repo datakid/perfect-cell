@@ -10,7 +10,7 @@ const ROOT = new URL('../../', import.meta.url).pathname;
 const dist = () => readFileSync(ROOT + 'dist/perfect-cell.html', 'utf8');
 const FIXED = new Set(['g7-arity', 'g7-sqr', 'g1-kink']);
 const TOL_NOTE = 'Exactly infeasible; within tolerance 1e−3 at these values';
-const withoutTolNote = g => (g.notes ? { ...g, notes: g.notes.filter(n => n !== TOL_NOTE) } : g);
+const withoutTolNote = g => (g.notes ? { ...g, notes: g.notes.filter(n => n !== TOL_NOTE && !/^A strict rule is tight/.test(n)) } : g);
 const tolNotes = g => (g.notes ? g.notes.filter(n => n === TOL_NOTE).length : 0);
 const project = r => ({ status: r.status, values: r.values, f: r.f, ranges: r.ranges, unique: r.unique, altCount: r.altCount, notes: r.notes.map(n => (typeof n === 'string' ? n : n.text)).filter(n => !/^Strict < and > are treated|^Nothing marked free\./.test(n)) });
 

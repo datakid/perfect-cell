@@ -18,7 +18,8 @@ import { analyse } from './analysis/report.js';
 
 const EXACT_WORK = 3e7;
 
-const WHOLE_NODES = 300;
+const WHOLE_WORK = 2.5e6;
+const WHOLE_NODES = 1000;
 
 function quadraticProof(M, x) {
   const problem = exactQuadratic(M);
@@ -42,9 +43,9 @@ function exactProof(M, out, nodes) {
   if (M.ints.length && nodes > WHOLE_NODES) return null;
   const problem = exactProblem(M);
   if (!problem || problem.inexact || problem.n * problem.rows.length > 2500) return null;
-  const budget = new Budget(EXACT_WORK);
   try {
-    if (M.ints.length) return { problem, certificate: proveWhole(problem, M.ints, out.status === 'infeasible' ? null : out.x, budget) };
+    if (M.ints.length) return { problem, certificate: proveWhole(problem, M.ints, out.status === 'infeasible' ? null : out.x, new Budget(WHOLE_WORK)) };
+    const budget = new Budget(EXACT_WORK);
     const result = solveExact(problem, budget);
     if (result.reason === 'bits') out.notes.push(note('N_EXACT_BITS', 'Numbers grew too large for the exact check, so this answer is verified, not proven exact.'));
     return { problem, result, certificate: certificateOf(problem, result) };
@@ -66,6 +67,10 @@ export function solve(M, options = {}) {
     const proof = quad || (R.legacy === 'proven' ? exactProof(M, out, R.nodes) : null);
     const certificate = proof ? proof.certificate : null;
     const overrides = T.set > 0 && certificate !== null && certificate.kind === 'lp-infeasible' && out.status !== 'infeasible';
+    if (out.status === 'optimal' && M.cons.some(c => c.strict && !c.tightened && Math.abs(c.l(out.E) - c.r(out.E)) * c.s < 1e-6)) {
+      out.attained = false;
+      out.notes.push(note('N_STRICT_APPROACHED', 'A strict rule is tight at this answer: approached, not reached.'));
+    }
     if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
     certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: false, sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides });
     if (proof) analyse(M, out, proof);

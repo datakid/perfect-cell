@@ -94,9 +94,11 @@ function modelDiff(text) {
   return null;
 }
 
-const intended = text => /^\s*(maximi[sz]e|minimi[sz]e)\s+\(/im.test(text.replace(/[$€£]/g, '')) || engine.build(text).diagnostics.some(d => d.code === 'E_FUNCTION_ARITY' || d.code === 'E_UNKNOWN_FUNCTION' || (d.code === 'E_BAD_NUMBER' && /e$/i.test(d.message)));
+const intendedBase = text => /^\s*(maximi[sz]e|minimi[sz]e)\s+\(/im.test(text.replace(/[$€£]/g, '')) || engine.build(text).diagnostics.some(d => d.code === 'E_FUNCTION_ARITY' || d.code === 'E_UNKNOWN_FUNCTION' || (d.code === 'E_BAD_NUMBER' && /e$/i.test(d.message)));
 
-const MOVED = /^Strict < and > are treated|^Nothing marked free\./;
+const intended = text => intendedBase(text) || engine.build(text).diagnostics.some(d => d.code === 'I_STRICT_INTEGER');
+
+const MOVED = /^Strict < and > are treated|^Nothing marked free\.|^A strict rule is tight/;
 
 test('P-build: 6000 random sheets build the same model as legacy', () => {
   const r = rng(0xB011D);
