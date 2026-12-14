@@ -1,6 +1,8 @@
 import { iv, point, mid, ivAdd, ivSub, ivMul } from '../num/interval.js';
 import { splitBox } from './ibb.js';
 
+const SPLIT = 0.3819660112501051;
+
 const finite = a => a && !a.d && Number.isFinite(a.lo) && Number.isFinite(a.hi) && a.lo <= a.hi;
 
 function sum(values) {
@@ -117,7 +119,7 @@ export function isolateRoots(system, box, { spend, maxDepth = 60, maxDoubtDepth 
         continue;
       }
     }
-    const pair = entry.depth < (deferred ? maxDoubtDepth : maxDepth) ? splitBox(entry.box) : null;
+    const pair = entry.depth < (deferred ? maxDoubtDepth : maxDepth) ? splitBox(entry.box, SPLIT) : null;
     if (!pair) {
       unresolved.push(entry.box);
       continue;
