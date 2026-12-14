@@ -153,10 +153,7 @@ Chromium parity (`tests/browser/legacy-parity.test.mjs`):
 - The pixel limit stays at 64. I tried to restore 8: legacy against a second legacy run differs by 2 to 5 pixels in the editor on three steps (nondeterminism), and legacy against dist or modules differs by up to 43 pixels in a strip at y 22 to 23, x 829 to 991 on the steps after "pick example 3" (not reproduced in isolation) and by 2 pixels at y 73 on the text-only sheets 9 to 13. None of these steps is on the numeric path. This noise predates step 8; its cause is not found.
 - Still the earlier mappings of legacy trust words and one removed sheet, unchanged and not re-defended here.
 
-Known limitations of the numeric path, not fixed (all `unproven`):
-
-- About 4 of 2784 random sheets where legacy said `unbounded` correctly and the new engine says `optimal` at a flat tail of a singular objective, for example `b = 100 - price`, `price = Units * b`, `maximize 2 / 4.5 / Units`.
-- `b = 100 + min(price)`, `x = y / price * y`, `minimize exp(4.5 ^ e) >= 10`, `price = ? 100`, `e = (z)`: the true answer is `optimal` at z = ln(ln 10) / ln 4.5; the augmented Lagrangian runs into the flat tail of `exp(4.5 ^ z)` where the constraint gradient vanishes, and all three finite starts end `infeasible`. Legacy found it from 1 of 5 starts. Capping the first BFGS step at the scale of the iterate did not help (refuted 31 to 33), so it was dropped.
+Known limitations of the numeric path (all `unproven`), re-measured after trunk made the baseline path run first (2781 random numeric sheets, three seeds): 2630 end close to legacy; legacy `unbounded` and engine `optimal`: 0 (the two sheets named earlier, `exp(4.5 ^ e)` and `2 / 4.5 / Units`, now agree with legacy); engine `unbounded` where legacy said `optimal`: 41, each with an audit-feasible witness; legacy `unbounded` where the engine says `infeasible`: 20, none of which has a feasible point. Audit judge: engine 34 answers whose own point fails the audit against legacy 52, and 2 answers refuted by the other side's feasible point against 44. All 34 are `unbounded` on whole-number sheets, where the reported point is not integral.
 
 Last green commit before this one: 4b6fb07.
 
@@ -211,6 +208,30 @@ phase 7  lint=ok unit=908/908 props=29/29 corpus=69/70 (warn 0) golden=74/74 par
 ```
 
 The comparison with the original app (`docs/coordination/compare.mjs` from the manager branch) on `sonnet-a` before these corpus cases: `COMPARE sheets=140 accepted=121 open=0 new=0 RESULT=PASS`.
+
+## A3: mutation coverage of trunk code, certify.js
+
+60 operator mutants of `src/engine/audit/certify.js` (comparison, logic and return swaps, seeded sample): 36 killed by the existing tests, 24 survived the full unit suite. New `tests/unit/certify-hardening.test.mjs` (whole-number leaf lists, bounds, contradictions, coverage geometry with fabricated leaves, a whole-number point that is fractional or breaks a rule, QP multiplier signs, stationarity, PSD with zero pivots and cross terms, the 1e-9 agreement edge, the exponent limit, a cubic goal) kills 15 of them; they are in `tests/mutants.json` (phase 3, ids `C...`). Not listed, and why: C001 (`default: return false`, unreachable after the kind check), C015 (the error classes `RangeError` and `SyntaxError` cannot be raised by the guarded parsers), C017 and C049 (`shift >= 0` against `> 0` give the same value at 0), C041 (`k.c.n > 0n` against `>= 0n`, zero exponents return earlier), C012, C022, C024, C050 (the box-splitting conditions; every cover that one split rule can prove, the other rule's split proves too). `tests/mutants.json` relocked: `ce099556ab0d13aab43fcfbf9a7d3580ab384a4bfcce26e1f5e54f12a6a2df7e` to `9dd3e7177b90b7c7f96449dfca967b8e377d9185b746210bcebb049a0e24b925`, 138 mutants.
+
+## A3: mutation coverage, exact.js, rational.js, sensitivity.js, infeasible.js
+
+Seeded operator mutants, each run against the relevant tests and then the full unit suite (a 90 second timeout counts a hanging mutant as killed): `exact.js` 60, `rational.js` 45, `sensitivity.js` 44, `infeasible.js` 50. Survivors of the full suite: 16, 11, 6 and 11. Read one by one, they are equivalent: a changed comparison at a zero that returns earlier (`isZero(w)` continue, `n === ZERO` return), a shift of 0 (same value), a `sign` that is only ever 1 or -1, a tie that gives the same value, a read one past the end of an array that does nothing, or a limit boundary that falls back to the same output. For `infeasible.js` the four that are not obviously so (I015 a tie in `roundAway`, I022 `'<'` for `'<='` which only adds a second probe, I024 a zero coefficient adding a line, I042 `||` for `&&` which needs an unbounded probe) need contrived data and are not listed. No mutants added from these four modules. New `tests/unit/exact-redundant.test.mjs`: repeated and contradicting rules still give exact answers.
+
+## A3: mutation coverage, units.js
+
+42 seeded mutants, 11 survived the full suite. `tests/unit/units-hardening.test.mjs` kills U006 (a dimension text that is not a number is refused by name), U034 (an exponent with one non-constant side is refused, not read), U035 and U036 (an unknown unit inside a product is named alone on either side of a conversion); listed in `tests/mutants.json`, phase 3. Equivalent and not listed: U012, U017, U019, U022, U026, U030 (a zero or a shift of 0 gives the same value), U039 (the memo of a unit form; the walk gives the same form). `tests/mutants.json` relocked: `9dd3e7177b90b7c7f96449dfca967b8e377d9185b746210bcebb049a0e24b925` to `4425c414b897bd0c7ae8a59a5014c25e0dd593369c440c37740dabf5dd0ad716`, 142 mutants.
+
+## A3: mutation coverage, num/interval.js
+
+50 seeded mutants, 16 survived the full suite. `tests/unit/interval-hardening.test.mjs` kills N004 and N012 (trigonometric argument exactly at `TRIG_LIMIT` is still computed), N021 (`sqrt` of an interval ending at 0 stays small, not entire), N026 (arcsine takes -1 and 1 as inside the domain); listed, phase 5. Equivalent and not listed: N018, N034 (the `PHASE_EPS` slack hides the equality), N019 (`nextUp(0)` returns earlier), N020 (power 0 returns earlier), N025, N031, N035, N040, N045 (the same value at the tie), N047. N008 and N050 are not equivalent but give a tighter result than the code: `ivPowInt([0, 3], 2)` returns `lo = -5e-324` (outward rounding of an exact 0), so the square of a nonnegative interval is slightly negative and a later `sqrt` of it is flagged as outside its domain. Sound, but looser than needed; the owner of `src/engine/num/interval.js` should decide. No test was added for it because it would fail today. `tests/mutants.json` relocked: `4425c414b897bd0c7ae8a59a5014c25e0dd593369c440c37740dabf5dd0ad716` to `0d1f87d0607ab379697a9719e81635dbb29268f5fcdde2413fdb12fa7af5eb9d`, 146 mutants.
+
+## A3: mutation coverage, classify/convexity.js
+
+33 seeded mutants, 2 survived the full suite. V021 (a base starting exactly at 0 is non-negative) is killed by `tests/unit/convexity-hardening.test.mjs` and listed, phase 5. V016 (`||` for `&&` in the sum rule) is equivalent: every mixed pair with an unknown falls through to `unknown`. The same file also pins that a sum with an unknown part is never convex, on either side and under subtraction. `tests/mutants.json` 147 mutants, relocked: `0d1f87d0607ab379697a9719e81635dbb29268f5fcdde2413fdb12fa7af5eb9d` to `332a8ec7afdf0dac82a2b3883e5e53fe6ae7948c07d93921b9ff5f65adfc6ac1`.
+
+## A3: mutation coverage, qp.js and krawczyk.js
+
+`qp.js` (30 mutants): 4 survived, all equivalent (a zero product added, a tolerance edge, a diagonal that is zero in that branch, a bounded sub-LP that cannot be anything but optimal). `krawczyk.js` (31 mutants): 6 survived the subset, 4 equivalent (K011 the order of disjoint boxes, K017 one more pass after convergence, K027 a group of size 1, K029 an infinite box that cannot be proven either way). `tests/unit/roots-hardening.test.mjs` kills K006 (a centre exactly on either end of the box is valid) and K021 (the merged report of unresolved boxes: group bounds, order, never a dropped box); listed, phase 5. `tests/mutants.json` 149 mutants, relocked: `332a8ec7afdf0dac82a2b3883e5e53fe6ae7948c07d93921b9ff5f65adfc6ac1` to `77ab354f6d49a6304fadbd8053167ab52f600d5d1d2c87fc515323eba4645aaf`.
 
 ## Needs human
 

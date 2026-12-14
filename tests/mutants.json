@@ -859,5 +859,187 @@
   "file": "src/engine/audit/certify.js",
   "find": "if (ctx.inexactInput) trust = cap(trust, 'verified');",
   "replace": ""
+ },
+ {
+  "id": "C002",
+  "phase": 3,
+  "file": "src/engine/audit/certify.js",
+  "find": "  if (!problem.ints.length || !Array.isArray(cert.leaves) || !cert.leaves.length || cert.leaves.length > MAX_LEAVES) return false;",
+  "replace": "  if (!problem.ints.length && !Array.isArray(cert.leaves) || !cert.leaves.length || cert.leaves.length > MAX_LEAVES) return false;"
+ },
+ {
+  "id": "C004",
+  "phase": 3,
+  "file": "src/engine/audit/certify.js",
+  "find": "  if (Math.abs(e) > MAX_EXPONENT) throw new Unsupported('exponent');",
+  "replace": "  if (Math.abs(e) >= MAX_EXPONENT) throw new Unsupported('exponent');"
+ },
+ {
+  "id": "C005",
+  "phase": 3,
+  "file": "src/engine/audit/certify.js",
+  "find": "    if ((rows[i].op === '<=' && s > 0) || (rows[i].op === '>=' && s < 0)) return false;",
+  "replace": "    if ((rows[i].op === '<=' && s > 0) || (rows[i].op === '>=' && s <= 0)) return false;"
+ },
+ {
+  "id": "C014",
+  "phase": 3,
+  "file": "src/engine/audit/certify.js",
+  "find": "  const works = (w, t) => sensible(rows, w.map(neg)) && vanishes(combination(part, w)) && sign(t) < 0;",
+  "replace": "  const works = (w, t) => sensible(rows, w.map(neg)) && vanishes(combination(part, w)) && sign(t) <= 0;"
+ },
+ {
+  "id": "C030",
+  "phase": 3,
+  "file": "src/engine/audit/certify.js",
+  "find": "    return compare(abs(sub(v, parseRational(text))), mul(AGREE, add(ONE, abs(v)))) <= 0;",
+  "replace": "    return compare(abs(sub(v, parseRational(text))), mul(AGREE, add(ONE, abs(v)))) < 0;"
+ },
+ {
+  "id": "C035",
+  "phase": 3,
+  "file": "src/engine/audit/certify.js",
+  "find": "      for (let j = k + 1; j < n; j++) if (sign(A[k][j]) !== 0) return false;",
+  "replace": "      for (let j = k + 1; j < n; j++) if (sign(A[k][j]) !== 0) return true;"
+ },
+ {
+  "id": "C036",
+  "phase": 3,
+  "file": "src/engine/audit/certify.js",
+  "find": "    return lo === null || hi === null || lo <= hi;",
+  "replace": "    return lo === null || hi !== null || lo <= hi;"
+ },
+ {
+  "id": "C038",
+  "phase": 3,
+  "file": "src/engine/audit/certify.js",
+  "find": "      for (let j = k + 1; j < n; j++) A[i][j] = sub(A[i][j], mul(f, A[k][j]));",
+  "replace": "      for (let j = k + 1; j <= n; j++) A[i][j] = sub(A[i][j], mul(f, A[k][j]));"
+ },
+ {
+  "id": "C039",
+  "phase": 3,
+  "file": "src/engine/audit/certify.js",
+  "find": "    if (!problem.rows.every(r => holds(r, x)) || !problem.ints.every(j => x[j].d === 1n)) return false;",
+  "replace": "    if (!problem.rows.every(r => holds(r, x)) && !problem.ints.every(j => x[j].d === 1n)) return false;"
+ },
+ {
+  "id": "C044",
+  "phase": 3,
+  "file": "src/engine/audit/certify.js",
+  "find": "      if (q.d !== 1n || !problem.ints.includes(j)) throw new Unsupported('bound');",
+  "replace": "      if (q.d !== 1n && !problem.ints.includes(j)) throw new Unsupported('bound');"
+ },
+ {
+  "id": "C046",
+  "phase": 3,
+  "file": "src/engine/audit/certify.js",
+  "find": "    if (!Array.isArray(list) || list.length !== problem.n) throw new Unsupported('bounds');",
+  "replace": "    if (!Array.isArray(list) && list.length !== problem.n) throw new Unsupported('bounds');"
+ },
+ {
+  "id": "C053",
+  "phase": 3,
+  "file": "src/engine/audit/certify.js",
+  "find": "      if (sign(A[i][k]) === 0) continue;",
+  "replace": "      if (sign(A[i][k]) !== 0) continue;"
+ },
+ {
+  "id": "C056",
+  "phase": 3,
+  "file": "src/engine/audit/certify.js",
+  "find": "    if (sign(r) !== 0) return false;",
+  "replace": "    if (sign(r) !== 0) return true;"
+ },
+ {
+  "id": "C058",
+  "phase": 3,
+  "file": "src/engine/audit/certify.js",
+  "find": "  if (!Array.isArray(proof.u) || !Array.isArray(proof.rows) || proof.u.length !== proof.rows.length) return false;",
+  "replace": "  if (!Array.isArray(proof.u) && !Array.isArray(proof.rows) || proof.u.length !== proof.rows.length) return false;"
+ },
+ {
+  "id": "C051",
+  "phase": 3,
+  "file": "src/engine/audit/certify.js",
+  "find": "    if (f.q.size || g.q.size) throw new Unsupported('degree');",
+  "replace": "    if (f.q.size && g.q.size) throw new Unsupported('degree');"
+ },
+ {
+  "id": "U006",
+  "phase": 3,
+  "file": "src/engine/model/units.js",
+  "find": "  if (!m || !(m[2] || m[3])) throw new TypeError('not a number: ' + s);",
+  "replace": "  if (!m && !(m[2] || m[3])) throw new TypeError('not a number: ' + s);"
+ },
+ {
+  "id": "U034",
+  "phase": 3,
+  "file": "src/engine/model/units.js",
+  "find": "      if (!a || !b) return null;",
+  "replace": "      if (!a && !b) return null;"
+ },
+ {
+  "id": "U035",
+  "phase": 3,
+  "file": "src/engine/model/units.js",
+  "find": "  if (!a.ok) return { ok: false, error: a.error, unit: a.unit || from };",
+  "replace": "  if (!a.ok) return { ok: false, error: a.error, unit: a.unit && from };"
+ },
+ {
+  "id": "U036",
+  "phase": 3,
+  "file": "src/engine/model/units.js",
+  "find": "  if (!b.ok) return { ok: false, error: b.error, unit: b.unit || to };",
+  "replace": "  if (!b.ok) return { ok: false, error: b.error, unit: b.unit && to };"
+ },
+ {
+  "id": "N004",
+  "phase": 5,
+  "file": "src/engine/num/interval.js",
+  "find": "  if (!(Math.abs(a.lo) <= TRIG_LIMIT && Math.abs(a.hi) <= TRIG_LIMIT) || a.hi - a.lo >= TWO_PI) return iv(-1, 1, a.d);",
+  "replace": "  if (!(Math.abs(a.lo) <= TRIG_LIMIT && Math.abs(a.hi) < TRIG_LIMIT) || a.hi - a.lo >= TWO_PI) return iv(-1, 1, a.d);"
+ },
+ {
+  "id": "N012",
+  "phase": 5,
+  "file": "src/engine/num/interval.js",
+  "find": "  if (!(Math.abs(a.lo) <= TRIG_LIMIT && Math.abs(a.hi) <= TRIG_LIMIT) || a.hi - a.lo >= Math.PI) return entire(a.d);",
+  "replace": "  if (!(Math.abs(a.lo) <= TRIG_LIMIT && Math.abs(a.hi) < TRIG_LIMIT) || a.hi - a.lo >= Math.PI) return entire(a.d);"
+ },
+ {
+  "id": "N021",
+  "phase": 5,
+  "file": "src/engine/num/interval.js",
+  "find": "  if (a.hi < 0) return entire(true);",
+  "replace": "  if (a.hi <= 0) return entire(true);"
+ },
+ {
+  "id": "N026",
+  "phase": 5,
+  "file": "src/engine/num/interval.js",
+  "find": "  return elem(Math.asin(lo), Math.asin(hi), a.d || a.lo < -1 || a.hi > 1);",
+  "replace": "  return elem(Math.asin(lo), Math.asin(hi), a.d || a.lo <= -1 || a.hi > 1);"
+ },
+ {
+  "id": "V021",
+  "phase": 5,
+  "file": "src/engine/classify/convexity.js",
+  "find": "    const nonneg = !base.d && base.lo >= 0;",
+  "replace": "    const nonneg = !base.d && base.lo > 0;"
+ },
+ {
+  "id": "K006",
+  "phase": 5,
+  "file": "src/engine/solvers/krawczyk.js",
+  "find": "  if (!center.every((c, i) => Number.isFinite(c) && c >= box[i].lo && c <= box[i].hi)) return false;",
+  "replace": "  if (!center.every((c, i) => Number.isFinite(c) && c > box[i].lo && c <= box[i].hi)) return false;"
+ },
+ {
+  "id": "K021",
+  "phase": 5,
+  "file": "src/engine/solvers/krawczyk.js",
+  "find": "  for (let i = 0; i < order.length; i += size) {",
+  "replace": "  for (let i = 0; i <= order.length; i += size) {"
  }
 ]
