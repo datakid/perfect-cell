@@ -42,3 +42,13 @@
 - The word "astra" in the owners brief is not defined in the repo. The next manager must ask the owner what it refers to before acting on it.
 - Reports to the owner are short and about the product.
 
+
+## Branch astra (owner-pushed, reviewed 2026-12-14)
+
+- Head 6fb3924, two commits on top of main (8d7224e). It is not based on trunk. Its own tests pass: engine 21/21, analysis 4/4.
+- It has no PHASE file, no tools/check.mjs, no tests/golden, and no lock. The phase gate cannot run on it.
+- Run against the baseline comparison with trunk sheets: 144 sheets, 113 new differences, 2 open. Most are labels that drop "proven" to "verified" or "unproven" on sheets the baseline proves, changed or missing notes, and slower whole-number sheets (det-wholecurve 83 vs 29 sub-problems).
+- It contains conflict detection, repairs, sensitivity and budget limits. These overlap trunk (conflict lines and rule prices are on trunk) and budget N is task S3.
+- Decision: astra is NOT merged. Its valid pieces are ported onto trunk one at a time, each with its gate, starting with budget N (sonnet-3, S3) and repairs (Errors pass, S4). Nothing from astra lands without a comparison line showing new=0 for that piece.
+- Question for the owner: confirm the owner wants astra treated as a source of ideas and tests, not as a branch to merge.
+
