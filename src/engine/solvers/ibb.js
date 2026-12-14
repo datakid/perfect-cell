@@ -1,11 +1,11 @@
 import { nextUp, mid, point } from '../num/interval.js';
 import { compileInterval } from '../eval/interval.js';
 
-export function splitBox(box) {
+export function splitBox(box, at = 0.5) {
   let k = -1, width = -1, cut;
   for (let i = 0; i < box.length; i++) {
     const { lo, hi } = box[i];
-    const m = mid(box[i]);
+    const m = at === 0.5 ? mid(box[i]) : lo + at * (hi - lo);
     if (m > lo && m < hi && hi - lo > width) {
       k = i;
       width = hi - lo;
