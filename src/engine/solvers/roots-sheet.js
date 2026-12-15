@@ -5,6 +5,7 @@ import { isolateRoots } from './krawczyk.js';
 
 const MAX_UNKNOWNS = 6;
 const GROW = 1e-9;
+const CUT = 0.3819660112501051;
 
 function inward(q, lower) {
   let d = Q.toNumber(q);
@@ -63,6 +64,16 @@ function grown(box, lo, hi) {
   return { lo: box.map((b, j) => widen(b.lo, j, false)), hi: box.map((b, j) => widen(b.hi, j, true)) };
 }
 
+function cells(box) {
+  let out = [box];
+  box.forEach((b, j) => {
+    const at = b.lo + CUT * (b.hi - b.lo);
+    if (!(at > b.lo && at < b.hi)) return;
+    out = out.flatMap(c => [c.map((v, k) => (k === j ? iv(v.lo, at) : v)), c.map((v, k) => (k === j ? iv(at, v.hi) : v))]);
+  });
+  return out;
+}
+
 export function findRoots(M, budget) {
   const problem = rootProblem(M);
   if (!problem) return null;
@@ -73,13 +84,21 @@ export function findRoots(M, budget) {
     if (e instanceof Error) return null;
     throw e;
   }
-  const out = isolateRoots(system, problem.lo.map((l, j) => iv(l, problem.hi[j])), { spend: units => budget.charge(units) });
-  const boxes = out.list.map(b => grown(b, problem.lo, problem.hi));
+  const found = [];
+  const unresolved = [];
+  let limit = false;
+  for (const cell of cells(problem.lo.map((l, j) => iv(l, problem.hi[j])))) {
+    const out = isolateRoots(system, cell, { spend: units => budget.charge(units) });
+    found.push(...out.list);
+    unresolved.push(...out.unresolved);
+    limit = limit || out.limit;
+  }
+  const boxes = found.map(b => grown(b, problem.lo, problem.hi));
   return {
-    coverage: out.coverage,
-    limit: out.limit,
-    roots: out.list.map(b => b.map(mid)),
-    unresolved: out.unresolved,
+    coverage: unresolved.length === 0 ? 'complete' : 'incomplete',
+    limit,
+    roots: found.map(b => b.map(mid)),
+    unresolved,
     certificate: boxes.length ? { kind: 'enclosure', boxes } : null
   };
 }

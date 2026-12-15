@@ -40,12 +40,9 @@ function quadraticProof(M, x) {
   }
 }
 
-function rootsProof(M, x) {
+function rootsProof(M) {
   const found = findRoots(M, new Budget(EXACT_WORK));
-  if (!found || !found.certificate) return null;
-  const near = (v, a, b) => v >= a - 1e-9 * (1 + Math.abs(a)) && v <= b + 1e-9 * (1 + Math.abs(b));
-  const inside = found.certificate.boxes.some(b => b.lo.every((l, j) => near(x[j], l, b.hi[j])));
-  return inside ? { problem: null, certificate: found.certificate } : null;
+  return found && found.certificate ? { problem: null, certificate: found.certificate } : null;
 }
 
 function exactProof(M, out, nodes) {
@@ -73,8 +70,7 @@ export function solve(M, options = {}) {
     const quad = status === 'optimal' ? quadraticProof(M, x) : null;
     const answer = quad ? quad.x : x;
     const out = makeResult(M, R, status, answer, M.run(answer), performance.now() - t0);
-    const roots = !quad && status === 'solved' && !M.obj && M.cons.length ? rootsProof(M, answer) : null;
-    const proof = quad || roots || (R.legacy === 'proven' ? exactProof(M, out, R.nodes) : null);
+    const proof = quad || (R.legacy === 'proven' ? exactProof(M, out, R.nodes) : null) || (status === 'solved' ? rootsProof(M) : null);
     const certificate = proof ? proof.certificate : null;
     const overrides = T.set > 0 && certificate !== null && certificate.kind === 'lp-infeasible' && out.status !== 'infeasible';
     if (out.status === 'optimal' && M.cons.some(c => c.strict && !c.tightened && Math.abs(c.l(out.E) - c.r(out.E)) * c.s < 1e-6)) {

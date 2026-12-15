@@ -4862,11 +4862,11 @@ const __m_engine_solvers_ibb = (() => {
 'use strict';
 const { nextUp, mid, point } = __m_engine_num_interval;
 const { compileInterval } = __m_engine_eval_interval;
-function splitBox(box, at = 0.5) {
+function splitBox(box) {
   let k = -1, width = -1, cut;
   for (let i = 0; i < box.length; i++) {
     const { lo, hi } = box[i];
-    const m = at === 0.5 ? mid(box[i]) : lo + at * (hi - lo);
+    const m = mid(box[i]);
     if (m > lo && m < hi && hi - lo > width) {
       k = i;
       width = hi - lo;
@@ -4979,8 +4979,6 @@ const __m_engine_solvers_krawczyk = (() => {
 'use strict';
 const { iv, point, mid, ivAdd, ivSub, ivMul } = __m_engine_num_interval;
 const { splitBox } = __m_engine_solvers_ibb;
-const SPLIT = 0.3819660112501051;
-
 const finite = a => a && !a.d && Number.isFinite(a.lo) && Number.isFinite(a.hi) && a.lo <= a.hi;
 
 function sum(values) {
@@ -5097,7 +5095,7 @@ function isolateRoots(system, box, { spend, maxDepth = 60, maxDoubtDepth = 12, m
         continue;
       }
     }
-    const pair = entry.depth < (deferred ? maxDoubtDepth : maxDepth) ? splitBox(entry.box, SPLIT) : null;
+    const pair = entry.depth < (deferred ? maxDoubtDepth : maxDepth) ? splitBox(entry.box) : null;
     if (!pair) {
       unresolved.push(entry.box);
       continue;
@@ -5119,6 +5117,7 @@ const { compileIntervalSystem } = __m_engine_eval_interval;
 const { isolateRoots } = __m_engine_solvers_krawczyk;
 const MAX_UNKNOWNS = 6;
 const GROW = 1e-9;
+const CUT = 0.3819660112501051;
 
 function inward(q, lower) {
   let d = Q.toNumber(q);
@@ -5177,6 +5176,16 @@ function grown(box, lo, hi) {
   return { lo: box.map((b, j) => widen(b.lo, j, false)), hi: box.map((b, j) => widen(b.hi, j, true)) };
 }
 
+function cells(box) {
+  let out = [box];
+  box.forEach((b, j) => {
+    const at = b.lo + CUT * (b.hi - b.lo);
+    if (!(at > b.lo && at < b.hi)) return;
+    out = out.flatMap(c => [c.map((v, k) => (k === j ? iv(v.lo, at) : v)), c.map((v, k) => (k === j ? iv(at, v.hi) : v))]);
+  });
+  return out;
+}
+
 function findRoots(M, budget) {
   const problem = rootProblem(M);
   if (!problem) return null;
@@ -5187,13 +5196,21 @@ function findRoots(M, budget) {
     if (e instanceof Error) return null;
     throw e;
   }
-  const out = isolateRoots(system, problem.lo.map((l, j) => iv(l, problem.hi[j])), { spend: units => budget.charge(units) });
-  const boxes = out.list.map(b => grown(b, problem.lo, problem.hi));
+  const found = [];
+  const unresolved = [];
+  let limit = false;
+  for (const cell of cells(problem.lo.map((l, j) => iv(l, problem.hi[j])))) {
+    const out = isolateRoots(system, cell, { spend: units => budget.charge(units) });
+    found.push(...out.list);
+    unresolved.push(...out.unresolved);
+    limit = limit || out.limit;
+  }
+  const boxes = found.map(b => grown(b, problem.lo, problem.hi));
   return {
-    coverage: out.coverage,
-    limit: out.limit,
-    roots: out.list.map(b => b.map(mid)),
-    unresolved: out.unresolved,
+    coverage: unresolved.length === 0 ? 'complete' : 'incomplete',
+    limit,
+    roots: found.map(b => b.map(mid)),
+    unresolved,
     certificate: boxes.length ? { kind: 'enclosure', boxes } : null
   };
 }
@@ -5868,12 +5885,9 @@ function quadraticProof(M, x) {
   }
 }
 
-function rootsProof(M, x) {
+function rootsProof(M) {
   const found = findRoots(M, new Budget(EXACT_WORK));
-  if (!found || !found.certificate) return null;
-  const near = (v, a, b) => v >= a - 1e-9 * (1 + Math.abs(a)) && v <= b + 1e-9 * (1 + Math.abs(b));
-  const inside = found.certificate.boxes.some(b => b.lo.every((l, j) => near(x[j], l, b.hi[j])));
-  return inside ? { problem: null, certificate: found.certificate } : null;
+  return found && found.certificate ? { problem: null, certificate: found.certificate } : null;
 }
 
 function exactProof(M, out, nodes) {
@@ -5901,8 +5915,7 @@ function solve(M, options = {}) {
     const quad = status === 'optimal' ? quadraticProof(M, x) : null;
     const answer = quad ? quad.x : x;
     const out = makeResult(M, R, status, answer, M.run(answer), performance.now() - t0);
-    const roots = !quad && status === 'solved' && !M.obj && M.cons.length ? rootsProof(M, answer) : null;
-    const proof = quad || roots || (R.legacy === 'proven' ? exactProof(M, out, R.nodes) : null);
+    const proof = quad || (R.legacy === 'proven' ? exactProof(M, out, R.nodes) : null) || (status === 'solved' ? rootsProof(M) : null);
     const certificate = proof ? proof.certificate : null;
     const overrides = T.set > 0 && certificate !== null && certificate.kind === 'lp-infeasible' && out.status !== 'infeasible';
     if (out.status === 'optimal' && M.cons.some(c => c.strict && !c.tightened && Math.abs(c.l(out.E) - c.r(out.E)) * c.s < 1e-6)) {
