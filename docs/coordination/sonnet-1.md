@@ -229,3 +229,10 @@ Needs from other owners (asking here as the rules say):
 - Boxes come from single-unknown bounds only, rounded inward, at most 6 unknowns, no objective, no whole-number unknowns, no error line; anything else gets no enclosure and keeps its old label. Boxes are grown by 1e-9 relative and clamped to the user's bounds. A root exactly on a bound is not enclosed.
 - Hand mutants: 35, 33 killed. Alive and equivalent by construction: the `status === 'solved'` guard in `solve.js` (rootProblem refuses every other case) and the null-certificate guard (no visible difference). Six tests were added for mutants that first survived (two-unknown bound, empty sheet, error line, six unknowns, box width, clamping, limit flag, narrow box with three roots, bounded linear sheet stays exact).
 - Not done: screenshots of the changed badge beside the baseline (rule 4), the infeasible quadratic sheet, I5c.
+
+### Request to the owner of `src/engine/audit/certify.js`: accept `lp-infeasible` on sheets with a quadratic goal
+
+- `proves()` refuses every kind except `qp-kkt` when the goal has a quadratic part (the line `if (problem.H.some(r => r.some(v => sign(v) !== 0))) return false;`). For `lp-infeasible` that is stricter than needed: the check reads only the rows (`sensible`, `vanishes(combination(...))`, the sign of the total), never the goal.
+- Effect now: `minimize x^2`, `x >= 5`, `x <= 3` reads `infeasible` with trust `unproven`; the baseline's linear twin (`minimize x`) reads `exact`.
+- Fix: test the H condition after the `lp-infeasible` case, or skip it for that kind. About 3 lines.
+- sonnet-1 side is ready: `exactQuadratic(M)`, rows with a zero goal, `solveExact`, `certificateOf` give `{kind:'lp-infeasible', u:['-1','1'], rows:[{row:0},{row:1}]}` for that sheet; the hook is about 12 lines next to `quadraticProof` in `solve.js`. sonnet-1 will add it, with tests, once certify accepts the kind. The user allowed one change to `certify.js` by sonnet-1 and it is used, so sonnet-1 does not touch the file again.
