@@ -63,12 +63,13 @@ export function solve(M, options = {}) {
   const fin = (status, x) => {
     if (R.stopped) {
       R.cut = true;
-      R.notes.push(note('N_BUDGET', 'Stopped at the budget on line ' + (M.budget.line + 1) + ' in the ' + R.stopped + '. The answer is the best found so far.'));
+      const none = status === 'infeasible' && !R.proof;
+      R.notes.push(note(none ? 'N_BUDGET_NONE' : 'N_BUDGET', 'Stopped at the budget on line ' + (M.budget.line + 1) + ' in the ' + R.stopped + (none ? ' before any answer fit every rule. This does not show that none exists.' : '. The answer is the best found so far.')));
     }
     const quad = status === 'optimal' ? quadraticProof(M, x) : null;
     const answer = quad ? quad.x : x;
     const out = makeResult(M, R, status, answer, M.run(answer), performance.now() - t0);
-    const proof = quad || (R.legacy === 'proven' && !R.stopped ? exactProof(M, out, R.nodes) : null);
+    const proof = quad || (R.legacy === 'proven' ? exactProof(M, out, R.nodes) : null);
     const certificate = proof ? proof.certificate : null;
     const overrides = T.set > 0 && certificate !== null && certificate.kind === 'lp-infeasible' && out.status !== 'infeasible';
     if (out.status === 'optimal' && M.cons.some(c => c.strict && !c.tightened && Math.abs(c.l(out.E) - c.r(out.E)) * c.s < 1e-6)) {
@@ -159,6 +160,7 @@ export function solve(M, options = {}) {
       R.method = 'exact simplex' + (M.ints.length ? ' + branch & bound' : ''); R.legacy = r.cut || (M.ints.length && r.status === 'unbounded') ? 'local' : 'proven'; R.cut = !!r.cut; R.runs = 1;
       if (M.ints.length && r.status === 'optimal') R.notes.push(r.cut ? note('N_WHOLE_CUT', 'Search stopped early after ' + R.nodes + ' sub-problems. A better whole-number answer may exist.') : note('N_WHOLE_PROVEN', 'Whole numbers proven by branch and bound across ' + R.nodes + ' sub-problems.'));
       if (r.status === 'optimal' && !M.obj && !M.ints.length && n <= 8) {
+        R.limit = Infinity;
         R.ranges = M.unk.map((_, j) => [1, -1].map(d => { const c = Array(n).fill(0); c[j] = d; const q = simplex(L.A, L.ops, L.b, c, T.feas, R); return q && q.status === 'optimal' ? q.x[j] : -d * Infinity; }));
         R.unique = R.ranges.every(q => q[1] - q[0] <= 1e-7 * (1 + Math.abs(q[0])));
         R.notes.push(R.unique ? note('N_UNIQUE', 'Unique answer.') : note('N_MANY', 'Many answers fit. Each name shows its full range.'));
@@ -166,6 +168,7 @@ export function solve(M, options = {}) {
       return fin(r.status === 'unbounded' ? 'unbounded' : M.obj ? 'optimal' : 'solved', r.x);
     }
     if (r && r.status === 'infeasible') { R.legacy = 'proven'; R.proof = r.frac ? 'Feasible with fractions. No whole-number answer exists.' : 'These linear rules contradict each other.'; }
+    if (R.stopped) return fin('infeasible', M.g0);
     R.nodes = 0;
   }
   const root = relax(inf(-Infinity), inf(Infinity), M.obj ? (n <= 2 ? 8 : 5) : (n <= 3 ? 20 : 10), M.g0, 3);

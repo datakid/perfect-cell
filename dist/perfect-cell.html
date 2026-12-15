@@ -3582,9 +3582,7 @@ function milp(L, ints, R, tol = { feas: 1e-7, whole: 1e-6 }) {
   const n = L.c.length; let best = null, cut = false, frac = false, unb = null;
   R.work = R.work || 0;
   const go = ex => {
-    const over = R.work > (R.limit ?? Infinity);
-    if (over) R.stopped ??= 'branch and bound';
-    if (R.nodes++ > 3000 || R.work > BUDGET.exact || over) { cut = true; return; }
+    if (R.nodes++ > 3000 || R.work > BUDGET.exact || R.stopped) { cut = true; return; }
     const r = simplex(L.A.concat(ex.map(e => e[0])), L.ops.concat(ex.map(e => e[1])), L.b.concat(ex.map(e => e[2])), L.c, tol.feas, R);
     if (!r) { cut = true; return; }
     if (r.status === 'unbounded') { unb = r; return; }
@@ -4947,12 +4945,13 @@ function solve(M, options = {}) {
   const fin = (status, x) => {
     if (R.stopped) {
       R.cut = true;
-      R.notes.push(note('N_BUDGET', 'Stopped at the budget on line ' + (M.budget.line + 1) + ' in the ' + R.stopped + '. The answer is the best found so far.'));
+      const none = status === 'infeasible' && !R.proof;
+      R.notes.push(note(none ? 'N_BUDGET_NONE' : 'N_BUDGET', 'Stopped at the budget on line ' + (M.budget.line + 1) + ' in the ' + R.stopped + (none ? ' before any answer fit every rule. This does not show that none exists.' : '. The answer is the best found so far.')));
     }
     const quad = status === 'optimal' ? quadraticProof(M, x) : null;
     const answer = quad ? quad.x : x;
     const out = makeResult(M, R, status, answer, M.run(answer), performance.now() - t0);
-    const proof = quad || (R.legacy === 'proven' && !R.stopped ? exactProof(M, out, R.nodes) : null);
+    const proof = quad || (R.legacy === 'proven' ? exactProof(M, out, R.nodes) : null);
     const certificate = proof ? proof.certificate : null;
     const overrides = T.set > 0 && certificate !== null && certificate.kind === 'lp-infeasible' && out.status !== 'infeasible';
     if (out.status === 'optimal' && M.cons.some(c => c.strict && !c.tightened && Math.abs(c.l(out.E) - c.r(out.E)) * c.s < 1e-6)) {
@@ -5043,6 +5042,7 @@ function solve(M, options = {}) {
       R.method = 'exact simplex' + (M.ints.length ? ' + branch & bound' : ''); R.legacy = r.cut || (M.ints.length && r.status === 'unbounded') ? 'local' : 'proven'; R.cut = !!r.cut; R.runs = 1;
       if (M.ints.length && r.status === 'optimal') R.notes.push(r.cut ? note('N_WHOLE_CUT', 'Search stopped early after ' + R.nodes + ' sub-problems. A better whole-number answer may exist.') : note('N_WHOLE_PROVEN', 'Whole numbers proven by branch and bound across ' + R.nodes + ' sub-problems.'));
       if (r.status === 'optimal' && !M.obj && !M.ints.length && n <= 8) {
+        R.limit = Infinity;
         R.ranges = M.unk.map((_, j) => [1, -1].map(d => { const c = Array(n).fill(0); c[j] = d; const q = simplex(L.A, L.ops, L.b, c, T.feas, R); return q && q.status === 'optimal' ? q.x[j] : -d * Infinity; }));
         R.unique = R.ranges.every(q => q[1] - q[0] <= 1e-7 * (1 + Math.abs(q[0])));
         R.notes.push(R.unique ? note('N_UNIQUE', 'Unique answer.') : note('N_MANY', 'Many answers fit. Each name shows its full range.'));
@@ -5050,6 +5050,7 @@ function solve(M, options = {}) {
       return fin(r.status === 'unbounded' ? 'unbounded' : M.obj ? 'optimal' : 'solved', r.x);
     }
     if (r && r.status === 'infeasible') { R.legacy = 'proven'; R.proof = r.frac ? 'Feasible with fractions. No whole-number answer exists.' : 'These linear rules contradict each other.'; }
+    if (R.stopped) return fin('infeasible', M.g0);
     R.nodes = 0;
   }
   const root = relax(inf(-Infinity), inf(Infinity), M.obj ? (n <= 2 ? 8 : 5) : (n <= 3 ? 20 : 10), M.g0, 3);
@@ -5584,6 +5585,7 @@ const HEAD = {
   infeasible: ['No solution', 'No values satisfy every rule. Closest miss shown, broken lines marked ✗.'],
   unbounded: ['Unbounded', 'Nothing limits the goal. Add a bound: “x at most 100” or “x between 0 and 50”.']
 };
+const STOP = ['Stopped at the budget', 'No answer fit every rule before the budget ran out. Raise the number on the budget line or remove the line.'];
 const TRUST = { exact: ['proven exact', 'Exact method.'], enclosed: ['proven enclosed', 'Bounds are proven.'], verified: ['verified', 'Rechecked at these values.'], unproven: ['unproven', 'Local search, not guaranteed.'] };
 let vkey;
 
@@ -5613,14 +5615,14 @@ function markGutter(M, S) {
 
 function verdict(M, SOL, pv, plot) {
   markGutter(M, SOL);
-  const S = SOL, n = M.vis ?? M.unk.length, st = S.status, good = st === 'solved' || st === 'optimal', H = HEAD[st];
+  const S = SOL, n = M.vis ?? M.unk.length, st = S.status, good = st === 'solved' || st === 'optimal', stop = S.notes.some(x => x.code === 'N_BUDGET_NONE'), H = stop ? STOP : HEAD[st];
   const tr = n && ['solved', 'optimal', 'infeasible', 'unbounded'].includes(st) ? TRUST[S.trust] : null;
-  let verdictHtml = '<div class="vh"><span class="bs"><span class="badge ' + (good ? 'g' : st === 'infeasible' || st === 'false' ? 'b' : 'w') + '">' + (st === 'calc' ? 'arithmetic' : st) + '</span>' + (tr ? '<span class="badge ' + (S.trust === 'unproven' ? 'w' : 'g') + '">' + tr[0] + '</span>' : '') + '</span><span class="ms">' + (S.ms < 1 ? '<1' : Math.round(S.ms)) + ' ms</span></div><h2>' + (st === 'optimal' ? (S.attained === false ? (M.obj.sign < 0 ? 'Supremum' : 'Infimum') : M.obj.sign < 0 ? 'Maximum' : 'Minimum') : H[0]) + '</h2><p class="sub">' + (st === 'optimal' && !M.cons.length ? '' : H[1] + ' ') + (tr ? tr[1] : '') + '</p>';
+  let verdictHtml = '<div class="vh"><span class="bs"><span class="badge ' + (good ? 'g' : (st === 'infeasible' && !stop) || st === 'false' ? 'b' : 'w') + '">' + (st === 'calc' ? 'arithmetic' : stop ? 'stopped' : st) + '</span>' + (tr ? '<span class="badge ' + (S.trust === 'unproven' ? 'w' : 'g') + '">' + tr[0] + '</span>' : '') + '</span><span class="ms">' + (S.ms < 1 ? '<1' : Math.round(S.ms)) + ' ms</span></div><h2>' + (st === 'optimal' ? (S.attained === false ? (M.obj.sign < 0 ? 'Supremum' : 'Infimum') : M.obj.sign < 0 ? 'Maximum' : 'Minimum') : H[0]) + '</h2><p class="sub">' + (st === 'optimal' && !M.cons.length ? '' : H[1] + ' ') + (tr ? tr[1] : '') + '</p>';
   if (st === 'optimal') verdictHtml += '<div class="big"><span>' + esc(M.obj.label) + '</span><b>' + fmt(S.f) + '</b></div>';
   if (st === 'calc') { const i = M.out.map(r => r.k === 'def' || r.k === 'val').lastIndexOf(true); if (i >= 0) { const r = M.out[i]; verdictHtml += '<div class="big"><span>' + (r.k === 'def' ? esc(M.names[r.slot]) : 'line ' + (i + 1)) + '</span><b>' + fmt(r.k === 'def' ? S.E[r.slot] : r.f(S.E)) + '</b></div>'; } }
-  if (n && st !== 'ask') verdictHtml += '<ul class="ans">' + M.unk.slice(0, Math.min(14, n)).map((s, i) => '<li><button class="arow' + (i === Math.min(pv, n - 1) && n > 1 && st !== 'free' ? ' on' : '') + '" data-v="' + i + '"><span>' + esc(M.names[s]) + '</span><b>' + (st === 'free' ? '?' : (good ? '' : '≈ ') + fmt(S.x[i])) + (S.ranges && !S.unique ? '<small>' + fmt(S.ranges[i][0]) + ' to ' + fmt(S.ranges[i][1]) + '</small>' : '') + '</b></button></li>').join('') + '</ul>';
+  if (n && st !== 'ask' && !stop) verdictHtml += '<ul class="ans">' + M.unk.slice(0, Math.min(14, n)).map((s, i) => '<li><button class="arow' + (i === Math.min(pv, n - 1) && n > 1 && st !== 'free' ? ' on' : '') + '" data-v="' + i + '"><span>' + esc(M.names[s]) + '</span><b>' + (st === 'free' ? '?' : (good ? '' : '≈ ') + fmt(S.x[i])) + (S.ranges && !S.unique ? '<small>' + fmt(S.ranges[i][0]) + ' to ' + fmt(S.ranges[i][1]) + '</small>' : '') + '</b></button></li>').join('') + '</ul>';
   if (S.alts.length) verdictHtml += '<div class="alts"><span class="cap">Also works</span>' + S.alts.map(a => '<span class="chip2">' + M.unk.slice(0, n).map((s, i) => esc(M.names[s]) + ' = ' + fmt(a.x[i])).join(', ') + '</span>').join('') + '</div>';
-  verdictHtml += plotHtml(plot, M);
+  if (!stop) verdictHtml += plotHtml(plot, M);
   if (S.sensitivity) verdictHtml += '<div class="worth"><span class="cap">What a rule is worth</span><ul class="notes">' + S.sensitivity.rules.map(r => '<li>' + esc(r.sentence) + '</li>').join('') + '</ul>' + (S.sensitivity.inputs.length ? '<span class="cap">How far an input can move, about</span><ul class="notes">' + S.sensitivity.inputs.map(r => '<li>' + esc(r.sentence) + '</li>').join('') + '</ul>' : '') + '</div>';
   const notes = [...S.notes, ...infoNotes(M).map(text => ({ text }))];
   if (notes.length) verdictHtml += '<ul class="notes">' + notes.map(t => '<li' + (t.code === 'N_CONFLICT' ? ' class="why"' : '') + '>' + esc(t.text === undefined ? t : t.text) + '</li>').join('') + '</ul>';

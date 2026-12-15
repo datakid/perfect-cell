@@ -13,6 +13,7 @@ const HEAD = {
   infeasible: ['No solution', 'No values satisfy every rule. Closest miss shown, broken lines marked ✗.'],
   unbounded: ['Unbounded', 'Nothing limits the goal. Add a bound: “x at most 100” or “x between 0 and 50”.']
 };
+const STOP = ['Stopped at the budget', 'No answer fit every rule before the budget ran out. Raise the number on the budget line or remove the line.'];
 const TRUST = { exact: ['proven exact', 'Exact method.'], enclosed: ['proven enclosed', 'Bounds are proven.'], verified: ['verified', 'Rechecked at these values.'], unproven: ['unproven', 'Local search, not guaranteed.'] };
 let vkey;
 
@@ -42,14 +43,14 @@ function markGutter(M, S) {
 
 export function verdict(M, SOL, pv, plot) {
   markGutter(M, SOL);
-  const S = SOL, n = M.vis ?? M.unk.length, st = S.status, good = st === 'solved' || st === 'optimal', H = HEAD[st];
+  const S = SOL, n = M.vis ?? M.unk.length, st = S.status, good = st === 'solved' || st === 'optimal', stop = S.notes.some(x => x.code === 'N_BUDGET_NONE'), H = stop ? STOP : HEAD[st];
   const tr = n && ['solved', 'optimal', 'infeasible', 'unbounded'].includes(st) ? TRUST[S.trust] : null;
-  let verdictHtml = '<div class="vh"><span class="bs"><span class="badge ' + (good ? 'g' : st === 'infeasible' || st === 'false' ? 'b' : 'w') + '">' + (st === 'calc' ? 'arithmetic' : st) + '</span>' + (tr ? '<span class="badge ' + (S.trust === 'unproven' ? 'w' : 'g') + '">' + tr[0] + '</span>' : '') + '</span><span class="ms">' + (S.ms < 1 ? '<1' : Math.round(S.ms)) + ' ms</span></div><h2>' + (st === 'optimal' ? (S.attained === false ? (M.obj.sign < 0 ? 'Supremum' : 'Infimum') : M.obj.sign < 0 ? 'Maximum' : 'Minimum') : H[0]) + '</h2><p class="sub">' + (st === 'optimal' && !M.cons.length ? '' : H[1] + ' ') + (tr ? tr[1] : '') + '</p>';
+  let verdictHtml = '<div class="vh"><span class="bs"><span class="badge ' + (good ? 'g' : (st === 'infeasible' && !stop) || st === 'false' ? 'b' : 'w') + '">' + (st === 'calc' ? 'arithmetic' : stop ? 'stopped' : st) + '</span>' + (tr ? '<span class="badge ' + (S.trust === 'unproven' ? 'w' : 'g') + '">' + tr[0] + '</span>' : '') + '</span><span class="ms">' + (S.ms < 1 ? '<1' : Math.round(S.ms)) + ' ms</span></div><h2>' + (st === 'optimal' ? (S.attained === false ? (M.obj.sign < 0 ? 'Supremum' : 'Infimum') : M.obj.sign < 0 ? 'Maximum' : 'Minimum') : H[0]) + '</h2><p class="sub">' + (st === 'optimal' && !M.cons.length ? '' : H[1] + ' ') + (tr ? tr[1] : '') + '</p>';
   if (st === 'optimal') verdictHtml += '<div class="big"><span>' + esc(M.obj.label) + '</span><b>' + fmt(S.f) + '</b></div>';
   if (st === 'calc') { const i = M.out.map(r => r.k === 'def' || r.k === 'val').lastIndexOf(true); if (i >= 0) { const r = M.out[i]; verdictHtml += '<div class="big"><span>' + (r.k === 'def' ? esc(M.names[r.slot]) : 'line ' + (i + 1)) + '</span><b>' + fmt(r.k === 'def' ? S.E[r.slot] : r.f(S.E)) + '</b></div>'; } }
-  if (n && st !== 'ask') verdictHtml += '<ul class="ans">' + M.unk.slice(0, Math.min(14, n)).map((s, i) => '<li><button class="arow' + (i === Math.min(pv, n - 1) && n > 1 && st !== 'free' ? ' on' : '') + '" data-v="' + i + '"><span>' + esc(M.names[s]) + '</span><b>' + (st === 'free' ? '?' : (good ? '' : '≈ ') + fmt(S.x[i])) + (S.ranges && !S.unique ? '<small>' + fmt(S.ranges[i][0]) + ' to ' + fmt(S.ranges[i][1]) + '</small>' : '') + '</b></button></li>').join('') + '</ul>';
+  if (n && st !== 'ask' && !stop) verdictHtml += '<ul class="ans">' + M.unk.slice(0, Math.min(14, n)).map((s, i) => '<li><button class="arow' + (i === Math.min(pv, n - 1) && n > 1 && st !== 'free' ? ' on' : '') + '" data-v="' + i + '"><span>' + esc(M.names[s]) + '</span><b>' + (st === 'free' ? '?' : (good ? '' : '≈ ') + fmt(S.x[i])) + (S.ranges && !S.unique ? '<small>' + fmt(S.ranges[i][0]) + ' to ' + fmt(S.ranges[i][1]) + '</small>' : '') + '</b></button></li>').join('') + '</ul>';
   if (S.alts.length) verdictHtml += '<div class="alts"><span class="cap">Also works</span>' + S.alts.map(a => '<span class="chip2">' + M.unk.slice(0, n).map((s, i) => esc(M.names[s]) + ' = ' + fmt(a.x[i])).join(', ') + '</span>').join('') + '</div>';
-  verdictHtml += plotHtml(plot, M);
+  if (!stop) verdictHtml += plotHtml(plot, M);
   if (S.sensitivity) verdictHtml += '<div class="worth"><span class="cap">What a rule is worth</span><ul class="notes">' + S.sensitivity.rules.map(r => '<li>' + esc(r.sentence) + '</li>').join('') + '</ul>' + (S.sensitivity.inputs.length ? '<span class="cap">How far an input can move, about</span><ul class="notes">' + S.sensitivity.inputs.map(r => '<li>' + esc(r.sentence) + '</li>').join('') + '</ul>' : '') + '</div>';
   const notes = [...S.notes, ...infoNotes(M).map(text => ({ text }))];
   if (notes.length) verdictHtml += '<ul class="notes">' + notes.map(t => '<li' + (t.code === 'N_CONFLICT' ? ' class="why"' : '') + '>' + esc(t.text === undefined ? t : t.text) + '</li>').join('') + '</ul>';

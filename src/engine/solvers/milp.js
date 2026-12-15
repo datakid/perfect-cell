@@ -5,9 +5,7 @@ export function milp(L, ints, R, tol = { feas: 1e-7, whole: 1e-6 }) {
   const n = L.c.length; let best = null, cut = false, frac = false, unb = null;
   R.work = R.work || 0;
   const go = ex => {
-    const over = R.work > (R.limit ?? Infinity);
-    if (over) R.stopped ??= 'branch and bound';
-    if (R.nodes++ > 3000 || R.work > BUDGET.exact || over) { cut = true; return; }
+    if (R.nodes++ > 3000 || R.work > BUDGET.exact || R.stopped) { cut = true; return; }
     const r = simplex(L.A.concat(ex.map(e => e[0])), L.ops.concat(ex.map(e => e[1])), L.b.concat(ex.map(e => e[2])), L.c, tol.feas, R);
     if (!r) { cut = true; return; }
     if (r.status === 'unbounded') { unb = r; return; }
