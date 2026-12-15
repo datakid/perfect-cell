@@ -1,58 +1,59 @@
-# Task board (manager)
+# Task board
 
-## If you were told to follow the manager
+Told to follow the manager? Your name is the branch you push to: `sonnet-3`, `sonnet-1` or `sonnet-a`. Read `quality-bar.md` beside this file, then do your tasks in order. This board replaces every earlier one. Stop any older task, including mutation hardening.
 
-1. Your name is the branch you push to: `sonnet-a`, `sonnet-1` or `sonnet-3`. No branch yet: ask the owner.
-2. Read `quality-bar.md` beside this file.
-3. Do your `[>]` tasks, top to bottom.
-4. A `[!]` task is ready when every task in its After column is reported done, with a PASS gate line, in its owner's notes. Do not wait for the manager.
-5. Read this board again before each new task and after every context reset.
+## Lanes
 
-Only the manager edits this branch. It is never merged.
+| Branch | Lane | Owns |
+|---|---|---|
+| sonnet-3 | linear answers and what the verdict claims | `src/engine/solve.js`, `solvers/lp/`, `solvers/milp.js`, `audit/` except `enclosure.js`, `analysis/`, `budget.js`, `num/rational.js`, `tools/bench.mjs`, `tests/bench/`, `tests/gen/` |
+| sonnet-1 | nonlinear answers and proofs | `solvers/{numeric-path,numeric,auglag,bfgs,lm,qp,krawczyk,ibb}.js`, `eval/`, `num/interval.js`, `classify/`, `audit/enclosure.js` |
+| sonnet-a | language, messages, interface | `model/`, `parse/`, `diagnostics.js`, `notes.js`, `view.js`, `result.js`, `protocol.js`, `index.js`, `constants.js`, `src/data/`, `src/ui/`, `main.js`, `worker.js`, `index.html`, `sw.js`, `tools/build.mjs`, `tests/browser/` |
 
-## State
+Engine paths are under `src/engine/`. Unit tests belong to whoever owns the code under test. Every task adds corpus cases for what it fixes, with the phase field of its feature. Corpus ids are `<family>-NNN` with NNN from your range: sonnet-3 100 to 399, sonnet-1 400 to 699, sonnet-a 700 to 999.
 
-`trunk` is the trunk. It holds everything the agents pushed through the latest merge, exact proofs for linear, whole-number and convex quadratic sheets, line conflicts with fixes, rule prices and input ranges, and the whole language: dates, lists, ranges, tables, `if`, sets, strict inequalities. Phase 1 gate PASS (unit 1058), browser 34/34, comparison `new=0 open=0`. `PHASE` is 1. Still to build: enclosures for nonlinear roots and gap proofs for convex goals (sonnet-1), units (manager), errors, scale.
-
-Before any task: `git merge origin/trunk` into your branch.
-
-## Working rules
-
-- Only the manager pushes `trunk`. Merge it before starting a task.
-- One owner per file at a time. Edit only your task's files. Need another file: ask in your notes.
-- Per finished step: commit with a one-line subject and a short body, push your branch, and append to `docs/coordination/<branch>.md`: task id, head, gate line, COMPARE line, browser result, files touched.
-- Nothing goes to `main` without the manager.
-
-## Ownership now
-
-The manager owns `src/engine/parse/`, `src/engine/model/`, `src/engine/view.js`, `src/engine/solve.js` outside the hook lines named below, and `trunk`. I6 (language and units) is taken by the manager.
-
-Trunk already has, with tests and the oracle agreeing: exact proofs for linear sheets, whole-number sheets (`milp` certificates) and convex quadratic sheets (`qp-kkt`, producer in `solve.js`), line conflicts and rule prices (`src/engine/analysis/report.js`), the loan sheets proven exact, dates. Do not rebuild any of these. If a branch holds a second version of one, merge trunk, keep one version, and say which in your notes.
-
-## sonnet-a
-
-| | Task | Files | After | Done when |
-|---|---|---|---|---|
-| [>] | A4: grow the corpus toward 300 sheets: quadratic goals, whole-number proofs, impossible sheets with several lines, rule prices, dates, loan sheets, bounded roots. Expected values from the oracle, never from the engine | `tests/corpus/`, `tests/golden/` as the lock allows | none | corpus count rises by at least 60, all pass |
-| [>] | A5: run every phase gate that exists on each trunk head the manager announces; report PASS lines or the first failure | gate only | none | gate line per phase in `docs/STATUS.md` |
-
-## sonnet-1
-
-| | Task | Files | After | Done when |
-|---|---|---|---|---|
-| [>] | I5a: merge `origin/trunk`. Trunk's `certify.js` has its own `qp-kkt` checker and the `milp` checker; yours has `exact-nonlinear.js`. Keep one `qp-kkt` checker (yours if you prefer, with trunk's tests passing), keep `milp`, keep `enclosure` and `gap`. Trunk's producer for `qp-kkt` is `quadraticProof` in `solve.js` | `src/engine/audit/`, tests | none | gate, browser 25/25, `compare.mjs` `new=0` on the merge |
-| [!] | I5b: bounded and nonlinear roots: `x between 0.1 and 2` read as decimals, equation systems isolated with `isolateRoots`, boxes emitted as an `enclosure` certificate, label "proven enclosed". Hook in `solve.js` limited to about 30 lines; new code in `src/engine/solvers/roots-sheet.js` | as stated | I5a | roots sheets from `draft/solve-roots.mjs` on main answer with an enclosure; a wrong box is refused by the checker |
-| [!] | I5c: convex goals that are not quadratic: `gap` certificates for one goal over a box | `src/engine/solvers/`, hook as above | I5b | gap certificate accepted by the checker and the oracle |
+`T..` numbers are the sheets in `truth.json`. A task is done only when all of its sheets pass and the rules hold on sheets that are not listed.
 
 ## sonnet-3
 
-| | Task | Files | After | Done when |
-|---|---|---|---|---|
-| [>] | S2c: your whole-number step 2 is already on trunk. Merge trunk, drop your duplicate, and run your `milp-cert.test.mjs` against trunk's implementation as extra tests and mutants; fix trunk's code only where one of them shows a real fault | `src/engine/audit/certify.js`, `src/engine/solvers/lp/exact.js`, tests | none | your tests pass or each difference is explained |
-| [>] | S2d: finish explain-infeasible and sensitivity: a suggested fix per conflict (`conflict.fix`, the cheapest single change in nice numbers), "how far each input can move" (`sensitivity.inputs`), conflict lines marked in the editor. Hook is `src/engine/analysis/report.js`; UI in `src/ui/rows.js` and `src/ui/verdict.js` | as stated | S2c | each shows on the page, comparison `new=0` |
-| [>] | S3: `budget N` sheet line | `solve.js` hook, `budget.js` | none | labelled partial result |
-| [>] | S4: the Errors spec item: every unreadable line gets a caret position and one suggested fix, nothing is silently reinterpreted. List each `E_` and `W_` code without a fix, add the fix, add tests | `src/engine/diagnostics.js`, `src/engine/parse/` for the fixes only, tests | none | every error code has a fix or a stated reason it cannot |
+**L0. Split the solver.** Move everything in `solve()` after the linear branch into `solvers/numeric-path.js`. No behaviour change. Report with `review.mjs` and no `--task`: it must print PASS with the same `open` lines as on trunk today. Do this first; sonnet-1 waits for it.
 
-## Waiting on the owner
+**L1. Strict rules never give a false answer.** T01–T06. Today `x > 3` with `x <= 3` answers "x = 3, proven exact, every rule holds", and `x = ?` with `x > 100` shows 100. Strict rules are solved as `<=` and nobody checks. Do it in the final step of `solve.js`, which both paths pass through. With no goal, every value shown satisfies every strict rule strictly; decide emptiness exactly (maximise the smallest strict slack, zero means infeasible) and show a clean interior value. With a goal, supremum or infimum stays only if the strict set is not empty. The nonlinear path never says every rule holds while a strict rule is tight and there is no goal. CONTRACTS.md "continuous: solved as <=" applies to goals only.
 
-- Phase 4 speed target (500 x 2000 in 200 ms) is missed: 3.7 s cover, 8.2 s sparse. The gating targets are met. Manager recommends recording it as not met and not building `factor.js`. Nobody works on it until decided.
+**L2. Linear sheets proven at every size the original proves.** T10–T14. `exactProof` gives up silently when unknowns × rows exceeds 2500, so 40 unknowns and 90 rules read "verified". Verify the float basis exactly (one sparse factorisation) instead of pivoting in rationals; for whole numbers verify each leaf's duals. If a work budget truly runs out, a note says so.
+
+**L3. Speed.** T20–T23. A 20 × 45 sheet takes about 0.2 s in the original and 0.75 s on trunk. Every linear sheet and built-in example is within 1.25 times the original or 100 ms of it.
+
+**L4. The fast core ships or goes.** `lp/revised.js`, `presolve.js` and `interface.js` are never imported by the app, and `bench.mjs` measures them instead of what users run. Make it the app's linear core behind the exact check, showing the same values as today where several optima exist, or delete it with its tests and write why. Either way the benchmark measures the app's path.
+
+**L5. The verdict says what happened.** T30, T31, T33, T34. A proven answer does not show "augmented Lagrangian + BFGS" or starting points; its method line names the check that proved it. A sheet with `x in {...}` does not mention whole numbers. "Unique answer." never appears beside "Exactly infeasible".
+One allowed test change, in `tests/browser/legacy-parity.test.mjs` only: before the snapshot and screenshot, remove the `.stat` block and any "N of M starting points reached this value." note from both pages, and add an assertion that `.stat` text still matches the original on unproven and verified sheets.
+
+**L6. `budget N` line.** T35. A labelled partial result and a note naming the budget. Named hooks: the statement itself in `parse/statements.js` and `model/build.js`.
+
+## sonnet-1
+
+Start N1 once sonnet-3's notes report L0 with a PASS line: merge that commit from `origin/sonnet-3`. Until then write corpus cases for N1 to N3.
+
+**N1. Clean answers.** T40–T43. `adv-002` shows x = 9.55229, unproven, where the original shows x = 0, proven. `y <= min(x, 5000)` shows x = 5,000.094, `(x-3)^4` shows 3.00024. Move to a clean value only if every rule holds there and the goal is no worse. `adv-002` must read "proven enclosed" (the corpus forbids "exact"): y = 10 sits on a stated bound, so a gap certificate proves it.
+
+**N2. Proven enclosures on screen.** T50. `num/interval.js`, `eval/interval.js` and `krawczyk.js` are never imported. With a stated box, report every root as proven enclosed, or say the search is incomplete. The checker refuses a wrong box.
+
+**N3. Global and convex goals.** T60, T61. `ibb.js` and `classify/convexity.js` are never imported. `maximize floor(x) - x/10` on 0 to 9.5 shows 7.2; the answer is 8.1. Report value, bound and gap; "proven enclosed" only when the gap is within tolerance.
+
+
+## sonnet-a
+
+**W1. Impossible dates are errors.** T70, T71. `d = 2026-02-30` silently computes 1,994. The fix offered is the spaced subtraction.
+
+**W2. Messages are true.** T79–T82. Drop "Strict < and > are treated as ≤ and ≥" now that strict rules are real, keeping "approached, not reached". The whole-number note quotes the user's own rule, not `x < 5`. The footer counts the user's rules, not generated ones. Set spec items 10 and 18 to 0 in `data/spec.js`; the manager says when they return to 1.
+
+**W3. Errors item.** T85, T86. Every `E_` and `W_` code has one fix or a stated reason it cannot. Unknown function and once-used name suggest the nearest real name.
+
+**W4. Units.** T90, T91. `model/units.js` is never imported. Wire it to parse, solve and display per PLAN.md item 8. Existing sheets keep their meaning (`45 chairs` stays a variable).
+
+**W5. Corpus to 300.** At least 10 cases for each of phases 2 to 8; today those gates test almost nothing. Expected values come from hand derivation or the oracle, never from the engine.
+
+## Returned
+
+Nothing yet.
