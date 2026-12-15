@@ -2564,7 +2564,87 @@ function inverse(M) {
 
 const MAX_BOXES = 64;
 const MAX_UNKNOWNS = 8;
-return { boxesOf, provesEnclosure };
+const MAX_GAP_BOXES = 4000;
+const MAX_GAP_UNKNOWNS = 4;
+
+function boundRows(M, n) {
+  const degree = walker(M, degreeAlgebra);
+  const exact = walker(M, exactAlgebra);
+  const zero = Array(n).fill(ZERO);
+  const lo = Array(n).fill(null);
+  const hi = Array(n).fill(null);
+  for (const k of M.cons) {
+    if (k.op === '=' || degree(k.la, Array(n).fill(1)) > 1 || degree(k.ra, Array(n).fill(1)) > 1) return null;
+    const g = x => sub(exact(k.la, x), exact(k.ra, x));
+    const g0 = g(zero);
+    const slope = zero.map((_, j) => sub(g(zero.map((v, i) => (i === j ? ONE : v))), g0));
+    const used = slope.map((a, j) => (sign(a) === 0 ? -1 : j)).filter(j => j >= 0);
+    if (used.length !== 1) return null;
+    const j = used[0];
+    const limit = neg(div(g0, slope[j]));
+    const upper = (sign(slope[j]) > 0) === (k.op === '<');
+    if (upper) hi[j] = hi[j] === null ? limit : lesser(hi[j], limit);
+    else lo[j] = lo[j] === null ? limit : greater(lo[j], limit);
+  }
+  return lo.every(v => v !== null) && hi.every(v => v !== null) ? { lo, hi } : null;
+}
+
+function provesGap(M, cert, maxBoxes = MAX_GAP_BOXES) {
+  const n = M.unk.length;
+  if (!n || n > MAX_GAP_UNKNOWNS || !M.obj || M.ints.length) return false;
+  const vector = list => {
+    if (!Array.isArray(list) || list.length !== n) throw new Unsupported('vector');
+    return list.map(boundOf);
+  };
+  const finite = v => typeof v === 'string' || Number.isFinite(v);
+  if (!finite(cert.lower) || !finite(cert.upper) || !cert.box) return false;
+  const lower = boundOf(cert.lower);
+  const upper = boundOf(cert.upper);
+  const lo = vector(cert.box.lo);
+  const hi = vector(cert.box.hi);
+  const at = vector(cert.xUpper);
+  const rows = boundRows(M, n);
+  if (!rows || rows.lo.some((l, j) => compare(lo[j], l) > 0 || compare(hi[j], rows.hi[j]) < 0)) return false;
+  const exact = walker(M, exactAlgebra);
+  const side = M.obj.sign > 0 ? ONE : neg(ONE);
+  const goal = x => mul(exact(M.obj.ast, x), side);
+  if (compare(goal(at), upper) > 0) return false;
+  const feasible = M.cons.every(k => {
+    const g = sub(exact(k.la, at), exact(k.ra, at));
+    return k.op === '>' ? sign(g) >= 0 : sign(g) <= 0;
+  });
+  if (!feasible) return false;
+  const dual = dualAlgebra(0);
+  const range = walker(M, dual);
+  const stack = [lo.map((l, j) => [l, hi[j]])];
+  let seen = 0;
+  while (stack.length) {
+    const X = stack.pop();
+    if (++seen > maxBoxes) return false;
+    let bound = null;
+    try {
+      const v = range(M.obj.ast, X.map(I => ({ v: I, d: [] }))).v;
+      bound = sign(side) > 0 ? v[0] : neg(v[1]);
+    } catch (e) {
+      if (!(e instanceof Indeterminate)) throw e;
+    }
+    if (bound !== null && compare(bound, lower) >= 0) continue;
+    const middle = X.map(([l, h]) => mul(add(l, h), ratio(1n, 2n)));
+    if (compare(goal(middle), lower) < 0) return false;
+    let widest = 0;
+    X.forEach(([l, h], j) => {
+      if (compare(sub(h, l), sub(X[widest][1], X[widest][0])) > 0) widest = j;
+    });
+    if (sign(sub(X[widest][1], X[widest][0])) === 0) return false;
+    const left = X.map(I => I.slice());
+    const right = X.map(I => I.slice());
+    left[widest][1] = middle[widest];
+    right[widest][0] = middle[widest];
+    stack.push(right, left);
+  }
+  return true;
+}
+return { boxesOf, provesEnclosure, provesGap };
 })();
 const __m_engine_audit_certify = (() => {
 'use strict';
@@ -5109,16 +5189,10 @@ function isolateRoots(system, box, { spend, maxDepth = 60, maxDoubtDepth = 12, m
 }
 return { krawczykImage, classifyBox, isolateRoots };
 })();
-const __m_engine_solvers_roots_sheet = (() => {
+const __m_engine_solvers_box_sheet = (() => {
 'use strict';
 const { Q } = __m_engine_num_rational;
-const { iv, mid, nextUp, nextDown } = __m_engine_num_interval;
-const { compileIntervalSystem } = __m_engine_eval_interval;
-const { isolateRoots } = __m_engine_solvers_krawczyk;
-const MAX_UNKNOWNS = 6;
-const GROW = 1e-9;
-const CUT = 0.3819660112501051;
-
+const { nextUp, nextDown } = __m_engine_num_interval;
 function inward(q, lower) {
   let d = Q.toNumber(q);
   const c = Q.cmp(Q.fromDouble(d), q);
@@ -5126,7 +5200,7 @@ function inward(q, lower) {
   return d;
 }
 
-function boundsOf(M) {
+function boxOf(M) {
   const n = M.unk.length;
   const lo = Array(n).fill(-Infinity);
   const hi = Array(n).fill(Infinity);
@@ -5152,6 +5226,17 @@ function boundsOf(M) {
   if (M.inexactInput()) return null;
   return lo.every((l, j) => Number.isFinite(l) && Number.isFinite(hi[j]) && l <= hi[j]) ? { lo, hi } : null;
 }
+return { boxOf };
+})();
+const __m_engine_solvers_roots_sheet = (() => {
+'use strict';
+const { iv, mid } = __m_engine_num_interval;
+const { compileIntervalSystem } = __m_engine_eval_interval;
+const { isolateRoots } = __m_engine_solvers_krawczyk;
+const { boxOf } = __m_engine_solvers_box_sheet;
+const MAX_UNKNOWNS = 6;
+const GROW = 1e-9;
+const CUT = 0.3819660112501051;
 
 function rootProblem(M) {
   const n = M.unk.length;
@@ -5159,7 +5244,7 @@ function rootProblem(M) {
   const equations = M.cons.filter(k => k.op === '=');
   if (equations.length !== n) return null;
   try {
-    const box = boundsOf(M);
+    const box = boxOf(M);
     if (!box) return null;
     return { n, lo: box.lo, hi: box.hi, nodes: equations.map(k => ({ t: 'sub', a: k.la, b: k.ra })) };
   } catch (e) {

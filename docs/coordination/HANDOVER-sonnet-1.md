@@ -18,7 +18,7 @@ Written at the stop request. Read this first in a new chat.
 
 ## I5b
 
-Done on `sonnet-1` at `d56f1c3`, see `docs/coordination/sonnet-1.md`. `sonnet-1-wip-roots` is merged and can be ignored. Next: the infeasible quadratic sheet, then I5c.
+Done on `sonnet-1` at `d56f1c3`, see `docs/coordination/sonnet-1.md`. `sonnet-1-wip-roots` is merged and can be ignored. Next: I5c wiring, once `certify.js` accepts `gap` (request in `sonnet-1.md`); then the infeasible quadratic sheet, once `certify.js` accepts `lp-infeasible` with a quadratic goal.
 
 ## Open items found, not fixed
 
