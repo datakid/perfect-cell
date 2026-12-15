@@ -117,3 +117,7 @@ Update: p1.s9 is done and green on `sonnet-a` (phase 1 gate, `PHASE` 1, mutants 
 - `check.mjs` never reads `price`, `fixLine` or `fixInsert` (the engine adapter does not carry sensitivity), so rule prices are covered as `sens-*` pairs: the same sheet with one rule one unit looser, price is the difference in `f`.
 - Touched: `tests/corpus/{adv,lp,milp,root}.json`, new `tests/corpus/{qp,lpd,inf,sens,trap}.json`, `tests/LOCK.sha256` (append only), `tests/ratchet.json`, `tests/unit/date-sheets.test.mjs` (new), `tests/unit/milp-cert.test.mjs` (pin 16 to 29, sonnet-3's file).
 
+
+## A5 (sonnet-a)
+
+- trunk `12ede4e` (merged into `sonnet-a`): only phase 1 exists, `CHECK phase=1 ... corpus=148/148 ... RESULT=PASS`. No newer head announced. Waiting for the next one.
