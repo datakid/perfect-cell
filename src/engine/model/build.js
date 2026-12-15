@@ -148,7 +148,9 @@ function core(text, hints) {
     const word = k => tok('name', key + '$' + k);
     const amount = v => (v.neg ? [tok('op', '('), tok('op', '-'), tok('num', v.text), tok('op', ')')] : [tok('num', v.text)]);
     const lines = [[tok('name', name), tok('op', '='), ...values.flatMap((v, k) => [...(k ? [tok('op', '+')] : []), ...amount(v), tok('op', '*'), word(k)])], [...z.flatMap((_, k) => [...(k ? [tok('op', '+')] : []), word(k)]), tok('op', '='), tok('num', 1)], ...z.map((_, k) => [word(k), tok('op', '>='), tok('num', 0)])];
+    const before = cons.length;
     for (const tokens of lines) rel(tokens, line);
+    cons.slice(before).forEach(c => { c.gen = true; });
     return { k: 'decl', tag: 'in {' + values.map(v => (v.neg ? '−' : '') + v.text).join(', ') + '}' };
   };
   const rel = (tokens, line) => {
@@ -164,7 +166,9 @@ function core(text, hints) {
     for (let j = 0; j < q.ops.length; j++) {
       const a = es[j], b = es[j + 1], v = q.ops[j].v, o = v.replace(/=/g, '');
       if (v === '<' || v === '>') strict = true;
-      made.push({ op: o || '=', l: a.f, r: b.f, la: a.ast, ra: b.ast, ids: new Set([...a.ids, ...b.ids]), line, s: 1, strict: v === '<' || v === '>', at: [q.ops[j].from, q.ops[j].to] });
+      const said = k => { const l = q.parts[k], r = q.parts[k + 1]; return l.length && r.length ? lines[line].slice(l[0].from, r[r.length - 1].to).trim() : ''; };
+      const part = k => { const t = q.parts[k]; const w = t.length ? lines[line].slice(t[0].from, t[t.length - 1].to).trim() : ''; return w || t.map(x => x.raw).join(' '); };
+      made.push({ op: o || '=', l: a.f, r: b.f, la: a.ast, ra: b.ast, ids: new Set([...a.ids, ...b.ids]), line, s: 1, strict: v === '<' || v === '>', at: [q.ops[j].from, q.ops[j].to], txt: [part(j), part(j + 1)], said: said(j) });
     }
     cons.push(...made);
     return { k: 'con', cons: made };
@@ -302,6 +306,10 @@ function core(text, hints) {
       const old = c.r;
       c.r = E => (below ? old(E) - shift : old(E) + shift);
       c.ra = { t: below ? 'sub' : 'add', s: c.ra.s, line: c.line, a: c.ra, b: { t: 'num', s: c.ra.s, line: c.line, v: shift, text: String(shift) } };
+      const free = [...Rr.coef].some(([, v]) => Q.sign(v) !== 0);
+      const stepped = Math.round((Q.toNumber(Rr.c0) + (below ? -shift : shift)) * 1e9) / 1e9;
+      c.rule = c.said || c.txt[0] + ' ' + c.op + ' ' + c.txt[1];
+      c.reading = c.txt[0] + (below ? ' ≤ ' : ' ≥ ') + (free ? c.txt[1] + (below ? ' - ' : ' + ') + shift : stepped);
       c.tightened = true;
       return true;
     } catch (e) {
@@ -309,7 +317,7 @@ function core(text, hints) {
       throw e;
     }
   };
-  for (const c of cons) if (c.strict) note(diag(tighten(c) ? 'I_STRICT_INTEGER' : 'I_STRICT_AS_NONSTRICT', c.line, c.at[0], c.at[1]));
+  for (const c of cons) if (c.strict) note(tighten(c) ? diag('I_STRICT_INTEGER', c.line, c.at[0], c.at[1], { rule: c.rule, reading: c.reading }) : diag('I_STRICT_AS_NONSTRICT', c.line, c.at[0], c.at[1]));
   const byCons = cons.map(c => worst(classOf(c.la, ctx), classOf(c.ra, ctx))), byObj = obj ? classOf(obj.ast, ctx) : null;
   const classes = { cons: byCons, obj: byObj, sheet: worst(...byCons, byObj || 'constant') };
   const g0 = unk.map((s, i) => guess.has(s) ? guess.get(s) : 1 + .137 * i), E0 = run(g0);

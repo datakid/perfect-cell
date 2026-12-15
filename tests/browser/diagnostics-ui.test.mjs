@@ -14,6 +14,7 @@ const read = () => {
     hl: [...q('hl').children].map(d => d.innerHTML),
     res: [...q('res').children].map(d => d.textContent),
     notes: [...q('vbody').querySelectorAll('.notes li')].map(li => li.textContent),
+    stat: (q('vbody').querySelector('.stat') || { textContent: '' }).textContent,
     notice: [q('notice').hidden, q('notice').textContent]
   };
 };
@@ -49,7 +50,13 @@ test('warnings and infos show in the gutter, the editor and the result column on
 
       const strict = await drive(browser, url, 'x is more than 1\nminimize x');
       ok(strict.state.hl[0].includes('<span class="dt">'), strict.state.hl[0]);
-      ok(strict.state.notes.includes('Strict < and > are treated as ≤ and ≥.'), JSON.stringify(strict.state.notes));
+      eq(strict.state.notes.some(n => /treated as/.test(n)), false);
+
+      const whole = await drive(browser, url, 'x is whole\nx > 3\nminimize x');
+      ok(whole.state.notes.includes('Strict < and > on whole numbers are tightened: “x > 3” is read as “x ≥ 4”.'), JSON.stringify(whole.state.notes));
+
+      const listed = await drive(browser, url, 'x in {1, 3, 7, 12}\nmaximize x\nx <= 10');
+      ok(/ · 1 rule ·/.test(listed.state.stat), listed.state.stat);
       eq(strict.state.nums.map(n => n[0]), ['', '']);
 
       const both = await drive(browser, url, 'cost = $5\ntotal = cost * 3');

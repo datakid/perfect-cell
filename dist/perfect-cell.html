@@ -299,7 +299,7 @@ const CATALOGUE = {
   W_REDEFINED_AS_RULE: ['warning', a => a.name + ' already has a value on line ' + a.n + '; this line is a rule'],
   W_GOAL_SUPERSEDED: ['warning', a => 'Replaced by the goal on line ' + a.n],
   W_CURRENCY_IGNORED: ['warning', () => 'Currency symbol ignored until units are on'],
-  I_STRICT_INTEGER: ['info', () => 'Strict < and > on whole numbers are tightened: x < 5 is read as x ≤ 4.'],
+  I_STRICT_INTEGER: ['info', a => 'Strict < and > on whole numbers are tightened: “' + a.rule + '” is read as “' + a.reading + '”.'],
   I_STRICT_AS_NONSTRICT: ['info', () => 'Strict < and > are treated as ≤ and ≥.'],
   I_AUTO_FREE: ['info', a => 'Nothing marked free. Moved ' + a.name + ', the only input involved.'],
   I_CYCLE_AS_EQUATION: ['info', () => 'Circular definition solved as an equation.']
@@ -1995,7 +1995,9 @@ function core(text, hints) {
     const word = k => tok('name', key + '$' + k);
     const amount = v => (v.neg ? [tok('op', '('), tok('op', '-'), tok('num', v.text), tok('op', ')')] : [tok('num', v.text)]);
     const lines = [[tok('name', name), tok('op', '='), ...values.flatMap((v, k) => [...(k ? [tok('op', '+')] : []), ...amount(v), tok('op', '*'), word(k)])], [...z.flatMap((_, k) => [...(k ? [tok('op', '+')] : []), word(k)]), tok('op', '='), tok('num', 1)], ...z.map((_, k) => [word(k), tok('op', '>='), tok('num', 0)])];
+    const before = cons.length;
     for (const tokens of lines) rel(tokens, line);
+    cons.slice(before).forEach(c => { c.gen = true; });
     return { k: 'decl', tag: 'in {' + values.map(v => (v.neg ? '−' : '') + v.text).join(', ') + '}' };
   };
   const rel = (tokens, line) => {
@@ -2011,7 +2013,9 @@ function core(text, hints) {
     for (let j = 0; j < q.ops.length; j++) {
       const a = es[j], b = es[j + 1], v = q.ops[j].v, o = v.replace(/=/g, '');
       if (v === '<' || v === '>') strict = true;
-      made.push({ op: o || '=', l: a.f, r: b.f, la: a.ast, ra: b.ast, ids: new Set([...a.ids, ...b.ids]), line, s: 1, strict: v === '<' || v === '>', at: [q.ops[j].from, q.ops[j].to] });
+      const said = k => { const l = q.parts[k], r = q.parts[k + 1]; return l.length && r.length ? lines[line].slice(l[0].from, r[r.length - 1].to).trim() : ''; };
+      const part = k => { const t = q.parts[k]; const w = t.length ? lines[line].slice(t[0].from, t[t.length - 1].to).trim() : ''; return w || t.map(x => x.raw).join(' '); };
+      made.push({ op: o || '=', l: a.f, r: b.f, la: a.ast, ra: b.ast, ids: new Set([...a.ids, ...b.ids]), line, s: 1, strict: v === '<' || v === '>', at: [q.ops[j].from, q.ops[j].to], txt: [part(j), part(j + 1)], said: said(j) });
     }
     cons.push(...made);
     return { k: 'con', cons: made };
@@ -2149,6 +2153,10 @@ function core(text, hints) {
       const old = c.r;
       c.r = E => (below ? old(E) - shift : old(E) + shift);
       c.ra = { t: below ? 'sub' : 'add', s: c.ra.s, line: c.line, a: c.ra, b: { t: 'num', s: c.ra.s, line: c.line, v: shift, text: String(shift) } };
+      const free = [...Rr.coef].some(([, v]) => Q.sign(v) !== 0);
+      const stepped = Math.round((Q.toNumber(Rr.c0) + (below ? -shift : shift)) * 1e9) / 1e9;
+      c.rule = c.said || c.txt[0] + ' ' + c.op + ' ' + c.txt[1];
+      c.reading = c.txt[0] + (below ? ' ≤ ' : ' ≥ ') + (free ? c.txt[1] + (below ? ' - ' : ' + ') + shift : stepped);
       c.tightened = true;
       return true;
     } catch (e) {
@@ -2156,7 +2164,7 @@ function core(text, hints) {
       throw e;
     }
   };
-  for (const c of cons) if (c.strict) note(diag(tighten(c) ? 'I_STRICT_INTEGER' : 'I_STRICT_AS_NONSTRICT', c.line, c.at[0], c.at[1]));
+  for (const c of cons) if (c.strict) note(tighten(c) ? diag('I_STRICT_INTEGER', c.line, c.at[0], c.at[1], { rule: c.rule, reading: c.reading }) : diag('I_STRICT_AS_NONSTRICT', c.line, c.at[0], c.at[1]));
   const byCons = cons.map(c => worst(classOf(c.la, ctx), classOf(c.ra, ctx))), byObj = obj ? classOf(obj.ast, ctx) : null;
   const classes = { cons: byCons, obj: byObj, sheet: worst(...byCons, byObj || 'constant') };
   const g0 = unk.map((s, i) => guess.has(s) ? guess.get(s) : 1 + .137 * i), E0 = run(g0);
@@ -5118,7 +5126,7 @@ const SPEC = [
   [1, 'Numeric path', 'Levenberg-Marquardt for equations, augmented Lagrangian with BFGS for goals, seeded multi-start, agreement count reported.'],
   [1, 'Tolerances', 'One documented set: feasibility 1e-7 scaled, whole 1e-6, audit 1e-6. A line such as “tolerance 1e-9” sets feasibility; whole and audit follow at ten times it.'],
   [1, 'Determinism', 'Same sheet gives the same answer bit for bit. Work budgets replace clock cut-offs. Seeded starts only.'],
-  [1, 'AST and exact derivatives', 'Replace closures with an AST. Automatic differentiation, symbolic linear, quadratic and convex detection instead of numeric probing.'],
+  [0, 'AST and exact derivatives', 'Replace closures with an AST. Automatic differentiation, symbolic linear, quadratic and convex detection instead of numeric probing.'],
   [0, 'Exact arithmetic', 'BigInt rationals for linear sheets. 1/3 prints as 1/3. No rounding anywhere on the proven path.'],
   [0, 'Proven nonlinear roots', 'Interval Newton or Krawczyk: enclose each root, prove it exists, list all roots inside a stated box.'],
   [0, 'Proven nonlinear optimum', 'Convex sheets promote to proven. Otherwise interval branch and bound with a budget and a reported gap.'],
@@ -5126,7 +5134,7 @@ const SPEC = [
   [0, 'Explain infeasible', 'Smallest set of conflicting lines, highlighted, with the cheapest single change that fixes it.'],
   [0, 'Sensitivity', 'Shadow price for each tight rule and how far each input can move before the answer changes.'],
   [0, 'Units', '5 kg, 3 m/s, 20%, currency. Convert automatically, refuse to add metres to seconds.'],
-  [1, 'Language', 'if/then/else, lists with sum and avg, ranges 1..12, pasted spreadsheet tables, dates, x in {1,2,5}, strict inequalities with real meaning.'],
+  [0, 'Language', 'if/then/else, lists with sum and avg, ranges 1..12, pasted spreadsheet tables, dates, x in {1,2,5}, strict inequalities with real meaning.'],
   [0, 'Errors', 'Every unreadable line gets a caret position and one suggested fix. Never reinterpret silently. Warn on a name used once.'],
   [0, 'Scale', '500 unknowns and 2000 rules under 200 ms: bounded revised simplex with LU, presolve, best-bound search, cuts.'],
   [1, 'Worker', 'Engine in a worker, cancellable, with progress and a budget. Main thread never blocks.'],
@@ -5571,7 +5579,7 @@ const HEAD = {
 const TRUST = { exact: ['proven exact', 'Exact method.'], enclosed: ['proven enclosed', 'Bounds are proven.'], verified: ['verified', 'Rechecked at these values.'], unproven: ['unproven', 'Local search, not guaranteed.'] };
 let vkey;
 
-const INFO_ORDER = ['I_STRICT_INTEGER', 'I_STRICT_AS_NONSTRICT', 'I_AUTO_FREE', 'I_CYCLE_AS_EQUATION'];
+const INFO_ORDER = ['I_STRICT_INTEGER', 'I_AUTO_FREE', 'I_CYCLE_AS_EQUATION'];
 
 function infoNotes(M) {
   const seen = new Set(), out = [];
@@ -5612,7 +5620,8 @@ function verdict(M, SOL, pv, plot) {
     const f = S.conflict.fix;
     verdictHtml += '<button class="fix" data-line="' + f.line + '" data-from="' + f.from + '" data-to="' + f.to + '" data-insert="' + esc(f.insert) + '" data-old="' + esc(M.lines[f.line].slice(f.from, f.to)) + '">Try it: ' + esc(f.label) + '</button>';
   }
-  if (S.method) verdictHtml += '<div class="stat">' + n + ' unknown' + (n === 1 ? '' : 's') + ' · ' + M.cons.length + ' rule' + (M.cons.length === 1 ? '' : 's') + ' · ' + S.runs + ' run' + (S.runs === 1 ? '' : 's') + ' · miss ' + S.resid.toExponential(1) + '<br>' + S.method + '</div>';
+  const userRules = M.cons.filter(c => !c.gen).length;
+  if (S.method) verdictHtml += '<div class="stat">' + n + ' unknown' + (n === 1 ? '' : 's') + ' · ' + userRules + ' rule' + (userRules === 1 ? '' : 's') + ' · ' + S.runs + ' run' + (S.runs === 1 ? '' : 's') + ' · miss ' + S.resid.toExponential(1) + '<br>' + S.method + '</div>';
   const vb = $('vbody'), key = st + [S.f, ...S.E].map(fmt);
   vb.classList.toggle('tick', key !== vkey); vkey = key; vb.innerHTML = verdictHtml; vb.dataset.t = tr ? S.trust : '';
 }
