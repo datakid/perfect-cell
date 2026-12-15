@@ -4,8 +4,7 @@ Written at the stop request. Read this first in a new chat.
 
 ## Branches and heads
 
-- `sonnet-1`: green, last commit `ea74b67` (notes: I5a). Gate PASS: unit 990/990, props 29/29, corpus 66/66, golden 74/74, lock ok. Browser 25/25. COMPARE sheets=144 accepted=130 open=0 new=0.
-- `sonnet-1-wip-roots`: WIP for I5b, gate NOT green (one failing test, see below). Not merged.
+- `sonnet-1`: green, I5b at `d56f1c3`. Gate PASS unit 1064/1064, browser 34/34. COMPARE new=2 (draft-003, draft-004, intended, waiting for the manager).
 - Other owners: `sonnet-a` (`06bb01e` or later), `sonnet-3` (`e541e76` or later, S2 step 1), `manager` (board: `docs/coordination/manager.md`), `trunk`.
 
 ## Done by sonnet-1
@@ -17,19 +16,9 @@ Written at the stop request. Read this first in a new chat.
 - I5a: one `qp-kkt` checker (trunk's `provesQP` plus field checks); `enclosure` acceptance in `src/engine/audit/enclosure.js`; rational helpers in `src/engine/audit/rational.js`.
 - certify.js change was done once with the user's permission (sonnet-3's file). Logged in `docs/coordination/sonnet-1.md`.
 
-## In progress: I5b (WIP branch)
+## I5b
 
-- `src/engine/solvers/roots-sheet.js`: `rootProblem` (box from single-unknown bounds, rounded inward, null for anything else), `findRoots` (isolateRoots, then boxes grown by 1e-9).
-- `src/engine/solvers/ibb.js`: `splitBox(box, at)` with an optional split point (default 0.5, unchanged behaviour).
-- `src/engine/solvers/krawczyk.js`: uses an off-centre split (0.381966...). **Likely cause of the failing test** `compressed unresolved hulls cover every unresolved box in two dimensions`. Revert this line first to test.
-- `src/engine/solve.js`: `rootsProof` hook in the `fin` path for `solved` status with no goal.
-- `tests/unit/roots-sheet.test.mjs`: 6 tests, all pass alone.
-- Sample results before the krawczyk change: `x^2 = 2`, cubic with roots 1,2,3, and the ring system all reach `enclosed` trust.
-
-Next steps for I5b:
-1. Revert the SPLIT change in `krawczyk.js` (keep `splitBox` default). Run the gate. If green, the off-centre split was only a probe for the middle-root case; check that `x^2 = 4 between 0 and 4` (root at the midpoint) still gets found by another way, or drop that test.
-2. Run gate, browser suite, COMPARE. Mutants on roots-sheet.js (box rounding, grown, GROW, MAX_UNKNOWNS, the inequality direction).
-3. Merge to sonnet-1 only with a PASS gate line.
+Done on `sonnet-1` at `d56f1c3`, see `docs/coordination/sonnet-1.md`. `sonnet-1-wip-roots` is merged and can be ignored. Next: the infeasible quadratic sheet, then I5c.
 
 ## Open items found, not fixed
 
