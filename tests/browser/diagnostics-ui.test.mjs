@@ -14,7 +14,7 @@ const read = () => {
     hl: [...q('hl').children].map(d => d.innerHTML),
     res: [...q('res').children].map(d => d.textContent),
     notes: [...q('vbody').querySelectorAll('.notes li')].map(li => li.textContent),
-    stat: (q('vbody').querySelector('.stat') || { textContent: '' }).textContent,
+    stat: ([...q('vbody').querySelectorAll('.stat')].find(d => /unknown/.test(d.textContent)) || { textContent: '' }).textContent,
     notice: [q('notice').hidden, q('notice').textContent]
   };
 };
