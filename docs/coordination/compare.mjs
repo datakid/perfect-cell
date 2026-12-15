@@ -78,7 +78,7 @@ for (const [id, text] of sheets) {
     x = x2.ms < x.ms ? x2 : x;
     y = y2.ms < y.ms ? y2 : y;
   }
-  for (const field of Object.keys(x.view)) if (x.view[field] !== y.view[field]) diffs.push({ id, field, old: x.view[field], new: y.view[field] });
+  for (const field of Object.keys(x.view)) if (x.view[field] !== y.view[field]) diffs.push({ id, field, old: x.view[field], new: y.view[field], badge: y.view.badge });
   if (y.ms > x.ms * 1.25 && y.ms - x.ms > 100) diffs.push({ id, field: 'time', old: Math.round(x.ms) + ' ms', new: Math.round(y.ms) + ' ms' });
 }
 await a.close();
@@ -100,10 +100,23 @@ for (const width of [320, 360, 390, 768, 1200]) {
 }
 await browser.close();
 
+const rank = badge => /\bproven/.test(badge) ? 3 : /verified/.test(badge) ? 2 : /unproven/.test(badge) ? 1 : 0;
 const matches = (rule, d) => {
   if (rule.field !== d.field) return false;
   if (rule.id !== undefined && rule.id !== d.id) return false;
+  if (rule.idPrefix !== undefined && !d.id.startsWith(rule.idPrefix)) return false;
   if (rule.new !== undefined) return rule.new === d.new;
+  if (rule.upgrade) return d.old.split('|')[0] === d.new.split('|')[0] && rank(d.new) > rank(d.old);
+  if (rule.extends) {
+    const o = d.old.split('|'), n = d.new.split('|');
+    return d.old !== '' && o.length === n.length && n.every((s, i) => s.startsWith(o[i].replace(/\. Last good answer shown\.$/, '')));
+  }
+  if (rule.dropWhenProven || rule.drop) {
+    const skip = [rule.dropWhenProven, rule.drop, rule.add].filter(Boolean).map(s => new RegExp(s));
+    const keep = t => t.split('|').filter(s => s && !skip.some(re => re.test(s))).join('|');
+    if (rule.dropWhenProven && rank(d.badge) !== 3) return false;
+    return keep(d.old) === keep(d.new);
+  }
   if (rule.replace) return d.old.split(rule.replace[0]).join(rule.replace[1]) === d.new;
   if (rule.dropStops) {
     const o = d.old.split('|'), n = d.new.split('|');
@@ -120,6 +133,7 @@ for (const d of diffs) {
 fs.writeFileSync(path.join(os.tmpdir(), 'pc-compare-diffs.json'), JSON.stringify(diffs, null, 1));
 for (const e of errors) console.log('ERROR ' + e);
 for (const d of fresh.slice(0, 30)) console.log('NEW ' + d.id + ' ' + d.field + ' | original: ' + JSON.stringify(d.old.slice(0, 160)) + ' | build: ' + JSON.stringify(d.new.slice(0, 160)));
+for (const d of accepted) if (d.field === 'badge' && rank(d.new) > rank(d.old)) console.log('UPGRADE ' + d.id + ' ' + d.old + ' -> ' + d.new);
 const byTask = {};
 for (const d of pending) byTask[d.task] = (byTask[d.task] ?? 0) + 1;
 console.log('OPEN BY TASK ' + (Object.entries(byTask).map(([t, n]) => t + '=' + n).join(' ') || 'none'));

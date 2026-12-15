@@ -21,36 +21,6 @@
    "new": "Line 2: Tolerance already set on line 1. Last good answer shown."
   },
   {
-   "id": "g1-kink",
-   "field": "badge",
-   "new": "optimal|unproven"
-  },
-  {
-   "id": "g1-kink",
-   "field": "big",
-   "new": "y 5,000"
-  },
-  {
-   "id": "g1-kink",
-   "field": "answers",
-   "new": "y 5,000|x 5,000.094"
-  },
-  {
-   "id": "g1-kink",
-   "field": "notes",
-   "new": "8 of 8 starting points reached this value."
-  },
-  {
-   "id": "g1-kink",
-   "field": "rows",
-   "new": "✓ 5,000 ≤ 5,000tight · x appears only once|▲ 5,000"
-  },
-  {
-   "id": "g1-kink",
-   "field": "plot",
-   "new": "yes"
-  },
-  {
    "id": "g7-sqr",
    "field": "badge",
    "new": "arithmetic"
@@ -122,11 +92,6 @@
   },
   {
    "id": "ph-redefine",
-   "field": "notes",
-   "new": "Unique answer.|Nothing marked free. Moved x, the only input involved"
-  },
-  {
-   "id": "ph-redefine",
    "field": "rows",
    "new": "→ 2was 1|✓ 2 = 2 · x already has a value on line 1; this line is a rule"
   },
@@ -134,101 +99,6 @@
    "id": "ph-two-goals",
    "field": "rows",
    "new": "superseded · Replaced by the goal on line 2|▼ 0|✓ 0 ≤ 0tight ✓ 0 ≤ 3"
-  },
-  {
-   "id": "adv-001",
-   "field": "badge",
-   "new": "optimal|unproven"
-  },
-  {
-   "id": "adv-001",
-   "field": "big",
-   "new": "y 5,000"
-  },
-  {
-   "id": "adv-001",
-   "field": "answers",
-   "new": "y 5,000|x 5,000.094"
-  },
-  {
-   "id": "adv-001",
-   "field": "notes",
-   "new": "8 of 8 starting points reached this value."
-  },
-  {
-   "id": "adv-001",
-   "field": "rows",
-   "new": "✓ 5,000 ≤ 5,000tight · x appears only once|▲ 5,000"
-  },
-  {
-   "id": "adv-001",
-   "field": "plot",
-   "new": "yes"
-  },
-  {
-   "id": "adv-002",
-   "field": "badge",
-   "new": "optimal|unproven"
-  },
-  {
-   "id": "adv-002",
-   "field": "answers",
-   "new": "y 10|x 9.55229"
-  },
-  {
-   "id": "adv-002",
-   "field": "notes",
-   "new": "8 of 8 starting points reached this value."
-  },
-  {
-   "id": "adv-002",
-   "field": "rows",
-   "new": "✓ 10 ≤ 2,990.448|✓ 10 ≤ 10tight|▲ 10|✓ 0 ≤ 9.55229 ✓ 9.55229 ≤ 6,000"
-  },
-  {
-   "id": "adv-004",
-   "field": "badge",
-   "new": "optimal|unproven"
-  },
-  {
-   "id": "adv-004",
-   "field": "big",
-   "new": "(x^2 - 4)^2 + 0.1 x −0.200156"
-  },
-  {
-   "id": "adv-004",
-   "field": "answers",
-   "new": "x −2.003118"
-  },
-  {
-   "id": "adv-004",
-   "field": "notes",
-   "new": "3 of 8 starting points reached this value."
-  },
-  {
-   "id": "adv-004",
-   "field": "rows",
-   "new": "▼ −0.200156"
-  },
-  {
-   "id": "adv-004",
-   "field": "plot",
-   "new": "yes"
-  },
-  {
-   "id": "g1-kink",
-   "field": "rows",
-   "new": "✓ 5,000 ≤ 5,000tight|▲ 5,000"
-  },
-  {
-   "id": "adv-001",
-   "field": "rows",
-   "new": "✓ 5,000 ≤ 5,000tight|▲ 5,000"
-  },
-  {
-   "id": "root-007",
-   "field": "answers",
-   "new": "x ≈ −5.3477e−9"
   },
   {
    "field": "badge",
@@ -243,29 +113,9 @@
    "new": "Unique answer.|Circular definition solved as an equation."
   },
   {
-   "id": "ex2",
-   "field": "badge",
-   "new": "solved|verified"
-  },
-  {
    "id": "tol4",
    "field": "badge",
    "new": "solved|verified"
-  },
-  {
-   "id": "det-knapsack",
-   "field": "badge",
-   "new": "optimal|verified"
-  },
-  {
-   "id": "root-006",
-   "field": "badge",
-   "new": "solved|verified"
-  },
-  {
-   "id": "tol4",
-   "field": "notes",
-   "new": "Tolerance set: rules within 1e−3, whole numbers and audit within 1e−2.|Unique answer.|Exactly infeasible; within tolerance 1e−3 at these values"
   },
   {
    "id": "ex1",
@@ -308,47 +158,166 @@
    "new": "optimal|proven exact"
   },
   {
-   "id": "ph-row-gt",
-   "field": "notes",
-   "new": "A strict rule is tight at this answer: approached, not reached.|Strict < and > are treated as ≤ and ≥."
+   "id": "g1-kink",
+   "field": "badge"
   },
   {
-   "id": "ph-row-lt",
-   "field": "notes",
-   "new": "A strict rule is tight at this answer: approached, not reached.|Strict < and > are treated as ≤ and ≥."
+   "id": "g1-kink",
+   "field": "big"
   },
   {
-   "id": "words-003",
-   "field": "notes",
-   "new": "A strict rule is tight at this answer: approached, not reached.|Strict < and > are treated as ≤ and ≥."
+   "id": "g1-kink",
+   "field": "answers"
   },
   {
-   "id": "words-004",
+   "id": "g1-kink",
+   "field": "notes"
+  },
+  {
+   "id": "g1-kink",
+   "field": "rows"
+  },
+  {
+   "id": "g1-kink",
+   "field": "plot"
+  },
+  {
+   "id": "adv-001",
+   "field": "badge"
+  },
+  {
+   "id": "adv-001",
+   "field": "big"
+  },
+  {
+   "id": "adv-001",
+   "field": "answers"
+  },
+  {
+   "id": "adv-001",
+   "field": "notes"
+  },
+  {
+   "id": "adv-001",
+   "field": "rows"
+  },
+  {
+   "id": "adv-001",
+   "field": "plot"
+  },
+  {
+   "id": "adv-004",
+   "field": "badge"
+  },
+  {
+   "id": "adv-004",
+   "field": "big"
+  },
+  {
+   "id": "adv-004",
+   "field": "answers"
+  },
+  {
+   "id": "adv-004",
+   "field": "notes"
+  },
+  {
+   "id": "adv-004",
+   "field": "rows"
+  },
+  {
+   "id": "adv-004",
+   "field": "plot"
+  },
+  {
+   "id": "adv-002",
+   "field": "badge",
+   "new": "optimal|proven enclosed"
+  },
+  {
    "field": "notes",
-   "new": "A strict rule is tight at this answer: approached, not reached.|Strict < and > are treated as ≤ and ≥."
+   "dropWhenProven": "^\\d+ of \\d+ starting points reached this value\\.$"
+  },
+  {
+   "field": "notes",
+   "drop": "^Strict < and > are treated as ≤ and ≥\\.$",
+   "add": "^A strict rule is tight at this answer: approached, not reached\\.$"
+  },
+  {
+   "field": "badge",
+   "upgrade": true
+  },
+  {
+   "idPrefix": "g7-",
+   "field": "rows",
+   "extends": true
+  },
+  {
+   "idPrefix": "g7-",
+   "field": "notice",
+   "extends": true
   }
  ],
  "open": [
   {
-   "task": "A1d",
-   "field": "time",
-   "id": "det-wholecurve"
+   "id": "det-knapsack",
+   "field": "badge",
+   "new": "optimal|verified",
+   "task": "L2"
   },
   {
-   "task": "A1d",
-   "field": "time",
-   "id": "det-chain"
-  },
-  {
-   "task": "A1d",
-   "id": "det-wholecurve",
+   "id": "tol4",
    "field": "notes",
-   "new": "Whole numbers found by branch and bound across 27 sub-problems."
+   "new": "Tolerance set: rules within 1e−3, whole numbers and audit within 1e−2.|Unique answer.|Exactly infeasible; within tolerance 1e−3 at these values",
+   "task": "L5"
   },
   {
-   "task": "A1d",
-   "field": "time",
-   "id": "adv-005"
+   "id": "ph-row-gt",
+   "field": "notes",
+   "new": "A strict rule is tight at this answer: approached, not reached.|Strict < and > are treated as ≤ and ≥.",
+   "task": "W2"
+  },
+  {
+   "id": "ph-row-lt",
+   "field": "notes",
+   "new": "A strict rule is tight at this answer: approached, not reached.|Strict < and > are treated as ≤ and ≥.",
+   "task": "W2"
+  },
+  {
+   "id": "words-003",
+   "field": "notes",
+   "new": "A strict rule is tight at this answer: approached, not reached.|Strict < and > are treated as ≤ and ≥.",
+   "task": "W2"
+  },
+  {
+   "id": "words-004",
+   "field": "notes",
+   "new": "A strict rule is tight at this answer: approached, not reached.|Strict < and > are treated as ≤ and ≥.",
+   "task": "W2"
+  },
+  {
+   "id": "adv-002",
+   "field": "badge",
+   "new": "optimal|unproven",
+   "task": "N1"
+  },
+  {
+   "id": "adv-002",
+   "field": "answers",
+   "new": "y 10|x 9.55229",
+   "task": "N1"
+  },
+  {
+   "id": "adv-002",
+   "field": "notes",
+   "new": "8 of 8 starting points reached this value.",
+   "task": "N1"
+  },
+  {
+   "id": "adv-002",
+   "field": "rows",
+   "new": "✓ 10 ≤ 2,990.448|✓ 10 ≤ 10tight|▲ 10|✓ 0 ≤ 9.55229 ✓ 9.55229 ≤ 6,000",
+   "task": "N1"
   }
  ]
 }
