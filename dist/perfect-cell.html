@@ -281,6 +281,7 @@ const CATALOGUE = {
   E_FUNCTION_ARITY: ['error', a => a.fn + ' takes ' + a.n + ' argument(s)'],
   E_JOIN_WORDS: ['error', a => 'Join words with _: ' + a.a + '_' + a.b],
   E_RESERVED_WORD: ['error', a => '“' + a.w + '” is a keyword'],
+  E_IMPOSSIBLE_DATE: ['error', a => a.tok + ' is not a real date'],
   E_BAD_NUMBER: ['error', a => 'Not a number: ' + a.tok],
   E_UNKNOWN_CHAR: ['error', a => 'Unexpected character “' + a.c + '”'],
   E_EMPTY_SIDE: ['error', a => 'Missing value ' + a.side + ' ' + a.op],
@@ -479,6 +480,7 @@ function lex(src, a = 0, b = src.text.length) {
   const out = [];
   const push = (t, v, i, end) => out.push({ t, v, text: text.slice(i, end), raw: line.slice(from[i], to[end - 1]), from: from[i], to: to[end - 1] });
   let i = a;
+  let pending = null;
   while (i < b) {
     if (/\s/.test(text[i])) { i++; continue; }
     const g = group[i];
@@ -500,6 +502,7 @@ function lex(src, a = 0, b = src.text.length) {
         i += 10;
         continue;
       }
+      if (+when[1] >= 1000) pending = { at: i, from: from[i], to: to[i + 9], tok: text.slice(i, i + 10), y: when[1], m: when[2], d: when[3] };
     }
     let end = i;
     NUM.lastIndex = i;
@@ -514,6 +517,7 @@ function lex(src, a = 0, b = src.text.length) {
       end = i + m[0].length;
       if (type === 'num' && text[end - 1] === '.' && text[end] === '.') end--;
       push(type, type === 'num' ? +text.slice(i, end) : text.slice(i, end), i, end);
+      if (pending && pending.at === i) out[out.length - 1].badDate = pending;
     } else {
       end = i + 1;
       if (i + 1 < b && group[i + 1] === 0 && PAIRS.has(text.slice(i, i + 2))) end = i + 2;
@@ -681,6 +685,7 @@ function parse(tokens, line = 0) {
   const primary = () => {
     const k = tokens[p++];
     if (!k) return fail(k);
+    if (k.t === 'num' && k.badDate) throw new ParseError('E_IMPOSSIBLE_DATE', [k.badDate.from, k.badDate.to], { tok: k.badDate.tok, y: k.badDate.y, m: k.badDate.m, d: k.badDate.d });
     if (k.t === 'num') return node('num', [k.from, k.to], line, k.date ? { v: k.v, text: String(k.v), date: true } : { v: k.v, text: k.text });
     if (op(k, '(')) {
       const a = add();
@@ -2019,6 +2024,10 @@ function core(text, hints) {
     if (e.code === 'E_UNKNOWN_FUNCTION') {
       const w = nearest(e.args.name, functionNames());
       return w ? fix('Use ' + w, i, a, b, w) : null;
+    }
+    if (e.code === 'E_IMPOSSIBLE_DATE') {
+      const spaced = e.args.y + ' - ' + e.args.m + ' - ' + e.args.d;
+      return fix('Write as subtraction: ' + spaced, i, a, b, spaced);
     }
     if (e.code === 'E_TOLERANCE_TWICE') return fix('Delete line', i, 0, lines[i].length, '');
     return null;

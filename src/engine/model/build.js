@@ -178,6 +178,10 @@ function core(text, hints) {
       const w = nearest(e.args.name, functionNames());
       return w ? fix('Use ' + w, i, a, b, w) : null;
     }
+    if (e.code === 'E_IMPOSSIBLE_DATE') {
+      const spaced = e.args.y + ' - ' + e.args.m + ' - ' + e.args.d;
+      return fix('Write as subtraction: ' + spaced, i, a, b, spaced);
+    }
     if (e.code === 'E_TOLERANCE_TWICE') return fix('Delete line', i, 0, lines[i].length, '');
     return null;
   };

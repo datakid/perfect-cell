@@ -9,6 +9,7 @@ const CATALOGUE = {
   E_FUNCTION_ARITY: ['error', a => a.fn + ' takes ' + a.n + ' argument(s)'],
   E_JOIN_WORDS: ['error', a => 'Join words with _: ' + a.a + '_' + a.b],
   E_RESERVED_WORD: ['error', a => '“' + a.w + '” is a keyword'],
+  E_IMPOSSIBLE_DATE: ['error', a => a.tok + ' is not a real date'],
   E_BAD_NUMBER: ['error', a => 'Not a number: ' + a.tok],
   E_UNKNOWN_CHAR: ['error', a => 'Unexpected character “' + a.c + '”'],
   E_EMPTY_SIDE: ['error', a => 'Missing value ' + a.side + ' ' + a.op],
