@@ -41,7 +41,7 @@ test('budget: a number outside 1e4 to 1e10, or not a number, or a second line is
   eq([d.line, d.fix.label], [2, 'Delete line']);
   eq(twice.diagnostics.find(x => x.code === 'E_BUDGET_RANGE'), undefined);
   const range = build('budget 100\nx = ?').diagnostics.find(x => x.code === 'E_BUDGET_RANGE');
-  eq([range.line, range.from, range.to, range.fix], [0, 7, 10, null]);
+  eq([range.line, range.from, range.to, range.fix], [0, 7, 10, { label: 'Use 1e4', line: 0, from: 7, to: 10, insert: '1e4' }]);
   const late = build('budget 1e5\nx = ?\n  budget 2e5  # again').diagnostics.find(x => x.code === 'E_BUDGET_TWICE');
   eq([late.line, late.from, late.to, late.fix.from, late.fix.to], [2, 9, 12, 0, 21]);
 });

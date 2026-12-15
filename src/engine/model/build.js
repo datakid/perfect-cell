@@ -1,5 +1,5 @@
 import { CONST, EXP, FN } from '../constants.js';
-import { diag, errorRow, fix, byChanging, nearest, functionNames } from '../diagnostics.js';
+import { diag, errorRow, fix, byChanging, nearest, functionNames, trailingOperator, extraArguments, withoutGap, reversedRange, nearestLimit } from '../diagnostics.js';
 import { statement } from '../parse/statements.js';
 import { expandPhrases } from '../parse/lexer.js';
 import { RESERVED } from '../parse/phrases.js';
@@ -169,16 +169,42 @@ function core(text, hints) {
     cons.push(...made);
     return { k: 'con', cons: made };
   };
+  const reads = (i, f) => {
+    if (!f || !hints) return f;
+    const next = lines.slice();
+    next[i] = lines[i].slice(0, f.from) + f.insert + lines[i].slice(f.to);
+    return core(next.join('\n'), false).out[i].k === 'err' ? null : f;
+  };
   const fixFor = (e, i) => {
-    const [a, b] = e.s;
-    if (e.code === 'E_MISSING_PAREN') return fix('Insert )', i, a, b, ')');
-    if (e.code === 'E_EXTRA_PAREN' || e.code === 'E_UNKNOWN_CHAR') return fix('Delete', i, a, b, '');
-    if (e.code === 'E_JOIN_WORDS') return fix('Join with _', i, a, b, e.args.a + '_' + e.args.b);
+    const [a, b] = e.s, line = lines[i];
+    if (e.code === 'E_MISSING_PAREN') return reads(i, fix('Insert )', i, a, b, ')'));
+    if (e.code === 'E_EXTRA_PAREN') return reads(i, fix('Delete', i, a, b, ''));
+    if (e.code === 'E_UNKNOWN_CHAR' || e.code === 'E_UNEXPECTED_TOKEN') return reads(i, fix('Delete', i, withoutGap(line, a), b, ''));
+    if (e.code === 'E_JOIN_WORDS') return reads(i, fix('Join with _', i, a, b, e.args.a + '_' + e.args.b));
     if (e.code === 'E_UNKNOWN_FUNCTION') {
       const w = nearest(e.args.name, functionNames());
-      return w ? fix('Use ' + w, i, a, b, w) : null;
+      return w ? reads(i, fix('Use ' + w, i, a, b, w)) : null;
     }
-    if (e.code === 'E_TOLERANCE_TWICE' || e.code === 'E_BUDGET_TWICE') return fix('Delete line', i, 0, lines[i].length, '');
+    if (e.code === 'E_TOLERANCE_TWICE' || e.code === 'E_BUDGET_TWICE') return fix('Delete line', i, 0, line.length, '');
+    if (e.code === 'E_UNFINISHED') {
+      const t = trailingOperator(line, codeEnd(line));
+      return t ? reads(i, fix('Delete ' + t.op, i, t.from, t.to, '')) : null;
+    }
+    if (e.code === 'E_FUNCTION_ARITY') {
+      const r = extraArguments(line, a, b, e.args.n);
+      return r ? reads(i, fix(e.args.got - e.args.n > 1 ? 'Delete the extra arguments' : 'Delete the extra argument', i, r[0], r[1], '')) : null;
+    }
+    if (e.code === 'E_BAD_NUMBER') return /[0-9.]e$/i.test(line.slice(a, b)) ? reads(i, fix('Delete e', i, b - 1, b, '')) : null;
+    if (e.code === 'E_GUESS_NOT_NUMBER') return reads(i, fix('Delete the starting guess', i, withoutGap(line, a), b, ''));
+    if (e.code === 'E_LIST_USE') return reads(i, fix('Use sum(' + e.args.name + ')', i, a, b, 'sum(' + line.slice(a, b) + ')'));
+    if (e.code === 'E_RANGE_BAD') {
+      const r = reversedRange(line.slice(a, b));
+      return r ? reads(i, fix('Use ' + r, i, a, b, r)) : null;
+    }
+    if (e.code === 'E_TOLERANCE_RANGE' || e.code === 'E_BUDGET_RANGE') {
+      const t = e.code === 'E_TOLERANCE_RANGE' ? nearestLimit(line.slice(a, b), 1e-12, 1e-3, '1e-12', '1e-3') : nearestLimit(line.slice(a, b), 1e4, 1e10, '1e4', '1e10');
+      return t ? reads(i, fix('Use ' + t, i, a, b, t)) : null;
+    }
     return null;
   };
   const reserved = i => {
@@ -193,7 +219,7 @@ function core(text, hints) {
   };
   P.forEach((p, i) => {
     let R = { k: p.k };
-    (p.currency || []).forEach(c => note(diag('W_CURRENCY_IGNORED', i, c.from, c.to)));
+    (p.currency || []).forEach(c => note(diag('W_CURRENCY_IGNORED', i, c.from, c.to, {}, fix('Delete ' + lines[i].slice(c.from, c.to), i, c.from, c.to, ''))));
     try {
       if (p.fail) throw p.fail;
       (p.vary || []).forEach(n => S.slot(n, n));
@@ -211,7 +237,7 @@ function core(text, hints) {
       else if (p.k === 'obj') {
         if (p.rel) rel(X[i].rel, i);
         const e = compile(X[i].expr, S, i, known);
-        if (obj) note(diag('W_GOAL_SUPERSEDED', obj.line, obj.span[0], obj.span[1], { n: i + 1 }));
+        if (obj) note(diag('W_GOAL_SUPERSEDED', obj.line, obj.span[0], obj.span[1], { n: i + 1 }, P[obj.line].rel || (P[obj.line].vary || []).length ? null : fix('Delete line', obj.line, 0, lines[obj.line].length, '')));
         obj = { sign: p.dir, f: e.f, ids: e.ids, ast: e.ast, line: i, label: p.label, span: spanOf(X[i].expr) };
         R = { k: 'obj' };
       }
