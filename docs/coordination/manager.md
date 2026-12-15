@@ -29,7 +29,6 @@ Engine paths are under `src/engine/`. Unit tests belong to whoever owns the code
 **L5. The verdict says what happened.** T30, T31, T33, T34. A proven answer does not show "augmented Lagrangian + BFGS" or starting points; its method line names the check that proved it. A sheet with `x in {...}` does not mention whole numbers. "Unique answer." never appears beside "Exactly infeasible".
 One allowed test change, in `tests/browser/legacy-parity.test.mjs` only: before the snapshot and screenshot, remove the `.stat` block and any "N of M starting points reached this value." note from both pages, and add an assertion that `.stat` text still matches the original on unproven and verified sheets.
 
-**L6. `budget N` line.** T35. A labelled partial result and a note naming the budget. Named hooks: the statement itself in `parse/statements.js` and `model/build.js`.
 
 ## sonnet-1
 
@@ -48,12 +47,20 @@ Start N1 once sonnet-3's notes report L0 with a PASS line: merge that commit fro
 
 **W2. Messages are true.** T79–T82. Drop "Strict < and > are treated as ≤ and ≥" now that strict rules are real, keeping "approached, not reached". The whole-number note quotes the user's own rule, not `x < 5`. The footer counts the user's rules, not generated ones. Set spec items 10 and 18 to 0 in `data/spec.js`; the manager says when they return to 1.
 
-**W3. Errors item.** T85, T86. Every `E_` and `W_` code has one fix or a stated reason it cannot. Unknown function and once-used name suggest the nearest real name.
+**W3. Errors item.** T85, T86. The engine already returns each fix with its position (`diagnostic.fix`, from sonnet-3's accepted S4); the page never shows it. Show the fix as a button beside the message and apply it on click. Unknown function and once-used name suggest the nearest real name. Every `E_` and `W_` code with a fix is covered by a browser test that clicks it.
 
 **W4. Units.** T90, T91. `model/units.js` is never imported. Wire it to parse, solve and display per PLAN.md item 8. Existing sheets keep their meaning (`45 chairs` stays a variable).
 
 **W5. Corpus to 300.** At least 10 cases for each of phases 2 to 8; today those gates test almost nothing. Expected values come from hand derivation or the oracle, never from the engine.
 
+## Accepted
+
+- **L6** (sonnet-3, `bd694f1`, on trunk): `budget N` line and the engine side of every error fix (S4). Budget sweep shows only honest partial answers; every old "budget" error stays an error.
+
 ## Returned
 
-Nothing yet.
+- **N2** (sonnet-1, head `fd86e11`, 4 commits behind trunk: merge first). Not accepted yet. Soundness held on my probes: double roots, a root on the box edge and an empty box stay unproven, and multi-root sheets list every root.
+  1. T50: `cos(x) = x` and `x = cos(x)` with a box still read verified. `sin`, `cos` and `exp` need interval versions, which also covers `sin(x) = 0` and `exp(x) = 3x`.
+  2. Speed: `x^2 - 4x + 4 = 0` with `x between 0 and 5` takes about 900 ms, the original 170 ms. A double root makes the search subdivide until its cap. Cap that search near 50 ms of work and settle for verified.
+  Run `review.mjs --task N2` when both are done.
+- **W5** (sonnet-a, head `6e135be`, 4 commits behind trunk). Not accepted yet. 153 cases; I rechecked the 27 new LP and MILP expectations with scipy and found no disagreement. Phases 2, 3, 4, 6, 7 and 8 hold no cases and the gate needs at least 10 each. Stop mutation hardening and start W1.

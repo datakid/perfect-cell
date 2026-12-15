@@ -19,7 +19,8 @@
   {"id": "T31", "task": "L5", "sheet": "price = 12\ncost = 4.50\nunits = 1000 - 60 * price\nprofit = (price - cost) * units\nmaximize profit by changing price", "badge": "proven", "notText": "BFGS|starting points"},
   {"id": "T33", "task": "L5", "sheet": "x in {1, 3, 7, 12}\nmaximize x\nx <= 10", "notText": "Whole numbers"},
   {"id": "T34", "task": "L5", "golden": "tol4", "notBoth": ["Unique answer", "Exactly infeasible"]},
-  {"id": "T35", "task": "L6", "sheet": "budget 1\nx, y are whole\n3x + 5y <= 17\nx >= 0\ny >= 0\nmaximize 2x + 3y", "notice": "^$", "badge": "^(?!.*\\bproven)", "textMatch": "[Bb]udget"},
+  {"id": "T35", "task": "L6", "golden": "det-knapsack", "prefix": "budget 10000\n", "notice": "^$", "badge": "^(?!.*\\bproven)", "textMatch": "[Bb]udget"},
+  {"id": "T36", "task": "L6", "sheet": "budget 5\nx = 1", "notice": "Budget must be"},
   {"id": "T40", "task": "N1", "golden": "adv-002", "badge": "\\bproven", "answers": "(^|\\|)x 0( |\\||$)"},
   {"id": "T41", "task": "N1", "sheet": "y <= min(x, 5000)\nx <= 100000\nmaximize y", "answers": "(^|\\|)x (5,000|100,000)( |\\||$)"},
   {"id": "T42", "task": "N1", "golden": "adv-001", "answers": "(^|\\|)x 5,000( |\\||$)"},
@@ -50,5 +51,5 @@
   "src/engine/classify/convexity.js": "N3",
   "src/engine/model/units.js": "W4"
 },
- "closed": []
+ "closed": ["L6"]
 }

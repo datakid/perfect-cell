@@ -117,7 +117,8 @@ async function screenStage() {
   const cases = [];
   const only = quick && task ? truth.cases.filter(c => c.task === task || truth.closed.includes(c.task)) : truth.cases;
   for (const c of only) {
-    const text = c.sheet ?? (c.gen ? generate(c.gen) : golden[c.golden]);
+    const body = c.sheet ?? (c.gen ? generate(c.gen) : golden[c.golden]);
+    const text = body === undefined ? undefined : (c.prefix ?? '') + body;
     if (text === undefined) { failures.push('TRUTH ' + c.id + ' sheet not found'); continue; }
     const times = c.fast ? 3 : 1;
     const y = await answer(b, text, times), v = y.view, why = [];
