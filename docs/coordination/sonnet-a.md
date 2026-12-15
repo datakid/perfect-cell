@@ -129,3 +129,11 @@ Update: p1.s9 is done and green on `sonnet-a` (phase 1 gate, `PHASE` 1, mutants 
 - Rule 11: removed lexer line `if (+when[1] >= 1000) pending = ...`, 3 tests in `tests/unit/dates.test.mjs` failed.
 - Changed test `dates.test.mjs` "impossible date is left as arithmetic" (the old behaviour is what T70 replaces). W1 cases are unit tests: corpus-wide legacy comparison tests reject sheets that differ by design.
 - Files: `parse/lexer.js`, `parse/parser.js`, `diagnostics.js`, `model/build.js`, `tests/unit/dates.test.mjs`, `dist`. Earlier A3/A4 entries superseded by the new board.
+
+## W2 (sonnet-a)
+
+- head `c7e8a9e`: `REVIEW task=W2 head=c7e8a9e tree=clean gate=ok compare=ok browser=34/34 task-truth=4/4 all-truth=6/37 dead=9 corpus=153 RESULT=PASS`
+- Break-it (build): whole-number strict rules `x > 3`, `x < 5`, `x < 5.5`, `-x < -3`, `x > -2.5`, `x > 1/3`, `x > (1 + 2)`, `x > 3.0`, `x + 1 > 3`, `2 * x < 7`, `x + y < 10.5`, `x > y`, `0 < x` with `x < 5.5` (two notes), phrase `x is more than 3`, trailing `# comment`, odd spacing, `x > 3` twice, `1000000 * x > 2500000.5`; set sheet footer `1 rule`; `between` still counts as written. All notes quote the user's rule and a true reading.
+- Rule 11: removed `cons.slice(before).forEach(c => { c.gen = true; })`, `tests/unit/messages.test.mjs` failed; replaced `M.cons.filter(c => !c.gen).length` with `M.cons.length` in `ui/verdict.js`, `tests/browser/diagnostics-ui.test.mjs` failed.
+- Test change, manager to confirm: `diagnostics-ui.test.mjs` required the page to show "Strict < and > are treated as ≤ and ≥."; it now requires its absence (T80, T82), and checks the new whole-number note and the footer. `I_STRICT_AS_NONSTRICT` stays in `diagnostics` (locked tests pin its code and message) but `ui/verdict.js` no longer lists it.
+- Files: `model/build.js`, `diagnostics.js`, `ui/verdict.js`, `data/spec.js`, `tests/unit/messages.test.mjs`, `tests/browser/diagnostics-ui.test.mjs`, `dist`.
