@@ -121,3 +121,11 @@ Update: p1.s9 is done and green on `sonnet-a` (phase 1 gate, `PHASE` 1, mutants 
 ## A5 (sonnet-a)
 
 - trunk `12ede4e` (merged into `sonnet-a`): only phase 1 exists, `CHECK phase=1 ... corpus=148/148 ... RESULT=PASS`. No newer head announced. Waiting for the next one.
+
+## W1 (sonnet-a)
+
+- head `dcbf303`: `REVIEW task=W1 head=dcbf303 tree=clean gate=ok compare=ok browser=34/34 task-truth=2/2 all-truth=2/37 dead=9 corpus=153 RESULT=PASS`
+- Break-it (build / original): `2026-02-30`, `-04-31`, `-06-31`, `-00-10`, `-12-32`, `2100-02-29`, `d = 2026-02-28 + 2026-02-30`, `x = 2026-02-30 + 1`, bare `2026-02-30`, `x >= 2026-02-30` in a rule, `a = 2026-02-30 - 2026-13-01`, trailing `# note` all E_IMPOSSIBLE_DATE with fix `2026 - 02 - 30` / original silent arithmetic. Unchanged: `2000-02-29` date, `2026-2-30`, `12026-02-30`, `2026-02-300`, `a-3-1`, spaced form, date in comment.
+- Rule 11: removed lexer line `if (+when[1] >= 1000) pending = ...`, 3 tests in `tests/unit/dates.test.mjs` failed.
+- Changed test `dates.test.mjs` "impossible date is left as arithmetic" (the old behaviour is what T70 replaces). W1 cases are unit tests: corpus-wide legacy comparison tests reject sheets that differ by design.
+- Files: `parse/lexer.js`, `parse/parser.js`, `diagnostics.js`, `model/build.js`, `tests/unit/dates.test.mjs`, `dist`. Earlier A3/A4 entries superseded by the new board.
