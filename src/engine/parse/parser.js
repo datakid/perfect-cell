@@ -96,7 +96,7 @@ export function parse(tokens, line = 0) {
         if (prev.t === 'num' && k.t === 'name' && /^e$/i.test(k.text) && prev.to === k.from) throw new ParseError('E_BAD_NUMBER', [prev.from, k.to], { tok: prev.raw + k.raw, why: 'exponent' });
         const callLike = op(k, '(') && prev.t === 'name' && prev.to === k.from && a.t === 'name';
         const b = power();
-        a = node('mul', [a.s[0], b.s[1]], line, callLike ? { a, b, implicit: true, callLike: true } : { a, b, implicit: true });
+        a = node('mul', [a.s[0], b.s[1]], line, callLike ? { a, b, implicit: true, callLike: true } : { a, b, implicit: true, after: prev.t === 'num' ? 'num' : op(prev, ')') ? 'paren' : null });
         continue;
       }
       break;

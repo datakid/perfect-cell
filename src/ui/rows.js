@@ -20,6 +20,7 @@ function unknownHtml(view) {
 function cell(view) {
   switch (view.k) {
     case 'def':
+      if (view.unit) return val(view.shown, 'v') + ' <span class="u">' + esc(view.unit) + '</span>';
       return view.date ? '<span class="v" data-c="' + view.value + '">' + dayText(view.value) + '</span>' : val(view.value, 'v');
     case 'val':
       return val(view.value, 'v');

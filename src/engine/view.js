@@ -1,3 +1,4 @@
+import { unitView } from './model/unit-check.js';
 import { children } from './parse/ast.js';
 const GOOD = ['solved', 'optimal', 'calc'];
 const PLOTTED = ['solved', 'optimal', 'infeasible'];
@@ -72,6 +73,12 @@ function lineView(M, R, row, i, good) {
   }
 }
 
+export function unitFor(M, slot, value) {
+  if (!M.units) return null;
+  const v = unitView(M.units.dims.get(slot), M.units.lit.get(slot));
+  return v ? { unit: v.unit, shown: value / v.factor } : null;
+}
+
 export function lineViews(M, R) {
   const good = GOOD.includes(R.status);
   const marks = new Map();
@@ -80,7 +87,9 @@ export function lineViews(M, R) {
     for (const line of R.conflict.lines) marks.set(line, 'conflict');
   }
   return M.out.map((row, i) => {
-    const view = lineView(M, R, row, i, good);
+    const base = lineView(M, R, row, i, good);
+    const u = base.k === 'def' ? unitFor(M, row.slot, base.value) : null;
+    const view = u ? { ...base, unit: u.unit, shown: u.shown } : base;
     const warning = M.diagnostics.find(d => d.line === i && d.severity === 'warning');
     const marked = warning ? { ...view, diag: warning } : view;
     return marks.has(i) ? { ...marked, mark: marks.get(i) } : marked;

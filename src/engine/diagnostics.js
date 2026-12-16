@@ -22,6 +22,11 @@ const CATALOGUE = {
   E_RANGE_BAD: ['error', () => 'A range needs whole numbers, first to last, at most 10000 long'],
   E_TOLERANCE_RANGE: ['error', () => 'Tolerance must be a number from 1e-12 to 1e-3'],
   E_DATE_INVALID: ['error', a => 'Not a calendar date: ' + a.tok],
+  E_UNIT_MISMATCH: ['error', a => 'Cannot combine ' + (a.a || 'a plain number') + ' and ' + (a.b || 'a plain number')],
+  E_UNIT_FUNCTION: ['error', a => a.fn + ' needs a plain number, got ' + a.dim],
+  E_UNIT_POWER: ['error', a => 'Cannot raise ' + (a.dim || 'a plain number') + ' to this power'],
+  W_UNIT_SHADOWED: ['warning', a => a.u + ' is a name here, not a unit'],
+  I_UNIT_READ: ['info', a => a.u + ' read as ' + a.name + '. Write ' + a.num + ' * ' + a.u + ' to use it as a name'],
   E_TOLERANCE_TWICE: ['error', a => 'Tolerance already set on line ' + a.n],
   E_BUDGET_RANGE: ['error', () => 'Budget must be a number from 1e4 to 1e10'],
   E_BUDGET_TWICE: ['error', a => 'Budget already set on line ' + a.n],
@@ -39,6 +44,7 @@ const CATALOGUE = {
 export const CODES = Object.keys(CATALOGUE);
 
 export const FIXES = {
+  E_UNIT_MISMATCH: 'If the right operand is a single-letter unit after a number, insert * before it.',
   E_UNEXPECTED_TOKEN: 'Delete the token, when the line then reads.',
   E_UNFINISHED: 'Delete a dangling + - * / ^ at the end, when the line then reads. Any other ending needs a value that cannot be guessed.',
   E_MISSING_PAREN: 'Insert ) at the end of the expression.',
@@ -63,6 +69,9 @@ export const FIXES = {
 };
 
 export const NO_FIX = {
+  E_UNIT_FUNCTION: 'The argument has to lose its unit, and which way to do that is the writer’s choice.',
+  E_UNIT_POWER: 'A dimensioned value cannot take this power, so the expression has to change.',
+  W_UNIT_SHADOWED: 'Renaming the name or reading it as a unit both change the meaning.',
   E_EMPTY_SIDE: 'The missing value is the writer’s to supply and cannot be guessed.',
   E_SET_VALUES: 'Which numbers the set should hold is the writer’s choice.',
   E_IF_CONDITION: 'Which comparison or which else-value was meant cannot be known.',
