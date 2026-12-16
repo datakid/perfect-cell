@@ -152,3 +152,11 @@ Update: p1.s9 is done and green on `sonnet-a` (phase 1 gate, `PHASE` 1, mutants 
 - Compare fails on 1 `NEW` line: `milp-021 notes`, original "across 1 sub-problems", build "across 1 sub-problem" (T83, intended). Manager: add `milp-021` to `accepted.json`.
 - W3 page changes are back on top (revert of `e1d7c54`). Full stack still has the 5 W3 notice lines plus `milp-021`.
 - Test changes to confirm: `tests/props/build.test.mjs` treats legacy "1 sub-problems" as "1 sub-problem" (two normalisation sites; `tools/snapshot.mjs` is locked). `numeric-path.js` ("found by branch and bound across N sub-problems") has the same plural, sonnet-1's file.
+
+## W1b (sonnet-a)
+
+- head `a1fc8b1`: `REVIEW task=W1b head=a1fc8b1 tree=clean gate=ok compare=FAIL browser=42/42 task-truth=2/2 all-truth=13/42 dead=9 corpus=153 RESULT=FAIL`. Compare lists only the 6 known intended lines (5 W3 notice lines, `milp-021` plural); W1b adds none.
+- `d = 2026-12-31 + 1` prints `2027-01-01` in the answer panel (the rows already did); `I_DATE_READ` ("2026-12-31 read as a date") on the first date literal of defs, rules, goals and bare lines, listed under the other info notes. Date minus date prints days.
+- Break-it (18 sheets): `+ 1`, `+ 30`, leap `2028-02-28 + 1`, `2027-02-28 + 1`, `- 1`, `2026-01-31 + 30`, bare date, `* 2` and date + date (plain number, as CONTRACTS), via a name `+ s`, chained `e = d + 1`, `n = d - 2026-12-01`, `+ 0.5` (shows the day), in a goal, `2100-02-28 + 1`, `1999-12-31 + 1`, bare `2026-12-31 + 1` (plain number, only definitions print as dates).
+- Tests: `tests/browser/dates-ui.test.mjs` (answer panel date and days), `tests/unit/dates.test.mjs` (note once, none for spaced or comment dates).
+- Files: `model/build.js`, `diagnostics.js`, `ui/verdict.js`, `ui/rows.js`, `ui/format.js` (`dayText` moved), two test files, `dist`.
