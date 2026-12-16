@@ -289,7 +289,7 @@ function core(text, hints) {
   let unk = S.names.map((_, s) => s).filter(s => !defs.has(s));
   unk = [...unk.filter(s => !hidden.has(s)), ...unk.filter(s => hidden.has(s))];
   const run = x => { const E = new Float64Array(N); for (let i = 0; i < unk.length; i++) E[unk[i]] = x[i]; for (const d of order) E[d.slot] = d.f(E); return E; };
-  const holds = (c, E) => { const d = (c.l(E) - c.r(E)) * c.s; return c.op === '=' ? Math.abs(d) <= tol.audit : (c.op === '<' ? d : -d) <= tol.audit; };
+  const holds = (c, E, strictly = false) => { const d = (c.l(E) - c.r(E)) * c.s; if (c.op === '=') return Math.abs(d) <= tol.audit; const v = c.op === '<' ? d : -d; return strictly && c.strict && !c.tightened ? v < -Math.min(tol.audit, 1e-9) : v <= tol.audit; };
   if (!unk.length && (obj || cons.length)) {
     const seen = new Set(), walk = s => { if (seen.has(s)) return; seen.add(s); const d = defs.get(s); d && d.ids.forEach(walk); };
     [...cons, ...(obj ? [obj] : [])].forEach(c => c.ids.forEach(walk));

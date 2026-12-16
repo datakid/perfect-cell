@@ -8,7 +8,7 @@ const WAS = 1e-9;
 function constraintView(M, E, c) {
   const l = c.l(E);
   const r = c.r(E);
-  const ok = M.holds(c, E);
+  const ok = M.holds(c, E, true);
   return { l, r, op: c.op, ok, tight: Boolean(ok && c.op !== '=' && Math.abs(l - r) * c.s < TIGHT && M.unk.length) };
 }
 

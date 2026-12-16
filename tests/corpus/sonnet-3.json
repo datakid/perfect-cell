@@ -1,0 +1,116 @@
+[
+  {
+    "id": "strict-100",
+    "phase": 1,
+    "family": "strict",
+    "sheet": "x > 3\nx <= 3",
+    "expect": "infeasible",
+    "trust": "verified",
+    "source": "hand: x must exceed 3 and be at most 3"
+  },
+  {
+    "id": "strict-101",
+    "phase": 1,
+    "family": "strict",
+    "sheet": "a + b > 10\na <= 5\nb <= 5",
+    "expect": "infeasible",
+    "trust": "verified",
+    "source": "hand: a+b is at most 10, so never above it"
+  },
+  {
+    "id": "strict-102",
+    "phase": 1,
+    "family": "strict",
+    "sheet": "maximize x\nx > 5\nx < 5",
+    "expect": "infeasible",
+    "trust": "verified",
+    "source": "hand: no value is both above and below 5"
+  },
+  {
+    "id": "strict-103",
+    "phase": 1,
+    "family": "strict",
+    "sheet": "x = ?\nx > 100",
+    "expect": "solved",
+    "trust": "verified",
+    "source": "hand: any value above 100, 100 itself fails"
+  },
+  {
+    "id": "strict-104",
+    "phase": 1,
+    "family": "strict",
+    "sheet": "x > 3\nx = 3",
+    "expect": "false",
+    "source": "hand: 3 is not above 3"
+  },
+  {
+    "id": "strict-105",
+    "phase": 1,
+    "family": "strict",
+    "sheet": "maximize x\nx < 5",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 5
+    },
+    "f": 5,
+    "source": "hand: supremum 5, approached not reached"
+  },
+  {
+    "id": "strict-106",
+    "phase": 1,
+    "family": "strict",
+    "sheet": "x^2 < 0\nx = ?",
+    "expect": "infeasible",
+    "trust": "unproven",
+    "source": "hand: a square is never negative"
+  },
+  {
+    "id": "strict-108",
+    "phase": 1,
+    "family": "strict",
+    "sheet": "minimize x + y\nx > 1\ny > 1\nx + y < 2",
+    "expect": "infeasible",
+    "trust": "verified",
+    "source": "hand: x+y is above 2 and below 2"
+  },
+  {
+    "id": "strict-109",
+    "phase": 1,
+    "family": "strict",
+    "sheet": "x + y = 10\nx > 5\ny > 5",
+    "expect": "infeasible",
+    "trust": "verified",
+    "source": "hand: x and y both above 5 sum above 10"
+  },
+  {
+    "id": "strict-110",
+    "phase": 1,
+    "family": "strict",
+    "sheet": "x + y = 10\nx > 4\ny > 4",
+    "expect": "solved",
+    "trust": "verified",
+    "source": "hand: x = 5, y = 5 is strictly inside"
+  },
+  {
+    "id": "strict-111",
+    "phase": 1,
+    "family": "strict",
+    "sheet": "3 > 3",
+    "expect": "false",
+    "source": "hand: 3 is not above 3"
+  },
+  {
+    "id": "strict-113",
+    "phase": 1,
+    "family": "strict",
+    "sheet": "minimize x\nx > 2\nx <= 9",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 2
+    },
+    "f": 2,
+    "source": "hand: infimum 2, approached not reached"
+  }
+]
