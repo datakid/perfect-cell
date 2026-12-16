@@ -215,10 +215,6 @@ footer span:before{content:"";display:inline-block;width:5px;height:5px;margin-r
 .t.iv{color:var(--mute);background:var(--rule)}
 button.fix{display:block;margin-top:12px;font:500 12.5px var(--mono);color:var(--acc);background:var(--acc2);border:1px solid var(--acc);border-radius:2px;padding:7px 11px;cursor:pointer;text-align:left}
 button.fix:hover{background:var(--card)}
-.nofix{margin-top:8px;font-size:12.5px;color:var(--mute)}
-.fixes{margin-top:14px}
-.fixrow{margin-bottom:10px}
-.fixline{display:block;font-size:12.5px;color:var(--mute)}
 [data-skin=soft] button.fix{border-radius:8px}
 [data-skin=soft] .t.cx,[data-skin=soft] .t.iv{font:600 10px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase}
 .nums .cx{opacity:1;color:var(--bad);font-weight:700}
@@ -5707,7 +5703,6 @@ const __m_ui_verdict = (() => {
 'use strict';
 const { $, esc } = __m_ui_dom;
 const { fmt } = __m_ui_format;
-const { NO_FIX } = __m_engine_diagnostics;
 const { plotHtml } = __m_ui_plot;
 const HEAD = {
   empty: ['Empty', 'One statement per line.'],
@@ -5723,20 +5718,6 @@ const HEAD = {
 const STOP = ['Stopped at the budget', 'No answer fit every rule before the budget ran out. Raise the number on the budget line or remove the line.'];
 const TRUST = { exact: ['proven exact', 'Exact method.'], enclosed: ['proven enclosed', 'Bounds are proven.'], verified: ['verified', 'Rechecked at these values.'], unproven: ['unproven', 'Local search, not guaranteed.'] };
 let vkey;
-
-function fixHtml(d, M) {
-  if (d.fix) {
-    const f = d.fix;
-    return '<button class="fix" data-line="' + f.line + '" data-from="' + f.from + '" data-to="' + f.to + '" data-insert="' + esc(f.insert) + '" data-old="' + esc(M.lines[f.line].slice(f.from, f.to)) + '">' + esc(f.label) + '</button>';
-  }
-  return '<div class="nofix">No automatic fix: ' + esc(NO_FIX[d.code] || 'more than one repair reads correctly, so the choice is yours.') + '</div>';
-}
-
-function fixesHtml(M) {
-  const items = M.diagnostics.filter(d => d.severity === 'warning');
-  if (!items.length) return '';
-  return '<div class="fixes">' + items.map(d => '<div class="fixrow"><span class="fixline">Line ' + (d.line + 1) + ': ' + esc(d.message) + '</span>' + fixHtml(d, M) + '</div>').join('') + '</div>';
-}
 
 const INFO_ORDER = ['I_STRICT_INTEGER', 'I_AUTO_FREE', 'I_CYCLE_AS_EQUATION'];
 
@@ -5779,7 +5760,6 @@ function verdict(M, SOL, pv, plot) {
     const f = S.conflict.fix;
     verdictHtml += '<button class="fix" data-line="' + f.line + '" data-from="' + f.from + '" data-to="' + f.to + '" data-insert="' + esc(f.insert) + '" data-old="' + esc(M.lines[f.line].slice(f.from, f.to)) + '">Try it: ' + esc(f.label) + '</button>';
   }
-  verdictHtml += fixesHtml(M);
   const userRules = M.cons.filter(c => !c.gen).length;
   if (S.method) verdictHtml += '<div class="stat">' + n + ' unknown' + (n === 1 ? '' : 's') + ' · ' + userRules + ' rule' + (userRules === 1 ? '' : 's') + ' · ' + S.runs + ' run' + (S.runs === 1 ? '' : 's') + ' · miss ' + S.resid.toExponential(1) + '<br>' + S.method + '</div>';
   const vb = $('vbody'), key = st + [S.f, ...S.E].map(fmt);
@@ -5797,7 +5777,7 @@ if (typeof document !== 'undefined') {
     ed.dispatchEvent(new Event('input', { bubbles: true }));
   });
 }
-return { fixHtml, verdict };
+return { verdict };
 })();
 const __m_ui_menus = (() => {
 'use strict';
@@ -6797,7 +6777,7 @@ const { $, store, esc, toast, copy } = __m_ui_dom;
 const { tint, play } = __m_ui_icon;
 const { ed, highlightHtml, numbersHtml, chipsHtml, caret } = __m_ui_editor;
 const { row, rowsHtml } = __m_ui_rows;
-const { verdict, fixHtml } = __m_ui_verdict;
+const { verdict } = __m_ui_verdict;
 const { menu } = __m_ui_menus;
 const { createSolverClient, makeWorker, FALLBACK_NOTE, FALLBACK_TEXT } = __m_ui_solver_client;
 const { initSpec } = __m_ui_spec_dialog;
@@ -6806,10 +6786,9 @@ let M, RM, SOL, LV, PLOT, RT, pending, sheet, timer, p7, rowsH = [], pv = 0, not
 
 const workText = work => Math.round(work / 1e6) + ' million work units';
 
-function banner(text, extra) {
+function banner(text) {
   $('notice').hidden = false;
-  if (extra) $('notice').innerHTML = esc(text) + extra;
-  else $('notice').textContent = text;
+  $('notice').textContent = text;
 }
 
 function paint() {
@@ -6848,8 +6827,7 @@ function run() {
     client.cancel();
     rowsH = M.out.map((R, i) => R.k === 'err' ? '<span class="e">' + esc(R.err) + '</span>' : rowsH[i] || '');
     $('res').innerHTML = rowsHtml(rowsH);
-    const bad = M.diagnostics.find(d => d.severity === 'error' && d.line === M.err);
-    banner('Line ' + (M.err + 1) + ': ' + M.out[M.err].err + '.' + (SOL ? ' Last good answer shown.' : ''), bad ? fixHtml(bad, M) : '');
+    banner('Line ' + (M.err + 1) + ': ' + M.out[M.err].err + '.' + (SOL ? ' Last good answer shown.' : ''));
     $('verdict').classList.add('stale'); p7.updated(M, SOL); return;
   }
   pending = M;
