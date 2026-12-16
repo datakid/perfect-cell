@@ -197,3 +197,12 @@ test('an unbounded sheet with a strict edge shows a witness inside it and keeps 
   ok(R.x[0] > 1);
   ok(lineViews(M, R).filter(v => v.cons).every(v => v.cons.every(c => c.ok)));
 });
+
+test('the rows of an approached supremum are read at the limit, the rows of any other answer strictly', () => {
+  const edge = run('x is less than 7\nmaximize x');
+  eq([edge.R.status, edge.R.attained], ['optimal', false]);
+  const ticks = r => lineViews(r.M, r.R).filter(v => v.cons).flatMap(v => v.cons.map(c => c.ok));
+  eq(ticks(edge), [true]);
+  const shut = run('x > 3\nx <= 3');
+  eq(ticks(shut), [false, true]);
+});

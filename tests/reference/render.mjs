@@ -9,7 +9,7 @@ function cell(R, i, good, M, SOL) {
   if (R.k === 'decl') return '<span class="m" style="margin:0">' + R.tag + '</span>';
   if (R.k === 'obj') return M.obj && M.obj.line === i ? '<span class="o" data-c="' + SOL.f + '">' + (M.obj.sign < 0 ? '▲ ' : '▼ ') + fmt(SOL.f) + '</span>' : '<span class="m" style="margin:0">superseded</span>';
   if (R.k === 'unk') { const v = E[R.slot]; return SOL.status === 'free' || !M.uset.has(R.slot) && !good ? '<span class="v">?</span>' : '<span class="s" data-c="' + v + '">' + (good ? '→ ' : '≈ ') + fmt(v) + '</span>' + (R.was != null && Math.abs(R.was - v) > 1e-9 * (1 + Math.abs(v)) ? '<span class="m">was ' + fmt(R.was) + '</span>' : ''); }
-  if (R.k === 'con') return R.cons.map(c => { const l = c.l(E), r = c.r(E), ok = M.holds(c, E, true), tight = ok && c.op !== '=' && Math.abs(l - r) * c.s < 1e-6 && M.unk.length; return '<span class="' + (ok ? 'ok' : 'bad') + '">' + (ok ? '✓ ' : '✗ ') + fmt(l) + ' ' + { '=': '=', '<': '≤', '>': '≥' }[c.op] + ' ' + fmt(r) + '</span>' + (tight ? '<span class="t">tight</span>' : ''); }).join(' ');
+  if (R.k === 'con') return R.cons.map(c => { const l = c.l(E), r = c.r(E), ok = M.holds(c, E, SOL.attained !== false), tight = ok && c.op !== '=' && Math.abs(l - r) * c.s < 1e-6 && M.unk.length; return '<span class="' + (ok ? 'ok' : 'bad') + '">' + (ok ? '✓ ' : '✗ ') + fmt(l) + ' ' + { '=': '=', '<': '≤', '>': '≥' }[c.op] + ' ' + fmt(r) + '</span>' + (tight ? '<span class="t">tight</span>' : ''); }).join(' ');
   return '';
 }
 
