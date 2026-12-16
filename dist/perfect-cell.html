@@ -2790,7 +2790,7 @@ function core(text, hints) {
   if (obj && obj.ast) walk(obj.ast, spot);
   for (const r of out) if (r && r.k === 'val' && r.ast) walk(r.ast, spot);
   if (firstDate) note(diag('I_DATE_READ', firstDate.line, firstDate.s[0], firstDate.s[1], { text: lines[firstDate.line].slice(firstDate.s[0], firstDate.s[1]) }));
-  const holds = (c, E) => { const d = (c.l(E) - c.r(E)) * c.s; return c.op === '=' ? Math.abs(d) <= tol.audit : (c.op === '<' ? d : -d) <= tol.audit; };
+  const holds = (c, E, strictly = false) => { const d = (c.l(E) - c.r(E)) * c.s; if (c.op === '=') return Math.abs(d) <= tol.audit; const v = c.op === '<' ? d : -d; return strictly && c.strict && !c.tightened ? v < -Math.min(tol.audit, 1e-9) : v <= tol.audit; };
   if (!unk.length && (obj || cons.length)) {
     const seen = new Set(), walk = s => { if (seen.has(s)) return; seen.add(s); const d = defs.get(s); d && d.ids.forEach(walk); };
     [...cons, ...(obj ? [obj] : [])].forEach(c => c.ids.forEach(walk));
@@ -5073,6 +5073,120 @@ function numericPath(M, R, fin) {
 }
 return { numericPath };
 })();
+const __m_engine_solvers_strict = (() => {
+'use strict';
+const { Q } = __m_engine_num_rational;
+const { Budget } = __m_engine_budget;
+const { note } = __m_engine_notes;
+const { exactProblem, solveExact, proveWhole, verifyFeasible } = __m_engine_solvers_lp_exact;
+const { numericPath } = __m_engine_solvers_numeric_path;
+const ZERO = Q.from(0);
+const ONE = Q.from(1);
+const WORK = 3e7;
+const MARGINS = [1e-3, 1e-4, 1e-5];
+
+const open = c => c.strict && !c.tightened;
+
+const dot = (a, x) => a.reduce((s, v, j) => (Q.isZero(v) ? s : Q.add(s, Q.mul(v, x[j]))), ZERO);
+
+const parse = text => {
+  const [p, q = '1'] = text.split('/');
+  return Q.ratio(BigInt(p), BigInt(q));
+};
+
+const rounded = (q, places) => {
+  const scale = 10n ** BigInt(places);
+  const twice = 2n * q.n * scale + (q.n >= 0n ? q.d : -q.d);
+  return Q.ratio(twice / (2n * q.d), scale);
+};
+
+const room = (problem, rows, x) => verifyFeasible(problem, x) && rows.every(i => {
+  const r = problem.rows[i];
+  const used = dot(r.a, x);
+  return Q.sign(r.op === '<=' ? Q.sub(r.b, used) : Q.sub(used, r.b)) > 0;
+});
+
+function lifted(problem, rows) {
+  const n = problem.n;
+  return {
+    n: n + 1,
+    rows: problem.rows.map((r, i) => ({ a: [...r.a, rows.includes(i) ? (r.op === '<=' ? ONE : Q.neg(ONE)) : ZERO], op: r.op, b: r.b })),
+    lo: [...problem.lo, null],
+    hi: [...problem.hi, ONE],
+    c: [...Array(n).fill(ZERO), Q.neg(ONE)]
+  };
+}
+
+function strictRoom(M, point) {
+  const rows = M.cons.flatMap((c, i) => (open(c) ? [i] : []));
+  const base = exactProblem(M);
+  if (!rows.length || !base || base.inexact) return null;
+  const n = base.n;
+  const problem = lifted(base, rows);
+  const budget = new Budget(WORK);
+  let best;
+  try {
+    if (M.ints.length) {
+      const proof = point ? proveWhole(problem, M.ints, point, budget) : null;
+      if (!proof || !proof.x) return null;
+      best = proof.x.map(parse);
+    } else {
+      const found = solveExact(problem, budget);
+      if (found.status !== 'optimal') return null;
+      best = found.x;
+    }
+  } catch (e) {
+    if (e instanceof RangeError) return null;
+    throw e;
+  }
+  if (Q.sign(best[n]) <= 0) return { empty: true };
+  const exact = best.slice(0, n);
+  for (let places = 0; places <= 9; places++) {
+    const x = exact.map(v => rounded(v, places));
+    if (room(base, rows, x)) return { empty: false, x: x.map(v => Q.toNumber(v)) };
+  }
+  return { empty: false, x: exact.map(v => Q.toNumber(v)) };
+}
+
+const shifted = (c, margin) => ({ ...c, r: c.op === '<' ? E => c.r(E) - margin / c.s : E => c.r(E) + margin / c.s });
+
+function nearInterior(M) {
+  for (const margin of MARGINS) {
+    const clone = Object.assign(Object.create(M), { cons: M.cons.map(c => (open(c) ? shifted(c, margin) : c)), obj: null });
+    const R = { alts: [], notes: [], nodes: 0, runs: 0, work: 0, limit: Infinity, stopped: null };
+    const found = numericPath(clone, R, (status, x) => ({ status, x }));
+    const E = M.run(found.x);
+    if (M.cons.every(c => M.holds(c, E, true))) return found.x;
+  }
+  return null;
+}
+
+const lineList = lines => (lines.length === 1 ? 'line ' + lines[0] : 'lines ' + lines.slice(0, -1).join(', ') + ' and ' + lines[lines.length - 1]);
+
+const edge = (M, c, E) => {
+  const d = (c.l(E) - c.r(E)) * c.s;
+  return c.op === '=' || Math.abs(d) <= 1e-7 || (c.strict && !c.tightened && !M.holds(c, E, true));
+};
+
+function settleStrict(M, status, x) {
+  const E = M.run(x);
+  const rules = M.cons.filter(open);
+  if (!rules.length || rules.every(c => M.holds(c, E, true))) return null;
+  const lines = list => [...new Set(list.map(c => c.line + 1))].sort((a, b) => a - b);
+  const tight = lines(M.cons.filter(c => edge(M, c, E)));
+  const broken = lines(rules.filter(c => !M.holds(c, E, true)));
+  const exact = strictRoom(M, x);
+  if (exact) {
+    if (exact.empty) return { status: 'infeasible', x, notes: [note('N_STRICT_EMPTY', 'No value satisfies ' + lineList(tight) + ' together: the strict rule on ' + lineList(broken) + ' leaves only the boundary.')] };
+    return { status, x: status === 'optimal' ? x : exact.x, notes: [] };
+  }
+  const found = nearInterior(M);
+  if (M.obj) return found ? null : { status, x, notes: [note('N_STRICT_UNCONFIRMED', 'Could not confirm that the strict rule on ' + lineList(broken) + ' leaves any room. The goal value is a limit that may not be reached.')] };
+  if (found) return { status, x: found, notes: [] };
+  return { status: 'infeasible', x, notes: [note('N_STRICT_NONE', 'No value was found where the strict rule on ' + lineList(broken) + ' holds strictly. It may leave only the boundary.')] };
+}
+return { strictRoom, nearInterior, settleStrict };
+})();
 const __m_engine_analysis_infeasible = (() => {
 'use strict';
 const { Q } = __m_engine_num_rational;
@@ -5711,9 +5825,11 @@ const { meterWork, Budget } = __m_engine_budget;
 const { exactProblem, exactQuadratic, solveExact, certificateOf, proveWhole } = __m_engine_solvers_lp_exact;
 const { solveQP } = __m_engine_solvers_qp;
 const { numericPath } = __m_engine_solvers_numeric_path;
+const { settleStrict } = __m_engine_solvers_strict;
 const { Q } = __m_engine_num_rational;
 const { analyse } = __m_engine_analysis_report;
 const EXACT_WORK = 3e7;
+const ANSWER_NOTES = new Set(['N_UNIQUE', 'N_MANY', 'N_UNDERDETERMINED', 'N_STARTS_AGREE', 'N_WHOLE_PROVEN', 'N_WHOLE_FOUND', 'N_WHOLE_CUT']);
 
 const WHOLE_WORK = 2.5e6;
 const WHOLE_NODES = 1000;
@@ -5763,11 +5879,23 @@ function solve(M, options = {}) {
       const none = status === 'infeasible' && !R.proof;
       R.notes.push(note(none ? 'N_BUDGET_NONE' : 'N_BUDGET', 'Stopped at the budget on line ' + (M.budget.line + 1) + ' in the ' + R.stopped + (none ? ' before any answer fit every rule. This does not show that none exists.' : '. The answer is the best found so far.')));
     }
+    const settled = status === 'solved' || status === 'optimal' || status === 'unbounded' ? settleStrict(M, status, x) : null;
+    if (settled) {
+      status = settled.status;
+      x = settled.x;
+      if (status === 'infeasible') {
+        R.notes = R.notes.filter(k => !ANSWER_NOTES.has(k.code));
+        R.ranges = null;
+        R.unique = undefined;
+      }
+      R.notes.push(...settled.notes);
+    }
     const quad = status === 'optimal' ? quadraticProof(M, x) : null;
     const answer = quad ? quad.x : x;
     const out = makeResult(M, R, status, answer, M.run(answer), performance.now() - t0);
     const proof = quad || (R.legacy === 'proven' ? exactProof(M, out, R.nodes) : null);
     const certificate = proof ? proof.certificate : null;
+    if (certificate && certificate.kind === 'lp-unbounded' && settled && settled.status === 'unbounded') certificate.x = Array.from(x, v => Q.toString(Q.fromDouble(v)));
     const overrides = T.set > 0 && certificate !== null && certificate.kind === 'lp-infeasible' && out.status !== 'infeasible';
     if (out.status === 'optimal' && M.cons.some(c => c.strict && !c.tightened && Math.abs(c.l(out.E) - c.r(out.E)) * c.s < 1e-6)) {
       out.attained = false;
@@ -5779,7 +5907,7 @@ function solve(M, options = {}) {
     return out;
   };
   if (!M.lines.some(l => l.trim())) return fin('empty', []);
-  if (!n) { const E = M.run([]), bad = M.cons.some(c => !M.holds(c, E)); return fin(M.obj || (bad && M.ask) ? 'ask' : bad ? 'false' : 'calc', []); }
+  if (!n) { const E = M.run([]), bad = M.cons.some(c => !M.holds(c, E, true)); return fin(M.obj || (bad && M.ask) ? 'ask' : bad ? 'false' : 'calc', []); }
   if (!M.obj && !M.cons.length) return fin('free', M.g0);
   const L = linear(M);
   if (L) {
@@ -5874,10 +6002,10 @@ const STEPS = 96;
 const TIGHT = 1e-6;
 const WAS = 1e-9;
 
-function constraintView(M, E, c) {
+function constraintView(M, E, c, strictly) {
   const l = c.l(E);
   const r = c.r(E);
-  const ok = M.holds(c, E);
+  const ok = M.holds(c, E, strictly);
   return { l, r, op: c.op, ok, tight: Boolean(ok && c.op !== '=' && Math.abs(l - r) * c.s < TIGHT && M.unk.length) };
 }
 
@@ -5935,7 +6063,7 @@ function lineView(M, R, row, i, good) {
     case 'unk':
       return unknownView(M, R, row, good);
     case 'con':
-      return { k: 'con', cons: row.cons.map(c => constraintView(M, E, c)) };
+      return { k: 'con', cons: row.cons.map(c => constraintView(M, E, c, R.attained !== false)) };
     default:
       return { k: row.k };
   }

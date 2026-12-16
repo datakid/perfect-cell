@@ -8,10 +8,12 @@ import { meterWork, Budget } from './budget.js';
 import { exactProblem, exactQuadratic, solveExact, certificateOf, proveWhole } from './solvers/lp/exact.js';
 import { solveQP } from './solvers/qp.js';
 import { numericPath } from './solvers/numeric-path.js';
+import { settleStrict } from './solvers/strict.js';
 import { Q } from './num/rational.js';
 import { analyse } from './analysis/report.js';
 
 const EXACT_WORK = 3e7;
+const ANSWER_NOTES = new Set(['N_UNIQUE', 'N_MANY', 'N_UNDERDETERMINED', 'N_STARTS_AGREE', 'N_WHOLE_PROVEN', 'N_WHOLE_FOUND', 'N_WHOLE_CUT']);
 
 const WHOLE_WORK = 2.5e6;
 const WHOLE_NODES = 1000;
@@ -61,11 +63,23 @@ export function solve(M, options = {}) {
       const none = status === 'infeasible' && !R.proof;
       R.notes.push(note(none ? 'N_BUDGET_NONE' : 'N_BUDGET', 'Stopped at the budget on line ' + (M.budget.line + 1) + ' in the ' + R.stopped + (none ? ' before any answer fit every rule. This does not show that none exists.' : '. The answer is the best found so far.')));
     }
+    const settled = status === 'solved' || status === 'optimal' || status === 'unbounded' ? settleStrict(M, status, x) : null;
+    if (settled) {
+      status = settled.status;
+      x = settled.x;
+      if (status === 'infeasible') {
+        R.notes = R.notes.filter(k => !ANSWER_NOTES.has(k.code));
+        R.ranges = null;
+        R.unique = undefined;
+      }
+      R.notes.push(...settled.notes);
+    }
     const quad = status === 'optimal' ? quadraticProof(M, x) : null;
     const answer = quad ? quad.x : x;
     const out = makeResult(M, R, status, answer, M.run(answer), performance.now() - t0);
     const proof = quad || (R.legacy === 'proven' ? exactProof(M, out, R.nodes) : null);
     const certificate = proof ? proof.certificate : null;
+    if (certificate && certificate.kind === 'lp-unbounded' && settled && settled.status === 'unbounded') certificate.x = Array.from(x, v => Q.toString(Q.fromDouble(v)));
     const overrides = T.set > 0 && certificate !== null && certificate.kind === 'lp-infeasible' && out.status !== 'infeasible';
     if (out.status === 'optimal' && M.cons.some(c => c.strict && !c.tightened && Math.abs(c.l(out.E) - c.r(out.E)) * c.s < 1e-6)) {
       out.attained = false;
@@ -77,7 +91,7 @@ export function solve(M, options = {}) {
     return out;
   };
   if (!M.lines.some(l => l.trim())) return fin('empty', []);
-  if (!n) { const E = M.run([]), bad = M.cons.some(c => !M.holds(c, E)); return fin(M.obj || (bad && M.ask) ? 'ask' : bad ? 'false' : 'calc', []); }
+  if (!n) { const E = M.run([]), bad = M.cons.some(c => !M.holds(c, E, true)); return fin(M.obj || (bad && M.ask) ? 'ask' : bad ? 'false' : 'calc', []); }
   if (!M.obj && !M.cons.length) return fin('free', M.g0);
   const L = linear(M);
   if (L) {

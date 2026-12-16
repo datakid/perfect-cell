@@ -6,10 +6,10 @@ const STEPS = 96;
 const TIGHT = 1e-6;
 const WAS = 1e-9;
 
-function constraintView(M, E, c) {
+function constraintView(M, E, c, strictly) {
   const l = c.l(E);
   const r = c.r(E);
-  const ok = M.holds(c, E);
+  const ok = M.holds(c, E, strictly);
   return { l, r, op: c.op, ok, tight: Boolean(ok && c.op !== '=' && Math.abs(l - r) * c.s < TIGHT && M.unk.length) };
 }
 
@@ -67,7 +67,7 @@ function lineView(M, R, row, i, good) {
     case 'unk':
       return unknownView(M, R, row, good);
     case 'con':
-      return { k: 'con', cons: row.cons.map(c => constraintView(M, E, c)) };
+      return { k: 'con', cons: row.cons.map(c => constraintView(M, E, c, R.attained !== false)) };
     default:
       return { k: row.k };
   }
