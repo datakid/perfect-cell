@@ -2758,18 +2758,26 @@ function provesGap(M, cert, maxBoxes = MAX_GAP_BOXES) {
   }
   return true;
 }
-return { boxesOf, provesEnclosure, provesGap };
+
+function gapAgrees(M, x, cert, slack) {
+  if (x.length !== M.unk.length) return false;
+  const side = M.obj.sign > 0 ? ONE : neg(ONE);
+  const v = mul(walker(M, exactAlgebra)(M.obj.ast, Array.from(x, fromDouble)), side);
+  const room = mul(slack, add(ONE, sign(v) < 0 ? neg(v) : v));
+  return compare(v, sub(boundOf(cert.lower), room)) >= 0 && compare(v, add(boundOf(cert.upper), room)) <= 0;
+}
+return { boxesOf, provesEnclosure, provesGap, gapAgrees };
 })();
 const __m_engine_audit_certify = (() => {
 'use strict';
 const { Unsupported, ZERO, ONE, ratio, add, sub, mul, div, neg, sign, abs, compare, parseDecimal, parseRational, fromDouble } = __m_engine_audit_rational;
-const { provesEnclosure, boxesOf } = __m_engine_audit_enclosure;
+const { provesEnclosure, provesGap, gapAgrees, boxesOf } = __m_engine_audit_enclosure;
 const BLANK = new Set(['empty', 'calc', 'false', 'ask', 'free']);
 const EXACT_KINDS = new Set(['lp-optimal', 'lp-feasible', 'lp-infeasible', 'lp-unbounded', 'milp', 'qp-kkt']);
 const ENCLOSED_KINDS = new Set(['enclosure', 'gap']);
 const RANK = { unproven: 1, verified: 2, enclosed: 3, exact: 4 };
 
-const KINDS_OF = { optimal: ['lp-optimal', 'milp', 'qp-kkt'], solved: ['lp-feasible', 'lp-optimal', 'milp', 'enclosure'], infeasible: ['lp-infeasible', 'milp'], unbounded: ['lp-unbounded'] };
+const KINDS_OF = { optimal: ['lp-optimal', 'milp', 'qp-kkt', 'gap'], solved: ['lp-feasible', 'lp-optimal', 'milp', 'enclosure'], infeasible: ['lp-infeasible', 'milp'], unbounded: ['lp-unbounded'] };
 const OPERATOR = { '<': '<=', '>': '>=', '=': '=' };
 const MAX_POWER = 512;
 const MAX_BITS = 20000;
@@ -3143,7 +3151,7 @@ function provesWhole(problem, cert) {
 function proves(problem, cert) {
   const { rows, n } = problem;
   if (cert.kind === 'qp-kkt') return provesQP(problem, cert);
-  if (problem.H.some(r => r.some(v => sign(v) !== 0))) return false;
+  if (cert.kind !== 'lp-infeasible' && problem.H.some(r => r.some(v => sign(v) !== 0))) return false;
   if (cert.kind === 'milp') return provesWhole(problem, cert);
   if (problem.ints.length) return false;
   switch (cert.kind) {
@@ -3193,6 +3201,7 @@ function agrees(M, R, cert) {
       return compare(v, sub(l, slack)) >= 0 && compare(v, add(h, slack)) <= 0;
     }));
   }
+  if (cert.kind === 'gap') return (Array.isArray(R.x) || R.x instanceof Float64Array) && gapAgrees(M, R.x, cert, AGREE);
   if (cert.kind === 'milp' && (R.status === 'infeasible') !== (cert.x === null)) return false;
   if (cert.kind === 'lp-infeasible' || R.status === 'infeasible') return true;
   if (!Array.isArray(R.x) && !(R.x instanceof Float64Array)) return false;
@@ -3206,7 +3215,7 @@ function agrees(M, R, cert) {
 function accepts(certificate, M, R) {
   if (!certificate || !(KINDS_OF[R.status] ?? []).includes(certificate.kind)) return false;
   try {
-    const proof = certificate.kind === 'enclosure' ? provesEnclosure(M, certificate) : proves(problemOf(M), certificate);
+    const proof = certificate.kind === 'enclosure' ? provesEnclosure(M, certificate) : certificate.kind === 'gap' ? provesGap(M, certificate) : proves(problemOf(M), certificate);
     return proof && agrees(M, R, certificate);
   } catch (e) {
     if (e instanceof Unsupported || e instanceof SyntaxError || e instanceof RangeError) return false;
@@ -5308,14 +5317,14 @@ const __m_engine_solvers_box_sheet = (() => {
 'use strict';
 const { Q } = __m_engine_num_rational;
 const { nextUp, nextDown } = __m_engine_num_interval;
-function inward(q, lower) {
+function round(q, up) {
   let d = Q.toNumber(q);
   const c = Q.cmp(Q.fromDouble(d), q);
-  if (lower ? c < 0 : c > 0) d = lower ? nextUp(d) : nextDown(d);
+  if (up ? c < 0 : c > 0) d = up ? nextUp(d) : nextDown(d);
   return d;
 }
 
-function boxOf(M) {
+function boxOf(M, outward = false) {
   const n = M.unk.length;
   const lo = Array(n).fill(-Infinity);
   const hi = Array(n).fill(Infinity);
@@ -5335,8 +5344,8 @@ function boxOf(M) {
     const j = used[0];
     const s = slope(j);
     const limit = Q.div(Q.sub(R.c0, L.c0), s);
-    if ((Q.sign(s) > 0) === (k.op === '<')) hi[j] = Math.min(hi[j], inward(limit, false));
-    else lo[j] = Math.max(lo[j], inward(limit, true));
+    if ((Q.sign(s) > 0) === (k.op === '<')) hi[j] = Math.min(hi[j], round(limit, outward));
+    else lo[j] = Math.max(lo[j], round(limit, !outward));
   }
   if (M.inexactInput()) return null;
   return lo.every((l, j) => Number.isFinite(l) && Number.isFinite(hi[j]) && l <= hi[j]) ? { lo, hi } : null;
@@ -5416,10 +5425,87 @@ function findRoots(M, budget) {
 }
 return { rootProblem, findRoots };
 })();
+const __m_engine_solvers_gap_sheet = (() => {
+'use strict';
+const { iv, mid, point } = __m_engine_num_interval;
+const { compileInterval } = __m_engine_eval_interval;
+const { boundMinimum } = __m_engine_solvers_ibb;
+const { boxOf } = __m_engine_solvers_box_sheet;
+const { bfgs } = __m_engine_solvers_bfgs;
+const { gradient } = __m_engine_eval_reverse;
+const MAX_UNKNOWNS = 4;
+const MAX_REGIONS = 3000;
+const RELATIVE_GAP = 1e-4;
+const ROUGH_GAP = 1e-2;
+
+function gapProblem(M) {
+  const n = M.unk.length;
+  if (!n || n > MAX_UNKNOWNS || M.err >= 0 || !M.obj || M.ints.length || M.cons.some(k => k.op === '=')) return null;
+  try {
+    const outer = boxOf(M, true);
+    const inner = boxOf(M);
+    return outer && inner ? { n, lo: outer.lo, hi: outer.hi, inner, ast: M.obj.ast, sign: M.obj.sign } : null;
+  } catch (e) {
+    if (e instanceof RangeError) return null;
+    throw e;
+  }
+}
+
+function findGap(M, budget) {
+  const problem = gapProblem(M);
+  if (!problem) return null;
+  let goal;
+  try {
+    goal = compileInterval(problem.ast, M);
+  } catch (e) {
+    if (e instanceof Error) return null;
+    throw e;
+  }
+  const value = f => (problem.sign > 0 ? f : { lo: -f.hi, hi: -f.lo, d: f.d });
+  const lowerBound = b => {
+    const f = goal(b);
+    return { lower: f.d ? -Infinity : value(f).lo };
+  };
+  const candidate = b => {
+    const x = b.map(mid);
+    const f = goal(x.map(point));
+    return f.d ? null : { upper: value(f).hi, x };
+  };
+  const box = problem.lo.map((l, j) => iv(l, problem.hi[j]));
+  const first = candidate(box);
+  if (!first) return null;
+  const search = tolerance => {
+    let used = 0;
+    return boundMinimum(box, { lowerBound, candidate, spend: units => used++ < MAX_REGIONS && budget.charge(units), tolerance });
+  };
+  const rough = search(ROUGH_GAP * (1 + Math.abs(first.upper)));
+  const tolerance = RELATIVE_GAP * (1 + Math.abs(rough.best ? rough.best.upper : first.upper));
+  const out = search(tolerance);
+  if (!out.best || !Number.isFinite(out.bound)) return null;
+  return {
+    lower: out.bound,
+    upper: out.best.upper,
+    x: out.best.x,
+    inner: problem.inner,
+    gap: out.gap,
+    tolerance,
+    settled: out.gap <= tolerance,
+    certificate: { kind: 'gap', lower: out.bound, upper: out.best.upper, xUpper: out.best.x, box: { lo: problem.lo, hi: problem.hi } }
+  };
+}
+
+function refine(M, x, inner) {
+  const goal = z => M.obj.sign * M.obj.f(M.run(z));
+  const slope = z => gradient(M, z, M.obj.ast).g.map(v => v * M.obj.sign);
+  const better = bfgs(goal, x, 80, 1e9, slope).map((v, j) => Math.min(Math.max(v, inner.lo[j]), inner.hi[j]));
+  return goal(better) <= goal(x) ? better : x;
+}
+return { gapProblem, findGap, refine };
+})();
 const __m_engine_analysis_infeasible = (() => {
 'use strict';
 const { Q } = __m_engine_num_rational;
-const { solveExact, exactProblem } = __m_engine_solvers_lp_exact;
+const { solveExact, exactProblem, exactQuadratic } = __m_engine_solvers_lp_exact;
 const ZERO = Q.from(0);
 const ONE = Q.from(1);
 const MAX_SOLVES = 60;
@@ -5666,7 +5752,7 @@ function fixOf(M, found) {
 }
 
 function conflictOf(M, options = {}) {
-  const problem = exactProblem(M);
+  const problem = exactProblem(M) ?? exactQuadratic(M);
   if (!problem) return null;
   const owners = { rows: M.cons.map(k => k.line) };
   const found = explainInfeasible(problem, owners, options);
@@ -6059,6 +6145,7 @@ const { meterWork, Budget } = __m_engine_budget;
 const { exactProblem, exactQuadratic, solveExact, certificateOf, proveWhole } = __m_engine_solvers_lp_exact;
 const { solveQP } = __m_engine_solvers_qp;
 const { findRoots } = __m_engine_solvers_roots_sheet;
+const { findGap, refine } = __m_engine_solvers_gap_sheet;
 const { Q } = __m_engine_num_rational;
 const { residual } = __m_engine_audit_residual;
 const { analyse } = __m_engine_analysis_report;
@@ -6079,6 +6166,28 @@ function quadraticProof(M, x) {
       x: found.x.map(v => Q.toNumber(v)),
       certificate: { kind: 'qp-kkt', x: found.x.map(text), lam: found.y.map(text), active: found.active, H: problem.H.map(r => r.map(text)), psd: 'exact' }
     };
+  } catch (e) {
+    if (e instanceof RangeError) return null;
+    throw e;
+  }
+}
+
+function gapProof(M, x) {
+  if (M.classes.sheet === 'constant' || M.classes.sheet === 'affine') return null;
+  const found = findGap(M, new Budget(EXACT_WORK));
+  if (!found || !found.settled) return null;
+  const goal = z => M.obj.sign * M.obj.f(M.run(z));
+  const worse = goal(x) > found.upper + found.tolerance;
+  return { problem: null, certificate: found.certificate, x: worse ? refine(M, found.x, found.inner) : x, found };
+}
+
+function quadraticInfeasible(M) {
+  const quad = exactQuadratic(M);
+  if (!quad || quad.inexact) return null;
+  const rows = { n: quad.n, rows: quad.rows, lo: quad.lo, hi: quad.hi, c: quad.c.map(() => Q.from(0)) };
+  try {
+    const certificate = certificateOf(rows, solveExact(rows, new Budget(EXACT_WORK)));
+    return certificate && certificate.kind === 'lp-infeasible' ? { problem: rows, certificate } : null;
   } catch (e) {
     if (e instanceof RangeError) return null;
     throw e;
@@ -6118,9 +6227,10 @@ function solve(M, options = {}) {
       R.notes.push(note(none ? 'N_BUDGET_NONE' : 'N_BUDGET', 'Stopped at the budget on line ' + (M.budget.line + 1) + ' in the ' + R.stopped + (none ? ' before any answer fit every rule. This does not show that none exists.' : '. The answer is the best found so far.')));
     }
     const quad = status === 'optimal' ? quadraticProof(M, x) : null;
-    const answer = quad ? quad.x : x;
+    const gap = status === 'optimal' && !quad ? gapProof(M, x) : null;
+    const answer = quad ? quad.x : gap ? gap.x : x;
     const out = makeResult(M, R, status, answer, M.run(answer), performance.now() - t0);
-    const proof = quad || (R.legacy === 'proven' ? exactProof(M, out, R.nodes) : null) || (status === 'solved' ? rootsProof(M) : null);
+    const proof = quad || gap || (R.legacy === 'proven' ? exactProof(M, out, R.nodes) : null) || (status === 'solved' ? rootsProof(M) : null) || (status === 'infeasible' ? quadraticInfeasible(M) : null);
     const certificate = proof ? proof.certificate : null;
     const overrides = T.set > 0 && certificate !== null && certificate.kind === 'lp-infeasible' && out.status !== 'infeasible';
     if (out.status === 'optimal' && M.cons.some(c => c.strict && !c.tightened && Math.abs(c.l(out.E) - c.r(out.E)) * c.s < 1e-6)) {
@@ -6129,6 +6239,10 @@ function solve(M, options = {}) {
     }
     if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
     certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: false, sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides });
+    if (gap && out.trust === 'enclosed') {
+      const { lower, upper } = gap.found;
+      out.gap = M.obj.sign > 0 ? { lower, upper, box: gap.certificate.box } : { lower: -upper, upper: -lower, box: gap.certificate.box };
+    }
     if (proof) analyse(M, out, proof);
     return out;
   };

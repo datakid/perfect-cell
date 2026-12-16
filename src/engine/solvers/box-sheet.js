@@ -1,14 +1,14 @@
 import { Q } from '../num/rational.js';
 import { nextUp, nextDown } from '../num/interval.js';
 
-function inward(q, lower) {
+function round(q, up) {
   let d = Q.toNumber(q);
   const c = Q.cmp(Q.fromDouble(d), q);
-  if (lower ? c < 0 : c > 0) d = lower ? nextUp(d) : nextDown(d);
+  if (up ? c < 0 : c > 0) d = up ? nextUp(d) : nextDown(d);
   return d;
 }
 
-export function boxOf(M) {
+export function boxOf(M, outward = false) {
   const n = M.unk.length;
   const lo = Array(n).fill(-Infinity);
   const hi = Array(n).fill(Infinity);
@@ -28,8 +28,8 @@ export function boxOf(M) {
     const j = used[0];
     const s = slope(j);
     const limit = Q.div(Q.sub(R.c0, L.c0), s);
-    if ((Q.sign(s) > 0) === (k.op === '<')) hi[j] = Math.min(hi[j], inward(limit, false));
-    else lo[j] = Math.max(lo[j], inward(limit, true));
+    if ((Q.sign(s) > 0) === (k.op === '<')) hi[j] = Math.min(hi[j], round(limit, outward));
+    else lo[j] = Math.max(lo[j], round(limit, !outward));
   }
   if (M.inexactInput()) return null;
   return lo.every((l, j) => Number.isFinite(l) && Number.isFinite(hi[j]) && l <= hi[j]) ? { lo, hi } : null;

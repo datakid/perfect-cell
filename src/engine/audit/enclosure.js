@@ -277,3 +277,11 @@ export function provesGap(M, cert, maxBoxes = MAX_GAP_BOXES) {
   }
   return true;
 }
+
+export function gapAgrees(M, x, cert, slack) {
+  if (x.length !== M.unk.length) return false;
+  const side = M.obj.sign > 0 ? ONE : neg(ONE);
+  const v = mul(walker(M, exactAlgebra)(M.obj.ast, Array.from(x, fromDouble)), side);
+  const room = mul(slack, add(ONE, sign(v) < 0 ? neg(v) : v));
+  return compare(v, sub(boundOf(cert.lower), room)) >= 0 && compare(v, add(boundOf(cert.upper), room)) <= 0;
+}

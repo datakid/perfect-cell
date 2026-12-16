@@ -13,6 +13,7 @@ import { meterWork, Budget } from './budget.js';
 import { exactProblem, exactQuadratic, solveExact, certificateOf, proveWhole } from './solvers/lp/exact.js';
 import { solveQP } from './solvers/qp.js';
 import { findRoots } from './solvers/roots-sheet.js';
+import { findGap, refine } from './solvers/gap-sheet.js';
 import { Q } from './num/rational.js';
 import { residual } from './audit/residual.js';
 import { analyse } from './analysis/report.js';
@@ -34,6 +35,28 @@ function quadraticProof(M, x) {
       x: found.x.map(v => Q.toNumber(v)),
       certificate: { kind: 'qp-kkt', x: found.x.map(text), lam: found.y.map(text), active: found.active, H: problem.H.map(r => r.map(text)), psd: 'exact' }
     };
+  } catch (e) {
+    if (e instanceof RangeError) return null;
+    throw e;
+  }
+}
+
+function gapProof(M, x) {
+  if (M.classes.sheet === 'constant' || M.classes.sheet === 'affine') return null;
+  const found = findGap(M, new Budget(EXACT_WORK));
+  if (!found || !found.settled) return null;
+  const goal = z => M.obj.sign * M.obj.f(M.run(z));
+  const worse = goal(x) > found.upper + found.tolerance;
+  return { problem: null, certificate: found.certificate, x: worse ? refine(M, found.x, found.inner) : x, found };
+}
+
+function quadraticInfeasible(M) {
+  const quad = exactQuadratic(M);
+  if (!quad || quad.inexact) return null;
+  const rows = { n: quad.n, rows: quad.rows, lo: quad.lo, hi: quad.hi, c: quad.c.map(() => Q.from(0)) };
+  try {
+    const certificate = certificateOf(rows, solveExact(rows, new Budget(EXACT_WORK)));
+    return certificate && certificate.kind === 'lp-infeasible' ? { problem: rows, certificate } : null;
   } catch (e) {
     if (e instanceof RangeError) return null;
     throw e;
@@ -73,9 +96,10 @@ export function solve(M, options = {}) {
       R.notes.push(note(none ? 'N_BUDGET_NONE' : 'N_BUDGET', 'Stopped at the budget on line ' + (M.budget.line + 1) + ' in the ' + R.stopped + (none ? ' before any answer fit every rule. This does not show that none exists.' : '. The answer is the best found so far.')));
     }
     const quad = status === 'optimal' ? quadraticProof(M, x) : null;
-    const answer = quad ? quad.x : x;
+    const gap = status === 'optimal' && !quad ? gapProof(M, x) : null;
+    const answer = quad ? quad.x : gap ? gap.x : x;
     const out = makeResult(M, R, status, answer, M.run(answer), performance.now() - t0);
-    const proof = quad || (R.legacy === 'proven' ? exactProof(M, out, R.nodes) : null) || (status === 'solved' ? rootsProof(M) : null);
+    const proof = quad || gap || (R.legacy === 'proven' ? exactProof(M, out, R.nodes) : null) || (status === 'solved' ? rootsProof(M) : null) || (status === 'infeasible' ? quadraticInfeasible(M) : null);
     const certificate = proof ? proof.certificate : null;
     const overrides = T.set > 0 && certificate !== null && certificate.kind === 'lp-infeasible' && out.status !== 'infeasible';
     if (out.status === 'optimal' && M.cons.some(c => c.strict && !c.tightened && Math.abs(c.l(out.E) - c.r(out.E)) * c.s < 1e-6)) {
@@ -84,6 +108,10 @@ export function solve(M, options = {}) {
     }
     if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
     certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: false, sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides });
+    if (gap && out.trust === 'enclosed') {
+      const { lower, upper } = gap.found;
+      out.gap = M.obj.sign > 0 ? { lower, upper, box: gap.certificate.box } : { lower: -upper, upper: -lower, box: gap.certificate.box };
+    }
     if (proof) analyse(M, out, proof);
     return out;
   };

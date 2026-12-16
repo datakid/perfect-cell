@@ -1,5 +1,5 @@
 import { Q } from '../num/rational.js';
-import { solveExact, exactProblem } from '../solvers/lp/exact.js';
+import { solveExact, exactProblem, exactQuadratic } from '../solvers/lp/exact.js';
 
 const ZERO = Q.from(0);
 const ONE = Q.from(1);
@@ -247,7 +247,7 @@ function fixOf(M, found) {
 }
 
 export function conflictOf(M, options = {}) {
-  const problem = exactProblem(M);
+  const problem = exactProblem(M) ?? exactQuadratic(M);
   if (!problem) return null;
   const owners = { rows: M.cons.map(k => k.line) };
   const found = explainInfeasible(problem, owners, options);

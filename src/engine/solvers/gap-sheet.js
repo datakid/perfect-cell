@@ -2,17 +2,21 @@ import { iv, mid, point } from '../num/interval.js';
 import { compileInterval } from '../eval/interval.js';
 import { boundMinimum } from './ibb.js';
 import { boxOf } from './box-sheet.js';
+import { bfgs } from './bfgs.js';
+import { gradient } from '../eval/reverse.js';
 
 const MAX_UNKNOWNS = 4;
 const MAX_REGIONS = 3000;
 const RELATIVE_GAP = 1e-4;
+const ROUGH_GAP = 1e-2;
 
 export function gapProblem(M) {
   const n = M.unk.length;
   if (!n || n > MAX_UNKNOWNS || M.err >= 0 || !M.obj || M.ints.length || M.cons.some(k => k.op === '=')) return null;
   try {
-    const box = boxOf(M);
-    return box ? { n, lo: box.lo, hi: box.hi, ast: M.obj.ast, sign: M.obj.sign } : null;
+    const outer = boxOf(M, true);
+    const inner = boxOf(M);
+    return outer && inner ? { n, lo: outer.lo, hi: outer.hi, inner, ast: M.obj.ast, sign: M.obj.sign } : null;
   } catch (e) {
     if (e instanceof RangeError) return null;
     throw e;
@@ -42,17 +46,29 @@ export function findGap(M, budget) {
   const box = problem.lo.map((l, j) => iv(l, problem.hi[j]));
   const first = candidate(box);
   if (!first) return null;
-  let used = 0;
-  const tolerance = RELATIVE_GAP * (1 + Math.abs(first.upper));
-  const out = boundMinimum(box, { lowerBound, candidate, spend: units => used++ < MAX_REGIONS && budget.charge(units), tolerance });
+  const search = tolerance => {
+    let used = 0;
+    return boundMinimum(box, { lowerBound, candidate, spend: units => used++ < MAX_REGIONS && budget.charge(units), tolerance });
+  };
+  const rough = search(ROUGH_GAP * (1 + Math.abs(first.upper)));
+  const tolerance = RELATIVE_GAP * (1 + Math.abs(rough.best ? rough.best.upper : first.upper));
+  const out = search(tolerance);
   if (!out.best || !Number.isFinite(out.bound)) return null;
   return {
     lower: out.bound,
     upper: out.best.upper,
     x: out.best.x,
+    inner: problem.inner,
     gap: out.gap,
     tolerance,
     settled: out.gap <= tolerance,
     certificate: { kind: 'gap', lower: out.bound, upper: out.best.upper, xUpper: out.best.x, box: { lo: problem.lo, hi: problem.hi } }
   };
+}
+
+export function refine(M, x, inner) {
+  const goal = z => M.obj.sign * M.obj.f(M.run(z));
+  const slope = z => gradient(M, z, M.obj.ast).g.map(v => v * M.obj.sign);
+  const better = bfgs(goal, x, 80, 1e9, slope).map((v, j) => Math.min(Math.max(v, inner.lo[j]), inner.hi[j]));
+  return goal(better) <= goal(x) ? better : x;
 }
