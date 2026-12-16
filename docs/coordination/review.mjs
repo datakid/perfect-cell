@@ -244,6 +244,13 @@ const perPhase = truth.corpus.phases.map(p => corpus.filter(c => c.phase === p).
 if (owed(truth.corpus.task) && (corpus.length < truth.corpus.total || perPhase.some(n => n < truth.corpus.perPhase))) {
   failures.push('CORPUS ' + corpus.length + '/' + truth.corpus.total + ' cases, phases 2-8 hold ' + perPhase.join(',') + ', each needs ' + truth.corpus.perPhase);
 }
+const fz = spawnSync('node', [path.join(here, 'fuzz.mjs'), root], { encoding: 'utf8' });
+const fzLine = (fz.stdout || '').trim().split('\n').pop();
+const fzWrong = Number((/wrong-high=(\d+)/.exec(fzLine) || [])[1] ?? NaN);
+if (!(fzWrong === 0)) {
+  const text = 'FUZZ ' + (Number.isNaN(fzWrong) ? 'did not finish: ' + tail(fz, 3) : fzLine + ' (node fuzz.mjs lists them)');
+  if (owed('L1b')) failures.push('L1b ' + text); else console.log('open L1b ' + text);
+}
 const results = state.done.truth.cases;
 for (const r of results) {
   if (!r.why) continue;
