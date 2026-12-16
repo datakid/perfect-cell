@@ -68,7 +68,7 @@ test('an error with no safe fix says why instead of offering one', async () => {
   await withPages(async (page, name) => {
     await fill(page, 'y = qqqqqq(3)');
     await until(page, async () => (await page.$('#notice .nofix')) !== null, name + ' reason');
-    eq(await page.evaluate(() => document.querySelector('#notice .nofix').textContent), 'No automatic fix: No function name is close to this one.', name);
+    eq(await page.evaluate(() => document.querySelector('#notice .nofix').textContent), 'No automatic fix: more than one repair reads correctly, so the choice is yours.', name);
     eq(await page.$('#notice button.fix'), null, name);
   });
 });

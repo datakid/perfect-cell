@@ -34,3 +34,10 @@ test('spec items 10 and 18 are not built yet', () => {
   eq([SPEC[9][0], SPEC[17][0]], [0, 0]);
   eq([SPEC[9][1], SPEC[17][1]], ['AST and exact derivatives', 'Language']);
 });
+
+test('the sub-problem count is singular for one', async () => {
+  const { solve } = await import('../../src/engine/index.js');
+  const text = sheet => solve(build(sheet)).notes.map(n => n.text).filter(t => /sub-problem/.test(t));
+  eq(text('x is whole\nx > 3\nminimize x'), ['Whole numbers proven by branch and bound across 1 sub-problem.']);
+  eq(text('x is whole\nx <= 3.5\nmaximize x'), ['Whole numbers proven by branch and bound across 3 sub-problems.']);
+});

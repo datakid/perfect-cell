@@ -34,18 +34,18 @@ test('a name built from a date prints as a date', () => {
 const errors = text => build(text).diagnostics.filter(d => d.severity === 'error').map(d => [d.code, d.line, d.message, d.fix && d.fix.insert]);
 
 test('an impossible date is an error that offers the spaced subtraction', () => {
-  eq(errors('y = 2026-02-30'), [['E_IMPOSSIBLE_DATE', 0, '2026-02-30 is not a real date', '2026 - 02 - 30']]);
+  eq(errors('y = 2026-02-30'), [['E_DATE_INVALID', 0, 'Not a calendar date: 2026-02-30', '2026 - 02 - 30']]);
 });
 
 test('impossible dates: month 13, day 31 of a short month, 29 February of a common year', () => {
-  eq(errors('d = 2026-13-01').map(e => e[0]), ['E_IMPOSSIBLE_DATE']);
-  eq(errors('d = 2027-04-31').map(e => e[0]), ['E_IMPOSSIBLE_DATE']);
-  eq(errors('x = 5\nd = 2026-02-29').map(e => [e[0], e[1]]), [['E_IMPOSSIBLE_DATE', 1]]);
+  eq(errors('d = 2026-13-01').map(e => e[0]), ['E_DATE_INVALID']);
+  eq(errors('d = 2027-04-31').map(e => e[0]), ['E_DATE_INVALID']);
+  eq(errors('x = 5\nd = 2026-02-29').map(e => [e[0], e[1]]), [['E_DATE_INVALID', 1]]);
   eq(errors('d = 2028-02-29'), []);
 });
 
 test('an impossible date inside a rule is the same error on that line', () => {
-  eq(errors('maximize x\nx <= 2026-02-30').map(e => [e[0], e[1]]), [['E_IMPOSSIBLE_DATE', 1]]);
+  eq(errors('maximize x\nx <= 2026-02-30').map(e => [e[0], e[1]]), [['E_DATE_INVALID', 1]]);
 });
 
 test('the spaced form and a date in a comment stay plain', () => {

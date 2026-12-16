@@ -28,6 +28,11 @@ export function statement(line) {
     const at = t.length - m[1].length;
     return { k: 'tol', v: m[1], span: [src.from[at], src.to[t.length - 1]], ...base };
   }
+  m = t.match(/^budget\s+(\S+)$/i);
+  if (m) {
+    const at = t.length - m[1].length;
+    return { k: 'budget', v: m[1], span: [src.from[at], src.to[t.length - 1]], ...base };
+  }
   src = normalize(src);
   base.currency = src.currency;
   t = src.text;

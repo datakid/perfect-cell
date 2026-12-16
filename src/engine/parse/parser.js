@@ -32,7 +32,7 @@ export function parse(tokens, line = 0) {
   const primary = () => {
     const k = tokens[p++];
     if (!k) return fail(k);
-    if (k.t === 'num' && k.badDate) throw new ParseError('E_IMPOSSIBLE_DATE', [k.badDate.from, k.badDate.to], { tok: k.badDate.tok, y: k.badDate.y, m: k.badDate.m, d: k.badDate.d });
+    if (k.t === 'num' && k.badDate) throw new ParseError('E_DATE_INVALID', [k.badDate.from, k.badDate.to], { tok: k.badDate.tok, y: k.badDate.y, m: k.badDate.m, d: k.badDate.d });
     if (k.t === 'num') return node('num', [k.from, k.to], line, k.date ? { v: k.v, text: String(k.v), date: true } : { v: k.v, text: k.text });
     if (op(k, '(')) {
       const a = add();
