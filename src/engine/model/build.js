@@ -6,7 +6,7 @@ import { RESERVED } from '../parse/phrases.js';
 import { parse, ParseError } from '../parse/parser.js';
 import { foldLists, tablesOf } from '../parse/lists.js';
 import { Q } from '../num/rational.js';
-import { children, resolveNames } from '../parse/ast.js';
+import { children, resolveNames, walk } from '../parse/ast.js';
 import { compileFloat } from '../eval/float.js';
 import { affine, affineExact } from '../eval/affine.js';
 import { quadExact } from '../eval/quad.js';
@@ -155,7 +155,7 @@ function core(text, hints) {
   };
   const rel = (tokens, line) => {
     const q = split(tokens);
-    if (q.ops.length === 0) return { k: 'val', f: side(q, 0, line).f };
+    if (q.ops.length === 0) { const e = side(q, 0, line); return { k: 'val', f: e.f, ast: e.ast }; }
     if (q.ops.length === 1 && /^=+$/.test(q.ops[0].v) && single(q.parts[0])) {
       const nm = q.parts[0][0].text, key = nm.toLowerCase(), e = side(q, 1, line), s = S.slot(key, nm), at = [q.parts[0][0].from, q.parts[0][0].to];
       if (!defs.has(s) && !want.has(key)) { defs.set(s, { slot: s, f: e.f, ids: e.ids, line, span: at, ast: e.ast }); return { k: 'def', slot: s }; }
@@ -297,6 +297,13 @@ function core(text, hints) {
   let unk = S.names.map((_, s) => s).filter(s => !defs.has(s));
   unk = [...unk.filter(s => !hidden.has(s)), ...unk.filter(s => hidden.has(s))];
   const run = x => { const E = new Float64Array(N); for (let i = 0; i < unk.length; i++) E[unk[i]] = x[i]; for (const d of order) E[d.slot] = d.f(E); return E; };
+  let firstDate = null;
+  const spot = n => { if (n.t === 'num' && n.date && (!firstDate || n.line < firstDate.line || (n.line === firstDate.line && n.s[0] < firstDate.s[0]))) firstDate = n; };
+  for (const d of defs.values()) if (d.ast) walk(d.ast, spot);
+  for (const c of cons) { walk(c.la, spot); walk(c.ra, spot); }
+  if (obj && obj.ast) walk(obj.ast, spot);
+  for (const r of out) if (r && r.k === 'val' && r.ast) walk(r.ast, spot);
+  if (firstDate) note(diag('I_DATE_READ', firstDate.line, firstDate.s[0], firstDate.s[1], { text: lines[firstDate.line].slice(firstDate.s[0], firstDate.s[1]) }));
   const holds = (c, E) => { const d = (c.l(E) - c.r(E)) * c.s; return c.op === '=' ? Math.abs(d) <= tol.audit : (c.op === '<' ? d : -d) <= tol.audit; };
   if (!unk.length && (obj || cons.length)) {
     const seen = new Set(), walk = s => { if (seen.has(s)) return; seen.add(s); const d = defs.get(s); d && d.ids.forEach(walk); };

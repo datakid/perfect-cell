@@ -31,6 +31,7 @@ const CATALOGUE = {
   W_CURRENCY_IGNORED: ['warning', () => 'Currency symbol ignored until units are on'],
   I_STRICT_INTEGER: ['info', a => 'Strict < and > on whole numbers are tightened: “' + a.rule + '” is read as “' + a.reading + '”.'],
   I_STRICT_AS_NONSTRICT: ['info', () => 'Strict < and > are treated as ≤ and ≥.'],
+  I_DATE_READ: ['info', a => a.text + ' read as a date'],
   I_AUTO_FREE: ['info', a => 'Nothing marked free. Moved ' + a.name + ', the only input involved.'],
   I_CYCLE_AS_EQUATION: ['info', () => 'Circular definition solved as an equation.']
 };

@@ -1,5 +1,6 @@
 import { $, esc } from './dom.js';
-import { fmt } from './format.js';
+import { fmt, dayText } from './format.js';
+import { lineViews } from '../engine/view.js';
 import { NO_FIX } from '../engine/diagnostics.js';
 import { plotHtml } from './plot.js';
 
@@ -32,7 +33,7 @@ function fixesHtml(M) {
   return '<div class="fixes">' + items.map(d => '<div class="fixrow"><span class="fixline">Line ' + (d.line + 1) + ': ' + esc(d.message) + '</span>' + fixHtml(d, M) + '</div>').join('') + '</div>';
 }
 
-const INFO_ORDER = ['I_STRICT_INTEGER', 'I_AUTO_FREE', 'I_CYCLE_AS_EQUATION'];
+const INFO_ORDER = ['I_STRICT_INTEGER', 'I_DATE_READ', 'I_AUTO_FREE', 'I_CYCLE_AS_EQUATION'];
 
 function infoNotes(M) {
   const seen = new Set(), out = [];
@@ -62,7 +63,7 @@ export function verdict(M, SOL, pv, plot) {
   const tr = n && ['solved', 'optimal', 'infeasible', 'unbounded'].includes(st) ? TRUST[S.trust] : null;
   let verdictHtml = '<div class="vh"><span class="bs"><span class="badge ' + (good ? 'g' : (st === 'infeasible' && !stop) || st === 'false' ? 'b' : 'w') + '">' + (st === 'calc' ? 'arithmetic' : stop ? 'stopped' : st) + '</span>' + (tr ? '<span class="badge ' + (S.trust === 'unproven' ? 'w' : 'g') + '">' + tr[0] + '</span>' : '') + '</span><span class="ms">' + (S.ms < 1 ? '<1' : Math.round(S.ms)) + ' ms</span></div><h2>' + (st === 'optimal' ? (S.attained === false ? (M.obj.sign < 0 ? 'Supremum' : 'Infimum') : M.obj.sign < 0 ? 'Maximum' : 'Minimum') : H[0]) + '</h2><p class="sub">' + (st === 'optimal' && !M.cons.length ? '' : H[1] + ' ') + (tr ? tr[1] : '') + '</p>';
   if (st === 'optimal') verdictHtml += '<div class="big"><span>' + esc(M.obj.label) + '</span><b>' + fmt(S.f) + '</b></div>';
-  if (st === 'calc') { const i = M.out.map(r => r.k === 'def' || r.k === 'val').lastIndexOf(true); if (i >= 0) { const r = M.out[i]; verdictHtml += '<div class="big"><span>' + (r.k === 'def' ? esc(M.names[r.slot]) : 'line ' + (i + 1)) + '</span><b>' + fmt(r.k === 'def' ? S.E[r.slot] : r.f(S.E)) + '</b></div>'; } }
+  if (st === 'calc') { const i = M.out.map(r => r.k === 'def' || r.k === 'val').lastIndexOf(true); if (i >= 0) { const r = M.out[i]; verdictHtml += '<div class="big"><span>' + (r.k === 'def' ? esc(M.names[r.slot]) : 'line ' + (i + 1)) + '</span><b>' + (lineViews(M, S)[i].date ? dayText(r.k === 'def' ? S.E[r.slot] : r.f(S.E)) : fmt(r.k === 'def' ? S.E[r.slot] : r.f(S.E))) + '</b></div>'; } }
   if (n && st !== 'ask' && !stop) verdictHtml += '<ul class="ans">' + M.unk.slice(0, Math.min(14, n)).map((s, i) => '<li><button class="arow' + (i === Math.min(pv, n - 1) && n > 1 && st !== 'free' ? ' on' : '') + '" data-v="' + i + '"><span>' + esc(M.names[s]) + '</span><b>' + (st === 'free' ? '?' : (good ? '' : '≈ ') + fmt(S.x[i])) + (S.ranges && !S.unique ? '<small>' + fmt(S.ranges[i][0]) + ' to ' + fmt(S.ranges[i][1]) + '</small>' : '') + '</b></button></li>').join('') + '</ul>';
   if (S.alts.length) verdictHtml += '<div class="alts"><span class="cap">Also works</span>' + S.alts.map(a => '<span class="chip2">' + M.unk.slice(0, n).map((s, i) => esc(M.names[s]) + ' = ' + fmt(a.x[i])).join(', ') + '</span>').join('') + '</div>';
   if (!stop) verdictHtml += plotHtml(plot, M);

@@ -52,3 +52,11 @@ test('the spaced form and a date in a comment stay plain', () => {
   eq(views('y = 2026 - 02 - 30')[0].value, 2026 - 2 - 30);
   eq(errors('# due 2026-02-30\nd = 1'), []);
 });
+
+const notes = text => build(text).diagnostics.filter(d => d.code === 'I_DATE_READ').map(d => [d.line, d.message]);
+
+test('the date note names the first date literal once', () => {
+  eq(notes('x = 5\ny = 2026-12-31\nz = 2027-01-01 - y'), [[1, '2026-12-31 read as a date']]);
+  eq(notes('a = 3 + 4'), []);
+  eq(notes('# 2026-12-31\na = 2026 - 12 - 31'), []);
+});

@@ -307,6 +307,7 @@ const CATALOGUE = {
   W_CURRENCY_IGNORED: ['warning', () => 'Currency symbol ignored until units are on'],
   I_STRICT_INTEGER: ['info', a => 'Strict < and > on whole numbers are tightened: “' + a.rule + '” is read as “' + a.reading + '”.'],
   I_STRICT_AS_NONSTRICT: ['info', () => 'Strict < and > are treated as ≤ and ≥.'],
+  I_DATE_READ: ['info', a => a.text + ' read as a date'],
   I_AUTO_FREE: ['info', a => 'Nothing marked free. Moved ' + a.name + ', the only input involved.'],
   I_CYCLE_AS_EQUATION: ['info', () => 'Circular definition solved as an equation.']
 };
@@ -1940,7 +1941,7 @@ const { RESERVED } = __m_engine_parse_phrases;
 const { parse, ParseError } = __m_engine_parse_parser;
 const { foldLists, tablesOf } = __m_engine_parse_lists;
 const { Q } = __m_engine_num_rational;
-const { children, resolveNames } = __m_engine_parse_ast;
+const { children, resolveNames, walk } = __m_engine_parse_ast;
 const { compileFloat } = __m_engine_eval_float;
 const { affine, affineExact } = __m_engine_eval_affine;
 const { quadExact } = __m_engine_eval_quad;
@@ -2088,7 +2089,7 @@ function core(text, hints) {
   };
   const rel = (tokens, line) => {
     const q = split(tokens);
-    if (q.ops.length === 0) return { k: 'val', f: side(q, 0, line).f };
+    if (q.ops.length === 0) { const e = side(q, 0, line); return { k: 'val', f: e.f, ast: e.ast }; }
     if (q.ops.length === 1 && /^=+$/.test(q.ops[0].v) && single(q.parts[0])) {
       const nm = q.parts[0][0].text, key = nm.toLowerCase(), e = side(q, 1, line), s = S.slot(key, nm), at = [q.parts[0][0].from, q.parts[0][0].to];
       if (!defs.has(s) && !want.has(key)) { defs.set(s, { slot: s, f: e.f, ids: e.ids, line, span: at, ast: e.ast }); return { k: 'def', slot: s }; }
@@ -2230,6 +2231,13 @@ function core(text, hints) {
   let unk = S.names.map((_, s) => s).filter(s => !defs.has(s));
   unk = [...unk.filter(s => !hidden.has(s)), ...unk.filter(s => hidden.has(s))];
   const run = x => { const E = new Float64Array(N); for (let i = 0; i < unk.length; i++) E[unk[i]] = x[i]; for (const d of order) E[d.slot] = d.f(E); return E; };
+  let firstDate = null;
+  const spot = n => { if (n.t === 'num' && n.date && (!firstDate || n.line < firstDate.line || (n.line === firstDate.line && n.s[0] < firstDate.s[0]))) firstDate = n; };
+  for (const d of defs.values()) if (d.ast) walk(d.ast, spot);
+  for (const c of cons) { walk(c.la, spot); walk(c.ra, spot); }
+  if (obj && obj.ast) walk(obj.ast, spot);
+  for (const r of out) if (r && r.k === 'val' && r.ast) walk(r.ast, spot);
+  if (firstDate) note(diag('I_DATE_READ', firstDate.line, firstDate.s[0], firstDate.s[1], { text: lines[firstDate.line].slice(firstDate.s[0], firstDate.s[1]) }));
   const holds = (c, E) => { const d = (c.l(E) - c.r(E)) * c.s; return c.op === '=' ? Math.abs(d) <= tol.audit : (c.op === '<' ? d : -d) <= tol.audit; };
   if (!unk.length && (obj || cons.length)) {
     const seen = new Set(), walk = s => { if (seen.has(s)) return; seen.add(s); const d = defs.get(s); d && d.ids.forEach(walk); };
@@ -5527,6 +5535,8 @@ const __m_ui_format = (() => {
 'use strict';
 const fmt = v => !isFinite(v) ? (v !== v ? 'undefined' : v > 0 ? '∞' : '−∞') : Math.abs(v) < 1e-9 ? '0' : Math.abs(v) >= 1e12 || Math.abs(v) < 1e-5 ? v.toExponential(4).replace('e+', 'e').replace(/-/g, '−') : (+v.toPrecision(7)).toLocaleString('en-US', { maximumFractionDigits: 7 }).replace('-', '−');
 
+const dayText = days => (Math.abs(days) < 2.9e6 ? new Date(Math.floor(days) * 86400000).toISOString().slice(0, 10) : fmt(days));
+
 function markHtml(html, marks) {
   if (!marks.length) return html;
   let out = '', col = 0, open = null, i = 0;
@@ -5560,7 +5570,7 @@ function markHtml(html, marks) {
   shut();
   return out;
 }
-return { fmt, markHtml };
+return { fmt, dayText, markHtml };
 })();
 const __m_ui_editor = (() => {
 'use strict';
@@ -5607,12 +5617,11 @@ return { ed, LH, caret, highlightHtml, numbersHtml, chipsHtml };
 const __m_ui_rows = (() => {
 'use strict';
 const { esc } = __m_ui_dom;
-const { fmt } = __m_ui_format;
+const { fmt, dayText } = __m_ui_format;
 const OPS = { '=': '=', '<': '≤', '>': '≥' };
 
 const val = (v, c) => '<span class="' + c + '" data-c="' + v + '">' + fmt(v) + '</span>';
 
-const dayText = days => (Math.abs(days) < 2.9e6 ? new Date(Math.floor(days) * 86400000).toISOString().slice(0, 10) : fmt(days));
 
 const quiet = text => '<span class="m" style="margin:0">' + text + '</span>';
 
@@ -5706,7 +5715,8 @@ return { plotHtml };
 const __m_ui_verdict = (() => {
 'use strict';
 const { $, esc } = __m_ui_dom;
-const { fmt } = __m_ui_format;
+const { fmt, dayText } = __m_ui_format;
+const { lineViews } = __m_engine_view;
 const { NO_FIX } = __m_engine_diagnostics;
 const { plotHtml } = __m_ui_plot;
 const HEAD = {
@@ -5738,7 +5748,7 @@ function fixesHtml(M) {
   return '<div class="fixes">' + items.map(d => '<div class="fixrow"><span class="fixline">Line ' + (d.line + 1) + ': ' + esc(d.message) + '</span>' + fixHtml(d, M) + '</div>').join('') + '</div>';
 }
 
-const INFO_ORDER = ['I_STRICT_INTEGER', 'I_AUTO_FREE', 'I_CYCLE_AS_EQUATION'];
+const INFO_ORDER = ['I_STRICT_INTEGER', 'I_DATE_READ', 'I_AUTO_FREE', 'I_CYCLE_AS_EQUATION'];
 
 function infoNotes(M) {
   const seen = new Set(), out = [];
@@ -5768,7 +5778,7 @@ function verdict(M, SOL, pv, plot) {
   const tr = n && ['solved', 'optimal', 'infeasible', 'unbounded'].includes(st) ? TRUST[S.trust] : null;
   let verdictHtml = '<div class="vh"><span class="bs"><span class="badge ' + (good ? 'g' : (st === 'infeasible' && !stop) || st === 'false' ? 'b' : 'w') + '">' + (st === 'calc' ? 'arithmetic' : stop ? 'stopped' : st) + '</span>' + (tr ? '<span class="badge ' + (S.trust === 'unproven' ? 'w' : 'g') + '">' + tr[0] + '</span>' : '') + '</span><span class="ms">' + (S.ms < 1 ? '<1' : Math.round(S.ms)) + ' ms</span></div><h2>' + (st === 'optimal' ? (S.attained === false ? (M.obj.sign < 0 ? 'Supremum' : 'Infimum') : M.obj.sign < 0 ? 'Maximum' : 'Minimum') : H[0]) + '</h2><p class="sub">' + (st === 'optimal' && !M.cons.length ? '' : H[1] + ' ') + (tr ? tr[1] : '') + '</p>';
   if (st === 'optimal') verdictHtml += '<div class="big"><span>' + esc(M.obj.label) + '</span><b>' + fmt(S.f) + '</b></div>';
-  if (st === 'calc') { const i = M.out.map(r => r.k === 'def' || r.k === 'val').lastIndexOf(true); if (i >= 0) { const r = M.out[i]; verdictHtml += '<div class="big"><span>' + (r.k === 'def' ? esc(M.names[r.slot]) : 'line ' + (i + 1)) + '</span><b>' + fmt(r.k === 'def' ? S.E[r.slot] : r.f(S.E)) + '</b></div>'; } }
+  if (st === 'calc') { const i = M.out.map(r => r.k === 'def' || r.k === 'val').lastIndexOf(true); if (i >= 0) { const r = M.out[i]; verdictHtml += '<div class="big"><span>' + (r.k === 'def' ? esc(M.names[r.slot]) : 'line ' + (i + 1)) + '</span><b>' + (lineViews(M, S)[i].date ? dayText(r.k === 'def' ? S.E[r.slot] : r.f(S.E)) : fmt(r.k === 'def' ? S.E[r.slot] : r.f(S.E))) + '</b></div>'; } }
   if (n && st !== 'ask' && !stop) verdictHtml += '<ul class="ans">' + M.unk.slice(0, Math.min(14, n)).map((s, i) => '<li><button class="arow' + (i === Math.min(pv, n - 1) && n > 1 && st !== 'free' ? ' on' : '') + '" data-v="' + i + '"><span>' + esc(M.names[s]) + '</span><b>' + (st === 'free' ? '?' : (good ? '' : '≈ ') + fmt(S.x[i])) + (S.ranges && !S.unique ? '<small>' + fmt(S.ranges[i][0]) + ' to ' + fmt(S.ranges[i][1]) + '</small>' : '') + '</b></button></li>').join('') + '</ul>';
   if (S.alts.length) verdictHtml += '<div class="alts"><span class="cap">Also works</span>' + S.alts.map(a => '<span class="chip2">' + M.unk.slice(0, n).map((s, i) => esc(M.names[s]) + ' = ' + fmt(a.x[i])).join(', ') + '</span>').join('') + '</div>';
   if (!stop) verdictHtml += plotHtml(plot, M);

@@ -1,11 +1,10 @@
 import { esc } from './dom.js';
-import { fmt } from './format.js';
+import { fmt, dayText } from './format.js';
 
 const OPS = { '=': '=', '<': '≤', '>': '≥' };
 
 const val = (v, c) => '<span class="' + c + '" data-c="' + v + '">' + fmt(v) + '</span>';
 
-const dayText = days => (Math.abs(days) < 2.9e6 ? new Date(Math.floor(days) * 86400000).toISOString().slice(0, 10) : fmt(days));
 
 const quiet = text => '<span class="m" style="margin:0">' + text + '</span>';
 
