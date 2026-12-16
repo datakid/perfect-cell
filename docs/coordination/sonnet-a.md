@@ -144,3 +144,11 @@ Update: p1.s9 is done and green on `sonnet-a` (phase 1 gate, `PHASE` 1, mutants 
 - Fix shown for errors in `#notice` (button, same click handler as the conflict fix) and for warnings in the result panel. New fixes: `E_TOLERANCE_RANGE` (`Use 1e-12` / `Use 1e-3`), `W_CURRENCY_IGNORED` (remove the symbol), `W_GOAL_SUPERSEDED` (delete the goal). 16 codes carry a stated reason in `diagnostics.js` (third catalogue field, `why`), shown as "No automatic fix: …".
 - Tests: `tests/unit/fixes.test.mjs` (every E_/W_ code has a fix or a reason, applying a fix clears its code), `tests/browser/fix-ui.test.mjs` (click `Use sqrt`, `Use price`, reason shown). Screenshots at 390 and 1200 checked.
 - Files: `diagnostics.js`, `model/build.js`, `main.js`, `ui/verdict.js`, `ui/styles.css`, two test files, `dist`.
+
+## W1, W2, W3 after merging trunk (sonnet-a)
+
+- Merged `origin/trunk` (S4 `FIXES`/`NO_FIX`). W1 code is `E_DATE_INVALID` ("Not a calendar date: …", fix `2026 - 02 - 30`, through `reads`), listed in `FIXES`, case added to `tests/unit/diagnostic-fixes.test.mjs`. W2 plural fixed in `solve.js` (T83). W3 now shows trunk's `NO_FIX` reason.
+- W1 and W2 reviewed at `e1d7c54` (trunk + W1 + W2, W3 page changes removed): `REVIEW task=W1 head=e1d7c54 tree=clean gate=ok compare=FAIL browser=37/37 task-truth=2/2 all-truth=9/42 dead=9 corpus=153 RESULT=FAIL`; `REVIEW task=W2 ... task-truth=5/5 all-truth=7/7` (same head, same gate, compare, browser).
+- Compare fails on 1 `NEW` line: `milp-021 notes`, original "across 1 sub-problems", build "across 1 sub-problem" (T83, intended). Manager: add `milp-021` to `accepted.json`.
+- W3 page changes are back on top (revert of `e1d7c54`). Full stack still has the 5 W3 notice lines plus `milp-021`.
+- Test changes to confirm: `tests/props/build.test.mjs` treats legacy "1 sub-problems" as "1 sub-problem" (two normalisation sites; `tools/snapshot.mjs` is locked). `numeric-path.js` ("found by branch and bound across N sub-problems") has the same plural, sonnet-1's file.
