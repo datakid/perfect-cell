@@ -36,6 +36,8 @@ test('a narrow basin that the local search misses is found, enclosed, and the po
   const one = solve(build('minimize 0 + 0.01*x^2 - 1/(1 + 400*(x-3)^2)\nx between -5 and 5'));
   eq(one.trust, 'enclosed');
   ok(Math.abs(one.x[0] - 2.999925) < 1e-5, String(one.x[0]));
+  eq(one.notes.some(n => n.code === 'N_STARTS_AGREE'), false);
+  eq(solve(build('minimize x^4 + x^2 - 3*x\nx between -2 and 2')).notes.some(n => n.code === 'N_STARTS_AGREE'), true);
   const two = solve(build('minimize 0 + 0.01*x^2 - 1/(1 + 100*(x-3.7)^2) - 1/(1 + 100*(x+2.3)^2)\nx between -5 and 5'));
   eq(two.trust, 'enclosed');
   ok(Math.abs(two.x[0] + 2.2998) < 1e-3, String(two.x[0]));

@@ -47,7 +47,7 @@ function gapProof(M, x) {
   if (!found || !found.settled) return null;
   const goal = z => M.obj.sign * M.obj.f(M.run(z));
   const worse = goal(x) > found.upper + found.tolerance;
-  return { problem: null, certificate: found.certificate, x: worse ? refine(M, found.x, found.inner) : x, found };
+  return { problem: null, certificate: found.certificate, x: worse ? refine(M, found.x, found.inner) : x, adopted: worse, found };
 }
 
 function quadraticInfeasible(M) {
@@ -108,6 +108,7 @@ export function solve(M, options = {}) {
     }
     if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
     certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: false, sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides });
+    if (gap && gap.adopted) out.notes = out.notes.filter(n => n.code !== 'N_STARTS_AGREE');
     if (gap && out.trust === 'enclosed') {
       const { lower, upper } = gap.found;
       out.gap = M.obj.sign > 0 ? { lower, upper, box: gap.certificate.box } : { lower: -upper, upper: -lower, box: gap.certificate.box };
