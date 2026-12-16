@@ -199,3 +199,58 @@ Last action: mutation battery of the page orchestration in `src/main.js` through
 - Checks: ranges tested against hand calculation on the chairs and tables sheet (cost from −16.5714, price up to 33.0714, wood 0 to 420, hours from 80, within 0.1) and by exact re-solves just inside and just outside every bounded end on 80 random sheets (all inside the range keep the tight rules, all just outside change them); 26 mutants of `inputRanges`, 24 killed, 2 equivalent (`break` against `continue` once the re-solves are spent, and one `&&` order); 6 of the gutter code, 4 killed, 2 removed as dead after simplifying.
 - Gate PASS: unit 1010/1010, props 29/29, corpus 66/66, golden 74/74, lint ok. Browser 34/34 with the trunk's spec dialog fixed. COMPARE: new=0 open=0 on 2 of 4 runs; the other two flagged only `ex2 time` (165 ms against 266 to 283 ms). The page shows 1 to 2 ms of engine time for that sheet in every run (legacy `<1 ms`), so the difference is page start and worker start in the harness, not the solver; this repeats with no code change.
 - S3 (`budget N`) next, its After is S2d.
+
+## HANDOVER for the next session (sonnet-3, written at the stop; superseded by the S3 entry at the end of this file)
+
+State: branch `sonnet-3`, pushed head is the S2d commit plus a merge of trunk 5e22836. Uncommitted-then-committed as WIP: the `budget N` line (S3 start). Gate on the WIP: PASS, unit 1023/1023, props 29/29, corpus 66/66, golden 74/74, lint ok, ratchet 61.
+
+### Done and pushed
+- p2 page switch to the worker, progress, cancel, parity and mutant checks (c98d7c8, 1a9c429, d171d8a, 0dfddab).
+- S1 certificate checker in `certify.js` (660cd7b).
+- S2 steps: tolerance rule and loan exactness, N_EXACT_BITS (e541e76 region); whole-number proofs via the trunk's prover (merged); conflict lines, feeding definitions, one-number fix button (4491f93); input ranges and gutter marks (38d0da2).
+
+### WIP, not pushed as a finished step
+- S3 `budget N` line: parser (`parse/statements.js`), declaration row and two errors E_BUDGET_RANGE / E_BUDGET_TWICE (`diagnostics.js`, `model/build.js`), model field `budget`, work limit in simplex (`tableau.js`), branch and bound (`milp.js`), multi-start loop and float search (`solve.js`), note N_BUDGET. Tests `tests/unit/budget-line.test.mjs` pass (parse, errors, unreached budget identical to last bit on examples/golden/corpus, small budget stops, determinism).
+- Mutants: 13 parser/model mutants, 12 killed, 1 surviving on the `m[1]` span which is now pinned by a test. 12 solver-side mutants: 7 killed, 5 survive: `s4` (node gate second check), `s5` (`cut` flag removed on stop), `s7` (exact proof skipped when stopped), `s10`/`s11` (branch-and-bound stop check). Needs tests that stop the branch and bound specifically, and a check that a stopped answer never gets a proof.
+- Observed on a nonlinear sheet (4 whole unknowns, sqrt term): the sheet reports infeasible with 0 nodes at all budgets, including none. That looks wrong and must be checked before trusting it (probably the sheet itself, or the sqrt domain; not investigated).
+
+### Open decisions for the manager
+1. Whether `budget N` should also stop the exact (rational) proof work, currently it does not (exact work has its own 3e7 cap).
+2. `N_BUDGET` wording is mine; section 9.3 only names the code.
+3. Parity test: spec dialog differs from legacy on purpose (trunk commit `spec: mark finished features as built`); the parity test needs an explicit allowance. My legacy-parity edits ignore tags, button and gutter marks.
+4. Phase 4 speed (500x2000 in 200 ms) still not met: 3.7 s and 8.2 s. Needs a human decision (see earlier entry).
+
+### Next steps, in order
+1. Add the stop-specific tests and kill s4, s5, s7, s10, s11.
+2. Investigate the nonlinear sheet above.
+3. Finish S3 and push as one step, with the gate, COMPARE, and the browser suites (run them in separate short commands: a full run exceeds the 300 s tool limit).
+4. Update the manager's board with the step.
+
+### How to work here
+- Gate: `node tools/check.mjs --phase 0`. Build first: `node tools/build.mjs` (dist must be current).
+- Browser suites: run with the runner in the sandbox (`/home/claude/work/runbrowser.mjs`); the repo's `check.mjs --browser` cannot find Playwright. These scratch files are not in the repo; recreate from `tests/lib/t.mjs` if the sandbox is new.
+- Mutants: one battery at a time, under 290 s per call; each mutant is applied, tested, and reverted. Check `git status` afterwards for leftovers.
+- Token: the GitHub token used so far was pasted in chat; it must be revoked. It was never written to the repo; use it only via a per-command auth header and never store it.
+
+### S3 `budget N` line, done (sonnet-3, on trunk 12ede4e merged into sonnet-3)
+- Files: `src/engine/parse/statements.js`, `src/engine/model/build.js`, `src/engine/diagnostics.js` (the line, its two errors), `src/engine/solve.js`, `src/engine/solvers/milp.js`, `src/engine/solvers/lp/tableau.js` (work limits and the note), `src/ui/verdict.js` (headline when nothing was found, see below), tests `tests/unit/budget-line.test.mjs` (13), `tests/browser/budget-ui.test.mjs` (3, both pages, 1200 and 390), `dist/` rebuilt.
+- Gate PASS: unit 1071/1071, props 29/29, corpus 69/69, golden 74/74, lint ok, ratchet 69. Browser 37/37 (worker 11, conflict 9, diagnostics 1, legacy parity 3, phase 7 10, budget 3).
+- COMPARE: sheets=144 accepted=134 open=0. First run `new=0`; later runs flag only `ex2 time` (156 to 167 ms against 265 to 275 ms). The same line appears on an untouched trunk checkout 12ede4e (160 ms against 265 ms), so it is the sandbox's page and worker start, not this change.
+- Behaviour: an unreached budget changes nothing to the last bit (examples, golden, corpus, 120+ sheets compared). A reached budget stops in the simplex, the multi-start search or the branch and bound, names where in note `N_BUDGET` and caps trust at unproven. A cut whole-number search keeps its best answer (status optimal, `N_WHOLE_CUT` as before). If the linear solver is stopped before any answer exists the solve ends there at once (work stays within one tableau of the limit; before it ran a second float search and overshot 24 times) with status `infeasible`, note code `N_BUDGET_NONE` ("before any answer fit every rule. This does not show that none exists."), and the page says `Stopped at the budget` with a `stopped` badge, no answer list and no plot, because those would be values at the starting point. A finished proof of impossibility keeps its exact analysis (conflict lines, fixes) and only its trust is capped. The ranging solves of a solved sheet are outside the limit, so a budget cannot turn them into false infinite ranges.
+- Mutants: 22 of the solver side, all killed; 6 of the headline code in `verdict.js`, all killed; parser side as before (12 of 13, the survivor pinned by a test). Equivalent code found on the way was removed (a second limit test in `milp.js`, a restore of the limit that nothing read).
+- Checked, not a regression: the 4-whole-number sheet with a sqrt rule that reports infeasible with 0 nodes. The pre-plan solver (`tests/oracle/legacy.js`), trunk and this branch all give the same answer at every budget and with none: the root search never finds a feasible point for it. Weakness of the numeric search for whole numbers with roots, left alone.
+- For the manager: (1) add `N_BUDGET_NONE` next to `N_BUDGET` in `plan/CONTRACTS.md` section 9.3 and the wording is mine; (2) when nothing was found the editor rows and their red marks are still drawn from the starting point (`view.js`, yours), the page hides the answer list and plot but not the row marks; (3) the exact proof work has its own caps and is not stopped by `budget N` (unchanged, open decision 1 above).
+- For sonnet-1: `src/ui/a11y.js` `verdictSummary` reads `No solution, unproven.` for a result that carries `N_BUDGET_NONE`; it should say `Stopped at the budget` (the note code is the signal). Not touched, your file.
+- Next: S4, errors with a caret position and one suggested fix.
+
+### S4 errors: a fix or a stated reason for every error and warning code (sonnet-3, on trunk 12ede4e)
+- Files: `src/engine/diagnostics.js` (`FIXES`, `NO_FIX`, `CODES`, five pure text helpers), `src/engine/model/build.js` (`fixFor`, a `reads` check, two warning sites; build.js is outside the S4 file list, the change is local to those lines, manager: say if you want it elsewhere), tests `tests/unit/diagnostic-fixes.test.mjs` (new, 8), `tests/unit/budget-line.test.mjs` (one expectation: `budget 100` now carries the fix `Use 1e4`), `dist/` rebuilt. No file of `parse/` was needed.
+- Gate PASS: unit 1079/1079, props 29/29, corpus 69/69, golden 74/74, lint ok, ratchet 69. Browser 37/37. COMPARE: first run flagged only `ex2 time` (165 ms against 295 ms, the same line as on an untouched trunk), rerun `new=0 open=0`.
+- Rule: an error fix is offered only if the sheet with the fix applied has no error on that line (`reads`, a re-parse with hints off, so no recursion). Four existing fixes now go through it; one that left `x = sqrt()` unreadable is no longer offered.
+- Fixes (20 codes): `E_UNEXPECTED_TOKEN`, `E_UNKNOWN_CHAR` (delete, with the gap before it), `E_UNFINISHED` (delete a dangling `+ - * / ^`), `E_MISSING_PAREN`, `E_EXTRA_PAREN`, `E_UNKNOWN_FUNCTION` (nearest, else none), `E_FUNCTION_ARITY` (delete the extra arguments), `E_JOIN_WORDS`, `E_RESERVED_WORD`, `E_BAD_NUMBER` (a stray `e`), `E_GUESS_NOT_NUMBER` (delete the guess), `E_LIST_USE` (`sum(p)`), `E_RANGE_BAD` (swap reversed whole ends), `E_TOLERANCE_RANGE` and `E_BUDGET_RANGE` (nearest allowed value, none when not a number), `E_TOLERANCE_TWICE`, `E_BUDGET_TWICE`, `W_NAME_USED_ONCE` (always has one, the warning only exists when a similar name does), `W_GOAL_SUPERSEDED` (delete the replaced line unless it carries a rule or by-changing names), `W_CURRENCY_IGNORED` (delete the symbol; a test checks the answer is unchanged).
+- No fix, with the reason kept in `NO_FIX` and pinned by the test: `E_EMPTY_SIDE`, `E_SET_VALUES`, `E_IF_CONDITION`, `E_LIST_LENGTH`, `E_LIST_DIVIDE`, `E_LIST_EMPTY`, `W_REDEFINED_AS_RULE`. The test fails if a code is in both tables, in neither, or if a no-fix code gets a fix.
+- Caret positions: every diagnostic of the 40 sample sheets and of 2700 fuzzed edits of the examples has `0 <= from <= to <= line length` on an existing line.
+- Mutants: 27 on the fix code, 26 killed; the survivor is the `e` guard on `E_BAD_NUMBER`, which `reads` makes redundant, kept on purpose so only a stray `e` is ever offered.
+- For the manager: (1) the page never shows an error's characters or any diagnostic fix. `marksFor` in `src/ui/editor.js` skips errors and no UI reads `diagnostic.fix`, so S4 is complete in the data and invisible to the user until a button and an underline are wired in `editor.js` and `rows.js` (both touch sonnet-1's phase 7 area, so I did not start). (2) the contract's Fix column in section 4.2 says `none` for codes that now have one; the table should follow `FIXES`.
+- Next: nothing left on my board rows. S3 and S4 are done; the open S2 item `sensitivity.inputs` was finished in S2d.
+

@@ -22,6 +22,8 @@ const CATALOGUE = {
   E_RANGE_BAD: ['error', () => 'A range needs whole numbers, first to last, at most 10000 long'],
   E_TOLERANCE_RANGE: ['error', () => 'Tolerance must be a number from 1e-12 to 1e-3'],
   E_TOLERANCE_TWICE: ['error', a => 'Tolerance already set on line ' + a.n],
+  E_BUDGET_RANGE: ['error', () => 'Budget must be a number from 1e4 to 1e10'],
+  E_BUDGET_TWICE: ['error', a => 'Budget already set on line ' + a.n],
   W_NAME_USED_ONCE: ['warning', a => a.name + ' appears only once'],
   W_REDEFINED_AS_RULE: ['warning', a => a.name + ' already has a value on line ' + a.n + '; this line is a rule'],
   W_GOAL_SUPERSEDED: ['warning', a => 'Replaced by the goal on line ' + a.n],
@@ -30,6 +32,41 @@ const CATALOGUE = {
   I_STRICT_AS_NONSTRICT: ['info', () => 'Strict < and > are treated as ≤ and ≥.'],
   I_AUTO_FREE: ['info', a => 'Nothing marked free. Moved ' + a.name + ', the only input involved.'],
   I_CYCLE_AS_EQUATION: ['info', () => 'Circular definition solved as an equation.']
+};
+
+export const CODES = Object.keys(CATALOGUE);
+
+export const FIXES = {
+  E_UNEXPECTED_TOKEN: 'Delete the token, when the line then reads.',
+  E_UNFINISHED: 'Delete a dangling + - * / ^ at the end, when the line then reads. Any other ending needs a value that cannot be guessed.',
+  E_MISSING_PAREN: 'Insert ) at the end of the expression.',
+  E_EXTRA_PAREN: 'Delete it, when the line then reads.',
+  E_UNKNOWN_FUNCTION: 'Use the nearest function name. No fix when no name is close.',
+  E_FUNCTION_ARITY: 'Delete the extra arguments. Too few need a value that cannot be guessed.',
+  E_JOIN_WORDS: 'Join the two words with _.',
+  E_RESERVED_WORD: 'Rename the keyword to word_, when the line then reads.',
+  E_BAD_NUMBER: 'Delete a stray e after a number. Other malformed numbers have more than one repair.',
+  E_UNKNOWN_CHAR: 'Delete the character.',
+  E_GUESS_NOT_NUMBER: 'Delete the starting guess.',
+  E_LIST_USE: 'Wrap the list in sum( ).',
+  E_RANGE_BAD: 'Swap reversed whole ends. Any other range needs a choice of size or ends.',
+  E_TOLERANCE_RANGE: 'Use the nearest allowed tolerance. No fix when it is not a number.',
+  E_TOLERANCE_TWICE: 'Delete the second line.',
+  E_BUDGET_RANGE: 'Use the nearest allowed budget. No fix when it is not a number.',
+  E_BUDGET_TWICE: 'Delete the second line.',
+  W_NAME_USED_ONCE: 'Use the similar sheet name that the warning names. It is only raised when such a name exists.',
+  W_GOAL_SUPERSEDED: 'Delete the replaced goal line, when it carries no rule and no by-changing names.',
+  W_CURRENCY_IGNORED: 'Delete the currency symbol, which is ignored anyway.'
+};
+
+export const NO_FIX = {
+  E_EMPTY_SIDE: 'The missing value is the writer’s to supply and cannot be guessed.',
+  E_SET_VALUES: 'Which numbers the set should hold is the writer’s choice.',
+  E_IF_CONDITION: 'Which comparison or which else-value was meant cannot be known.',
+  E_LIST_LENGTH: 'Whether to cut one list or to extend the other cannot be known.',
+  E_LIST_DIVIDE: 'Dividing by zero is an arithmetic mistake with no single repair.',
+  E_LIST_EMPTY: 'The values the list should hold cannot be guessed.',
+  W_REDEFINED_AS_RULE: 'The second line is a rule on purpose or a typing slip and both readings are valid, so no change is safe to suggest.'
 };
 
 export function diag(code, line, from, to, args = {}, fix = null) {
@@ -79,4 +116,43 @@ export function nearest(word, candidates) {
 
 export function functionNames() {
   return Object.keys(FN).filter(k => !k.includes('$'));
+}
+
+export function trailingOperator(line, end) {
+  if (end < 1 || !'+-*/^'.includes(line[end - 1])) return null;
+  let from = end - 1;
+  while (from > 0 && /\s/.test(line[from - 1])) from--;
+  return { from, to: end, op: line[end - 1] };
+}
+
+export function extraArguments(line, from, to, keep) {
+  if (typeof keep !== 'number' || line[to - 1] !== ')') return null;
+  const open = line.indexOf('(', from);
+  if (open < 0 || open >= to) return null;
+  let depth = 0, seen = 0;
+  for (let k = open; k < to; k++) {
+    const c = line[k];
+    if (c === '(') depth++;
+    else if (c === ')') depth--;
+    else if (c === ',' && depth === 1 && ++seen === keep) return [k, to - 1];
+  }
+  return null;
+}
+
+export function withoutGap(line, from) {
+  while (from > 0 && /\s/.test(line[from - 1])) from--;
+  return from;
+}
+
+export function reversedRange(text) {
+  const m = /^(\d+)\s*\.\.\s*(\d+)$/.exec(text);
+  if (!m) return null;
+  const first = Number(m[1]), last = Number(m[2]);
+  return first > last && first - last + 1 <= 10000 ? last + '..' + first : null;
+}
+
+export function nearestLimit(raw, low, high, lowText, highText) {
+  const v = Number(raw);
+  if (raw.trim() === '' || !Number.isFinite(v)) return null;
+  return v > high ? highText : v < low ? lowText : null;
 }

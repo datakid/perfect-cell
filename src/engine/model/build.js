@@ -1,5 +1,5 @@
 import { CONST, EXP, FN } from '../constants.js';
-import { diag, errorRow, fix, byChanging, nearest, functionNames } from '../diagnostics.js';
+import { diag, errorRow, fix, byChanging, nearest, functionNames, trailingOperator, extraArguments, withoutGap, reversedRange, nearestLimit } from '../diagnostics.js';
 import { statement } from '../parse/statements.js';
 import { expandPhrases } from '../parse/lexer.js';
 import { RESERVED } from '../parse/phrases.js';
@@ -110,7 +110,7 @@ export function build(text) {
 }
 
 function core(text, hints) {
-  const lines = text.split('\n'), T = tablesOf(lines), P = foldLists(lines.map((l, i) => (T.skip.has(i) ? '' : l)).map(statement), T), X = P.map(expanded), want = new Set(), ints = new Set(), guess = new Map(), defs = new Map(), cons = [], out = [], diagnostics = [], redefs = [], tol = { feas: 1e-7, whole: 1e-6, audit: 1e-6, set: 0, line: -1 };
+  const lines = text.split('\n'), T = tablesOf(lines), P = foldLists(lines.map((l, i) => (T.skip.has(i) ? '' : l)).map(statement), T), X = P.map(expanded), want = new Set(), ints = new Set(), guess = new Map(), defs = new Map(), cons = [], out = [], diagnostics = [], redefs = [], tol = { feas: 1e-7, whole: 1e-6, audit: 1e-6, set: 0, line: -1 }, budget = { set: 0, line: -1 };
   const S = { names: [], idx: new Map(), claimed: new Set(), slot(n, d) { let i = this.idx.get(n); if (i === undefined) { i = this.names.length; this.idx.set(n, i); this.names.push(d); } return i; } };
   let obj = null, strict = false, auto = null, ask = false;
   P.forEach((p, i) => {
@@ -169,16 +169,42 @@ function core(text, hints) {
     cons.push(...made);
     return { k: 'con', cons: made };
   };
+  const reads = (i, f) => {
+    if (!f || !hints) return f;
+    const next = lines.slice();
+    next[i] = lines[i].slice(0, f.from) + f.insert + lines[i].slice(f.to);
+    return core(next.join('\n'), false).out[i].k === 'err' ? null : f;
+  };
   const fixFor = (e, i) => {
-    const [a, b] = e.s;
-    if (e.code === 'E_MISSING_PAREN') return fix('Insert )', i, a, b, ')');
-    if (e.code === 'E_EXTRA_PAREN' || e.code === 'E_UNKNOWN_CHAR') return fix('Delete', i, a, b, '');
-    if (e.code === 'E_JOIN_WORDS') return fix('Join with _', i, a, b, e.args.a + '_' + e.args.b);
+    const [a, b] = e.s, line = lines[i];
+    if (e.code === 'E_MISSING_PAREN') return reads(i, fix('Insert )', i, a, b, ')'));
+    if (e.code === 'E_EXTRA_PAREN') return reads(i, fix('Delete', i, a, b, ''));
+    if (e.code === 'E_UNKNOWN_CHAR' || e.code === 'E_UNEXPECTED_TOKEN') return reads(i, fix('Delete', i, withoutGap(line, a), b, ''));
+    if (e.code === 'E_JOIN_WORDS') return reads(i, fix('Join with _', i, a, b, e.args.a + '_' + e.args.b));
     if (e.code === 'E_UNKNOWN_FUNCTION') {
       const w = nearest(e.args.name, functionNames());
-      return w ? fix('Use ' + w, i, a, b, w) : null;
+      return w ? reads(i, fix('Use ' + w, i, a, b, w)) : null;
     }
-    if (e.code === 'E_TOLERANCE_TWICE') return fix('Delete line', i, 0, lines[i].length, '');
+    if (e.code === 'E_TOLERANCE_TWICE' || e.code === 'E_BUDGET_TWICE') return fix('Delete line', i, 0, line.length, '');
+    if (e.code === 'E_UNFINISHED') {
+      const t = trailingOperator(line, codeEnd(line));
+      return t ? reads(i, fix('Delete ' + t.op, i, t.from, t.to, '')) : null;
+    }
+    if (e.code === 'E_FUNCTION_ARITY') {
+      const r = extraArguments(line, a, b, e.args.n);
+      return r ? reads(i, fix(e.args.got - e.args.n > 1 ? 'Delete the extra arguments' : 'Delete the extra argument', i, r[0], r[1], '')) : null;
+    }
+    if (e.code === 'E_BAD_NUMBER') return /[0-9.]e$/i.test(line.slice(a, b)) ? reads(i, fix('Delete e', i, b - 1, b, '')) : null;
+    if (e.code === 'E_GUESS_NOT_NUMBER') return reads(i, fix('Delete the starting guess', i, withoutGap(line, a), b, ''));
+    if (e.code === 'E_LIST_USE') return reads(i, fix('Use sum(' + e.args.name + ')', i, a, b, 'sum(' + line.slice(a, b) + ')'));
+    if (e.code === 'E_RANGE_BAD') {
+      const r = reversedRange(line.slice(a, b));
+      return r ? reads(i, fix('Use ' + r, i, a, b, r)) : null;
+    }
+    if (e.code === 'E_TOLERANCE_RANGE' || e.code === 'E_BUDGET_RANGE') {
+      const t = e.code === 'E_TOLERANCE_RANGE' ? nearestLimit(line.slice(a, b), 1e-12, 1e-3, '1e-12', '1e-3') : nearestLimit(line.slice(a, b), 1e4, 1e10, '1e4', '1e10');
+      return t ? reads(i, fix('Use ' + t, i, a, b, t)) : null;
+    }
     return null;
   };
   const reserved = i => {
@@ -193,7 +219,7 @@ function core(text, hints) {
   };
   P.forEach((p, i) => {
     let R = { k: p.k };
-    (p.currency || []).forEach(c => note(diag('W_CURRENCY_IGNORED', i, c.from, c.to)));
+    (p.currency || []).forEach(c => note(diag('W_CURRENCY_IGNORED', i, c.from, c.to, {}, fix('Delete ' + lines[i].slice(c.from, c.to), i, c.from, c.to, ''))));
     try {
       if (p.fail) throw p.fail;
       (p.vary || []).forEach(n => S.slot(n, n));
@@ -211,7 +237,7 @@ function core(text, hints) {
       else if (p.k === 'obj') {
         if (p.rel) rel(X[i].rel, i);
         const e = compile(X[i].expr, S, i, known);
-        if (obj) note(diag('W_GOAL_SUPERSEDED', obj.line, obj.span[0], obj.span[1], { n: i + 1 }));
+        if (obj) note(diag('W_GOAL_SUPERSEDED', obj.line, obj.span[0], obj.span[1], { n: i + 1 }, P[obj.line].rel || (P[obj.line].vary || []).length ? null : fix('Delete line', obj.line, 0, lines[obj.line].length, '')));
         obj = { sign: p.dir, f: e.f, ids: e.ids, ast: e.ast, line: i, label: p.label, span: spanOf(X[i].expr) };
         R = { k: 'obj' };
       }
@@ -222,6 +248,13 @@ function core(text, hints) {
         if (!(v >= 1e-12 && v <= 1e-3)) throw new ParseError('E_TOLERANCE_RANGE', p.span);
         tol.set = v; tol.line = i; tol.feas = v; tol.whole = tol.audit = 10 * v;
         R = { k: 'decl', tag: '± ' + EXP(v) };
+      }
+      else if (p.k === 'budget') {
+        const v = Number(p.v);
+        if (budget.set) throw new ParseError('E_BUDGET_TWICE', p.span, { n: budget.line + 1 });
+        if (!(v >= 1e4 && v <= 1e10)) throw new ParseError('E_BUDGET_RANGE', p.span);
+        budget.set = v; budget.line = i;
+        R = { k: 'decl', tag: 'budget ' + v.toLocaleString('en-US') };
       }
     } catch (e) {
       if (!(e instanceof ParseError)) throw e;
@@ -311,5 +344,5 @@ function core(text, hints) {
   const g0 = unk.map((s, i) => guess.has(s) ? guess.get(s) : 1 + .137 * i), E0 = run(g0);
   cons.forEach(c => { const m = Math.max(1, Math.abs(c.l(E0)), Math.abs(c.r(E0))); c.s = isFinite(m) ? 1 / m : 1; });
   let sf = 1; if (obj) { const v = Math.abs(obj.f(E0)); if (isFinite(v) && v > 1) sf = 1 / v; }
-  return { vis: unk.filter(s => !hidden.has(s)).length, lines, tables: P.flatMap((p, line) => (p.table ? [{ line, names: p.table.names, rows: p.table.rows }] : [])), lists: P.flatMap((p, line) => (p.list ? [{ line, name: p.list.name, items: p.list.items.map(v => Q.toNumber(v)) }] : [])), out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), affineExact: node => affineExact(node, ctx), quadExact: node => quadExact(node, ctx), inexactInput: () => Boolean(ctx.exact && ctx.exact.inexact), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
+  return { vis: unk.filter(s => !hidden.has(s)).length, budget: budget.set ? { value: budget.set, line: budget.line } : null, lines, tables: P.flatMap((p, line) => (p.table ? [{ line, names: p.table.names, rows: p.table.rows }] : [])), lists: P.flatMap((p, line) => (p.list ? [{ line, name: p.list.name, items: p.list.items.map(v => Q.toNumber(v)) }] : [])), out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), affineExact: node => affineExact(node, ctx), quadExact: node => quadExact(node, ctx), inexactInput: () => Boolean(ctx.exact && ctx.exact.inexact), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
 }

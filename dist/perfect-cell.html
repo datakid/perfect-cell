@@ -294,6 +294,8 @@ const CATALOGUE = {
   E_RANGE_BAD: ['error', () => 'A range needs whole numbers, first to last, at most 10000 long'],
   E_TOLERANCE_RANGE: ['error', () => 'Tolerance must be a number from 1e-12 to 1e-3'],
   E_TOLERANCE_TWICE: ['error', a => 'Tolerance already set on line ' + a.n],
+  E_BUDGET_RANGE: ['error', () => 'Budget must be a number from 1e4 to 1e10'],
+  E_BUDGET_TWICE: ['error', a => 'Budget already set on line ' + a.n],
   W_NAME_USED_ONCE: ['warning', a => a.name + ' appears only once'],
   W_REDEFINED_AS_RULE: ['warning', a => a.name + ' already has a value on line ' + a.n + '; this line is a rule'],
   W_GOAL_SUPERSEDED: ['warning', a => 'Replaced by the goal on line ' + a.n],
@@ -302,6 +304,41 @@ const CATALOGUE = {
   I_STRICT_AS_NONSTRICT: ['info', () => 'Strict < and > are treated as ≤ and ≥.'],
   I_AUTO_FREE: ['info', a => 'Nothing marked free. Moved ' + a.name + ', the only input involved.'],
   I_CYCLE_AS_EQUATION: ['info', () => 'Circular definition solved as an equation.']
+};
+
+const CODES = Object.keys(CATALOGUE);
+
+const FIXES = {
+  E_UNEXPECTED_TOKEN: 'Delete the token, when the line then reads.',
+  E_UNFINISHED: 'Delete a dangling + - * / ^ at the end, when the line then reads. Any other ending needs a value that cannot be guessed.',
+  E_MISSING_PAREN: 'Insert ) at the end of the expression.',
+  E_EXTRA_PAREN: 'Delete it, when the line then reads.',
+  E_UNKNOWN_FUNCTION: 'Use the nearest function name. No fix when no name is close.',
+  E_FUNCTION_ARITY: 'Delete the extra arguments. Too few need a value that cannot be guessed.',
+  E_JOIN_WORDS: 'Join the two words with _.',
+  E_RESERVED_WORD: 'Rename the keyword to word_, when the line then reads.',
+  E_BAD_NUMBER: 'Delete a stray e after a number. Other malformed numbers have more than one repair.',
+  E_UNKNOWN_CHAR: 'Delete the character.',
+  E_GUESS_NOT_NUMBER: 'Delete the starting guess.',
+  E_LIST_USE: 'Wrap the list in sum( ).',
+  E_RANGE_BAD: 'Swap reversed whole ends. Any other range needs a choice of size or ends.',
+  E_TOLERANCE_RANGE: 'Use the nearest allowed tolerance. No fix when it is not a number.',
+  E_TOLERANCE_TWICE: 'Delete the second line.',
+  E_BUDGET_RANGE: 'Use the nearest allowed budget. No fix when it is not a number.',
+  E_BUDGET_TWICE: 'Delete the second line.',
+  W_NAME_USED_ONCE: 'Use the similar sheet name that the warning names. It is only raised when such a name exists.',
+  W_GOAL_SUPERSEDED: 'Delete the replaced goal line, when it carries no rule and no by-changing names.',
+  W_CURRENCY_IGNORED: 'Delete the currency symbol, which is ignored anyway.'
+};
+
+const NO_FIX = {
+  E_EMPTY_SIDE: 'The missing value is the writer’s to supply and cannot be guessed.',
+  E_SET_VALUES: 'Which numbers the set should hold is the writer’s choice.',
+  E_IF_CONDITION: 'Which comparison or which else-value was meant cannot be known.',
+  E_LIST_LENGTH: 'Whether to cut one list or to extend the other cannot be known.',
+  E_LIST_DIVIDE: 'Dividing by zero is an arithmetic mistake with no single repair.',
+  E_LIST_EMPTY: 'The values the list should hold cannot be guessed.',
+  W_REDEFINED_AS_RULE: 'The second line is a rule on purpose or a typing slip and both readings are valid, so no change is safe to suggest.'
 };
 
 function diag(code, line, from, to, args = {}, fix = null) {
@@ -352,7 +389,46 @@ function nearest(word, candidates) {
 function functionNames() {
   return Object.keys(FN).filter(k => !k.includes('$'));
 }
-return { diag, errorRow, fix, byChanging, distance, nearest, functionNames };
+
+function trailingOperator(line, end) {
+  if (end < 1 || !'+-*/^'.includes(line[end - 1])) return null;
+  let from = end - 1;
+  while (from > 0 && /\s/.test(line[from - 1])) from--;
+  return { from, to: end, op: line[end - 1] };
+}
+
+function extraArguments(line, from, to, keep) {
+  if (typeof keep !== 'number' || line[to - 1] !== ')') return null;
+  const open = line.indexOf('(', from);
+  if (open < 0 || open >= to) return null;
+  let depth = 0, seen = 0;
+  for (let k = open; k < to; k++) {
+    const c = line[k];
+    if (c === '(') depth++;
+    else if (c === ')') depth--;
+    else if (c === ',' && depth === 1 && ++seen === keep) return [k, to - 1];
+  }
+  return null;
+}
+
+function withoutGap(line, from) {
+  while (from > 0 && /\s/.test(line[from - 1])) from--;
+  return from;
+}
+
+function reversedRange(text) {
+  const m = /^(\d+)\s*\.\.\s*(\d+)$/.exec(text);
+  if (!m) return null;
+  const first = Number(m[1]), last = Number(m[2]);
+  return first > last && first - last + 1 <= 10000 ? last + '..' + first : null;
+}
+
+function nearestLimit(raw, low, high, lowText, highText) {
+  const v = Number(raw);
+  if (raw.trim() === '' || !Number.isFinite(v)) return null;
+  return v > high ? highText : v < low ? lowText : null;
+}
+return { CODES, FIXES, NO_FIX, diag, errorRow, fix, byChanging, distance, nearest, functionNames, trailingOperator, extraArguments, withoutGap, reversedRange, nearestLimit };
 })();
 const __m_engine_parse_phrases = (() => {
 'use strict';
@@ -570,6 +646,11 @@ function statement(line) {
   if (m) {
     const at = t.length - m[1].length;
     return { k: 'tol', v: m[1], span: [src.from[at], src.to[t.length - 1]], ...base };
+  }
+  m = t.match(/^budget\s+(\S+)$/i);
+  if (m) {
+    const at = t.length - m[1].length;
+    return { k: 'budget', v: m[1], span: [src.from[at], src.to[t.length - 1]], ...base };
   }
   src = normalize(src);
   base.currency = src.currency;
@@ -1842,7 +1923,7 @@ return { quadExact };
 const __m_engine_model_build = (() => {
 'use strict';
 const { CONST, EXP, FN } = __m_engine_constants;
-const { diag, errorRow, fix, byChanging, nearest, functionNames } = __m_engine_diagnostics;
+const { diag, errorRow, fix, byChanging, nearest, functionNames, trailingOperator, extraArguments, withoutGap, reversedRange, nearestLimit } = __m_engine_diagnostics;
 const { statement } = __m_engine_parse_statements;
 const { expandPhrases } = __m_engine_parse_lexer;
 const { RESERVED } = __m_engine_parse_phrases;
@@ -1952,7 +2033,7 @@ function build(text) {
 }
 
 function core(text, hints) {
-  const lines = text.split('\n'), T = tablesOf(lines), P = foldLists(lines.map((l, i) => (T.skip.has(i) ? '' : l)).map(statement), T), X = P.map(expanded), want = new Set(), ints = new Set(), guess = new Map(), defs = new Map(), cons = [], out = [], diagnostics = [], redefs = [], tol = { feas: 1e-7, whole: 1e-6, audit: 1e-6, set: 0, line: -1 };
+  const lines = text.split('\n'), T = tablesOf(lines), P = foldLists(lines.map((l, i) => (T.skip.has(i) ? '' : l)).map(statement), T), X = P.map(expanded), want = new Set(), ints = new Set(), guess = new Map(), defs = new Map(), cons = [], out = [], diagnostics = [], redefs = [], tol = { feas: 1e-7, whole: 1e-6, audit: 1e-6, set: 0, line: -1 }, budget = { set: 0, line: -1 };
   const S = { names: [], idx: new Map(), claimed: new Set(), slot(n, d) { let i = this.idx.get(n); if (i === undefined) { i = this.names.length; this.idx.set(n, i); this.names.push(d); } return i; } };
   let obj = null, strict = false, auto = null, ask = false;
   P.forEach((p, i) => {
@@ -2011,16 +2092,42 @@ function core(text, hints) {
     cons.push(...made);
     return { k: 'con', cons: made };
   };
+  const reads = (i, f) => {
+    if (!f || !hints) return f;
+    const next = lines.slice();
+    next[i] = lines[i].slice(0, f.from) + f.insert + lines[i].slice(f.to);
+    return core(next.join('\n'), false).out[i].k === 'err' ? null : f;
+  };
   const fixFor = (e, i) => {
-    const [a, b] = e.s;
-    if (e.code === 'E_MISSING_PAREN') return fix('Insert )', i, a, b, ')');
-    if (e.code === 'E_EXTRA_PAREN' || e.code === 'E_UNKNOWN_CHAR') return fix('Delete', i, a, b, '');
-    if (e.code === 'E_JOIN_WORDS') return fix('Join with _', i, a, b, e.args.a + '_' + e.args.b);
+    const [a, b] = e.s, line = lines[i];
+    if (e.code === 'E_MISSING_PAREN') return reads(i, fix('Insert )', i, a, b, ')'));
+    if (e.code === 'E_EXTRA_PAREN') return reads(i, fix('Delete', i, a, b, ''));
+    if (e.code === 'E_UNKNOWN_CHAR' || e.code === 'E_UNEXPECTED_TOKEN') return reads(i, fix('Delete', i, withoutGap(line, a), b, ''));
+    if (e.code === 'E_JOIN_WORDS') return reads(i, fix('Join with _', i, a, b, e.args.a + '_' + e.args.b));
     if (e.code === 'E_UNKNOWN_FUNCTION') {
       const w = nearest(e.args.name, functionNames());
-      return w ? fix('Use ' + w, i, a, b, w) : null;
+      return w ? reads(i, fix('Use ' + w, i, a, b, w)) : null;
     }
-    if (e.code === 'E_TOLERANCE_TWICE') return fix('Delete line', i, 0, lines[i].length, '');
+    if (e.code === 'E_TOLERANCE_TWICE' || e.code === 'E_BUDGET_TWICE') return fix('Delete line', i, 0, line.length, '');
+    if (e.code === 'E_UNFINISHED') {
+      const t = trailingOperator(line, codeEnd(line));
+      return t ? reads(i, fix('Delete ' + t.op, i, t.from, t.to, '')) : null;
+    }
+    if (e.code === 'E_FUNCTION_ARITY') {
+      const r = extraArguments(line, a, b, e.args.n);
+      return r ? reads(i, fix(e.args.got - e.args.n > 1 ? 'Delete the extra arguments' : 'Delete the extra argument', i, r[0], r[1], '')) : null;
+    }
+    if (e.code === 'E_BAD_NUMBER') return /[0-9.]e$/i.test(line.slice(a, b)) ? reads(i, fix('Delete e', i, b - 1, b, '')) : null;
+    if (e.code === 'E_GUESS_NOT_NUMBER') return reads(i, fix('Delete the starting guess', i, withoutGap(line, a), b, ''));
+    if (e.code === 'E_LIST_USE') return reads(i, fix('Use sum(' + e.args.name + ')', i, a, b, 'sum(' + line.slice(a, b) + ')'));
+    if (e.code === 'E_RANGE_BAD') {
+      const r = reversedRange(line.slice(a, b));
+      return r ? reads(i, fix('Use ' + r, i, a, b, r)) : null;
+    }
+    if (e.code === 'E_TOLERANCE_RANGE' || e.code === 'E_BUDGET_RANGE') {
+      const t = e.code === 'E_TOLERANCE_RANGE' ? nearestLimit(line.slice(a, b), 1e-12, 1e-3, '1e-12', '1e-3') : nearestLimit(line.slice(a, b), 1e4, 1e10, '1e4', '1e10');
+      return t ? reads(i, fix('Use ' + t, i, a, b, t)) : null;
+    }
     return null;
   };
   const reserved = i => {
@@ -2035,7 +2142,7 @@ function core(text, hints) {
   };
   P.forEach((p, i) => {
     let R = { k: p.k };
-    (p.currency || []).forEach(c => note(diag('W_CURRENCY_IGNORED', i, c.from, c.to)));
+    (p.currency || []).forEach(c => note(diag('W_CURRENCY_IGNORED', i, c.from, c.to, {}, fix('Delete ' + lines[i].slice(c.from, c.to), i, c.from, c.to, ''))));
     try {
       if (p.fail) throw p.fail;
       (p.vary || []).forEach(n => S.slot(n, n));
@@ -2053,7 +2160,7 @@ function core(text, hints) {
       else if (p.k === 'obj') {
         if (p.rel) rel(X[i].rel, i);
         const e = compile(X[i].expr, S, i, known);
-        if (obj) note(diag('W_GOAL_SUPERSEDED', obj.line, obj.span[0], obj.span[1], { n: i + 1 }));
+        if (obj) note(diag('W_GOAL_SUPERSEDED', obj.line, obj.span[0], obj.span[1], { n: i + 1 }, P[obj.line].rel || (P[obj.line].vary || []).length ? null : fix('Delete line', obj.line, 0, lines[obj.line].length, '')));
         obj = { sign: p.dir, f: e.f, ids: e.ids, ast: e.ast, line: i, label: p.label, span: spanOf(X[i].expr) };
         R = { k: 'obj' };
       }
@@ -2064,6 +2171,13 @@ function core(text, hints) {
         if (!(v >= 1e-12 && v <= 1e-3)) throw new ParseError('E_TOLERANCE_RANGE', p.span);
         tol.set = v; tol.line = i; tol.feas = v; tol.whole = tol.audit = 10 * v;
         R = { k: 'decl', tag: '± ' + EXP(v) };
+      }
+      else if (p.k === 'budget') {
+        const v = Number(p.v);
+        if (budget.set) throw new ParseError('E_BUDGET_TWICE', p.span, { n: budget.line + 1 });
+        if (!(v >= 1e4 && v <= 1e10)) throw new ParseError('E_BUDGET_RANGE', p.span);
+        budget.set = v; budget.line = i;
+        R = { k: 'decl', tag: 'budget ' + v.toLocaleString('en-US') };
       }
     } catch (e) {
       if (!(e instanceof ParseError)) throw e;
@@ -2153,7 +2267,7 @@ function core(text, hints) {
   const g0 = unk.map((s, i) => guess.has(s) ? guess.get(s) : 1 + .137 * i), E0 = run(g0);
   cons.forEach(c => { const m = Math.max(1, Math.abs(c.l(E0)), Math.abs(c.r(E0))); c.s = isFinite(m) ? 1 / m : 1; });
   let sf = 1; if (obj) { const v = Math.abs(obj.f(E0)); if (isFinite(v) && v > 1) sf = 1 / v; }
-  return { vis: unk.filter(s => !hidden.has(s)).length, lines, tables: P.flatMap((p, line) => (p.table ? [{ line, names: p.table.names, rows: p.table.rows }] : [])), lists: P.flatMap((p, line) => (p.list ? [{ line, name: p.list.name, items: p.list.items.map(v => Q.toNumber(v)) }] : [])), out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), affineExact: node => affineExact(node, ctx), quadExact: node => quadExact(node, ctx), inexactInput: () => Boolean(ctx.exact && ctx.exact.inexact), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
+  return { vis: unk.filter(s => !hidden.has(s)).length, budget: budget.set ? { value: budget.set, line: budget.line } : null, lines, tables: P.flatMap((p, line) => (p.table ? [{ line, names: p.table.names, rows: p.table.rows }] : [])), lists: P.flatMap((p, line) => (p.list ? [{ line, name: p.list.name, items: p.list.items.map(v => Q.toNumber(v)) }] : [])), out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), affineExact: node => affineExact(node, ctx), quadExact: node => quadExact(node, ctx), inexactInput: () => Boolean(ctx.exact && ctx.exact.inexact), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
 }
 return { build };
 })();
@@ -3616,6 +3730,7 @@ function simplex(A, ops, b, c, feas = 1e-7, W = { work: 0 }) {
     const z = new Float64Array(w + 1);
     for (let j = 0; j <= w; j++) { let s = j < w ? cost[j] : 0; for (let i = 0; i < m; i++) s -= cost[B[i]] * T[i][j]; z[j] = s; }
     for (let it = 0; it < 20000; it++) {
+      if (W.work > (W.limit ?? Infinity)) { W.stopped ??= 'simplex'; return NaN; }
       let e = -1, l = -1, best = Infinity;
       for (let j = 0; j < a0; j++) if (z[j] < -EPS) { e = j; break; }
       if (e < 0) return -z[w];
@@ -3647,7 +3762,7 @@ function milp(L, ints, R, tol = { feas: 1e-7, whole: 1e-6 }) {
   const n = L.c.length; let best = null, cut = false, frac = false, unb = null;
   R.work = R.work || 0;
   const go = ex => {
-    if (R.nodes++ > 3000 || R.work > BUDGET.exact) { cut = true; return; }
+    if (R.nodes++ > 3000 || R.work > BUDGET.exact || R.stopped) { cut = true; return; }
     const r = simplex(L.A.concat(ex.map(e => e[0])), L.ops.concat(ex.map(e => e[1])), L.b.concat(ex.map(e => e[2])), L.c, tol.feas, R);
     if (!r) { cut = true; return; }
     if (r.status === 'unbounded') { unb = r; return; }
@@ -5992,11 +6107,16 @@ function exactProof(M, out, nodes) {
 }
 
 function solve(M, options = {}) {
-  const t0 = performance.now(), n = M.unk.length, R = { alts: [], notes: [], nodes: 0, runs: 0, work: 0 }, T = M.tol, sz = M.names.length + M.cons.length + 1;
+  const t0 = performance.now(), n = M.unk.length, R = { alts: [], notes: [], nodes: 0, runs: 0, work: 0, limit: M.budget ? M.budget.value : Infinity, stopped: null }, T = M.tol, sz = M.names.length + M.cons.length + 1;
   if (options.onProgress) meterWork(R, options.onProgress);
   if (T.set) R.notes.push(note('N_TOLERANCE_SET', 'Tolerance set: rules within ' + EXP(T.feas) + ', whole numbers and audit within ' + EXP(T.audit) + '.'));
   const audit = x => { const E = M.run(x); let v = 0; for (const c of M.cons) { const d = (c.l(E) - c.r(E)) * c.s; v = Math.max(v, c.op === '=' ? Math.abs(d) : c.op === '<' ? d : -d); } for (const i of M.ints) v = Math.max(v, Math.abs(x[i] - Math.round(x[i]))); return v; };
   const fin = (status, x) => {
+    if (R.stopped) {
+      R.cut = true;
+      const none = status === 'infeasible' && !R.proof;
+      R.notes.push(note(none ? 'N_BUDGET_NONE' : 'N_BUDGET', 'Stopped at the budget on line ' + (M.budget.line + 1) + ' in the ' + R.stopped + (none ? ' before any answer fit every rule. This does not show that none exists.' : '. The answer is the best found so far.')));
+    }
     const quad = status === 'optimal' ? quadraticProof(M, x) : null;
     const answer = quad ? quad.x : x;
     const out = makeResult(M, R, status, answer, M.run(answer), performance.now() - t0);
@@ -6060,7 +6180,10 @@ function solve(M, options = {}) {
     };
     const failed = [];
     for (const s0 of starts(k, lo, hi, seed)) {
-      if (j++ && R.work - w0 > cap) break;
+      if (j++ && (R.work - w0 > cap || R.work > R.limit)) {
+        if (R.work > R.limit) R.stopped ??= 'multi-start search';
+        break;
+      }
       R.runs++;
       const q = attempt(C, s0), v = q ? q.v : Infinity;
       if (v > T.feas) failed.push({ s0, v });
@@ -6088,6 +6211,7 @@ function solve(M, options = {}) {
       R.method = 'exact simplex' + (M.ints.length ? ' + branch & bound' : ''); R.legacy = r.cut || (M.ints.length && r.status === 'unbounded') ? 'local' : 'proven'; R.cut = !!r.cut; R.runs = 1;
       if (M.ints.length && r.status === 'optimal') R.notes.push(r.cut ? note('N_WHOLE_CUT', 'Search stopped early after ' + R.nodes + ' sub-problems. A better whole-number answer may exist.') : note('N_WHOLE_PROVEN', 'Whole numbers proven by branch and bound across ' + R.nodes + ' sub-problems.'));
       if (r.status === 'optimal' && !M.obj && !M.ints.length && n <= 8) {
+        R.limit = Infinity;
         R.ranges = M.unk.map((_, j) => [1, -1].map(d => { const c = Array(n).fill(0); c[j] = d; const q = simplex(L.A, L.ops, L.b, c, T.feas, R); return q && q.status === 'optimal' ? q.x[j] : -d * Infinity; }));
         R.unique = R.ranges.every(q => q[1] - q[0] <= 1e-7 * (1 + Math.abs(q[0])));
         R.notes.push(R.unique ? note('N_UNIQUE', 'Unique answer.') : note('N_MANY', 'Many answers fit. Each name shows its full range.'));
@@ -6095,6 +6219,7 @@ function solve(M, options = {}) {
       return fin(r.status === 'unbounded' ? 'unbounded' : M.obj ? 'optimal' : 'solved', r.x);
     }
     if (r && r.status === 'infeasible') { R.legacy = 'proven'; R.proof = r.frac ? 'Feasible with fractions. No whole-number answer exists.' : 'These linear rules contradict each other.'; }
+    if (R.stopped) return fin('infeasible', M.g0);
     R.nodes = 0;
   }
   const root = relax(inf(-Infinity), inf(Infinity), M.obj ? (n <= 2 ? 8 : 5) : (n <= 3 ? 20 : 10), M.g0, 3);
@@ -6103,7 +6228,8 @@ function solve(M, options = {}) {
   if (M.ints.length && root.ok && !root.drift && !R.proof) {
     let best = null; const wb = R.work;
     const bb = (lo, hi, r) => {
-      if (R.nodes++ > 80 || R.work - wb > BUDGET.tree) return;
+      if (R.work > R.limit) R.stopped ??= 'branch and bound';
+      if (R.nodes++ > 80 || R.work - wb > BUDGET.tree || R.work > R.limit) return;
       if (!r.ok || (best && (!M.obj || r.f >= best.f - 1e-9))) return;
       const i = M.ints.find(j => Math.abs(r.x[j] - Math.round(r.x[j])) > T.whole);
       if (i === undefined) { M.ints.forEach(j => r.x[j] = Math.round(r.x[j])); best = r; return; }
@@ -6628,6 +6754,7 @@ const HEAD = {
   infeasible: ['No solution', 'No values satisfy every rule. Closest miss shown, broken lines marked ✗.'],
   unbounded: ['Unbounded', 'Nothing limits the goal. Add a bound: “x at most 100” or “x between 0 and 50”.']
 };
+const STOP = ['Stopped at the budget', 'No answer fit every rule before the budget ran out. Raise the number on the budget line or remove the line.'];
 const TRUST = { exact: ['proven exact', 'Exact method.'], enclosed: ['proven enclosed', 'Bounds are proven.'], verified: ['verified', 'Rechecked at these values.'], unproven: ['unproven', 'Local search, not guaranteed.'] };
 let vkey;
 
@@ -6657,14 +6784,14 @@ function markGutter(M, S) {
 
 function verdict(M, SOL, pv, plot) {
   markGutter(M, SOL);
-  const S = SOL, n = M.vis ?? M.unk.length, st = S.status, good = st === 'solved' || st === 'optimal', H = HEAD[st];
+  const S = SOL, n = M.vis ?? M.unk.length, st = S.status, good = st === 'solved' || st === 'optimal', stop = S.notes.some(x => x.code === 'N_BUDGET_NONE'), H = stop ? STOP : HEAD[st];
   const tr = n && ['solved', 'optimal', 'infeasible', 'unbounded'].includes(st) ? TRUST[S.trust] : null;
-  let verdictHtml = '<div class="vh"><span class="bs"><span class="badge ' + (good ? 'g' : st === 'infeasible' || st === 'false' ? 'b' : 'w') + '">' + (st === 'calc' ? 'arithmetic' : st) + '</span>' + (tr ? '<span class="badge ' + (S.trust === 'unproven' ? 'w' : 'g') + '">' + tr[0] + '</span>' : '') + '</span><span class="ms">' + (S.ms < 1 ? '<1' : Math.round(S.ms)) + ' ms</span></div><h2>' + (st === 'optimal' ? (S.attained === false ? (M.obj.sign < 0 ? 'Supremum' : 'Infimum') : M.obj.sign < 0 ? 'Maximum' : 'Minimum') : H[0]) + '</h2><p class="sub">' + (st === 'optimal' && !M.cons.length ? '' : H[1] + ' ') + (tr ? tr[1] : '') + '</p>';
+  let verdictHtml = '<div class="vh"><span class="bs"><span class="badge ' + (good ? 'g' : (st === 'infeasible' && !stop) || st === 'false' ? 'b' : 'w') + '">' + (st === 'calc' ? 'arithmetic' : stop ? 'stopped' : st) + '</span>' + (tr ? '<span class="badge ' + (S.trust === 'unproven' ? 'w' : 'g') + '">' + tr[0] + '</span>' : '') + '</span><span class="ms">' + (S.ms < 1 ? '<1' : Math.round(S.ms)) + ' ms</span></div><h2>' + (st === 'optimal' ? (S.attained === false ? (M.obj.sign < 0 ? 'Supremum' : 'Infimum') : M.obj.sign < 0 ? 'Maximum' : 'Minimum') : H[0]) + '</h2><p class="sub">' + (st === 'optimal' && !M.cons.length ? '' : H[1] + ' ') + (tr ? tr[1] : '') + '</p>';
   if (st === 'optimal') verdictHtml += '<div class="big"><span>' + esc(M.obj.label) + '</span><b>' + fmt(S.f) + '</b></div>';
   if (st === 'calc') { const i = M.out.map(r => r.k === 'def' || r.k === 'val').lastIndexOf(true); if (i >= 0) { const r = M.out[i]; verdictHtml += '<div class="big"><span>' + (r.k === 'def' ? esc(M.names[r.slot]) : 'line ' + (i + 1)) + '</span><b>' + fmt(r.k === 'def' ? S.E[r.slot] : r.f(S.E)) + '</b></div>'; } }
-  if (n && st !== 'ask') verdictHtml += '<ul class="ans">' + M.unk.slice(0, Math.min(14, n)).map((s, i) => '<li><button class="arow' + (i === Math.min(pv, n - 1) && n > 1 && st !== 'free' ? ' on' : '') + '" data-v="' + i + '"><span>' + esc(M.names[s]) + '</span><b>' + (st === 'free' ? '?' : (good ? '' : '≈ ') + fmt(S.x[i])) + (S.ranges && !S.unique ? '<small>' + fmt(S.ranges[i][0]) + ' to ' + fmt(S.ranges[i][1]) + '</small>' : '') + '</b></button></li>').join('') + '</ul>';
+  if (n && st !== 'ask' && !stop) verdictHtml += '<ul class="ans">' + M.unk.slice(0, Math.min(14, n)).map((s, i) => '<li><button class="arow' + (i === Math.min(pv, n - 1) && n > 1 && st !== 'free' ? ' on' : '') + '" data-v="' + i + '"><span>' + esc(M.names[s]) + '</span><b>' + (st === 'free' ? '?' : (good ? '' : '≈ ') + fmt(S.x[i])) + (S.ranges && !S.unique ? '<small>' + fmt(S.ranges[i][0]) + ' to ' + fmt(S.ranges[i][1]) + '</small>' : '') + '</b></button></li>').join('') + '</ul>';
   if (S.alts.length) verdictHtml += '<div class="alts"><span class="cap">Also works</span>' + S.alts.map(a => '<span class="chip2">' + M.unk.slice(0, n).map((s, i) => esc(M.names[s]) + ' = ' + fmt(a.x[i])).join(', ') + '</span>').join('') + '</div>';
-  verdictHtml += plotHtml(plot, M);
+  if (!stop) verdictHtml += plotHtml(plot, M);
   if (S.sensitivity) verdictHtml += '<div class="worth"><span class="cap">What a rule is worth</span><ul class="notes">' + S.sensitivity.rules.map(r => '<li>' + esc(r.sentence) + '</li>').join('') + '</ul>' + (S.sensitivity.inputs.length ? '<span class="cap">How far an input can move, about</span><ul class="notes">' + S.sensitivity.inputs.map(r => '<li>' + esc(r.sentence) + '</li>').join('') + '</ul>' : '') + '</div>';
   const notes = [...S.notes, ...infoNotes(M).map(text => ({ text }))];
   if (notes.length) verdictHtml += '<ul class="notes">' + notes.map(t => '<li' + (t.code === 'N_CONFLICT' ? ' class="why"' : '') + '>' + esc(t.text === undefined ? t : t.text) + '</li>').join('') + '</ul>';
