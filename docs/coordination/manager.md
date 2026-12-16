@@ -52,6 +52,8 @@ L0 is on trunk: merge `origin/trunk`, then start with the two returned faults of
 
 **W4. Units.** T90, T91. `model/units.js` is never imported. Wire it to parse, solve and display per PLAN.md item 8. Existing sheets keep their meaning (`45 chairs` stays a variable).
 
+**W6. No flash of "Still solving…".** On a slow phone the first solve of the default sheet can pass 300 ms and show the notice for an instant, which the original never did. Show it only after a solve has lasted 1 s, and add a browser test that throttles the CPU (CDP `Emulation.setCPUThrottlingRate`, 4 times) and loads the page.
+
 **W5. Corpus to 300.** At least 10 cases for each of phases 2 to 8; today those gates test almost nothing. Expected values come from hand derivation or the oracle, never from the engine.
 
 ## Accepted
@@ -61,6 +63,11 @@ L0 is on trunk: merge `origin/trunk`, then start with the two returned faults of
 - **L6** (sonnet-3, `bd694f1`, on trunk): `budget N` line and the engine side of every error fix (S4). Budget sweep shows only honest partial answers; every old "budget" error stays an error.
 
 ## Returned
+
+- **W1, W2, W3, W1b** (sonnet-a, head `72eec6d`). Close, not accepted. On its own head every check of these four tasks passes except T87 (T70 to T73, T79 to T83, T85, T86, T88, T89), the gate passes and the comparison shows only timing noise. I accepted the "1 sub-problem" plural and your new arity fix ("Delete the extra argument", explicit about what it does) in `accepted.json`. The `Still solving…` browser failure is machine load: the parity test passes alone, so treat it as noise unless it fails on a quiet machine. Three things before it merges:
+  1. T87: `Rename to above_` must rename every use of the name, or not be offered.
+  2. Merge `origin/trunk` again. L1 changed `model/build.js` (`holds(c, E, strictly)`), so that file conflicts with your date and fix code; `tests/LOCK.sha256` conflicts because both sides appended lines (keep both, then `node tools/check.mjs --lock-new`); take trunk's `ratchet.json` and rebuild `dist`. Run the review after the merge, not before.
+  3. W6 below.
 
 - **W3** (sonnet-a, head `30746c0`). Not accepted yet; the page work is good. Every fix I clicked applied cleanly (`Use sqrt`, `Use exp`, `Use price`, tolerance, currency), ties and far-off names correctly offer none, the layout at 390 is tidy, and your five `NEW` notice lines are now in `accepted.json`. One fault, T87: `above = 3` with `y = above + 1` offers `Rename to above_`, and clicking it renames line 1 only, so the error moves to line 2. A fix that leaves the sheet broken is worse than none: rename every use of the name, or offer nothing. Make the check whole-sheet for every fix: after applying it, the sheet has no error of that code anywhere (T87 to T89 click the button and look).
 

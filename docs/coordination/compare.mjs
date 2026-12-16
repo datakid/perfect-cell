@@ -106,6 +106,7 @@ const matches = (rule, d) => {
   if (rule.id !== undefined && rule.id !== d.id) return false;
   if (rule.idPrefix !== undefined && !d.id.startsWith(rule.idPrefix)) return false;
   if (rule.new !== undefined) return rule.new === d.new;
+  if (rule.plural) return d.old.replace(/\b1 sub-problems\b/g, '1 sub-problem') === d.new;
   if (rule.upgrade) return d.old.split('|')[0] === d.new.split('|')[0] && rank(d.new) > rank(d.old);
   if (rule.extends) {
     const o = d.old.split('|'), n = d.new.split('|');

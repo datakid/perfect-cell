@@ -301,6 +301,15 @@
   {
    "idPrefix": "strict-",
    "field": "rows"
+  },
+  {
+   "field": "notes",
+   "plural": true
+  },
+  {
+   "id": "g7-arity",
+   "field": "notice",
+   "new": "Line 1: sqrt takes 1 argument(s). Last good answer shown.\nDelete the extra argument"
   }
  ],
  "open": [
