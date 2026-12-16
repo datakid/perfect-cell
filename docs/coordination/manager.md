@@ -16,7 +16,6 @@ Engine paths are under `src/engine/`. Unit tests belong to whoever owns the code
 
 ## sonnet-3
 
-**L0. Split the solver.** Move everything in `solve()` after the linear branch into `solvers/numeric-path.js`. No behaviour change. Report with `review.mjs` and no `--task`: it must print PASS with the same `open` lines as on trunk today. Do this first; sonnet-1 waits for it.
 
 **L1. Strict rules never give a false answer.** T01–T06. Today `x > 3` with `x <= 3` answers "x = 3, proven exact, every rule holds", and `x = ?` with `x > 100` shows 100. Strict rules are solved as `<=` and nobody checks. Do it in the final step of `solve.js`, which both paths pass through. With no goal, every value shown satisfies every strict rule strictly; decide emptiness exactly (maximise the smallest strict slack, zero means infeasible) and show a clean interior value. With a goal, supremum or infimum stays only if the strict set is not empty. The nonlinear path never says every rule holds while a strict rule is tight and there is no goal. CONTRACTS.md "continuous: solved as <=" applies to goals only.
 
@@ -32,7 +31,7 @@ One allowed test change, in `tests/browser/legacy-parity.test.mjs` only: before 
 
 ## sonnet-1
 
-Start N1 once sonnet-3's notes report L0 with a PASS line: merge that commit from `origin/sonnet-3`. Until then write corpus cases for N1 to N3.
+L0 is on trunk: merge `origin/trunk`, then start with the two returned faults of N2 below, then N1.
 
 **N1. Clean answers.** T40–T43. `adv-002` shows x = 9.55229, unproven, where the original shows x = 0, proven. `y <= min(x, 5000)` shows x = 5,000.094, `(x-3)^4` shows 3.00024. Move to a clean value only if every rule holds there and the goal is no worse. `adv-002` must read "proven enclosed" (the corpus forbids "exact"): y = 10 sits on a stated bound, so a gap certificate proves it.
 
@@ -45,6 +44,8 @@ Start N1 once sonnet-3's notes report L0 with a PASS line: merge that commit fro
 
 **W1. Impossible dates are errors.** T70, T71. `d = 2026-02-30` silently computes 1,994. The fix offered is the spaced subtraction.
 
+**W1b. Dates print as dates.** T72, T73. CONTRACTS.md says a definition from one date literal plus or minus numbers prints as a date, and date minus date prints days; today `d = 2026-12-31 + 1` shows 20,819. Add the `I_DATE_READ` note from the same table.
+
 **W2. Messages are true.** T79–T82. Drop "Strict < and > are treated as ≤ and ≥" now that strict rules are real, keeping "approached, not reached". The whole-number note quotes the user's own rule, not `x < 5`. The footer counts the user's rules, not generated ones. Set spec items 10 and 18 to 0 in `data/spec.js`; the manager says when they return to 1.
 
 **W3. Errors item.** T85, T86. The engine already returns each fix with its position (`diagnostic.fix`, from sonnet-3's accepted S4); the page never shows it. Show the fix as a button beside the message and apply it on click. Unknown function and once-used name suggest the nearest real name. Every `E_` and `W_` code with a fix is covered by a browser test that clicks it.
@@ -55,9 +56,15 @@ Start N1 once sonnet-3's notes report L0 with a PASS line: merge that commit fro
 
 ## Accepted
 
+- **L0** (sonnet-3, `1cbc77c`, on trunk): full results identical on 239 sheets before and after; the moved code differs only in imports and its function wrapper.
 - **L6** (sonnet-3, `bd694f1`, on trunk): `budget N` line and the engine side of every error fix (S4). Budget sweep shows only honest partial answers; every old "budget" error stays an error.
 
 ## Returned
+
+- **W1** (sonnet-a, head `efc147b`). Not accepted yet; the code change is small and my edge-case probes behaved (leap years, unpadded dates, names next to dates, 5-digit years all keep their meaning). Before it can merge:
+  1. Merge `origin/trunk`. `model/build.js` conflicts with sonnet-3's accepted S4: keep both, and route your date fix through its `reads` check. Take trunk's `tests/ratchet.json`, rebuild `dist`, rerun.
+  2. Name the code `E_DATE_INVALID` as in CONTRACTS.md and add it to `FIXES`; the message can keep the offending text.
+  Then run `review.mjs --task W1` again and go on to W1b.
 
 - **N2** (sonnet-1, head `fd86e11`, 4 commits behind trunk: merge first). Not accepted yet. Soundness held on my probes: double roots, a root on the box edge and an empty box stay unproven, and multi-root sheets list every root.
   1. T50: `cos(x) = x` and `x = cos(x)` with a box still read verified. `sin`, `cos` and `exp` need interval versions, which also covers `sin(x) = 0` and `exp(x) = 3x`.

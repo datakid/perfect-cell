@@ -30,6 +30,8 @@
   {"id": "T61", "task": "N3", "sheet": "minimize exp(x) - 2 x\nx between -5 and 5", "badge": "\\bproven"},
   {"id": "T70", "task": "W1", "sheet": "d = 2026-02-30", "notice": "Line 1", "notRows": "1,994"},
   {"id": "T71", "task": "W1", "sheet": "d = 2026-13-01", "notice": "Line 1"},
+  {"id": "T72", "task": "W1b", "sheet": "d = 2026-12-31 + 1", "answers": "2027-01-01"},
+  {"id": "T73", "task": "W1b", "sheet": "due = 2026-12-14 + 30", "answers": "2027-01-13"},
   {"id": "T79", "task": "W2", "sheet": "x in {1, 3, 7, 12}\nmaximize x\nx <= 10", "notText": "7 rules"},
   {"id": "T80", "task": "W2", "sheet": "maximize x\nx < 5\nx > 0", "notText": "treated as ≤ and ≥"},
   {"id": "T81", "task": "W2", "sheet": "x is whole\nx > 3\nminimize x", "notText": "x < 5 is read", "text": "x > 3"},

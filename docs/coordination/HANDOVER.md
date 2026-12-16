@@ -13,7 +13,7 @@ Manager and reviewer only. No `src/` edits. Own `manager` (board, rules, `review
 5. Accept: merge and push `trunk`, add the task to `closed` in `truth.json`, remove its `open` rules in `accepted.json`, check every `UPGRADE` line by hand.
 6. Return: add the failing sheet to `truth.json`, write it under "Returned" in `manager.md`.
 
-## State of trunk on 2026-12-15 (bd694f1, was 12ede4e at the start)
+## State of trunk on 2026-12-15 (029daa4, was 12ede4e at the start)
 
 Full review PASS (gate, compare, 34/34 browser) with all 37 truth sheets open. A full review takes three runs of the same command. `sonnet-a` holds unreviewed commits (tests, corpus, mutants) that reach `trunk` with its first accepted task. L6 was accepted on first review; N2 and W5 returned (see the board).
 
