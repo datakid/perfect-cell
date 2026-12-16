@@ -186,6 +186,10 @@ function core(text, hints) {
       const spaced = e.args.y + ' - ' + e.args.m + ' - ' + e.args.d;
       return fix('Write as subtraction: ' + spaced, i, a, b, spaced);
     }
+    if (e.code === 'E_TOLERANCE_RANGE') {
+      const edge = e.args.v < 1e-12 ? '1e-12' : '1e-3';
+      return fix('Use ' + edge, i, a, b, edge);
+    }
     if (e.code === 'E_TOLERANCE_TWICE') return fix('Delete line', i, 0, lines[i].length, '');
     return null;
   };
@@ -201,7 +205,7 @@ function core(text, hints) {
   };
   P.forEach((p, i) => {
     let R = { k: p.k };
-    (p.currency || []).forEach(c => note(diag('W_CURRENCY_IGNORED', i, c.from, c.to)));
+    (p.currency || []).forEach(c => note(diag('W_CURRENCY_IGNORED', i, c.from, c.to, {}, fix('Remove ' + lines[i].slice(c.from, c.to), i, c.from, c.to, ''))));
     try {
       if (p.fail) throw p.fail;
       (p.vary || []).forEach(n => S.slot(n, n));
@@ -219,7 +223,7 @@ function core(text, hints) {
       else if (p.k === 'obj') {
         if (p.rel) rel(X[i].rel, i);
         const e = compile(X[i].expr, S, i, known);
-        if (obj) note(diag('W_GOAL_SUPERSEDED', obj.line, obj.span[0], obj.span[1], { n: i + 1 }));
+        if (obj) note(diag('W_GOAL_SUPERSEDED', obj.line, obj.span[0], obj.span[1], { n: i + 1 }, fix('Delete this goal', obj.line, 0, lines[obj.line].length, '')));
         obj = { sign: p.dir, f: e.f, ids: e.ids, ast: e.ast, line: i, label: p.label, span: spanOf(X[i].expr) };
         R = { k: 'obj' };
       }
@@ -227,7 +231,7 @@ function core(text, hints) {
       else if (p.k === 'tol') {
         const v = Number(p.v);
         if (tol.set) throw new ParseError('E_TOLERANCE_TWICE', p.span, { n: tol.line + 1 });
-        if (!(v >= 1e-12 && v <= 1e-3)) throw new ParseError('E_TOLERANCE_RANGE', p.span);
+        if (!(v >= 1e-12 && v <= 1e-3)) throw new ParseError('E_TOLERANCE_RANGE', p.span, { v });
         tol.set = v; tol.line = i; tol.feas = v; tol.whole = tol.audit = 10 * v;
         R = { k: 'decl', tag: '± ' + EXP(v) };
       }

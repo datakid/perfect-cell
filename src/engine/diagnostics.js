@@ -1,30 +1,30 @@
 import { FN } from './constants.js';
 
 const CATALOGUE = {
-  E_UNEXPECTED_TOKEN: ['error', a => 'Unexpected “' + a.tok + '”'],
-  E_UNFINISHED: ['error', () => 'Line ends too early'],
+  E_UNEXPECTED_TOKEN: ['error', a => 'Unexpected “' + a.tok + '”', 'It cannot tell which symbol you meant.'],
+  E_UNFINISHED: ['error', () => 'Line ends too early', 'It cannot know what should come next.'],
   E_MISSING_PAREN: ['error', () => 'Missing )'],
   E_EXTRA_PAREN: ['error', () => 'Unmatched )'],
-  E_UNKNOWN_FUNCTION: ['error', a => 'Unknown function ' + a.name],
-  E_FUNCTION_ARITY: ['error', a => a.fn + ' takes ' + a.n + ' argument(s)'],
+  E_UNKNOWN_FUNCTION: ['error', a => 'Unknown function ' + a.name, 'No function name is close to this one.'],
+  E_FUNCTION_ARITY: ['error', a => a.fn + ' takes ' + a.n + ' argument(s)', 'It cannot know which argument you meant to add or drop.'],
   E_JOIN_WORDS: ['error', a => 'Join words with _: ' + a.a + '_' + a.b],
   E_RESERVED_WORD: ['error', a => '“' + a.w + '” is a keyword'],
   E_IMPOSSIBLE_DATE: ['error', a => a.tok + ' is not a real date'],
-  E_BAD_NUMBER: ['error', a => 'Not a number: ' + a.tok],
+  E_BAD_NUMBER: ['error', a => 'Not a number: ' + a.tok, 'It cannot know which number you meant.'],
   E_UNKNOWN_CHAR: ['error', a => 'Unexpected character “' + a.c + '”'],
-  E_EMPTY_SIDE: ['error', a => 'Missing value ' + a.side + ' ' + a.op],
-  E_GUESS_NOT_NUMBER: ['error', () => 'Starting guess must be a number'],
-  E_SET_VALUES: ['error', () => 'A set looks like x in {1, 2, 5}: up to 100 plain numbers'],
-  E_IF_CONDITION: ['error', () => 'if needs one comparison: if a > b then … else …'],
-  E_LIST_LENGTH: ['error', a => 'The lists have different lengths: ' + a.a + ' and ' + a.b],
-  E_LIST_DIVIDE: ['error', () => 'A list cannot be divided by zero'],
-  E_LIST_EMPTY: ['error', () => 'A list needs at least one value'],
-  E_LIST_USE: ['error', a => a.name + ' is a list; use sum, avg, min, max or count'],
-  E_RANGE_BAD: ['error', () => 'A range needs whole numbers, first to last, at most 10000 long'],
+  E_EMPTY_SIDE: ['error', a => 'Missing value ' + a.side + ' ' + a.op, 'It cannot know the missing value.'],
+  E_GUESS_NOT_NUMBER: ['error', () => 'Starting guess must be a number', 'A starting guess has to be a number you choose.'],
+  E_SET_VALUES: ['error', () => 'A set looks like x in {1, 2, 5}: up to 100 plain numbers', 'It cannot know which values the set should hold.'],
+  E_IF_CONDITION: ['error', () => 'if needs one comparison: if a > b then … else …', 'It cannot know which comparison you meant.'],
+  E_LIST_LENGTH: ['error', a => 'The lists have different lengths: ' + a.a + ' and ' + a.b, 'It cannot know which list to cut or extend.'],
+  E_LIST_DIVIDE: ['error', () => 'A list cannot be divided by zero', 'It cannot know which divisor you meant.'],
+  E_LIST_EMPTY: ['error', () => 'A list needs at least one value', 'It cannot know which values the list should hold.'],
+  E_LIST_USE: ['error', a => a.name + ' is a list; use sum, avg, min, max or count', 'Sum, avg, min, max and count mean different things, so you choose.'],
+  E_RANGE_BAD: ['error', () => 'A range needs whole numbers, first to last, at most 10000 long', 'It cannot know the range you meant.'],
   E_TOLERANCE_RANGE: ['error', () => 'Tolerance must be a number from 1e-12 to 1e-3'],
   E_TOLERANCE_TWICE: ['error', a => 'Tolerance already set on line ' + a.n],
-  W_NAME_USED_ONCE: ['warning', a => a.name + ' appears only once'],
-  W_REDEFINED_AS_RULE: ['warning', a => a.name + ' already has a value on line ' + a.n + '; this line is a rule'],
+  W_NAME_USED_ONCE: ['warning', a => a.name + ' appears only once', 'No other name is close to this one.'],
+  W_REDEFINED_AS_RULE: ['warning', a => a.name + ' already has a value on line ' + a.n + '; this line is a rule', 'Renaming the name here or deleting the first value both change the meaning, so you choose.'],
   W_GOAL_SUPERSEDED: ['warning', a => 'Replaced by the goal on line ' + a.n],
   W_CURRENCY_IGNORED: ['warning', () => 'Currency symbol ignored until units are on'],
   I_STRICT_INTEGER: ['info', a => 'Strict < and > on whole numbers are tightened: “' + a.rule + '” is read as “' + a.reading + '”.'],
@@ -36,7 +36,7 @@ const CATALOGUE = {
 export function diag(code, line, from, to, args = {}, fix = null) {
   const entry = CATALOGUE[code];
   if (!entry) throw new Error('unknown diagnostic code ' + code);
-  return { code, severity: entry[0], line, from, to, message: entry[1](args), fix };
+  return { code, severity: entry[0], line, from, to, message: entry[1](args), fix, ...(!fix && entry[2] ? { why: entry[2] } : {}) };
 }
 
 export function errorRow(d) {
@@ -80,4 +80,8 @@ export function nearest(word, candidates) {
 
 export function functionNames() {
   return Object.keys(FN).filter(k => !k.includes('$'));
+}
+
+export function codes() {
+  return Object.keys(CATALOGUE).filter(c => /^[EW]_/.test(c));
 }

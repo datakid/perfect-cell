@@ -16,6 +16,20 @@ const HEAD = {
 const TRUST = { exact: ['proven exact', 'Exact method.'], enclosed: ['proven enclosed', 'Bounds are proven.'], verified: ['verified', 'Rechecked at these values.'], unproven: ['unproven', 'Local search, not guaranteed.'] };
 let vkey;
 
+export function fixHtml(d, M) {
+  if (d.fix) {
+    const f = d.fix;
+    return '<button class="fix" data-line="' + f.line + '" data-from="' + f.from + '" data-to="' + f.to + '" data-insert="' + esc(f.insert) + '" data-old="' + esc(M.lines[f.line].slice(f.from, f.to)) + '">' + esc(f.label) + '</button>';
+  }
+  return d.why ? '<div class="nofix">No automatic fix: ' + esc(d.why) + '</div>' : '';
+}
+
+function fixesHtml(M) {
+  const items = M.diagnostics.filter(d => d.severity === 'warning' && (d.fix || d.why));
+  if (!items.length) return '';
+  return '<div class="fixes">' + items.map(d => '<div class="fixrow"><span class="fixline">Line ' + (d.line + 1) + ': ' + esc(d.message) + '</span>' + fixHtml(d, M) + '</div>').join('') + '</div>';
+}
+
 const INFO_ORDER = ['I_STRICT_INTEGER', 'I_AUTO_FREE', 'I_CYCLE_AS_EQUATION'];
 
 function infoNotes(M) {
@@ -57,6 +71,7 @@ export function verdict(M, SOL, pv, plot) {
     const f = S.conflict.fix;
     verdictHtml += '<button class="fix" data-line="' + f.line + '" data-from="' + f.from + '" data-to="' + f.to + '" data-insert="' + esc(f.insert) + '" data-old="' + esc(M.lines[f.line].slice(f.from, f.to)) + '">Try it: ' + esc(f.label) + '</button>';
   }
+  verdictHtml += fixesHtml(M);
   const userRules = M.cons.filter(c => !c.gen).length;
   if (S.method) verdictHtml += '<div class="stat">' + n + ' unknown' + (n === 1 ? '' : 's') + ' · ' + userRules + ' rule' + (userRules === 1 ? '' : 's') + ' · ' + S.runs + ' run' + (S.runs === 1 ? '' : 's') + ' · miss ' + S.resid.toExponential(1) + '<br>' + S.method + '</div>';
   const vb = $('vbody'), key = st + [S.f, ...S.E].map(fmt);
