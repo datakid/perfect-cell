@@ -256,6 +256,31 @@
    "idPrefix": "g7-",
    "field": "notice",
    "extends": true
+  },
+  {
+   "id": "tol5",
+   "field": "notice",
+   "new": "Line 2: Tolerance must be a number from 1e-12 to 1e-3. Last good answer shown.\nUse 1e-3"
+  },
+  {
+   "id": "tol6",
+   "field": "notice",
+   "new": "Line 2: Tolerance already set on line 1. Last good answer shown.\nDelete line"
+  },
+  {
+   "id": "g7-sqr",
+   "field": "notice",
+   "new": "Line 1: Unknown function sqr. Last good answer shown.\nUse sqrt"
+  },
+  {
+   "id": "g7-above",
+   "field": "notice",
+   "new": "Line 1: “above” is a keyword. Last good answer shown.\nRename to above_"
+  },
+  {
+   "id": "g7-arity",
+   "field": "notice",
+   "new": "Line 1: sqrt takes 1 argument(s). Last good answer shown.\nNo automatic fix: It cannot know which argument you meant to add or drop."
   }
  ],
  "open": [

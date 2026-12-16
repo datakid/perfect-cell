@@ -40,6 +40,9 @@
   {"id": "T83", "task": "W2", "sheet": "x is whole\nx < 5.5\nmaximize x", "notText": "1 sub-problems"},
   {"id": "T85", "task": "W3", "sheet": "y = sqr(3)", "anywhere": "\\bsqrt\\b"},
   {"id": "T86", "task": "W3", "sheet": "price = 10\ntotal = pirce * 2", "anywhere": "\\bprice\\b"},
+  {"id": "T87", "task": "W3", "sheet": "above = 3\ny = above + 1", "click": true, "notice": "^$"},
+  {"id": "T88", "task": "W3", "sheet": "y = sqr(3)\nz = y + 1", "click": true, "notice": "^$", "anywhere": "2\\.73205"},
+  {"id": "T89", "task": "W3", "sheet": "price = 10\nprices = 5\ntotal = pirce * 2", "click": true, "notRows": "appears only once"},
   {"id": "T90", "task": "W4", "sheet": "mass = 5 kg + 300 g", "answers": "5\\.3 ?kg|5,300 ?g", "orRows": "5\\.3 ?kg|5,300 ?g"},
   {"id": "T91", "task": "W4", "sheet": "a = 3 m + 2 s", "notice": "Line 1"}
  ],

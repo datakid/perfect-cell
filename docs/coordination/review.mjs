@@ -98,6 +98,15 @@ async function screenStage() {
     };
     setTimeout(tick, 0);
   }), text);
+  const settle = page => page.evaluate(() => new Promise(done => {
+    const start = performance.now();
+    const tick = () => {
+      const res = document.querySelector('#res'), notice = document.querySelector('#notice');
+      if ((notice.hidden ? !res.classList.contains('stale') : !notice.innerText.startsWith('Still')) || performance.now() - start > 30000) return done();
+      setTimeout(tick, 5);
+    };
+    setTimeout(tick, 300);
+  }));
   const screen = page => page.evaluate(() => {
     const all = q => [...document.querySelectorAll(q)].map(e => e.innerText.trim().replace(/\s+/g, ' ')).filter(Boolean).join('|');
     const notice = document.querySelector('#notice');
@@ -121,7 +130,11 @@ async function screenStage() {
     const text = body === undefined ? undefined : (c.prefix ?? '') + body;
     if (text === undefined) { failures.push('TRUTH ' + c.id + ' sheet not found'); continue; }
     const times = c.fast ? 3 : 1;
-    const y = await answer(b, text, times), v = y.view, why = [];
+    const y = await answer(b, text, times), why = [];
+    let v = y.view;
+    if (c.click) {
+      if (await b.$('button.fix')) { await b.click('button.fix'); await settle(b); v = await screen(b); } else why.push('no fix button on the page');
+    }
     const has = (re, s) => new RegExp(re).test(s);
     if (c.badge && !has(c.badge, v.badge)) why.push('badge "' + v.badge + '" must match ' + c.badge);
     if (c.answers && !has(c.answers, v.answers) && !(c.orRows && has(c.orRows, v.rows))) why.push('answers "' + v.answers.slice(0, 80) + '" must match ' + c.answers);
