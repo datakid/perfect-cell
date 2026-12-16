@@ -137,3 +137,10 @@ Update: p1.s9 is done and green on `sonnet-a` (phase 1 gate, `PHASE` 1, mutants 
 - Rule 11: removed `cons.slice(before).forEach(c => { c.gen = true; })`, `tests/unit/messages.test.mjs` failed; replaced `M.cons.filter(c => !c.gen).length` with `M.cons.length` in `ui/verdict.js`, `tests/browser/diagnostics-ui.test.mjs` failed.
 - Test change, manager to confirm: `diagnostics-ui.test.mjs` required the page to show "Strict < and > are treated as ≤ and ≥."; it now requires its absence (T80, T82), and checks the new whole-number note and the footer. `I_STRICT_AS_NONSTRICT` stays in `diagnostics` (locked tests pin its code and message) but `ui/verdict.js` no longer lists it.
 - Files: `model/build.js`, `diagnostics.js`, `ui/verdict.js`, `data/spec.js`, `tests/unit/messages.test.mjs`, `tests/browser/diagnostics-ui.test.mjs`, `dist`.
+
+## W3 (sonnet-a)
+
+- head `cfea737`: `REVIEW task=W3 head=cfea737 tree=clean gate=ok compare=FAIL browser=37/37 task-truth=2/2 all-truth=8/37 dead=9 corpus=153 RESULT=FAIL`. Compare fails only on 5 intended `NEW` notice lines (`tol5`, `tol6`, `g7-sqr`, `g7-above`, `g7-arity`): the notice now ends with the fix button text or "No automatic fix: reason". `COMPARE sheets=227 accepted=182 open=6 new=5`. Manager: add the 5 to `accepted.json`, or tell me where else to show the fix.
+- Fix shown for errors in `#notice` (button, same click handler as the conflict fix) and for warnings in the result panel. New fixes: `E_TOLERANCE_RANGE` (`Use 1e-12` / `Use 1e-3`), `W_CURRENCY_IGNORED` (remove the symbol), `W_GOAL_SUPERSEDED` (delete the goal). 16 codes carry a stated reason in `diagnostics.js` (third catalogue field, `why`), shown as "No automatic fix: …".
+- Tests: `tests/unit/fixes.test.mjs` (every E_/W_ code has a fix or a reason, applying a fix clears its code), `tests/browser/fix-ui.test.mjs` (click `Use sqrt`, `Use price`, reason shown). Screenshots at 390 and 1200 checked.
+- Files: `diagnostics.js`, `model/build.js`, `main.js`, `ui/verdict.js`, `ui/styles.css`, two test files, `dist`.
