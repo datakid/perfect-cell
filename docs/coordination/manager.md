@@ -19,7 +19,7 @@ Engine paths are under `src/engine/`. Unit tests belong to whoever owns the code
 
 **L1. Strict rules never give a false answer.** T01–T06. Today `x > 3` with `x <= 3` answers "x = 3, proven exact, every rule holds", and `x = ?` with `x > 100` shows 100. Strict rules are solved as `<=` and nobody checks. Do it in the final step of `solve.js`, which both paths pass through. With no goal, every value shown satisfies every strict rule strictly; decide emptiness exactly (maximise the smallest strict slack, zero means infeasible) and show a clean interior value. With a goal, supremum or infimum stays only if the strict set is not empty. The nonlinear path never says every rule holds while a strict rule is tight and there is no goal. CONTRACTS.md "continuous: solved as <=" applies to goals only.
 
-**L2. Linear sheets proven at every size the original proves.** T10–T14. `exactProof` gives up silently when unknowns × rows exceeds 2500, so 40 unknowns and 90 rules read "verified". Verify the float basis exactly (one sparse factorisation) instead of pivoting in rationals; for whole numbers verify each leaf's duals. If a work budget truly runs out, a note says so.
+**L2. Linear sheets proven at every size the original proves, and on the whole-number sheets it cannot.** T10–T15. T15 is beyond the original: `x, y are whole` with `x + y <= 9.5` and `y <= 3.5`, no lower bounds, takes 1.7 s and ends unproven in both builds, while the same sheet with whole limits (`<= 9`, `<= 3`) is proven at once. Branch and bound over unknowns with no lower bound must prove it. `exactProof` gives up silently when unknowns × rows exceeds 2500, so 40 unknowns and 90 rules read "verified". Verify the float basis exactly (one sparse factorisation) instead of pivoting in rationals; for whole numbers verify each leaf's duals. If a work budget truly runs out, a note says so.
 
 **L3. Speed.** T20–T23. A 20 × 45 sheet takes about 0.2 s in the original and 0.75 s on trunk. Every linear sheet and built-in example is within 1.25 times the original or 100 ms of it.
 
@@ -37,7 +37,7 @@ L0 is on trunk: merge `origin/trunk`, then start with the two returned faults of
 
 **N2. Proven enclosures on screen.** T50. `num/interval.js`, `eval/interval.js` and `krawczyk.js` are never imported. With a stated box, report every root as proven enclosed, or say the search is incomplete. The checker refuses a wrong box.
 
-**N3. Global and convex goals.** T60, T61. `ibb.js` and `classify/convexity.js` are never imported. `maximize floor(x) - x/10` on 0 to 9.5 shows 7.2; the answer is 8.1. Report value, bound and gap; "proven enclosed" only when the gap is within tolerance.
+**N3. Global and convex goals.** T60, T61. Manager decisions on your I5c questions: (1) a proof is called proven only when the gap is within the sheet's tolerance (default 1e-6, scaled by 1 + |value|); a wider gap shows value, bound and gap and keeps the unproven label. (2) Speed is not negotiable: within 1.25 times the original or 100 ms. Use the outward-rounded float intervals of CONTRACTS section 12.3 for the bisection, with the `N_ENCLOSED_ASSUMPTION` note when a function needs it; keep exact rationals only where they fit that budget. (3) Named hooks, dispatch lines only: you may add the `'gap'` kind and the `lp-infeasible`-with-quadratic-goal case to `audit/certify.js`, and the hook goes in `numeric-path.js`, which is yours. `ibb.js` and `classify/convexity.js` are never imported. `maximize floor(x) - x/10` on 0 to 9.5 shows 7.2; the answer is 8.1. Report value, bound and gap; "proven enclosed" only when the gap is within tolerance.
 
 
 ## sonnet-a
@@ -60,6 +60,8 @@ L0 is on trunk: merge `origin/trunk`, then start with the two returned faults of
 - **L6** (sonnet-3, `bd694f1`, on trunk): `budget N` line and the engine side of every error fix (S4). Budget sweep shows only honest partial answers; every old "budget" error stays an error.
 
 ## Returned
+
+- **W2** (sonnet-a, head `1c82836`). Not accepted yet, but the behaviour is right: T79 to T82 pass, notes quote the user's rule, the footer counts the user's rules. I confirm your `diagnostics-ui.test.mjs` change (it must now require the absence of the "treated as" note). One fault: "Whole numbers proven by branch and bound across 1 sub-problems" must read "1 sub-problem" (T83). W1 and W2 reach trunk together: one merge of `origin/trunk` (the `build.js` conflict is S4 moving fixes into the `FIXES` table in `diagnostics.js`; put the date fix there), the code rename and the plural, then `review.mjs --task W2` and `--task W1`.
 
 - **W1** (sonnet-a, head `efc147b`). Not accepted yet; the code change is small and my edge-case probes behaved (leap years, unpadded dates, names next to dates, 5-digit years all keep their meaning). Before it can merge:
   1. Merge `origin/trunk`. `model/build.js` conflicts with sonnet-3's accepted S4: keep both, and route your date fix through its `reads` check. Take trunk's `tests/ratchet.json`, rebuild `dist`, rerun.
