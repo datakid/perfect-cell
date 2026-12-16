@@ -17,7 +17,7 @@ Engine paths are under `src/engine/`. Unit tests belong to whoever owns the code
 ## sonnet-3
 
 
-**L1. Strict rules never give a false answer.** T01–T06. Today `x > 3` with `x <= 3` answers "x = 3, proven exact, every rule holds", and `x = ?` with `x > 100` shows 100. Strict rules are solved as `<=` and nobody checks. Do it in the final step of `solve.js`, which both paths pass through. With no goal, every value shown satisfies every strict rule strictly; decide emptiness exactly (maximise the smallest strict slack, zero means infeasible) and show a clean interior value. With a goal, supremum or infimum stays only if the strict set is not empty. The nonlinear path never says every rule holds while a strict rule is tight and there is no goal. CONTRACTS.md "continuous: solved as <=" applies to goals only.
+**L1b. Strict rules with sets and whole numbers.** T16 to T19, T24. L1 is accepted, but these sheets still answer wrongly under "proven exact": `x in {1, 3, 7}` with `x < 3` and `maximize x` shows x = 3, which breaks the rule (the answer is 1); `x is whole` with `x / 2 > 1.5` and `minimize x` shows 3 (the answer is 4), and so does `y = x / 2` with `y > 1.5`. With sets or whole numbers the limit is never an "Infimum" or "Supremum": the answer is the nearest lattice point strictly inside. Tightening must cover rules over scaled or derived expressions, and sets. Same rule as L1: a value that breaks a strict rule never carries a proven label, a tick or a row without a mark.
 
 **L2. Linear sheets proven at every size the original proves, and on the whole-number sheets it cannot.** T10–T15. T15 is beyond the original: `x, y are whole` with `x + y <= 9.5` and `y <= 3.5`, no lower bounds, takes 1.7 s and ends unproven in both builds, while the same sheet with whole limits (`<= 9`, `<= 3`) is proven at once. Branch and bound over unknowns with no lower bound must prove it. `exactProof` gives up silently when unknowns × rows exceeds 2500, so 40 unknowns and 90 rules read "verified". Verify the float basis exactly (one sparse factorisation) instead of pivoting in rationals; for whole numbers verify each leaf's duals. If a work budget truly runs out, a note says so.
 
@@ -56,6 +56,7 @@ L0 is on trunk: merge `origin/trunk`, then start with the two returned faults of
 
 ## Accepted
 
+- **L1** (sonnet-3, `0b1bd01`): strict rules never show a value that breaks them. 271 sheets compared with trunk: only the 8 with strict rules changed, all now correct; 24 more strict sheets I tried (equalities, tiny gaps, three unknowns, nonlinear, phrases) are right. The 37 comparison differences are the new `strict-` corpus sheets where the original is wrong, accepted by prefix. Two follow-ups: L1b above, and the label on feasible strict sheets is "verified" where a5, a6 and a13 get "proven exact" for the same kind of answer; make it consistent.
 - **L0** (sonnet-3, `1cbc77c`, on trunk): full results identical on 239 sheets before and after; the moved code differs only in imports and its function wrapper.
 - **L6** (sonnet-3, `bd694f1`, on trunk): `budget N` line and the engine side of every error fix (S4). Budget sweep shows only honest partial answers; every old "budget" error stays an error.
 

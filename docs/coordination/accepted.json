@@ -281,6 +281,26 @@
    "id": "g7-arity",
    "field": "notice",
    "new": "Line 1: sqrt takes 1 argument(s). Last good answer shown.\nNo automatic fix: It cannot know which argument you meant to add or drop."
+  },
+  {
+   "idPrefix": "strict-",
+   "field": "badge"
+  },
+  {
+   "idPrefix": "strict-",
+   "field": "big"
+  },
+  {
+   "idPrefix": "strict-",
+   "field": "answers"
+  },
+  {
+   "idPrefix": "strict-",
+   "field": "notes"
+  },
+  {
+   "idPrefix": "strict-",
+   "field": "rows"
   }
  ],
  "open": [
