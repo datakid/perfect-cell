@@ -22,7 +22,8 @@ let vkey;
 export function fixHtml(d, M) {
   if (d.fix) {
     const f = d.fix;
-    return '<button class="fix" data-line="' + f.line + '" data-from="' + f.from + '" data-to="' + f.to + '" data-insert="' + esc(f.insert) + '" data-old="' + esc(M.lines[f.line].slice(f.from, f.to)) + '">' + esc(f.label) + '</button>';
+    const edits = [f, ...(f.also || [])].map(x => ({ line: x.line, from: x.from, to: x.to, insert: x.insert, old: M.lines[x.line].slice(x.from, x.to) }));
+    return '<button class="fix" data-edits="' + esc(JSON.stringify(edits)) + '">' + esc(f.label) + '</button>';
   }
   return '<div class="nofix">No automatic fix: ' + esc(NO_FIX[d.code] || 'more than one repair reads correctly, so the choice is yours.') + '</div>';
 }
@@ -77,7 +78,7 @@ export function verdict(M, SOL, pv, plot) {
   if (notes.length) verdictHtml += '<ul class="notes">' + notes.map(t => '<li' + (t.code === 'N_CONFLICT' ? ' class="why"' : '') + '>' + esc(t.text === undefined ? t : t.text) + '</li>').join('') + '</ul>';
   if (S.conflict && S.conflict.fix) {
     const f = S.conflict.fix;
-    verdictHtml += '<button class="fix" data-line="' + f.line + '" data-from="' + f.from + '" data-to="' + f.to + '" data-insert="' + esc(f.insert) + '" data-old="' + esc(M.lines[f.line].slice(f.from, f.to)) + '">Try it: ' + esc(f.label) + '</button>';
+    verdictHtml += '<button class="fix" data-edits="' + esc(JSON.stringify([{ line: f.line, from: f.from, to: f.to, insert: f.insert, old: M.lines[f.line].slice(f.from, f.to) }])) + '">Try it: ' + esc(f.label) + '</button>';
   }
   verdictHtml += fixesHtml(M);
   const userRules = M.cons.filter(c => !c.gen).length;
@@ -90,9 +91,9 @@ if (typeof document !== 'undefined') {
   document.addEventListener('click', e => {
     const b = e.target.closest ? e.target.closest('button.fix') : null;
     if (!b) return;
-    const ed = $('ed'), lines = ed.value.split('\n'), at = +b.dataset.line, from = +b.dataset.from, to = +b.dataset.to;
-    if (lines[at] === undefined || lines[at].slice(from, to) !== b.dataset.old) return;
-    lines[at] = lines[at].slice(0, from) + b.dataset.insert + lines[at].slice(to);
+    const ed = $('ed'), lines = ed.value.split('\n'), edits = JSON.parse(b.dataset.edits);
+    if (edits.some(x => lines[x.line] === undefined || lines[x.line].slice(x.from, x.to) !== x.old)) return;
+    edits.sort((u, v) => v.line - u.line || v.from - u.from).forEach(x => { lines[x.line] = lines[x.line].slice(0, x.from) + x.insert + lines[x.line].slice(x.to); });
     ed.value = lines.join('\n');
     ed.dispatchEvent(new Event('input', { bubbles: true }));
   });

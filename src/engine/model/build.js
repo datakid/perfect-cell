@@ -194,13 +194,20 @@ function core(text, hints) {
     cons.push(...made);
     return { k: 'con', cons: made };
   };
+  const spread = (after, text) => {
+    const before = core(lines.join('\n'), false);
+    return after.out.some((r, k) => r.k === 'err' && r.err === text && !(before.out[k] && before.out[k].k === 'err' && before.out[k].err === text));
+  };
   const reads = (i, f) => {
     if (!f || !hints) return f;
     const next = lines.slice();
     next[i] = lines[i].slice(0, f.from) + f.insert + lines[i].slice(f.to);
-    return core(next.join('\n'), false).out[i].k === 'err' ? null : f;
+    const after = core(next.join('\n'), false);
+    return after.out[i].k === 'err' || spread(after, fixText) ? null : f;
   };
+  let fixText = null;
   const fixFor = (e, i) => {
+    fixText = diag(e.code, 0, 0, 0, e.args).message;
     const [a, b] = e.s, line = lines[i];
     if (e.code === 'E_MISSING_PAREN') return reads(i, fix('Insert )', i, a, b, ')'));
     if (e.code === 'E_EXTRA_PAREN') return reads(i, fix('Delete', i, a, b, ''));
@@ -241,8 +248,29 @@ function core(text, hints) {
     let m;
     while ((m = re.exec(body))) {
       if (!RESERVED.has(m[0].toLowerCase())) continue;
-      const candidate = line.slice(0, m.index) + m[0] + '_' + line.slice(m.index + m[0].length);
-      if (core(candidate, false).err < 0) return diag('E_RESERVED_WORD', i, m.index, m.index + m[0].length, { w: m[0] }, fix('Rename to ' + m[0] + '_', i, m.index, m.index + m[0].length, m[0] + '_'));
+      const before = core(lines.join('\n'), false);
+      const holds = k => {
+        const l = lines[k], c = l.search(/#|\/\//);
+        return new RegExp('(?<![\\w])' + m[0] + '(?![\\w])', 'i').test(c < 0 ? l : l.slice(0, c));
+      };
+      const bad = k => before.out[k] && before.out[k].k === 'err' && holds(k);
+      if (!bad(i)) continue;
+      const edits = [];
+      lines.forEach((l, k) => {
+        if (!bad(k)) return;
+        const c = l.search(/#|\/\//), part = c < 0 ? l : l.slice(0, c), w = new RegExp('(?<![\\w])' + m[0] + '(?![\\w])', 'gi');
+        let x;
+        while ((x = w.exec(part))) edits.push({ line: k, from: x.index, to: x.index + x[0].length, insert: x[0] + '_' });
+      });
+      const next = lines.map((l, k) => edits.filter(ed => ed.line === k).sort((u, v) => v.from - u.from).reduce((t, ed) => t.slice(0, ed.from) + ed.insert + t.slice(ed.to), l));
+      const after = core(next.join('\n'), false);
+      const worse = after.out[i].k === 'err' || after.out.some((r, k) => r.k === 'err' && !(before.out[k] && before.out[k].k === 'err'));
+      const mine = edits.find(ed => ed.line === i && ed.from === m.index);
+      if (worse || !mine) continue;
+      const f = fix('Rename to ' + m[0] + '_', i, mine.from, mine.to, mine.insert);
+      const rest = edits.filter(ed => ed !== mine);
+      if (rest.length) f.also = rest;
+      return diag('E_RESERVED_WORD', i, m.index, m.index + m[0].length, { w: m[0] }, f);
     }
     return null;
   };

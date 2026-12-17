@@ -199,3 +199,14 @@ test('the text helpers behind the fixes', () => {
   eq(withoutGap('x =   y', 6), 3);
   eq(withoutGap('xy', 1), 1);
 });
+
+test('a rename fix changes every use of the name, so the sheet has no error of that code left', () => {
+  const sheet = 'above = 3\ny = above + above\nz = y + 1';
+  const d = build(sheet).diagnostics.find(x => x.code === 'E_RESERVED_WORD');
+  const edits = [d.fix, ...(d.fix.also || [])].sort((a, b) => b.line - a.line || b.from - a.from);
+  const lines = sheet.split('\n');
+  for (const f of edits) lines[f.line] = lines[f.line].slice(0, f.from) + f.insert + lines[f.line].slice(f.to);
+  const after = build(lines.join('\n'));
+  eq(after.err, -1);
+  eq(lines.join('\n'), 'above_ = 3\ny = above_ + above_\nz = y + 1');
+});
