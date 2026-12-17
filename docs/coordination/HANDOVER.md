@@ -29,6 +29,10 @@ Not releasable. Found by using the page, none of it visible to the gate:
 
 Passing numbers were trusted: 144 small sheets, 134 accepted differences (some stale, some real regressions), features marked built without being seen on screen. Judge the page, at sizes and on sheets the tests do not have.
 
+## Fuzz tools
+
+`fuzz.mjs` (exact, dependency-free, part of `review.mjs`) checks whole-number and set sheets. `fuzz-tools/` holds the scipy-based ones I used by hand: `gen.py` and `check.py` compare random linear and whole-number sheets with scipy (after `run.mjs` solves them), `gen3.py` and `check3.py` compare random polynomial goals on boxes with a dense grid. Copy them to `/tmp/fz`, then `python3 gen.py; node run.mjs <tree> out.json; python3 check.py out.json`. Treat a first run with suspicion: my first two had harness errors (a missing field, scipy tolerances), so confirm every flag by brute force before blaming the engine.
+
 ## Owner
 
 - Reports are short and about the product. Never report what each agent is doing.

@@ -31,6 +31,8 @@
   {"id": "T41", "task": "N1", "sheet": "y <= min(x, 5000)\nx <= 100000\nmaximize y", "answers": "(^|\\|)x (5,000|100,000)( |\\||$)"},
   {"id": "T42", "task": "N1", "golden": "adv-001", "answers": "(^|\\|)x 5,000( |\\||$)"},
   {"id": "T43", "task": "N1", "sheet": "minimize (x-3)^4 + (y+1)^2", "answers": "(^|\\|)x 3( |\\||$)"},
+  {"id": "T26", "task": "N1", "sheet": "maximize -2 - 2 * x - 3 * x^2 - 2 * x^3 - 3 * x^4 + 8 * x^5 + 1 * x^6\nx between -5 and -3", "badge": "^optimal", "answers": "1,427( |\\||$)"},
+  {"id": "T27", "task": "N1", "sheet": "maximize -1 * x + 1 * x^2 + 3 * x^3 + 3 * x^4\nx between -5 and 1", "badge": "^optimal", "answers": "1,530( |\\||$)"},
   {"id": "T50", "task": "N2", "sheet": "x = cos(x)\nx between 0 and 1", "badge": "enclosed"},
   {"id": "T60", "task": "N3", "sheet": "maximize floor(x) - x/10\nx between 0 and 9.5", "answers": "8\\.1( |\\||$)"},
   {"id": "T61", "task": "N3", "sheet": "minimize exp(x) - 2 x\nx between -5 and 5", "badge": "\\bproven"},
@@ -49,7 +51,13 @@
   {"id": "T88", "task": "W3", "sheet": "y = sqr(3)\nz = y + 1", "click": true, "notice": "^$", "anywhere": "2\\.73205"},
   {"id": "T89", "task": "W3", "sheet": "price = 10\nprices = 5\ntotal = pirce * 2", "click": true, "notRows": "appears only once"},
   {"id": "T90", "task": "W4", "sheet": "mass = 5 kg + 300 g", "answers": "5\\.3 ?kg|5,300 ?g", "orRows": "5\\.3 ?kg|5,300 ?g"},
-  {"id": "T91", "task": "W4", "sheet": "a = 3 m + 2 s", "notice": "Line 1"}
+  {"id": "T91", "task": "W4", "sheet": "a = 3 m + 2 s", "notice": "Line 1"},
+  {"id": "T92", "task": "W4", "sheet": "v = 10 m / 2 s", "answers": "5 m/s"},
+  {"id": "T93", "task": "W4", "sheet": "a = 12 kg / 3 kg", "answers": "(^|\\|)a 4( |\\||$)"},
+  {"id": "T94", "task": "W4", "sheet": "v = 60 km / 2 h", "answers": "8\\.3333"},
+  {"id": "T95", "task": "W4", "sheet": "d = 5 km to m", "answers": "5,000 ?m"},
+  {"id": "T96", "task": "W4", "sheet": "d = 5 km to xyz", "notice": "Unknown unit"},
+  {"id": "T97", "task": "W4", "sheet": "5 kg + 300 g", "anywhere": "5\\.3 ?kg"}
  ],
  "corpus": {"task": "W5", "total": 300, "perPhase": 10, "phases": [2, 3, 4, 5, 6, 7, 8]},
  "unreached": {

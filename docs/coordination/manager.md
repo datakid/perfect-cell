@@ -33,7 +33,9 @@ One allowed test change, in `tests/browser/legacy-parity.test.mjs` only: before 
 
 L0 is on trunk: merge `origin/trunk`, then start with the two returned faults of N2 below, then N1.
 
-**N1. Clean answers.** T40–T43. `adv-002` shows x = 9.55229, unproven, where the original shows x = 0, proven. `y <= min(x, 5000)` shows x = 5,000.094, `(x-3)^4` shows 3.00024. Move to a clean value only if every rule holds there and the goal is no worse. `adv-002` must read "proven enclosed" (the corpus forbids "exact"): y = 10 sits on a stated bound, so a gap certificate proves it.
+**N1. Clean answers, and a boxed sheet is never infeasible or unbounded.** T26, T27 added: `maximize -2 - 2 * x - 3 * x^2 - 2 * x^3 - 3 * x^4 + 8 * x^5 + 1 * x^6` with `x between -5 and -3` says "No solution (unproven)" on trunk and "Unbounded" in the original, though the answer is 1,427 at the box edge. About 8% of random sixth-degree polynomials on a box do this. With every unknown boxed and no rule that can empty the box, the status is optimal, with the best point found under an unproven label.
+
+**N1 (the older part).** T40–T43. `adv-002` shows x = 9.55229, unproven, where the original shows x = 0, proven. `y <= min(x, 5000)` shows x = 5,000.094, `(x-3)^4` shows 3.00024. Move to a clean value only if every rule holds there and the goal is no worse. `adv-002` must read "proven enclosed" (the corpus forbids "exact"): y = 10 sits on a stated bound, so a gap certificate proves it.
 
 **N2. Proven enclosures on screen.** T50. `num/interval.js`, `eval/interval.js` and `krawczyk.js` are never imported. With a stated box, report every root as proven enclosed, or say the search is incomplete. The checker refuses a wrong box.
 
@@ -63,6 +65,17 @@ L0 is on trunk: merge `origin/trunk`, then start with the two returned faults of
 - **L6** (sonnet-3, `bd694f1`, on trunk): `budget N` line and the engine side of every error fix (S4). Budget sweep shows only honest partial answers; every old "budget" error stays an error.
 
 ## Returned
+
+- **N3 / I5c** (sonnet-1, head `fab4428`, 5 commits behind trunk). Not accepted yet. Soundness is good: on 170 random polynomial goals every one of the 102 "proven" results agrees with a dense grid. Four things:
+  1. Speed: median solve 21 ms against 3 ms, 90th percentile 105 ms, worst 522 ms. The rule is 1.25 times the original or +100 ms on the same sheet, so the slow tail must go (the decisions on the board for N3 stand: float outward intervals, sheet tolerance 1e-6 not 1e-4). I added no new sheets for this; `fuzz-tools/` has the random-polynomial run I used (`gen3.py`, `check3.py`).
+  2. T61 (`exp(x) - 2x`) still unproven.
+  3. T26, T27 under N1 (above); N1 has not been started.
+  4. Merge `origin/trunk` (L0, L1, budget). The `certify.js` change you wrote is accepted as a named hook, dispatch lines only.
+- **W4** (sonnet-a, head `82135ae`, 3 commits behind trunk). Not accepted yet. Existing sheets keep their meaning: I compared 312 sheets with trunk and only date and unit notes changed (the strict-rule differences are L1, which your branch lacks). Names win over units with a note, business words (`months`, `hours`, `dozen`) stay variables as in the original. Faults:
+  1. T92 to T94: a unit after a number binds to that number before the division. `10 m / 2 s` shows 5 m*s (should be 5 m/s), `12 kg / 3 kg` shows 4 kg^2, `60 km / 2 h` shows 108,000,000 m*s; the parenthesised forms are right.
+  2. T95, T96: `expr to unit` and `E_UNIT_UNKNOWN` are in CONTRACTS.md (sections 10.2 and the catalogue) and are part of W4.
+  3. T97: a bare expression line prints its unit (`5 kg + 300 g` shows 5.3 kg).
+  Decision on currency: keep ignoring `$ € £` with `W_CURRENCY_IGNORED`. The locked golden `g7-cur` pins that behaviour and wins over the contract's later wording; nothing to do.
 
 - **W1, W2, W3, W1b** (sonnet-a, head `72eec6d`). Close, not accepted. On its own head every check of these four tasks passes except T87 (T70 to T73, T79 to T83, T85, T86, T88, T89), the gate passes and the comparison shows only timing noise. I accepted the "1 sub-problem" plural and your new arity fix ("Delete the extra argument", explicit about what it does) in `accepted.json`. The `Still solving…` browser failure is machine load: the parity test passes alone, so treat it as noise unless it fails on a quiet machine. Three things before it merges:
   1. T87: `Rename to above_` must rename every use of the name, or not be offered.
