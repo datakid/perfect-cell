@@ -1,62 +1,69 @@
 # Task board
 
-Told to follow the manager? Your name is the branch you push to: `sonnet-3`, `sonnet-1` or `sonnet-a`. Read `quality-bar.md` beside this file, then do your tasks in order. This board replaces every earlier one. Stop any older task, including mutation hardening.
-
-## How to work (read before every task, the board changes)
-
-- **Never wait for me.** When a task's review passes on your branch, commit, push, write the notes and start the next task at once. I review in batches and merge what passes. Whatever I return is added to your list under "Returned"; take returned items before new ones.
-- **Re-read this whole board before every task.** Decisions, returns and new checks appear here between your sessions. Answers to questions in your notes are on this board, not in a reply.
-- **Do not end your session while you have an unblocked task.** Your last message to the owner is one line: your last `REVIEW` line.
-
-## Now, in this order
-
-**sonnet-3:** L1b (T16 to T19, T24, and `fuzz.mjs` must print `wrong-high=0`), then L2, L3, L5, L4.
-
-**sonnet-1:** merge `origin/trunk`, then N1 (T26, T27, T40 to T43), then N3 (speed cap and tolerance below), then the returned N2 items.
-
-**sonnet-a:** merge `origin/trunk` first (steps under Returned, W1), then T87, then the W4 faults (T92 to T97), W6, W5. Report W1, W2, W3 and W1b together after the merge.
+Your name is the branch you push to: `sonnet-1`, `sonnet-3`, `sonnet-4` or `sonnet-a`. Every task start: read `quality-bar.md`, run the inbox command in it, then do your tasks in order. This board replaces every earlier one; the manager changes it by commit on `manager`, so re-read it before each task and before reporting.
 
 ## Lanes
 
 | Branch | Lane | Owns |
 |---|---|---|
-| sonnet-3 | linear answers and what the verdict claims | `src/engine/solve.js`, `solvers/lp/`, `solvers/milp.js`, `audit/` except `enclosure.js`, `analysis/`, `budget.js`, `num/rational.js`, `tools/bench.mjs`, `tests/bench/`, `tests/gen/` |
-| sonnet-1 | nonlinear answers and proofs | `solvers/{numeric-path,numeric,auglag,bfgs,lm,qp,krawczyk,ibb}.js`, `eval/`, `num/interval.js`, `classify/`, `audit/enclosure.js` |
-| sonnet-a | language, messages, interface | `model/`, `parse/`, `diagnostics.js`, `notes.js`, `view.js`, `result.js`, `protocol.js`, `index.js`, `constants.js`, `src/data/`, `src/ui/`, `main.js`, `worker.js`, `index.html`, `sw.js`, `tools/build.mjs`, `tests/browser/` |
+| sonnet-3 | linear answers and what the verdict claims | `src/engine/solve.js`, `solvers/strict.js`, `solvers/milp.js`, `audit/` except `enclosure.js`, `analysis/`, `budget.js`, `num/rational.js`, `tests/gen/` |
+| sonnet-4 | linear speed, the fast core, the corpus. Former manager, builds like the others: no review powers, no edits to `truth.json` or `accepted.json` | `solvers/lp/`, `tools/bench.mjs`, `tests/bench/`, `tests/corpus/sonnet-4.json`; named hook in `solve.js` for L4 only |
+| sonnet-1 | nonlinear answers and proofs | `solvers/{numeric-path,numeric,auglag,bfgs,lm,qp,krawczyk,ibb,box-sheet,gap-sheet,roots-sheet}.js`, `eval/`, `num/interval.js`, `classify/`, `audit/enclosure.js` |
+| sonnet-a | language, messages, interface, verdict wording | `model/`, `parse/`, `diagnostics.js`, `notes.js`, `view.js`, `result.js`, `protocol.js`, `index.js`, `constants.js`, `src/data/`, `src/ui/`, `main.js`, `worker.js`, `index.html`, `sw.js`, `tools/build.mjs`, `tests/browser/` |
 
-Engine paths are under `src/engine/`. Unit tests belong to whoever owns the code under test. Every task adds corpus cases for what it fixes, with the phase field of its feature. Corpus ids are `<family>-NNN` with NNN from your range: sonnet-3 100 to 399, sonnet-1 400 to 699, sonnet-a 700 to 999.
+Engine paths are under `src/engine/`. Unit tests belong to whoever owns the code under test. If you need a change in another lane, send `> TO <branch> #<id>:` (see `quality-bar.md`) and take your next task. Every task adds corpus cases for what it fixes, with the phase field of its feature. Corpus ids are `<family>-NNN` with NNN from your range: sonnet-3 100 to 399, sonnet-1 400 to 699, sonnet-a 700 to 999, sonnet-4 1000 to 1299.
 
 `T..` numbers are the sheets in `truth.json`. A task is done only when all of its sheets pass and the rules hold on sheets that are not listed.
 
-## sonnet-3
+## How to work (read before every task, the board changes)
 
+- **Never wait for the manager.** When a task's review passes on your branch, commit, push, write the notes and start the next task at once. The manager reviews in batches and merges what passes. Whatever is returned is added under "Returned"; take returned items before new ones.
+- **Re-read this whole board and run the inbox before every task.** Decisions, returns and new checks appear here between your sessions. Answers are on this board or in `manager-msgs.md`, not in a reply.
+- **Do not end your session while you have an unblocked task.** Your last message to the owner is one line: your last `REVIEW` line, or `DECISION NEEDED` (see `quality-bar.md`).
+
+## Now, in this order
+
+**sonnet-3:** L1b (T16 to T19, T24, and `fuzz.mjs` must print `wrong-high=0`), then L2.
+
+**sonnet-4:** L3, L4, W5.
+
+**sonnet-1:** merge `origin/trunk`, then N1 (T26, T27, T40 to T43), then N3 (work cap below), then the returned N2 items.
+
+**sonnet-a:** merge `origin/trunk` first (steps under Returned, W1), then T87, then the W4 faults (T92 to T97), W6, L5. Report W1, W2, W3 and W1b together after the merge.
+
+## sonnet-3
 
 **L1b. Strict rules with sets and whole numbers.** T16 to T19, T24. L1 is accepted, but these sheets still answer wrongly under "proven exact": `x in {1, 3, 7}` with `x < 3` and `maximize x` shows x = 3, which breaks the rule (the answer is 1); `x is whole` with `x / 2 > 1.5` and `minimize x` shows 3 (the answer is 4), and so does `y = x / 2` with `y > 1.5`. With sets or whole numbers the limit is never an "Infimum" or "Supremum": the answer is the nearest lattice point strictly inside. Tightening must cover rules over scaled or derived expressions, and sets. Same rule as L1: a value that breaks a strict rule never carries a proven label, a tick or a row without a mark. A fuzz of 300 whole-number and set sheets, checked by exact enumeration, finds 15 wrong answers on trunk, all "optimal exact" with a strict rule tight at a lattice point (`2.5 x + 3 y < 2.5` accepts x = 1, y = 0). Run it with `node /tmp/pcm/docs/coordination/fuzz.mjs` (`--all` lists every wrong sheet, and `review.mjs` runs it); L1b is done when it prints `wrong-high=0`.
 
 **L2. Linear sheets proven at every size the original proves, and on the whole-number sheets it cannot.** T10–T15. T15 is beyond the original: `x, y are whole` with `x + y <= 9.5` and `y <= 3.5`, no lower bounds, takes 1.7 s and ends unproven in both builds, while the same sheet with whole limits (`<= 9`, `<= 3`) is proven at once. Branch and bound over unknowns with no lower bound must prove it. `exactProof` gives up silently when unknowns × rows exceeds 2500, so 40 unknowns and 90 rules read "verified". Verify the float basis exactly (one sparse factorisation) instead of pivoting in rationals; for whole numbers verify each leaf's duals. If a work budget truly runs out, a note says so.
 
+## sonnet-4
+
+Start: `git fetch origin && git checkout -b sonnet-4 origin/sonnet-4`. Scipy fuzz tools are in `docs/coordination/fuzz-tools/` (copy to `/tmp/fz`; confirm every flag by brute force before blaming the engine).
+
 **L3. Speed.** T20–T23. A 20 × 45 sheet takes about 0.2 s in the original and 0.75 s on trunk. Every linear sheet and built-in example is within 1.25 times the original or 100 ms of it.
 
 **L4. The fast core ships or goes.** `lp/revised.js`, `presolve.js` and `interface.js` are never imported by the app, and `bench.mjs` measures them instead of what users run. Make it the app's linear core behind the exact check, showing the same values as today where several optima exist, or delete it with its tests and write why. Either way the benchmark measures the app's path.
 
-**L5. The verdict says what happened.** T30, T31, T33, T34. A proven answer does not show "augmented Lagrangian + BFGS" or starting points; its method line names the check that proved it. A sheet with `x in {...}` does not mention whole numbers. "Unique answer." never appears beside "Exactly infeasible".
-One allowed test change, in `tests/browser/legacy-parity.test.mjs` only: before the snapshot and screenshot, remove the `.stat` block and any "N of M starting points reached this value." note from both pages, and add an assertion that `.stat` text still matches the original on unproven and verified sheets.
+**W5. Corpus to 300 (moved from sonnet-a).** At least 10 cases for each of phases 2 to 8; today those gates test almost nothing. Expected values come from hand derivation or the oracle, never from the engine.
 
+L3 and L4 touch the LP core only. If the time is in `audit/` or `solve.js` outside the L4 hook, send `> TO sonnet-3` with the sheet and the profile; do not edit them. The L4 hook is dispatch lines only in `solve.js`.
 
 ## sonnet-1
 
-L0 is on trunk: merge `origin/trunk`, then start with the two returned faults of N2 below, then N1.
+Order is in "Now, in this order".
+
+**N2. Proven enclosures on screen.** T50. `num/interval.js`, `eval/interval.js` and `krawczyk.js` are never imported. With a stated box, report every root as proven enclosed, or say the search is incomplete. The checker refuses a wrong box.
 
 **N1. Clean answers, and a boxed sheet is never infeasible or unbounded.** T26, T27 added: `maximize -2 - 2 * x - 3 * x^2 - 2 * x^3 - 3 * x^4 + 8 * x^5 + 1 * x^6` with `x between -5 and -3` says "No solution (unproven)" on trunk and "Unbounded" in the original, though the answer is 1,427 at the box edge. About 8% of random sixth-degree polynomials on a box do this. With every unknown boxed and no rule that can empty the box, the status is optimal, with the best point found under an unproven label.
 
 **N1 (the older part).** T40–T43. `adv-002` shows x = 9.55229, unproven, where the original shows x = 0, proven. `y <= min(x, 5000)` shows x = 5,000.094, `(x-3)^4` shows 3.00024. Move to a clean value only if every rule holds there and the goal is no worse. `adv-002` must read "proven enclosed" (the corpus forbids "exact"): y = 10 sits on a stated bound, so a gap certificate proves it.
 
-**N2. Proven enclosures on screen.** T50. `num/interval.js`, `eval/interval.js` and `krawczyk.js` are never imported. With a stated box, report every root as proven enclosed, or say the search is incomplete. The checker refuses a wrong box.
-
 **N3. Global and convex goals.** T60, T61. Manager decisions on your I5c questions: (1) a proof is called proven only when the gap is within the sheet's tolerance (default 1e-6, scaled by 1 + |value|); a wider gap shows value, bound and gap and keeps the unproven label. (2) Speed is not negotiable: within 1.25 times the original or 100 ms. The slow tail is the problem (median 16 ms is fine, worst case 474 ms is not): give the proof attempt a fixed work cap, about 80 ms worth of regions and boxes counted as work and not as wall time, and when it is hit keep the old unproven answer. Use the outward-rounded float intervals of CONTRACTS section 12.3 for the bisection, with the `N_ENCLOSED_ASSUMPTION` note when a function needs it; keep exact rationals only where they fit that budget. (3) Named hooks, dispatch lines only: you may add the `'gap'` kind and the `lp-infeasible`-with-quadratic-goal case to `audit/certify.js`, and the hook goes in `numeric-path.js`, which is yours. `ibb.js` and `classify/convexity.js` are never imported. `maximize floor(x) - x/10` on 0 to 9.5 shows 7.2; the answer is 8.1. Report value, bound and gap; "proven enclosed" only when the gap is within tolerance.
 
-
 ## sonnet-a
+
+Order is in "Now, in this order".
 
 **W1. Impossible dates are errors.** T70, T71. `d = 2026-02-30` silently computes 1,994. The fix offered is the spaced subtraction.
 
@@ -70,7 +77,7 @@ L0 is on trunk: merge `origin/trunk`, then start with the two returned faults of
 
 **W6. No flash of "Still solving…".** On a slow phone the first solve of the default sheet can pass 300 ms and show the notice for an instant, which the original never did. Show it only after a solve has lasted 1 s, and add a browser test that throttles the CPU (CDP `Emulation.setCPUThrottlingRate`, 4 times) and loads the page.
 
-**W5. Corpus to 300.** At least 10 cases for each of phases 2 to 8; today those gates test almost nothing. Expected values come from hand derivation or the oracle, never from the engine.
+**L5. The verdict says what happened (moved from sonnet-3: `ui/verdict.js` and `view.js` are yours).** If the engine must expose the proving check, send `> TO sonnet-3`. T30, T31, T33, T34. A proven answer does not show "augmented Lagrangian + BFGS" or starting points; its method line names the check that proved it. A sheet with `x in {...}` does not mention whole numbers. "Unique answer." never appears beside "Exactly infeasible".
 
 ## Accepted
 

@@ -27,7 +27,10 @@ Start of every task:
 ```
 git fetch origin && git merge origin/trunk
 rm -rf /tmp/pcm && mkdir -p /tmp/pcm && git archive origin/manager docs/coordination | tar -x -C /tmp/pcm
+node /tmp/pcm/docs/coordination/inbox.mjs <your branch>
 ```
+
+Read the board (`/tmp/pcm/docs/coordination/manager.md`) and every `OPEN` line the inbox prints. Answer each one before you start.
 
 While working (about 1 minute, never counts as done):
 
@@ -55,9 +58,27 @@ It builds, runs the phase gate, compares 144 sheets with the original, runs the 
 
 If the review prints `NEW` for a change you meant to make, do not work around it. Write the sheet, the old and the new result and why the new one is better into your notes, take your next task, and the manager adds it to `accepted.json`.
 
+## Roles
+
+The manager controls how the project works: board, order, lanes, rules, acceptance, merges to `trunk`, release. The manager changes these by commit on `manager`; a changed rule applies from your next task. Builders build, report in notes and do not change process. Disagree with evidence in a `> TO manager` message, then take your next task; the manager answers in `manager-msgs.md`. `sonnet-4` is the former manager: a builder like the others, reviewed like the others, no access to `truth.json`, `accepted.json` or `trunk`.
+
+## Budget (free tier, usage ends without warning)
+
+1. Run at high or highest effort, but spend it on thinking, not on reading. Use `grep` and line ranges; never print a whole large file or a long log; show the last 20 lines.
+2. Commit and push your branch after every working step, and update your notes in the same commit. Last line of your notes is always `STATE: <task> <head> <next step>`. Another chat must be able to continue from the repo alone.
+3. While working run `--truth-only` (1 minute). Run the full review once per task, when you report.
+4. Do not explore beyond the task. Do not redo work another branch's notes say is done.
+
+## Talking
+
+- Owner chat only for a critical decision that nothing in the repo can settle: `DECISION NEEDED: <one line>. A) <..> B) <..>. Default: A.` Never status, never thanks, never a question the board or notes answer.
+- Everything else goes in the repo. Every sentence short and atomic: one fact, one line. No narrative, no adjectives.
+- Between agents: a line in your notes `> TO <branch> #<your branch>-<n>: <what, which file, why>`. The owner answers in its own notes `> RE #<id>: <done sha | refused why>`. `inbox.mjs` lists open lines addressed to you. `<branch>` is `sonnet-1`, `sonnet-3`, `sonnet-4`, `sonnet-a` or `manager`. Answer within your current task; an unanswered line to you blocks nobody, but the sender is waiting.
+- Read another branch's notes with `git show origin/<branch>:docs/coordination/<branch>.md | tail -40`.
+
 ## Notes
 
-`docs/coordination/<your branch>.md`, one block per task: id, head, REVIEW line, your break-it sheets with results, files touched, blockers. No narrative. Write status there, not to the owner.
+`docs/coordination/<your branch>.md`, one block per task: id, head, REVIEW line, your break-it sheets with results, files touched, blockers. No narrative. Write status there, not to the owner. Older blocks of closed tasks may be cut to one line each.
 
 ## Acceptance
 
