@@ -96,7 +96,16 @@ function modelDiff(text) {
 
 const intendedBase = text => /^\s*(maximi[sz]e|minimi[sz]e)\s+\(/im.test(text.replace(/[$€£]/g, '')) || engine.build(text).diagnostics.some(d => d.code === 'E_FUNCTION_ARITY' || d.code === 'E_UNKNOWN_FUNCTION' || (d.code === 'E_BAD_NUMBER' && /e$/i.test(d.message)));
 
-const intended = text => intendedBase(text) || engine.build(text).diagnostics.some(d => d.code === 'I_STRICT_INTEGER');
+const strictBreak = text => {
+  const M = engine.build(text);
+  if (M.err >= 0 || !M.cons.some(c => c.strict && !c.tightened)) return false;
+  const was = oracle.solve(oracle.build(text));
+  if (was.status !== 'solved' && was.status !== 'optimal') return false;
+  const E = M.run(Array.from(was.x));
+  return M.cons.some(c => c.strict && !c.tightened && !M.holds(c, E, true));
+};
+
+const intended = text => intendedBase(text) || engine.build(text).diagnostics.some(d => d.code === 'I_STRICT_INTEGER') || strictBreak(text);
 
 const MOVED = /^Strict < and > are treated|^Nothing marked free\.|^A strict rule is tight/;
 
