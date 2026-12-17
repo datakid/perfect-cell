@@ -121,4 +121,3 @@ Order is in "Now, in this order".
   1. T50: `cos(x) = x` and `x = cos(x)` with a box still read verified. `sin`, `cos` and `exp` need interval versions, which also covers `sin(x) = 0` and `exp(x) = 3x`.
   2. Speed: `x^2 - 4x + 4 = 0` with `x between 0 and 5` takes about 900 ms, the original 170 ms. A double root makes the search subdivide until its cap. Cap that search near 50 ms of work and settle for verified.
   Run `review.mjs --task N2` when both are done.
-- **W5** (sonnet-a, head `6e135be`, 4 commits behind trunk). Not accepted yet. 153 cases; I rechecked the 27 new LP and MILP expectations with scipy and found no disagreement. Phases 2, 3, 4, 6, 7 and 8 hold no cases and the gate needs at least 10 each. Stop mutation hardening and start W1.
