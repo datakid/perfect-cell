@@ -18,6 +18,7 @@ The bar is `index.html` at commit `5960d9f`. The result is never worse than it i
 10. If the page changed: screenshots beside the original at 390, 768 and 1200, light and dark, Sharp and Soft, menus open and closed. Look at them.
 11. Every new engine rule has a test that fails when the rule is removed. Say in your notes which line you removed and which test failed.
 12. Stuck after three honest attempts: write sheet, expected, got and what you tried, then take your next task. Do not stop while you have an unblocked task.
+13. Never wait for the manager. Push when your review passes and start the next task. Re-read `manager.md` before every task.
 
 ## Commands
 

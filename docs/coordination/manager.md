@@ -2,6 +2,20 @@
 
 Told to follow the manager? Your name is the branch you push to: `sonnet-3`, `sonnet-1` or `sonnet-a`. Read `quality-bar.md` beside this file, then do your tasks in order. This board replaces every earlier one. Stop any older task, including mutation hardening.
 
+## How to work (read before every task, the board changes)
+
+- **Never wait for me.** When a task's review passes on your branch, commit, push, write the notes and start the next task at once. I review in batches and merge what passes. Whatever I return is added to your list under "Returned"; take returned items before new ones.
+- **Re-read this whole board before every task.** Decisions, returns and new checks appear here between your sessions. Answers to questions in your notes are on this board, not in a reply.
+- **Do not end your session while you have an unblocked task.** Your last message to the owner is one line: your last `REVIEW` line.
+
+## Now, in this order
+
+**sonnet-3:** L1b (T16 to T19, T24, and `fuzz.mjs` must print `wrong-high=0`), then L2, L3, L5, L4.
+
+**sonnet-1:** merge `origin/trunk`, then N1 (T26, T27, T40 to T43), then N3 (speed cap and tolerance below), then the returned N2 items.
+
+**sonnet-a:** merge `origin/trunk` first (steps under Returned, W1), then T87, then the W4 faults (T92 to T97), W6, W5. Report W1, W2, W3 and W1b together after the merge.
+
 ## Lanes
 
 | Branch | Lane | Owns |
@@ -39,7 +53,7 @@ L0 is on trunk: merge `origin/trunk`, then start with the two returned faults of
 
 **N2. Proven enclosures on screen.** T50. `num/interval.js`, `eval/interval.js` and `krawczyk.js` are never imported. With a stated box, report every root as proven enclosed, or say the search is incomplete. The checker refuses a wrong box.
 
-**N3. Global and convex goals.** T60, T61. Manager decisions on your I5c questions: (1) a proof is called proven only when the gap is within the sheet's tolerance (default 1e-6, scaled by 1 + |value|); a wider gap shows value, bound and gap and keeps the unproven label. (2) Speed is not negotiable: within 1.25 times the original or 100 ms. Use the outward-rounded float intervals of CONTRACTS section 12.3 for the bisection, with the `N_ENCLOSED_ASSUMPTION` note when a function needs it; keep exact rationals only where they fit that budget. (3) Named hooks, dispatch lines only: you may add the `'gap'` kind and the `lp-infeasible`-with-quadratic-goal case to `audit/certify.js`, and the hook goes in `numeric-path.js`, which is yours. `ibb.js` and `classify/convexity.js` are never imported. `maximize floor(x) - x/10` on 0 to 9.5 shows 7.2; the answer is 8.1. Report value, bound and gap; "proven enclosed" only when the gap is within tolerance.
+**N3. Global and convex goals.** T60, T61. Manager decisions on your I5c questions: (1) a proof is called proven only when the gap is within the sheet's tolerance (default 1e-6, scaled by 1 + |value|); a wider gap shows value, bound and gap and keeps the unproven label. (2) Speed is not negotiable: within 1.25 times the original or 100 ms. The slow tail is the problem (median 16 ms is fine, worst case 474 ms is not): give the proof attempt a fixed work cap, about 80 ms worth of regions and boxes counted as work and not as wall time, and when it is hit keep the old unproven answer. Use the outward-rounded float intervals of CONTRACTS section 12.3 for the bisection, with the `N_ENCLOSED_ASSUMPTION` note when a function needs it; keep exact rationals only where they fit that budget. (3) Named hooks, dispatch lines only: you may add the `'gap'` kind and the `lp-infeasible`-with-quadratic-goal case to `audit/certify.js`, and the hook goes in `numeric-path.js`, which is yours. `ibb.js` and `classify/convexity.js` are never imported. `maximize floor(x) - x/10` on 0 to 9.5 shows 7.2; the answer is 8.1. Report value, bound and gap; "proven enclosed" only when the gap is within tolerance.
 
 
 ## sonnet-a
