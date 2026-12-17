@@ -49,7 +49,8 @@ function sensitivityOf(M, problem, result) {
 export function analyse(M, out, proof) {
   try {
     if (out.status === 'infeasible' && !M.ints.length) {
-      const conflict = conflictOf(M, { budget: new Budget(WORK) });
+      const big = proof.problem.n * proof.problem.rows.length > 2500;
+      const conflict = conflictOf(M, { budget: new Budget(big ? WORK / 50 : WORK) });
       if (!conflict) return;
       out.conflict = conflict;
       out.notes.push(note('N_CONFLICT', conflictText(conflict)));
