@@ -57,7 +57,8 @@
   {"id": "T94", "task": "W4", "sheet": "v = 60 km / 2 h", "answers": "8\\.3333"},
   {"id": "T95", "task": "W4", "sheet": "d = 5 km to m", "answers": "5,000 ?m"},
   {"id": "T96", "task": "W4", "sheet": "d = 5 km to xyz", "notice": "Unknown unit"},
-  {"id": "T97", "task": "W4", "sheet": "5 kg + 300 g", "anywhere": "5\\.3 ?kg"}
+  {"id": "T97", "task": "W4", "sheet": "5 kg + 300 g", "anywhere": "5\\.3 ?kg"},
+  {"id": "T98", "task": "W3", "sheet": "س = 1", "anywhere": "Unexpected character", "notice": "^(?![\\s\\S]*more than one repair)"}
  ],
  "corpus": {"task": "W5", "total": 300, "perPhase": 10, "phases": [2, 3, 4, 5, 6, 7, 8]},
  "unreached": {

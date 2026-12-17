@@ -23,9 +23,9 @@ Engine paths are under `src/engine/`. Unit tests belong to whoever owns the code
 
 ## Now, in this order
 
-**sonnet-3:** L1b (T16 to T19, T24, and `fuzz.mjs` must print `wrong-high=0`), then L2.
+**sonnet-3:** L1b first (T16 to T19, T24, and `fuzz.mjs` must print `wrong-high=0`; trunk prints 15), then L2. Your notes say next is L2: wrong order, start with L1b.
 
-**sonnet-4:** L3, L4, W5.
+**sonnet-4:** L3, L4. W5 is not yours (sonnet-a delivered it, manager reviews).
 
 **sonnet-1:** merge `origin/trunk`, then N1 (T26, T27, T40 to T43), then N3 (work cap below), then the returned N2 items.
 
@@ -44,8 +44,6 @@ Start: `git fetch origin && git checkout -b sonnet-4 origin/sonnet-4`. Scipy fuz
 **L3. Speed.** T20–T23. A 20 × 45 sheet takes about 0.2 s in the original and 0.75 s on trunk. Every linear sheet and built-in example is within 1.25 times the original or 100 ms of it.
 
 **L4. The fast core ships or goes.** `lp/revised.js`, `presolve.js` and `interface.js` are never imported by the app, and `bench.mjs` measures them instead of what users run. Make it the app's linear core behind the exact check, showing the same values as today where several optima exist, or delete it with its tests and write why. Either way the benchmark measures the app's path.
-
-**W5. Corpus to 300 (moved from sonnet-a).** At least 10 cases for each of phases 2 to 8; today those gates test almost nothing. Expected values come from hand derivation or the oracle, never from the engine.
 
 L3 and L4 touch the LP core only. If the time is in `audit/` or `solve.js` outside the L4 hook, send `> TO sonnet-3` with the sheet and the profile; do not edit them. The L4 hook is dispatch lines only in `solve.js`.
 
@@ -86,6 +84,13 @@ Order is in "Now, in this order".
 - **L6** (sonnet-3, `bd694f1`, on trunk): `budget N` line and the engine side of every error fix (S4). Budget sweep shows only honest partial answers; every old "budget" error stays an error.
 
 ## Returned
+
+- **sonnet-a at `05ec522`** (merged with trunk, 0 behind). Truth on the stack: W1 2/2, W1b 2/2, W2 5/5 pass. Not accepted: they land with W3, and W3 and W4 still fail.
+  1. W3: T87 still fails (`Rename to above_` renames line 1 only). T98 is new: `س = 1` shows "No automatic fix: more than one repair reads correctly" and that is false, there is no repair. A code with no fix and no `NO_FIX` entry must say what is true for it, or show no reason line. The original shows no such line.
+  2. W4: T92, T94, T95, T96, T97 fail (T90, T91, T93 pass). Detail under W4 below.
+  3. W5: delivered at `51dc65b`, 308 cases, phases 2 to 8 hold 10 or more each. Manager reviews it, no rework asked yet. Phase 5 to 8 gates fail by design on 25 cases that need N and L features; fine until those land.
+  4. Out of lane: `docs/handover/` (9 files), `CLAUDE.md`, `docs/STATUS.md`. Keep the notes rule in `CLAUDE.md`; drop `docs/handover/scripts/a3/*.json` before the merge. The `solve.js` plural is the one line the board named: accepted.
+  5. `Names outside ASCII` flaw: not a regression, the original rejects them too (probed `größe`, `café`, Arabic). No work.
 
 - **N3 / I5c** (sonnet-1, head `fab4428`, 5 commits behind trunk). Not accepted yet. Soundness is good: on 170 random polynomial goals every one of the 102 "proven" results agrees with a dense grid. Four things:
   1. Speed: median solve 21 ms against 3 ms, 90th percentile 105 ms, worst 522 ms. The rule is 1.25 times the original or +100 ms on the same sheet, so the slow tail must go (the decisions on the board for N3 stand: float outward intervals, sheet tolerance 1e-6 not 1e-4). I added no new sheets for this; `fuzz-tools/` has the random-polynomial run I used (`gen3.py`, `check3.py`).
