@@ -3285,34 +3285,6 @@ function simplex(A, ops, b, c, feas = 1e-7, W = { work: 0 }) {
 }
 return { linear, simplex };
 })();
-const __m_engine_solvers_milp = (() => {
-'use strict';
-const { BUDGET } = __m_engine_constants;
-const { simplex } = __m_engine_solvers_lp_tableau;
-function milp(L, ints, R, tol = { feas: 1e-7, whole: 1e-6 }) {
-  const n = L.c.length; let best = null, cut = false, frac = false, unb = null;
-  R.work = R.work || 0;
-  const go = ex => {
-    if (R.nodes++ > 3000 || R.work > BUDGET.exact || R.stopped) { cut = true; return; }
-    const r = simplex(L.A.concat(ex.map(e => e[0])), L.ops.concat(ex.map(e => e[1])), L.b.concat(ex.map(e => e[2])), L.c, tol.feas, R);
-    if (!r) { cut = true; return; }
-    if (r.status === 'unbounded') { unb = r; return; }
-    if (r.status !== 'optimal') return;
-    frac = true;
-    if (best && r.f >= best.f - 1e-9) return;
-    const i = ints.find(j => Math.abs(r.x[j] - Math.round(r.x[j])) > tol.whole);
-    if (i === undefined) { ints.forEach(j => r.x[j] = Math.round(r.x[j])); best = r; return; }
-    const fl = Math.floor(r.x[i]), u = Array(n).fill(0); u[i] = 1;
-    const dn = ex.concat([[u, '<', fl]]), up = ex.concat([[u, '>', fl + 1]]);
-    for (const e of r.x[i] - fl < .5 ? [dn, up] : [up, dn]) go(e);
-  };
-  go([]);
-  if (unb) return unb;
-  if (best) return { ...best, cut };
-  return cut ? null : { status: 'infeasible', frac };
-}
-return { milp };
-})();
 const __m_engine_solvers_lp_revised = (() => {
 'use strict';
 const { Budget } = __m_engine_budget;
@@ -3911,6 +3883,97 @@ function solveRevised(raw) {
   return outcome('optimal', { x, f, y: original(y), d, basis: S.basis(), iterations: S.iterations });
 }
 return { solveRevised };
+})();
+const __m_engine_solvers_lp_core = (() => {
+'use strict';
+const { simplex: tableau } = __m_engine_solvers_lp_tableau;
+const { solveRevised } = __m_engine_solvers_lp_revised;
+const { Budget } = __m_engine_budget;
+const FAST_SIZE = 3000;
+const FAST_WORK = 4e8;
+const OPS = { '<': '<=', '>': '>=', '=': '=' };
+
+function residual(A, ops, b, x) {
+  let worst = 0;
+  for (let i = 0; i < A.length; i++) {
+    let s = 0;
+    for (let j = 0; j < x.length; j++) s += A[i][j] * x[j];
+    const d = s - b[i];
+    worst = Math.max(worst, ops[i] === '=' ? Math.abs(d) : ops[i] === '<' ? d : -d);
+  }
+  return worst;
+}
+
+function singleOptimum(r, ops, c) {
+  const basic = new Set(r.basis.head);
+  const n = c.length;
+  let big = 0;
+  for (const v of c) big = Math.max(big, Math.abs(v));
+  const tol = 1e-7 * (1 + big);
+  for (let j = 0; j < n; j++) if (!basic.has(j) && !(Math.abs(r.d[j]) > tol)) return false;
+  return ops.every((op, i) => op === '=' || basic.has(n + i) || Math.abs(r.y[i]) > tol);
+}
+
+function solveFast(A, ops, b, c, feas) {
+  const n = c.length;
+  let r;
+  try {
+    r = solveRevised({
+      n,
+      rows: A.map((a, i) => ({ a: Float64Array.from(a), op: OPS[ops[i]], b: b[i] })),
+      lo: new Float64Array(n).fill(-Infinity),
+      hi: new Float64Array(n).fill(Infinity),
+      c: Float64Array.from(c),
+      feas,
+      budget: new Budget(FAST_WORK)
+    });
+  } catch (e) {
+    if (e instanceof RangeError || e instanceof TypeError) return null;
+    throw e;
+  }
+  if (r.status !== 'optimal' || !r.basis || !singleOptimum(r, ops, c)) return null;
+  const x = Array.from(r.x);
+  const scale = 1 + Math.max(0, ...b.map(Math.abs));
+  if (!x.every(Number.isFinite) || residual(A, ops, b, x) > Math.max(feas, 1e-9) * scale) return null;
+  return { status: 'optimal', x, f: r.f };
+}
+
+function simplex(A, ops, b, c, feas = 1e-7, W = { work: 0 }) {
+  if (A.length * c.length >= FAST_SIZE && !Number.isFinite(W.limit ?? Infinity)) {
+    const fast = solveFast(A, ops, b, c, feas);
+    if (fast) return fast;
+  }
+  return tableau(A, ops, b, c, feas, W);
+}
+return { FAST_SIZE, solveFast, simplex };
+})();
+const __m_engine_solvers_milp = (() => {
+'use strict';
+const { BUDGET } = __m_engine_constants;
+const { simplex } = __m_engine_solvers_lp_tableau;
+function milp(L, ints, R, tol = { feas: 1e-7, whole: 1e-6 }) {
+  const n = L.c.length; let best = null, cut = false, frac = false, unb = null;
+  R.work = R.work || 0;
+  const go = ex => {
+    if (R.nodes++ > 3000 || R.work > BUDGET.exact || R.stopped) { cut = true; return; }
+    const r = simplex(L.A.concat(ex.map(e => e[0])), L.ops.concat(ex.map(e => e[1])), L.b.concat(ex.map(e => e[2])), L.c, tol.feas, R);
+    if (!r) { cut = true; return; }
+    if (r.status === 'unbounded') { unb = r; return; }
+    if (r.status !== 'optimal') return;
+    frac = true;
+    if (best && r.f >= best.f - 1e-9) return;
+    const i = ints.find(j => Math.abs(r.x[j] - Math.round(r.x[j])) > tol.whole);
+    if (i === undefined) { ints.forEach(j => r.x[j] = Math.round(r.x[j])); best = r; return; }
+    const fl = Math.floor(r.x[i]), u = Array(n).fill(0); u[i] = 1;
+    const dn = ex.concat([[u, '<', fl]]), up = ex.concat([[u, '>', fl + 1]]);
+    for (const e of r.x[i] - fl < .5 ? [dn, up] : [up, dn]) go(e);
+  };
+  go([]);
+  if (unb) return unb;
+  if (best) return { ...best, cut };
+  return cut ? null : { status: 'infeasible', frac };
+}
+return { milp };
 })();
 const __m_engine_solvers_lp_exact = (() => {
 'use strict';
@@ -5958,7 +6021,8 @@ const { makeResult } = __m_engine_result;
 const { certify } = __m_engine_audit_certify;
 const { note } = __m_engine_notes;
 const { EXP } = __m_engine_constants;
-const { linear, simplex } = __m_engine_solvers_lp_tableau;
+const { linear } = __m_engine_solvers_lp_tableau;
+const { simplex } = __m_engine_solvers_lp_core;
 const { milp } = __m_engine_solvers_milp;
 const { meterWork, Budget } = __m_engine_budget;
 const { exactProblem, exactQuadratic, solveGuided, certificateOf, proveWhole } = __m_engine_solvers_lp_exact;
