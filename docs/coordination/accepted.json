@@ -310,6 +310,21 @@
    "id": "g7-arity",
    "field": "notice",
    "new": "Line 1: sqrt takes 1 argument(s). Last good answer shown.\nDelete the extra argument"
+  },
+  {
+   "id": "unit-705",
+   "field": "rows",
+   "new": "5|3|60 · g is a name here, not a unit; m is a name here, not a unit"
+  },
+  {
+   "id": "unit-706",
+   "field": "rows",
+   "new": "4|12 · s is a name here, not a unit"
+  },
+  {
+   "id": "unit-707",
+   "field": "rows",
+   "new": "2|30 · h is a name here, not a unit"
   }
  ],
  "open": [
@@ -372,6 +387,26 @@
    "field": "rows",
    "new": "✓ 10 ≤ 2,990.448|✓ 10 ≤ 10tight|▲ 10|✓ 0 ≤ 9.55229 ✓ 9.55229 ≤ 6,000",
    "task": "N1"
+  },
+  {
+   "id": "ex2",
+   "field": "time",
+   "task": "L3"
+  },
+  {
+   "id": "final-704",
+   "field": "time",
+   "task": "L3"
+  },
+  {
+   "id": "strict-106",
+   "field": "time",
+   "task": "L3"
+  },
+  {
+   "id": "milp-701",
+   "field": "time",
+   "task": "L3"
   }
  ]
 }

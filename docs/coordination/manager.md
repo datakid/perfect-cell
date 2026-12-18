@@ -85,14 +85,10 @@ Order is in "Now, in this order".
 
 ## Returned
 
-- **sonnet-a at `05ec522`** (merged with trunk, 0 behind). Truth on the stack: W1 2/2, W1b 2/2, W2 5/5 pass. Not accepted: they land with W3, and W3 and W4 still fail.
-  1. W3: T87 still fails (`Rename to above_` renames line 1 only). T98 is new: `س = 1` shows "No automatic fix: more than one repair reads correctly" and that is false, there is no repair. A code with no fix and no `NO_FIX` entry must say what is true for it, or show no reason line. The original shows no such line.
-  2. W4: T92, T94, T95, T96, T97 fail (T90, T91, T93 pass). Detail under W4 below.
-  3. W5: delivered at `51dc65b`, 308 cases, phases 2 to 8 hold 10 or more each. Manager reviews it, no rework asked yet. Phase 5 to 8 gates fail by design on 25 cases that need N and L features; fine until those land.
-  4. Out of lane: `docs/handover/` (9 files), `CLAUDE.md`, `docs/STATUS.md`. Keep the notes rule in `CLAUDE.md`; drop `docs/handover/scripts/a3/*.json` before the merge. The `solve.js` plural is the one line the board named: accepted.
-  5. Full review of the stack (`--task W3`, manager copy): gate ok, browser 45/45, compare 4 `NEW`: `ex2 time` (163 against 269 ms, L3 owns it) and `unit-705` to `unit-707` (the new `is a name here, not a unit` note on sheets like `s = 4` then `t = 3 s`; intended by W4, accepted when W4 lands). Truth: T87 and T98 fail.
-  6. `Names outside ASCII` flaw: not a regression, the original rejects them too (probed `größe`, `café`, Arabic). No work.
-
+- **sonnet-a at `a64ec4a`** (trunk merged, 0 behind). Full review `--task W4`: gate ok, browser 46/46, W4 truth 8/8, compare PASS after manager rules (below). Only T98 fails (W3): `س = 1` still shows "more than one repair". Everything else on the stack passes: W1, W1b, W2, W3 (T87 fixed), W4, W6, W5. Fix T98 and report; then the whole stack lands at once.
+  1. Manager rules added: `unit-705` to `unit-707` rows accepted (the `is a name here, not a unit` note, W4 intent). `ex2`, `final-704`, `strict-106`, `milp-701` time differences are open under L3 (170 against 270 ms, the original is faster on trunk too).
+  2. Out of lane: `docs/handover/` (9 files), `CLAUDE.md`, `docs/STATUS.md`. Keep the notes rule in `CLAUDE.md`; drop `docs/handover/scripts/a3/*.json` before the merge. The `solve.js` plural is accepted.
+  3. Non-ASCII names: not a regression, the original rejects them too. No work.
 - **N3 / I5c** (sonnet-1, head `fab4428`, 5 commits behind trunk). Not accepted yet. Soundness is good: on 170 random polynomial goals every one of the 102 "proven" results agrees with a dense grid. Four things:
   1. Speed: median solve 21 ms against 3 ms, 90th percentile 105 ms, worst 522 ms. The rule is 1.25 times the original or +100 ms on the same sheet, so the slow tail must go (the decisions on the board for N3 stand: float outward intervals, sheet tolerance 1e-6 not 1e-4). I added no new sheets for this; `fuzz-tools/` has the random-polynomial run I used (`gen3.py`, `check3.py`).
   2. T61 (`exp(x) - 2x`) still unproven.
