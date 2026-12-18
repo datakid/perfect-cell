@@ -1,6 +1,6 @@
 import { Q } from '../../num/rational.js';
 import { withBudget } from '../../budget.js';
-import { solveRevised } from './revised.js';
+import { solveLP } from './interface.js';
 
 const ZERO = Q.from(0);
 const ONE = Q.from(1);
@@ -403,7 +403,8 @@ function floatBasis(p, budget) {
   if (p.rows.length === 0 || p.n === 0) return null;
   const num = v => Q.toNumber(v);
   try {
-    const r = solveRevised({
+    const r = solveLP({
+      core: 'revised',
       n: p.n,
       rows: p.rows.map(row => ({ a: Float64Array.from(row.a, num), op: row.op, b: num(row.b) })),
       lo: Float64Array.from(p.lo, v => (v === null ? -Infinity : num(v))),
@@ -512,7 +513,8 @@ export function exactQuadratic(M) {
     const rows = M.cons.map(k => {
       const L = M.affineExact(k.la);
       const R = M.affineExact(k.ra);
-      return { a: dense(L).map((v, j) => Q.sub(v, dense(R)[j])), op: OPERATOR[k.op], b: Q.sub(R.c0, L.c0) };
+      const right = dense(R);
+      return { a: dense(L).map((v, j) => Q.sub(v, right[j])), op: OPERATOR[k.op], b: Q.sub(R.c0, L.c0) };
     });
     const f = M.quadExact(M.obj.ast);
     const s = Q.from(M.obj.sign > 0 ? 1 : -1);
@@ -539,7 +541,8 @@ export function exactProblem(M) {
     const rows = M.cons.map(k => {
       const L = M.affineExact(k.la);
       const R = M.affineExact(k.ra);
-      return { a: dense(L).map((v, j) => Q.sub(v, dense(R)[j])), op: OPERATOR[k.op], b: Q.sub(R.c0, L.c0) };
+      const right = dense(R);
+      return { a: dense(L).map((v, j) => Q.sub(v, right[j])), op: OPERATOR[k.op], b: Q.sub(R.c0, L.c0) };
     });
     const goal = M.obj ? dense(M.affineExact(M.obj.ast)).map(v => (M.obj.sign > 0 ? v : Q.neg(v))) : Array(n).fill(ZERO);
     return { n, rows, lo: Array(n).fill(null), hi: Array(n).fill(null), c: goal, inexact: M.inexactInput() };

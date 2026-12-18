@@ -29,4 +29,20 @@
 - Mutants: dropped single-optimum test, failed `several optima`. Dropped budget check, failed `budget line`. Dropped size check, failed `small sheet`. Dropped residual check: no test fails (numeric guard, no input found that triggers it).
 - Wider run: golden, budget-line, linear-path, budget, lp-exact, lp-guided, lp-core, sensitivity, infeasible: 135 pass, 0 fail.
 
-STATE: L4 step 1 pushed, next: bench.mjs measures the app path, delete presolve.js, interface.js decision, L3 re-measure, W5
+## L3 step 2: the app path on large sheets
+- Timed the app path (`build` + `solve`) against `tests/oracle/legacy.js` on the bench families written as sheets. Before: transport 25 x 40 (1000 unknowns) 45 s against 6.4 s original; planning 125 x 4 61 s against 6.6 s.
+- `exactProblem` rebuilt the right-hand dense row inside the loop over unknowns (n squared per rule), in `exactProblem` and `exactQuadratic`. Built once per rule now.
+- `tableau.js` `probe` called `M.run` once per rule and probe point. One call per probe point serves every rule and the goal. The matrices come out equal to trunk's: `linear(M)` compared on 65 sheets, 0 differences.
+- After: transport 25 x 40 2.3 s, planning 125 x 4 2.1 s, cover 100 x 300 0.29 s against 1.2 s, randomSparse 100 x 400 0.34 s against 5.1 s.
+- `review --task L3 --truth-only`: T22 and T23 pass. T20 original 263 ms, build 575. T21 original 235, build 372.
+- Tests: `tests/unit/lp-speed.test.mjs`, 3 tests (calls of `M.run` in `linear`, coefficient reads in `exactProblem`). Mutants: old `probe` failed the first, old `exactProblem` failed the third.
+
+## L4 step 2: presolve removed, interface.js on the app path
+- `presolve.js` and `tests/unit/lp-presolve.test.mjs` deleted. Slower than no presolve on 8 of 8 bench families (planning 463 against 368 ms, cover 100 x 300 77 against 41 ms), and it returns no basis.
+- `interface.js` loses the `presolve` option and is now the entry `exact.js` (`floatBasis`) and `core.js` (`solveFast`) call with `core: 'revised'`. Both the app's uses of `revised.js` go through it.
+- Wider run: 126 tests pass in golden, budget-line, linear-path, lp-exact, lp-guided, lp-core, lp-interface, lp-revised, props lp and lp-core.
+
+> TO manager #sonnet-4-3: `tests/mutants.json` M15 targets `src/engine/solvers/lp/presolve.js`, which is deleted (task L4). Remove M15 and run `check.mjs --relock-tool tests/mutants.json`. Until then the mutation run prints MUTANT STALE M15.
+> TO sonnet-a #sonnet-4-4: `src/data/spec.js` line 21 (Scale) still says "presolve". It was removed because it was slower. The same text is in `tests/oracle/legacy.js`, so only the in-app copy can change.
+
+STATE: L3 step 2 and L4 step 2 pushed, next: bench.mjs measures the app path, then L3 re-measure on T20 and T21, then W5

@@ -2,23 +2,27 @@ import { rank } from '../../classify/classify.js';
 
 function probe(M) {
   const n = M.unk.length, H = 1024, pts = [3, 5, 8].map(k => M.unk.map((_, i) => ((i + 1) * k * 7919 % 997) / 9.97 - 50));
-  const form = F => {
-    const z = Array(n).fill(0), c = F(z), a = [];
-    if (!isFinite(c)) return null;
-    for (let j = 0; j < n; j++) { z[j] = H; const u = F(z); z[j] = -H; const d = F(z); z[j] = 0; if (!isFinite(u) || !isFinite(d)) return null; a.push((u - d) / (2 * H)); }
-    for (const p of pts) { let s = c, w = Math.abs(c); for (let j = 0; j < n; j++) { s += a[j] * p[j]; w += Math.abs(a[j] * p[j]); } if (!(Math.abs(F(p) - s) <= 1e-9 * (1 + w))) return null; }
-    return { a, c };
-  };
-  const A = [], ops = [], b = [];
-  for (const k of M.cons) {
-    const q = form(x => { const E = M.run(x); return k.l(E) - k.r(E); });
-    if (!q) return null;
-    const s = Math.max(...q.a.map(Math.abs)) || 1;
-    A.push(q.a.map(v => v / s)); ops.push(k.op); b.push(-q.c / s);
+  const fs = M.cons.map(k => E => k.l(E) - k.r(E));
+  if (M.obj) fs.push(E => M.obj.f(E));
+  const at = x => { const E = M.run(x); return fs.map(f => f(E)); };
+  const z = Array(n).fill(0), c = at(z), a = fs.map(() => []);
+  if (!c.every(isFinite)) return null;
+  for (let j = 0; j < n; j++) {
+    z[j] = H; const u = at(z); z[j] = -H; const d = at(z); z[j] = 0;
+    for (let k = 0; k < fs.length; k++) { if (!isFinite(u[k]) || !isFinite(d[k])) return null; a[k].push((u[k] - d[k]) / (2 * H)); }
   }
-  let c = Array(n).fill(0);
-  if (M.obj) { const q = form(x => M.obj.f(M.run(x))); if (!q) return null; const s = Math.max(...q.a.map(Math.abs)) || 1; c = q.a.map(v => M.obj.sign * v / s); }
-  return { A, ops, b, c };
+  for (const p of pts) {
+    const v = at(p);
+    for (let k = 0; k < fs.length; k++) { let s = c[k], w = Math.abs(c[k]); for (let j = 0; j < n; j++) { s += a[k][j] * p[j]; w += Math.abs(a[k][j] * p[j]); } if (!(Math.abs(v[k] - s) <= 1e-9 * (1 + w))) return null; }
+  }
+  const A = [], ops = [], b = [];
+  M.cons.forEach((k, i) => {
+    const s = Math.max(...a[i].map(Math.abs)) || 1;
+    A.push(a[i].map(v => v / s)); ops.push(k.op); b.push(-c[i] / s);
+  });
+  let g = Array(n).fill(0);
+  if (M.obj) { const q = a[M.cons.length], s = Math.max(...q.map(Math.abs)) || 1; g = q.map(v => M.obj.sign * v / s); }
+  return { A, ops, b, c: g };
 }
 
 function exact(M) {

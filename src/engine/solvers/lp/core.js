@@ -1,5 +1,5 @@
 import { simplex as tableau } from './tableau.js';
-import { solveRevised } from './revised.js';
+import { solveLP } from './interface.js';
 import { Budget } from '../../budget.js';
 
 export const FAST_SIZE = 3000;
@@ -31,7 +31,8 @@ export function solveFast(A, ops, b, c, feas) {
   const n = c.length;
   let r;
   try {
-    r = solveRevised({
+    r = solveLP({
+      core: 'revised',
       n,
       rows: A.map((a, i) => ({ a: Float64Array.from(a), op: OPS[ops[i]], b: b[i] })),
       lo: new Float64Array(n).fill(-Infinity),
