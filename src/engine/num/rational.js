@@ -3,6 +3,8 @@ import { charge, metering } from '../budget.js';
 const ZERO = 0n;
 const ONE = 1n;
 const TEN = 10n;
+const SAFE = 1n << 53n;
+const TWO32 = 4294967296;
 const MAX_DECIMAL_EXPONENT = 4096;
 const MIN_EXPONENT = -1022;
 const DECIMAL = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/;
@@ -16,6 +18,11 @@ const abs = x => (x < ZERO ? -x : x);
 export function bitLength(x) {
   const m = abs(x);
   if (m === ZERO) return 0;
+  if (m < SAFE) {
+    const v = Number(m);
+    const high = Math.floor(v / TWO32);
+    return high > 0 ? 64 - Math.clz32(high) : 32 - Math.clz32(v);
+  }
   const hex = m.toString(16);
   return (hex.length - 1) * 4 + (32 - Math.clz32(parseInt(hex[0], 16)));
 }
