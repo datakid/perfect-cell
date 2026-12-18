@@ -3,57 +3,106 @@
     "node": "v22.23.5",
     "platform": "linux",
     "arch": "x64",
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "cpu": "Intel(R) Xeon(R) Processor",
     "cores": 1
   },
   "runs": 3,
   "results": [
     {
+      "family": "cover",
+      "args": [
+        1,
+        20,
+        45,
+        4
+      ],
+      "n": 20,
+      "m": 45,
+      "status": "optimal",
+      "trust": "exact",
+      "objective": 70.91501931379223,
+      "ms": 203,
+      "runs": [
+        261,
+        203,
+        123
+      ],
+      "originalMs": 25,
+      "allowedMs": 125,
+      "agreesWithOriginal": true,
+      "limit": 400,
+      "met": false
+    },
+    {
       "family": "transport",
       "args": [
         1,
-        25,
-        40
+        6,
+        8
       ],
-      "n": 1000,
-      "m": 65,
+      "n": 48,
+      "m": 14,
       "status": "optimal",
-      "objective": 744,
-      "ms": 75,
+      "trust": "verified",
+      "objective": 446,
+      "ms": 25,
       "runs": [
-        133,
-        75,
-        35
+        50,
+        18,
+        25
       ],
-      "withoutPresolveMs": 28,
-      "tableauMs": null,
-      "agreesWithoutPresolve": true,
-      "agreesWithTableau": null,
-      "limit": 300,
+      "originalMs": 31,
+      "allowedMs": 131,
+      "agreesWithOriginal": true,
+      "limit": 150,
       "met": true
     },
     {
-      "family": "planning",
+      "family": "degenerate",
       "args": [
         1,
-        125,
-        4
+        30,
+        60
       ],
-      "n": 1000,
-      "m": 625,
+      "n": 30,
+      "m": 60,
       "status": "optimal",
-      "objective": 13344,
-      "ms": 463,
+      "trust": "verified",
+      "objective": 0,
+      "ms": 42,
       "runs": [
-        494,
-        463,
-        432
+        42,
+        32,
+        49
       ],
-      "withoutPresolveMs": 368,
-      "tableauMs": null,
-      "agreesWithoutPresolve": true,
-      "agreesWithTableau": null,
-      "limit": 1500,
+      "originalMs": 101,
+      "allowedMs": 201,
+      "agreesWithOriginal": true,
+      "limit": 200,
+      "met": true
+    },
+    {
+      "family": "blend",
+      "args": [
+        1,
+        60,
+        80
+      ],
+      "n": 60,
+      "m": 80,
+      "status": "optimal",
+      "trust": "verified",
+      "objective": -507.3558727456433,
+      "ms": 100,
+      "runs": [
+        106,
+        100,
+        91
+      ],
+      "originalMs": 213,
+      "allowedMs": 313,
+      "agreesWithOriginal": true,
+      "limit": 400,
       "met": true
     },
     {
@@ -67,43 +116,18 @@
       "n": 100,
       "m": 300,
       "status": "optimal",
+      "trust": "verified",
       "objective": 517.6257692176417,
-      "ms": 77,
+      "ms": 137,
       "runs": [
-        87,
-        77,
-        41
+        185,
+        108,
+        137
       ],
-      "withoutPresolveMs": 41,
-      "tableauMs": 1349,
-      "agreesWithoutPresolve": true,
-      "agreesWithTableau": true,
-      "limit": 250,
-      "met": true
-    },
-    {
-      "family": "cover",
-      "args": [
-        1,
-        200,
-        600,
-        4
-      ],
-      "n": 200,
-      "m": 600,
-      "status": "optimal",
-      "objective": 932.2149006667736,
-      "ms": 193,
-      "runs": [
-        193,
-        198,
-        190
-      ],
-      "withoutPresolveMs": 174,
-      "tableauMs": null,
-      "agreesWithoutPresolve": true,
-      "agreesWithTableau": null,
-      "limit": 1000,
+      "originalMs": 1218,
+      "allowedMs": 1523,
+      "agreesWithOriginal": true,
+      "limit": 2500,
       "met": true
     },
     {
@@ -117,91 +141,66 @@
       "n": 100,
       "m": 400,
       "status": "optimal",
-      "objective": -594.4604345863897,
-      "ms": 84,
+      "trust": "verified",
+      "objective": -594.4604345863896,
+      "ms": 250,
       "runs": [
-        84,
-        84,
-        109
+        311,
+        228,
+        250
       ],
-      "withoutPresolveMs": 78,
-      "tableauMs": 5846,
-      "agreesWithoutPresolve": true,
-      "agreesWithTableau": true,
-      "limit": 300,
+      "originalMs": 5104,
+      "allowedMs": 6380,
+      "agreesWithOriginal": true,
+      "limit": 6000,
       "met": true
     },
     {
-      "family": "randomSparse",
+      "family": "transport",
       "args": [
         1,
-        200,
-        800,
-        6
+        25,
+        40
       ],
-      "n": 200,
-      "m": 800,
+      "n": 1000,
+      "m": 65,
       "status": "optimal",
-      "objective": 472.6482595877344,
-      "ms": 528,
+      "trust": "verified",
+      "objective": 744,
+      "ms": 1578,
       "runs": [
-        528,
-        517,
-        538
+        1666,
+        1562,
+        1578
       ],
-      "withoutPresolveMs": 521,
-      "tableauMs": null,
-      "agreesWithoutPresolve": true,
-      "agreesWithTableau": null,
-      "limit": 1500,
+      "originalMs": null,
+      "allowedMs": null,
+      "agreesWithOriginal": null,
+      "limit": 6000,
       "met": true
     },
     {
-      "family": "blend",
+      "family": "planning",
       "args": [
         1,
-        60,
-        80
+        125,
+        4
       ],
-      "n": 60,
-      "m": 80,
+      "n": 1000,
+      "m": 625,
       "status": "optimal",
-      "objective": -507.3558727456423,
-      "ms": 14,
+      "trust": "verified",
+      "objective": 13344,
+      "ms": 1995,
       "runs": [
-        19,
-        14,
-        9
+        1964,
+        1995,
+        2028
       ],
-      "withoutPresolveMs": 6,
-      "tableauMs": 175,
-      "agreesWithoutPresolve": true,
-      "agreesWithTableau": true,
-      "limit": 50,
-      "met": true
-    },
-    {
-      "family": "degenerate",
-      "args": [
-        1,
-        30,
-        60
-      ],
-      "n": 30,
-      "m": 60,
-      "status": "optimal",
-      "objective": 0,
-      "ms": 2,
-      "runs": [
-        2,
-        2,
-        8
-      ],
-      "withoutPresolveMs": 0,
-      "tableauMs": 92,
-      "agreesWithoutPresolve": true,
-      "agreesWithTableau": true,
-      "limit": 50,
+      "originalMs": null,
+      "allowedMs": null,
+      "agreesWithOriginal": null,
+      "limit": 6000,
       "met": true
     }
   ],
@@ -217,15 +216,15 @@
       "n": 500,
       "m": 2000,
       "status": "optimal",
+      "trust": "verified",
       "objective": 2801.122557825251,
-      "ms": 3671,
+      "ms": 6443,
       "runs": [
-        3671
+        6443
       ],
-      "withoutPresolveMs": 3579,
-      "tableauMs": null,
-      "agreesWithoutPresolve": true,
-      "agreesWithTableau": null,
+      "originalMs": null,
+      "allowedMs": null,
+      "agreesWithOriginal": null,
       "limit": 200,
       "met": false
     },
@@ -240,18 +239,18 @@
       "n": 500,
       "m": 2000,
       "status": "optimal",
-      "objective": -568.5780137771898,
-      "ms": 8182,
+      "trust": "verified",
+      "objective": -568.5780137771903,
+      "ms": 12251,
       "runs": [
-        8182
+        12251
       ],
-      "withoutPresolveMs": 8053,
-      "tableauMs": null,
-      "agreesWithoutPresolve": true,
-      "agreesWithTableau": null,
+      "originalMs": null,
+      "allowedMs": null,
+      "agreesWithOriginal": null,
       "limit": 200,
       "met": false
     }
   ],
-  "ok": true
+  "ok": false
 }

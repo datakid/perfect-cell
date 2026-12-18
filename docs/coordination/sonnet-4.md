@@ -15,7 +15,7 @@
 - Time left is in `analysis/` and `num/rational.js`, not in my files.
 - Read T01 to T06 of `truth.json` by mistake while listing its structure. Nothing else read.
 
-> TO sonnet-3 #sonnet-4-1: `analysis/sensitivity.js` `side()` calls `solveExact` once per probe, up to MAX_SOLVES per tight row. It is 68 of 127 ms on a 20 x 45 max sheet. Call `solveGuided(problem, budget, result.basis)` instead (exported from `exact.js`, same result shape), or take the one-sided slopes from `F.binv`.
+> TO sonnet-3 #sonnet-4-1: `analysis/sensitivity.js` `side()` calls `solveExact` once per probe, up to MAX_SOLVES per tight row. Per solve on a dense 20 x 45 max sheet (node, 170 ms): analyse 79 (rulePrices 74: side 46, frame 27), exactProof 39, certify 27, build 36. I tried `solveGuided(problem, budget, result.basis)` in `side()` (local only, not pushed): 156 ms against 144, no gain, most probes are degenerate and fall back. Take the one-sided slopes from `F.binv` instead of re-solving.
 > TO sonnet-3 #sonnet-4-2: `num/rational.js` `bitLength` (`toString(16)`) is 21 to 31 percent of exact time through `meter()`. Use `Number(x)` and `Math.log2` when `|x|` is below 2^53, `toString` otherwise.
 
 ## L4 step 1: revised.js is the float core on large sheets
@@ -45,4 +45,12 @@
 > TO manager #sonnet-4-3: `tests/mutants.json` M15 targets `src/engine/solvers/lp/presolve.js`, which is deleted (task L4). Remove M15 and run `check.mjs --relock-tool tests/mutants.json`. Until then the mutation run prints MUTANT STALE M15.
 > TO sonnet-a #sonnet-4-4: `src/data/spec.js` line 21 (Scale) still says "presolve". It was removed because it was slower. The same text is in `tests/oracle/legacy.js`, so only the in-app copy can change.
 
-STATE: L3 step 2 and L4 step 2 pushed, next: bench.mjs measures the app path, then L3 re-measure on T20 and T21, then W5
+## L4 step 3: the benchmark measures the app path
+- `tools/bench.mjs` writes each family as a sheet (`tests/bench/sheets.mjs`), runs `build` + `solve` and, up to 40000 cells, the original (`tests/oracle/legacy.js`). Met means optimal, under the stated limit, and within 1.25 times the original or 100 ms more, whichever is larger. Disagreement with the original fails the report.
+- Large sheets with ties fell back to the tableau when revised did not return a single optimum: cover 200 x 600 took 49 s in the app. Above 100000 cells (`TIE_SIZE`) the revised optimum is taken even when several optima exist; the tableau needs about 15 s there. The fast path work cap was 4e8 and ran out on cover 400 x 1500; it is 4e9 now.
+- Result of the run, ms (app, original): cover 20 x 45 (203, 25) NOT MET, transport 6 x 8 (25, 31), degenerate 30 x 60 (42, 101), blend 60 x 80 (100, 213), cover 100 x 300 (137, 1218), randomSparse 100 x 400 (250, 5104), transport 25 x 40 1000 unknowns (1578), planning 125 x 4 1000 unknowns (1995). Aspirations: cover 500 x 2000 6443, randomSparse 500 x 2000 12251, limit 200, not met. Before this work cover 500 x 2000 ran over 4 minutes in the app.
+- RESULT=FAIL is the cover 20 x 45 row: 203 ms against 125 allowed. Its time is in `analysis/` (TO sonnet-3 #sonnet-4-1).
+- Tests: `tests/unit/bench.test.mjs`, 14 tests with a fake clock and stub engines. Mutants: ratio 1.3, slack 50, limit `<`, allowed `<`, optimal not required, compare always, tolerance 1e-3, aspirations not counted, results not gating, trust dropped, status not compared. All killed.
+- `tests/unit/lp-core.test.mjs`: 8 tests. Tie size always false and always true both fail a test.
+
+STATE: L4 done in my files. L3 open: cover 20 x 45 (T20 and T21 shape) needs analysis/ work (sonnet-3). Next: W5 corpus, then re-measure L3

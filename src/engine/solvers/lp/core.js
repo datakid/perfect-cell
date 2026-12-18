@@ -3,7 +3,8 @@ import { solveLP } from './interface.js';
 import { Budget } from '../../budget.js';
 
 export const FAST_SIZE = 3000;
-const FAST_WORK = 4e8;
+export const TIE_SIZE = 100000;
+const FAST_WORK = 4e9;
 const OPS = { '<': '<=', '>': '>=', '=': '=' };
 
 function residual(A, ops, b, x) {
@@ -27,7 +28,7 @@ function singleOptimum(r, ops, c) {
   return ops.every((op, i) => op === '=' || basic.has(n + i) || Math.abs(r.y[i]) > tol);
 }
 
-export function solveFast(A, ops, b, c, feas) {
+export function solveFast(A, ops, b, c, feas, tied = false) {
   const n = c.length;
   let r;
   try {
@@ -45,7 +46,7 @@ export function solveFast(A, ops, b, c, feas) {
     if (e instanceof RangeError || e instanceof TypeError) return null;
     throw e;
   }
-  if (r.status !== 'optimal' || !r.basis || !singleOptimum(r, ops, c)) return null;
+  if (r.status !== 'optimal' || !r.basis || (!tied && !singleOptimum(r, ops, c))) return null;
   const x = Array.from(r.x);
   const scale = 1 + Math.max(0, ...b.map(Math.abs));
   if (!x.every(Number.isFinite) || residual(A, ops, b, x) > Math.max(feas, 1e-9) * scale) return null;
@@ -54,7 +55,7 @@ export function solveFast(A, ops, b, c, feas) {
 
 export function simplex(A, ops, b, c, feas = 1e-7, W = { work: 0 }) {
   if (A.length * c.length >= FAST_SIZE && !Number.isFinite(W.limit ?? Infinity)) {
-    const fast = solveFast(A, ops, b, c, feas);
+    const fast = solveFast(A, ops, b, c, feas, A.length * c.length >= TIE_SIZE);
     if (fast) return fast;
   }
   return tableau(A, ops, b, c, feas, W);

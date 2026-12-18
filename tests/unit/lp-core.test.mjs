@@ -1,5 +1,5 @@
 import { test, eq, ok, near } from '../lib/t.mjs';
-import { simplex as dispatch, solveFast, FAST_SIZE } from '../../src/engine/solvers/lp/core.js';
+import { simplex as dispatch, solveFast, FAST_SIZE, TIE_SIZE } from '../../src/engine/solvers/lp/core.js';
 import { simplex as tableau } from '../../src/engine/solvers/lp/tableau.js';
 import { rng } from '../gen/lp.mjs';
 
@@ -77,6 +77,27 @@ test('simplex: a large unbounded or infeasible sheet gets the tableau verdict', 
 
 test('simplex: a large sheet without a budget line takes the fast path and charges no tableau work', () => {
   const p = big(6, false);
+  const W = { work: 0 };
+  const r = dispatch(p.A, p.ops, p.b, p.c, 1e-7, W);
+  eq(r.status, 'optimal');
+  eq(W.work, 0);
+});
+
+test('solveFast: when ties are accepted a tied optimum is returned with the optimal value', () => {
+  for (let seed = 1; seed <= 5; seed++) {
+    const p = big(seed, true);
+    const fast = solveFast(p.A, p.ops, p.b, p.c, 1e-7, true);
+    const slow = tableau(p.A, p.ops, p.b, p.c, 1e-7, { work: 0 });
+    ok(fast !== null, 'taken, seed ' + seed);
+    near(fast.f, slow.f, 1e-7 * (1 + Math.abs(slow.f)), 'value seed ' + seed);
+    ok(fast.x.every(v => v >= -1e-9), 'nonnegative seed ' + seed);
+  }
+});
+
+test('simplex: above the tie size a tied optimum comes from the fast path without tableau work', () => {
+  const n = 50;
+  const p = problem(7, n, Math.ceil(TIE_SIZE / n), true);
+  ok(p.A.length * n >= TIE_SIZE);
   const W = { work: 0 };
   const r = dispatch(p.A, p.ops, p.b, p.c, 1e-7, W);
   eq(r.status, 'optimal');
