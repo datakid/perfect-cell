@@ -4353,7 +4353,9 @@ function searchPhases(p, budget) {
   return { ...none('optimal'), x, f: dot(p.c, x), y, d: z.slice(0, n), basis: S.basis() };
 }
 
-function solveSquare(M, rhs, budget) {
+const wide = v => (v.n < 0n ? -v.n : v.n) >= BIT_LIMIT || v.d >= BIT_LIMIT;
+
+function solveSquare(M, rhs, budget, fit) {
   const k = M.length;
   const A = M.map((row, i) => [...row, rhs[i]]);
   for (let col = 0; col < k; col++) {
@@ -4363,11 +4365,11 @@ function solveSquare(M, rhs, budget) {
     if (pivot < 0) return null;
     [A[col], A[pivot]] = [A[pivot], A[col]];
     const inv = Q.div(ONE, A[col][col]);
-    for (let j = col; j <= k; j++) if (!Q.isZero(A[col][j])) A[col][j] = Q.mul(A[col][j], inv);
+    for (let j = col; j <= k; j++) if (!Q.isZero(A[col][j])) A[col][j] = fit(Q.mul(A[col][j], inv));
     for (let i = 0; i < k; i++) {
       if (i === col || Q.isZero(A[i][col])) continue;
       const f = A[i][col];
-      for (let j = col; j <= k; j++) if (!Q.isZero(A[col][j])) A[i][j] = Q.sub(A[i][j], Q.mul(f, A[col][j]));
+      for (let j = col; j <= k; j++) if (!Q.isZero(A[col][j])) A[i][j] = fit(Q.sub(A[i][j], Q.mul(f, A[col][j])));
     }
   }
   return A.map(row => row[k]);
@@ -4383,6 +4385,11 @@ function verifyBasis(p, guess, budget) {
   const lo = [...p.lo, ...p.rows.map(r => slackBounds(r.op).lo)];
   const hi = [...p.hi, ...p.rows.map(r => slackBounds(r.op).hi)];
   const basic = new Set(head);
+  let over = false;
+  const fit = q => {
+    if (wide(q)) over = true;
+    return q;
+  };
   const upper = Array.from({ length: base }, (_, j) => {
     if (basic.has(j) || (lo[j] === null && hi[j] === null)) return false;
     return hi[j] !== null && (lo[j] === null || Boolean(atUpper && atUpper[j]));
@@ -4394,15 +4401,15 @@ function verifyBasis(p, guess, budget) {
   const x = Array.from({ length: n }, (_, j) => (basic.has(j) ? ZERO : lo[j] === null && hi[j] === null ? ZERO : upper[j] ? hi[j] : lo[j]));
   const rhs = tight.map(i => {
     let v = p.rows[i].b;
-    for (let j = 0; j < n; j++) if (!basic.has(j) && !Q.isZero(x[j]) && !Q.isZero(p.rows[i].a[j])) v = Q.sub(v, Q.mul(p.rows[i].a[j], x[j]));
+    for (let j = 0; j < n; j++) if (!basic.has(j) && !Q.isZero(x[j]) && !Q.isZero(p.rows[i].a[j])) v = fit(Q.sub(v, Q.mul(p.rows[i].a[j], x[j])));
     return v;
   });
-  const solved = solveSquare(tight.map(i => cols.map(j => p.rows[i].a[j])), rhs, budget);
+  const solved = solveSquare(tight.map(i => cols.map(j => p.rows[i].a[j])), rhs, budget, fit);
   if (!solved) return null;
   cols.forEach((j, s) => {
     x[j] = solved[s];
   });
-  const duals = solveSquare(cols.map(j => tight.map(i => p.rows[i].a[j])), cols.map(j => p.c[j]), budget);
+  const duals = solveSquare(cols.map(j => tight.map(i => p.rows[i].a[j])), cols.map(j => p.c[j]), budget, fit);
   if (!duals) return null;
   const y = Array(m).fill(ZERO);
   tight.forEach((i, s) => {
@@ -4411,9 +4418,10 @@ function verifyBasis(p, guess, budget) {
   if (!verifyOptimal(p, x, y)) return null;
   const d = Array.from({ length: n }, (_, j) => {
     let v = p.c[j];
-    for (const i of tight) if (!Q.isZero(y[i]) && !Q.isZero(p.rows[i].a[j])) v = Q.sub(v, Q.mul(y[i], p.rows[i].a[j]));
+    for (const i of tight) if (!Q.isZero(y[i]) && !Q.isZero(p.rows[i].a[j])) v = fit(Q.sub(v, Q.mul(y[i], p.rows[i].a[j])));
     return v;
   });
+  if (over) return { status: 'limit', reason: 'bits' };
   if (!isUnique(p, basic, x, y, d)) return null;
   return { ...none('optimal'), x, f: dot(p.c, x), y, d, basis: { head: head.slice(), atUpper: upper } };
 }

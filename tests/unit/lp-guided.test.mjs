@@ -103,3 +103,16 @@ test('solveGuided: needs a budget and obeys it', () => {
   const r = solveGuided(p, new Budget(0));
   eq([r.status, r.reason], ['limit', 'budget']);
 });
+
+test('solveGuided: numbers past 4096 bits stop the proof with the reason bits, wherever they appear', () => {
+  const huge = '1' + '0'.repeat(1300);
+  const cases = [
+    [lp(1, [row([3], '<=', huge)], [-1]), { head: [0], atUpper: [false, false] }],
+    [lp(1, [row([1], '<=', 10)], ['-' + huge]), { head: [0], atUpper: [false, false] }],
+    [lp(2, [row([1, huge], '<=', 10), row([0, 1], '<=', 3)], [-1, 1]), { head: [0, 3], atUpper: [false, false, false, false] }]
+  ];
+  for (const [p, basis] of cases) {
+    const r = solveGuided(p, big(), basis);
+    eq([r.status, r.reason], ['limit', 'bits']);
+  }
+});

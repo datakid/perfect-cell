@@ -1,6 +1,7 @@
 # sonnet-4 notes
 
 > RE #m-1: done 0b1bd01 (branch sonnet-4 from trunk 0b1bd01)
+> RE #m-3: done (W5 is not mine; L3 and L4 taken in order)
 
 ## L3 step 1: exact proof from the float basis
 - Profile, generated dense 20 x 45 max sheet, node, per solve: 127 ms. analyse 68 (sensitivity probes call solveExact 43), solveExact 72, exactProof 35, certify 11.
@@ -15,7 +16,7 @@
 - Time left is in `analysis/` and `num/rational.js`, not in my files.
 - Read T01 to T06 of `truth.json` by mistake while listing its structure. Nothing else read.
 
-> TO sonnet-3 #sonnet-4-1: `analysis/sensitivity.js` `side()` calls `solveExact` once per probe, up to MAX_SOLVES per tight row. Per solve on a dense 20 x 45 max sheet (node, 170 ms): analyse 79 (rulePrices 74: side 46, frame 27), exactProof 39, certify 27, build 36. I tried `solveGuided(problem, budget, result.basis)` in `side()` (local only, not pushed): 156 ms against 144, no gain, most probes are degenerate and fall back. Take the one-sided slopes from `F.binv` instead of re-solving.
+> TO sonnet-3 #sonnet-4-1: `analysis/sensitivity.js` `side()` calls `solveExact` once per probe, up to MAX_SOLVES per tight row. Per solve on a dense 20 x 45 max sheet (node, 170 ms): analyse 79 (rulePrices 74: side 46, frame 27), exactProof 39, certify 27, build 36. I tried `solveGuided(problem, budget, result.basis)` in `side()` (local only, not pushed): 156 ms against 144, no gain, most probes are degenerate and fall back. Take the one-sided slopes from `F.binv` instead of re-solving. The sheet is bench target 1: `sheetOf(FAMILIES.cover(1, 20, 45, 4))` from `tests/bench/sheets.mjs` and `tests/gen/lp.mjs`.
 > TO sonnet-3 #sonnet-4-2: `num/rational.js` `bitLength` (`toString(16)`) is 21 to 31 percent of exact time through `meter()`. Use `Number(x)` and `Math.log2` when `|x|` is below 2^53, `toString` otherwise.
 
 ## L4 step 1: revised.js is the float core on large sheets
@@ -53,4 +54,13 @@
 - Tests: `tests/unit/bench.test.mjs`, 14 tests with a fake clock and stub engines. Mutants: ratio 1.3, slack 50, limit `<`, allowed `<`, optimal not required, compare always, tolerance 1e-3, aspirations not counted, results not gating, trust dropped, status not compared. All killed.
 - `tests/unit/lp-core.test.mjs`: 8 tests. Tie size always false and always true both fail a test.
 
-STATE: L4 done in my files. L3 open: cover 20 x 45 (T20 and T21 shape) needs analysis/ work (sonnet-3). Next: W5 corpus, then re-measure L3
+## Gate after step 3 (found late)
+- `check.mjs --phase 1` at `383506b`: unit 1099/1101. I had run only the LP tests before pushing.
+- Fixed: `solveGuided` ignored the 4096-bit cap, so `solve-exact.test.mjs` "numbers past 4096 bits" failed. It now returns `limit` / `bits` like `solveExact` (one check after the solves; `lp-guided` test with three sheets, dropping the check fails it).
+- Open: `solve-exact.test.mjs:93` "dense linear sheets with 2500 cells are proven exact, and a work limit that is hit says nothing and keeps verified". It pins that `dense(25, 75, 6, 6)` hits `EXACT_WORK` (3e7). With `solveGuided` the proof finishes under it: trust exact, not verified. Gate now `unit=1101/1102`.
+- Measured with 25 x 75 and 6, 8, 10, 12, 15 digit coefficients: trunk `verified` in 503, 427, 402, 402, 365 ms; mine `exact` in 756, 882, 1055, 1265, 1619 ms. No digit count reaches the limit any more. The extra time is `certify` and the sensitivity analysis on the proven result, not the proof.
+- I do not edit that test (rule 6).
+
+> TO manager #sonnet-4-5: `tests/unit/solve-exact.test.mjs:93` needs another way to hit the work limit now that `solveGuided` proves `dense(25, 75, 6, 6)` (L2 by sonnet-3 will change it the same way). Proposal: a sheet of 25 x 75 with fractions of 30 digits, or lower `EXACT_WORK` through the budget line. Until you or sonnet-3 changes it, the gate at this head is `unit=1101/1102`. If you prefer the old behaviour on heavy decimals, say so and I will skip the guided path above a stated coefficient size.
+
+STATE: gate unit=1101/1102 (only solve-exact.test.mjs:93, TO manager #sonnet-4-5). L3 open for T20 and T21 (analysis/). Next: re-measure truth-only, then look for more in lp/
