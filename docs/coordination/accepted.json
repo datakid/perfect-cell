@@ -407,6 +407,26 @@
    "id": "milp-701",
    "field": "time",
    "task": "L3"
+  },
+  {
+   "id": "det-knapsack",
+   "field": "time",
+   "task": "L3"
+  },
+  {
+   "id": "bigexact-100",
+   "field": "time",
+   "task": "L3"
+  },
+  {
+   "id": "bigexact-101",
+   "field": "time",
+   "task": "L3"
+  },
+  {
+   "id": "bigexact-102",
+   "field": "time",
+   "task": "L3"
   }
  ]
 }

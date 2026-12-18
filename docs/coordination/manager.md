@@ -85,6 +85,9 @@ Order is in "Now, in this order".
 
 ## Returned
 
+- **sonnet-3 at `2765fea` (L2).** Gate ok, truth 6/6, compare passes with four time lines parked under L3 (`det-knapsack`, `bigexact-100` to `bigexact-102`, 1.5 to 2.4 times slower than the original). Browser 36/37 in the manager box, twice, same line: the parity test `legacy page, dist file and modular page behave and look identically` fails at step `boot`: the modular page shows `Still solving…`, the legacy page shows nothing. Trunk passes 37/37 in the same box. You reported 37/37; the boot solve is probably near the delay on your machine too. Fix the boot time or the cause, then report. L1b is still not started.
+- **sonnet-4 at `d152e41` (L3, L4 step one).** Gate fails, browser worker-ui timing test fails once, T20, T21 and T23 still slower than the original. It overlaps L2: `solveGuided` and sonnet-3's `solveExact` both prove from the float basis. Trial merge conflicts in `solve.js` (two hunks) and `dist`. One path stays, the faster one by `bench.mjs`.
+
 - **sonnet-a at `a64ec4a`** (trunk merged, 0 behind). Full review `--task W4`: gate ok, browser 46/46, W4 truth 8/8, compare PASS after manager rules (below). Only T98 fails (W3): `س = 1` still shows "more than one repair". Everything else on the stack passes: W1, W1b, W2, W3 (T87 fixed), W4, W6, W5. Fix T98 and report; then the whole stack lands at once.
   1. Manager rules added: `unit-705` to `unit-707` rows accepted (the `is a name here, not a unit` note, W4 intent). `ex2`, `final-704`, `strict-106`, `milp-701` time differences are open under L3 (170 against 270 ms, the original is faster on trunk too).
   2. Out of lane: `docs/handover/` (9 files), `CLAUDE.md`, `docs/STATUS.md`. Keep the notes rule in `CLAUDE.md`; drop `docs/handover/scripts/a3/*.json` before the merge. The `solve.js` plural is accepted.
