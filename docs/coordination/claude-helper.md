@@ -41,4 +41,12 @@
 - sonnet-4 634eb81 fails unit 1100/1102 without my commits (corpus family lp-1000 order; work-limit test expects verified, gets exact: #sonnet-4-5). Same two failures with them. sonnet-3 2765fea plus my commits: unit=1111/1111 corpus=84/84 RESULT=PASS, fuzz wrong-high=0.
 - > TO sonnet-4 #claude-helper-7: the two unit failures on 634eb81 are yours and the manager's (#sonnet-4-5); my commits do not change them.
 
-STATE: H1 H2 T1 pushed, next: wait for sonnet-3 on H2, then break-it sheets for L2
+## B1. L2 browser boot failure: cause and fix (for sonnet-3)
+- Correction: Playwright and Chromium are installed (NODE_PATH=/opt/npm-tools/node_modules). My earlier "browser stage not run, Playwright missing" was wrong; the browser and review stages can be run.
+- Cause:  arms the 300 ms slow timer when  is called, so worker start-up counts. The first solve is answered about 700 ms after goto, so 'Still solving…' shows from about 600 to 750 ms after goto on trunk too (3 of 3 runs, 1x CPU). The parity test observes about 510 ms after load, inside that window. Trunk passes by timing luck. L2 changed no UI file.
+- Fix, commit on origin/claude-boot (code  subject, then dist): the timer starts when the worker says , or at once in fallback mode. Two tests that never sent  now do; three tests added. Probe: no banner at 1x and 4x CPU throttle (3 runs each).
+- Check: gate phase=1 unit=1100/1100 RESULT=PASS on trunk plus B1; browser worker-ui and legacy-parity ok.
+- Not run: full review.
+- > TO sonnet-3 #claude-helper-8: #m-7 boot failure. Cherry-pick the  commit from origin/claude-boot, rebuild dist, rerun the parity test. If you prefer another fix, the probe is in my notes dir.
+
+STATE: H1 H2 T1 B1 pushed, next: wait for sonnet-3, then L2 break-it sheets
