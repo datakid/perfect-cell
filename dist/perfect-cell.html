@@ -955,9 +955,17 @@ const u64 = new BigUint64Array(f64.buffer);
 
 const abs = x => (x < ZERO ? -x : x);
 
+const TWO32 = 4294967296;
+const SAFE = 9007199254740992n;
+
 function bitLength(x) {
   const m = abs(x);
   if (m === ZERO) return 0;
+  if (m < SAFE) {
+    const v = Number(m);
+    const hi = Math.floor(v / TWO32);
+    return hi > 0 ? 64 - Math.clz32(hi) : 32 - Math.clz32(v);
+  }
   const hex = m.toString(16);
   return (hex.length - 1) * 4 + (32 - Math.clz32(parseInt(hex[0], 16)));
 }
@@ -2239,18 +2247,62 @@ function core(text, hints) {
   let zero = null;
   const ctx = { defs, memo: new Map(), forms: new Map(), unkIndex, value: node => compileFloat(node)(zero || (zero = run(unk.map(() => 0)))) };
   const floorQ = q => (q.n >= 0n ? q.n / q.d : -((-q.n + q.d - 1n) / q.d));
+  const flat = (la, ra) => {
+    const L = affineExact(la, ctx);
+    const Rr = affineExact(ra, ctx);
+    const coef = new Map(L.coef);
+    for (const [j, v] of Rr.coef) coef.set(j, coef.has(j) ? Q.sub(coef.get(j), v) : Q.neg(v));
+    return { coef: new Map([...coef].filter(([, v]) => Q.sign(v) !== 0)), b: Q.sub(Rr.c0, L.c0) };
+  };
+  const loose = j => !ints.has(unk[j]);
+  const eliminate = (row, j, pivot) => {
+    const w = row.coef.get(j);
+    row.coef.delete(j);
+    row.b = Q.sub(row.b, Q.mul(w, pivot.b));
+    for (const [m, v] of pivot.coef) {
+      const next = Q.sub(row.coef.get(m) ?? Q.from(0), Q.mul(w, v));
+      if (Q.sign(next) === 0) row.coef.delete(m); else row.coef.set(m, next);
+    }
+  };
+  const substitute = (row, table) => {
+    for (let again = true; again;) {
+      again = false;
+      for (const [j, pivot] of table) if (row.coef.has(j)) { eliminate(row, j, pivot); again = true; }
+    }
+    return row;
+  };
+  let pivots = null;
+  const pivotTable = () => {
+    if (pivots) return pivots;
+    const table = new Map();
+    for (const k of cons) {
+      if (k.op !== '=') continue;
+      let row;
+      try { row = flat(k.la, k.ra); } catch (e) { if (e instanceof RangeError || e instanceof TypeError || /^affine form of/.test(e.message)) continue; throw e; }
+      substitute(row, table);
+      const j = [...row.coef.keys()].find(loose);
+      if (j === undefined) continue;
+      const a = row.coef.get(j);
+      row.coef.delete(j);
+      const pivot = { coef: new Map([...row.coef].map(([m, v]) => [m, Q.div(v, a)])), b: Q.div(row.b, a) };
+      table.set(j, pivot);
+    }
+    pivots = table;
+    return table;
+  };
+  const gcdB = (x, y) => { while (y) [x, y] = [y, x % y]; return x < 0n ? -x : x; };
   const tighten = c => {
     try {
-      const L = affineExact(c.la, ctx);
-      const Rr = affineExact(c.ra, ctx);
-      const coefs = new Map(L.coef);
-      for (const [j, v] of Rr.coef) coefs.set(j, coefs.has(j) ? Q.sub(coefs.get(j), v) : Q.neg(v));
-      const live = [...coefs].filter(([, v]) => Q.sign(v) !== 0);
-      if (!live.length || live.some(([j, v]) => !Q.isInt(v) || !ints.has(unk[j]))) return false;
-      const b = Q.sub(Rr.c0, L.c0);
+      const row = substitute(flat(c.la, c.ra), pivotTable());
+      const live = [...row.coef];
+      if (!live.length || live.some(([j]) => loose(j))) return false;
+      let D = 1n;
+      for (const [, v] of live) D = D / gcdB(D, v.d) * v.d;
+      const scaled = Q.mul(row.b, { n: D, d: 1n });
       const below = c.op === '<';
-      const whole = n => ({ n, d: 1n });
-      const shift = Q.toNumber(below ? Q.sub(b, Q.sub(Q.neg(whole(floorQ(Q.neg(b)))), Q.from(1))) : Q.sub(Q.add(whole(floorQ(b)), Q.from(1)), b));
+      const edge = below ? -floorQ(Q.neg(scaled)) - 1n : floorQ(scaled) + 1n;
+      const gap = below ? Q.sub(scaled, { n: edge, d: 1n }) : Q.sub({ n: edge, d: 1n }, scaled);
+      const shift = Q.toNumber(Q.div(gap, { n: D, d: 1n }));
       const old = c.r;
       c.r = E => (below ? old(E) - shift : old(E) + shift);
       c.ra = { t: below ? 'sub' : 'add', s: c.ra.s, line: c.line, a: c.ra, b: { t: 'num', s: c.ra.s, line: c.line, v: shift, text: String(shift) } };

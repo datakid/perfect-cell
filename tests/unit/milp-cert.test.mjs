@@ -68,7 +68,7 @@ test('milp: every whole-number example, golden and corpus sheet that is linear i
     if (R.trust === 'exact') exact++;
     else rest.push(id + ':' + R.trust);
   }
-  eq(exact, 17, 'rest ' + rest.join(' '));
+  eq(exact, 19, 'rest ' + rest.join(' '));
   eq(rest.sort(), ['adv-005:unproven', 'golden:det-wholecurve:unproven', 'golden:g3-whole:unproven']);
 });
 
