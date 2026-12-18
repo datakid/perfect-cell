@@ -192,8 +192,10 @@ test('client: progress is forwarded only after the slow signal, and not for an o
 test('client: a new solve cancels the slow timer of the old one', () => {
   const h = harness();
   h.client.solve(PRICE);
+  h.workers[0].say({ type: 'ready' });
   h.advance(200);
   h.client.solve(PRICE);
+  h.workers[1].say({ type: 'ready' });
   h.advance(150);
   eq(h.log.slow, []);
   h.advance(150);
@@ -409,10 +411,44 @@ test('client: cancel stops the slow timer, so no slow notice follows it', () => 
 test('client: progress after a cancel is dropped', () => {
   const h = harness();
   const seq = h.client.solve(PRICE);
+  h.workers[0].say({ type: 'ready' });
   h.advance(SLOW_MS + 1);
   h.workers[0].say({ type: 'progress', seq, work: 4194304 });
   eq(h.log.progress.length, 1);
   h.client.cancel();
   h.workers[0].say({ type: 'progress', seq, work: 8388608 });
   eq(h.log.progress.length, 1);
+});
+
+test('client: the slow notice counts from the worker being ready, not from the request', () => {
+  const h = harness();
+  h.client.solve(PRICE);
+  h.advance(READY_MS - 1);
+  eq(h.log.slow, []);
+  h.workers[0].say({ type: 'ready' });
+  h.advance(SLOW_MS - 1);
+  eq(h.log.slow, []);
+  h.advance(1);
+  eq(h.log.slow.length, 1);
+});
+
+test('client: a worker that is ready before the request keeps the slow notice at SLOW_MS from the request', () => {
+  const h = harness();
+  h.client.start();
+  h.workers[0].say({ type: 'ready' });
+  h.advance(500);
+  h.client.solve(PRICE);
+  h.advance(SLOW_MS - 1);
+  eq(h.log.slow, []);
+  h.advance(1);
+  eq(h.log.slow.length, 1);
+});
+
+test('client: a request that falls back to the main thread still gets the slow notice', () => {
+  const h = harness({ fallback: () => {} });
+  h.client.solve(PRICE);
+  h.advance(READY_MS);
+  eq(h.client.mode, 'fallback');
+  h.advance(SLOW_MS);
+  eq(h.log.slow.length, 1);
 });

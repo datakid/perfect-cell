@@ -42,6 +42,16 @@ export function createSolverClient(options) {
     slowTimer = null;
   };
 
+  const armSlow = () => {
+    stopSlow();
+    slowTimer = timers.setTimeout(() => {
+      if (busy) {
+        slow = true;
+        onSlow({ seq: latestSeq, since: sentAt });
+      }
+    }, SLOW_MS);
+  };
+
   const finish = () => {
     busy = false;
     slow = false;
@@ -53,6 +63,7 @@ export function createSolverClient(options) {
       ready = true;
       if (readyTimer !== null) timers.clearTimeout(readyTimer);
       readyTimer = null;
+      if (busy && !slow) armSlow();
       return;
     }
     if (msg.seq !== latestSeq) return;
@@ -87,7 +98,10 @@ export function createSolverClient(options) {
       noted = true;
       onNote(FALLBACK_NOTE);
     }
-    if (busy) viaFallback({ type: 'solve', seq: latestSeq, ...request });
+    if (busy) {
+      armSlow();
+      viaFallback({ type: 'solve', seq: latestSeq, ...request });
+    }
   };
 
   const spawn = () => {
@@ -124,12 +138,7 @@ export function createSolverClient(options) {
       busy = true;
       slow = false;
       stopSlow();
-      slowTimer = timers.setTimeout(() => {
-        if (busy) {
-          slow = true;
-          onSlow({ seq: latestSeq, since: sentAt });
-        }
-      }, SLOW_MS);
+      if (ready || fellBack) armSlow();
       const msg = { type: 'solve', seq: latestSeq, text, plotVar };
       if (fellBack) viaFallback(msg);
       else {
