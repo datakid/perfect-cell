@@ -30,7 +30,19 @@ test('a strict rule that is not tight keeps the old reading', () => {
   eq(M.diagnostics.some(d => d.code === 'I_STRICT_AS_NONSTRICT'), true);
 });
 
-test('fractional coefficients are not tightened', () => {
-  const [, M] = run('x is whole\n0.5 * x < 2\nmaximize x');
+test('fractional coefficients on whole unknowns are tightened', () => {
+  const [r, M] = run('x is whole\n0.5 * x < 2\nmaximize x');
+  eq(M.diagnostics.some(d => d.code === 'I_STRICT_INTEGER'), true);
+  eq(Math.round(r.x[0]), 3);
+});
+
+test('a strict rule on a set unknown is tightened to the next member step', () => {
+  const [r, M] = run('x in {1, 3, 7}\nx < 3\nmaximize x');
+  eq(M.diagnostics.some(d => d.code === 'I_STRICT_INTEGER'), true);
+  eq(Math.round(r.x[0]), 1);
+});
+
+test('a strict rule with a continuous unknown is not tightened', () => {
+  const [, M] = run('x is whole\ny between 0 and 1\nx + y < 3\nmaximize x');
   eq(M.diagnostics.some(d => d.code === 'I_STRICT_AS_NONSTRICT'), true);
 });
