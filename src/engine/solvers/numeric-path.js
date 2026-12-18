@@ -7,10 +7,20 @@ import { auglag, viol } from './auglag.js';
 import { lm } from './lm.js';
 import { polish } from './numeric.js';
 import { numericProofs } from './numeric-proofs.js';
+import { boxedAnswer } from './box-search.js';
 
 export function numericPath(M, R, fin) {
   const n = M.unk.length, T = M.tol, sz = M.names.length + M.cons.length + 1;
   const nh = M.cons.filter(c => c.op === '=').length, cap = M.ints.length ? BUDGET.whole : BUDGET.start;
+  const boxed = M.obj && !M.ints.length && nh === 0 ? boxedAnswer(M, R) : null;
+  if (boxed) {
+    R.alts = [];
+    R.runs = boxed.tried;
+    R.method = 'projected gradient inside the box';
+    R.notes.push(note('N_STARTS_AGREE', boxed.agree + ' of ' + boxed.tried + ' starting points reached this value.'));
+    R.found = () => numericProofs(M, 'optimal', boxed.x);
+    return fin('optimal', boxed.x);
+  }
   const mkC = (lo, hi) => {
     const C = x => {
       R.work += sz;
