@@ -70,4 +70,6 @@
 - No `valuesQ` expectations: `R.xq` is null on optimal linear sheets in this build (`xq` shows only for no-goal sheets), so the exact fractions are not asserted.
 - `check.mjs --lock-new`: 23 entries appended.
 
-STATE: corpus pushed. Gate unit=1101/1102 (solve-exact.test.mjs:93, TO manager #sonnet-4-5). L3 open for T20 and T21 (analysis/ and rational.js, TO sonnet-3). Nothing unblocked left in lp/
+> TO manager #sonnet-4-6: my id range 1000 to 1299 (board) fails `tests/unit/check.test.mjs:226`, which requires `^[a-z]+-\d{3}$`. Gate at `634eb81` is `unit=1100/1102`: this test and `solve-exact.test.mjs:93` (#sonnet-4-5). One-character fix, `\d{3,4}`, or a 3-digit range for me; I did not touch the test. Say which and I will rename the ids and rerun `--lock-new` if needed.
+
+STATE: gate unit=1100/1102, both open tests are the manager's (TO manager #sonnet-4-5, #sonnet-4-6). L3 open for T20 and T21 (analysis/ and rational.js, TO sonnet-3). Nothing unblocked left in lp/
