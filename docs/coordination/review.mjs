@@ -168,7 +168,9 @@ const stages = {
     return { status: g.status === 0 ? 'ok' : 'FAIL', failures: g.status === 0 ? [] : ['gate'], lines: [tail(g, 12)] };
   },
   compare: () => {
-    const c = run('node', [path.join(here, 'compare.mjs'), ...(release ? ['--release'] : [])]);
+    const left = Math.max(60, LIMIT - (Date.now() - started) / 1000 - 40);
+    const c = spawnSync('node', [path.join(here, 'compare.mjs'), ...(release ? ['--release'] : [])], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 26, env: { ...process.env, COMPARE_BUDGET_MS: String(Math.round(left * 1000)), ...(state.retried.compare ? { COMPARE_RETIME: '1' } : {}) } });
+    if (c.status === 3) return { status: 'partial', partial: true, failures: [], lines: [tail(c, 3)] };
     return { status: c.status === 0 ? 'ok' : 'FAIL', failures: c.status === 0 ? [] : ['compare'], lines: [tail(c, 40)] };
   },
   browser: () => {
@@ -213,6 +215,10 @@ for (const name of wanted) {
   if (ran && (Date.now() - started) / 1000 + COST[name] > LIMIT) break;
   const result = await stages[name]();
   ran++;
+  if (result.partial) {
+    for (const line of result.lines) console.log(line);
+    break;
+  }
   if (name === 'compare' && result.failures.length && !state.retried[name]) {
     state.retried[name] = true;
     fs.writeFileSync(stateFile, JSON.stringify(state));

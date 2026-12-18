@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -70,19 +71,41 @@ const answer = async (page, text) => {
 };
 
 const diffs = [];
-const a = await open(original, 1200, 'original'), b = await open(target, 1200, 'build');
+const started = Date.now();
+const budget = Number(process.env.COMPARE_BUDGET_MS ?? 230000);
+const sig = (id, text) => id + ':' + createHash('sha256').update(text).digest('hex').slice(0, 12);
+const cacheFile = path.join(os.tmpdir(), 'pc-compare-cache-' + createHash('sha256').update(fs.readFileSync(target)).update(BASELINE).digest('hex').slice(0, 16) + '.json');
+let cache = { sheets: {}, errors: [] };
+try { cache = JSON.parse(fs.readFileSync(cacheFile, 'utf8')); } catch {}
+if (process.env.COMPARE_RETIME) for (const k of Object.keys(cache.sheets)) if (cache.sheets[k].some(d => d.field === 'time')) delete cache.sheets[k];
+const save = () => fs.writeFileSync(cacheFile, JSON.stringify({ sheets: cache.sheets, errors: [...new Set([...cache.errors, ...errors])] }));
+const todo = sheets.filter(([id, text]) => !cache.sheets[sig(id, text)]);
+const a = todo.length ? await open(original, 1200, 'original') : null, b = todo.length ? await open(target, 1200, 'build') : null;
+let partial = false, fresh_done = 0;
 for (const [id, text] of sheets) {
+  const k = sig(id, text);
+  if (cache.sheets[k]) { diffs.push(...cache.sheets[k]); continue; }
+  if (Date.now() - started > budget) { partial = true; break; }
+  const mine = [];
   let x = await answer(a, text), y = await answer(b, text);
   for (let k = 0; k < 2 && y.ms > x.ms * 1.25 && y.ms - x.ms > 100; k++) {
     const x2 = await answer(a, text), y2 = await answer(b, text);
     x = x2.ms < x.ms ? x2 : x;
     y = y2.ms < y.ms ? y2 : y;
   }
-  for (const field of Object.keys(x.view)) if (x.view[field] !== y.view[field]) diffs.push({ id, field, old: x.view[field], new: y.view[field], badge: y.view.badge });
-  if (y.ms > x.ms * 1.25 && y.ms - x.ms > 100) diffs.push({ id, field: 'time', old: Math.round(x.ms) + ' ms', new: Math.round(y.ms) + ' ms' });
+  for (const field of Object.keys(x.view)) if (x.view[field] !== y.view[field]) mine.push({ id, field, old: x.view[field], new: y.view[field], badge: y.view.badge });
+  if (y.ms > x.ms * 1.25 && y.ms - x.ms > 100) mine.push({ id, field: 'time', old: Math.round(x.ms) + ' ms', new: Math.round(y.ms) + ' ms' });
+  cache.sheets[k] = mine;
+  diffs.push(...mine);
+  if (++fresh_done % 5 === 0) save();
 }
-await a.close();
-await b.close();
+save();
+if (a) { await a.close(); await b.close(); }
+if (partial) {
+  await browser.close();
+  console.log('COMPARE partial: ' + sheets.filter(([id, text]) => cache.sheets[sig(id, text)]).length + '/' + sheets.length + ' sheets compared, run the same command again');
+  process.exit(3);
+}
 
 for (const width of [320, 360, 390, 768, 1200]) {
   const measure = async (file, tag) => {
@@ -132,7 +155,7 @@ for (const d of diffs) {
   if (rule) pending.push({ ...d, task: rule.task }); else fresh.push(d);
 }
 fs.writeFileSync(path.join(os.tmpdir(), 'pc-compare-diffs.json'), JSON.stringify(diffs, null, 1));
-for (const e of errors) console.log('ERROR ' + e);
+for (const e of new Set([...cache.errors, ...errors])) console.log('ERROR ' + e);
 for (const d of fresh.slice(0, 30)) console.log('NEW ' + d.id + ' ' + d.field + ' | original: ' + JSON.stringify(d.old.slice(0, 160)) + ' | build: ' + JSON.stringify(d.new.slice(0, 160)));
 for (const d of accepted) if (d.field === 'badge' && rank(d.new) > rank(d.old)) console.log('UPGRADE ' + d.id + ' ' + d.old + ' -> ' + d.new);
 const byTask = {};

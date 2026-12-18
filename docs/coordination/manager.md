@@ -90,7 +90,8 @@ Order is in "Now, in this order".
   2. W4: T92, T94, T95, T96, T97 fail (T90, T91, T93 pass). Detail under W4 below.
   3. W5: delivered at `51dc65b`, 308 cases, phases 2 to 8 hold 10 or more each. Manager reviews it, no rework asked yet. Phase 5 to 8 gates fail by design on 25 cases that need N and L features; fine until those land.
   4. Out of lane: `docs/handover/` (9 files), `CLAUDE.md`, `docs/STATUS.md`. Keep the notes rule in `CLAUDE.md`; drop `docs/handover/scripts/a3/*.json` before the merge. The `solve.js` plural is the one line the board named: accepted.
-  5. `Names outside ASCII` flaw: not a regression, the original rejects them too (probed `größe`, `café`, Arabic). No work.
+  5. Full review of the stack (`--task W3`, manager copy): gate ok, browser 45/45, compare 4 `NEW`: `ex2 time` (163 against 269 ms, L3 owns it) and `unit-705` to `unit-707` (the new `is a name here, not a unit` note on sheets like `s = 4` then `t = 3 s`; intended by W4, accepted when W4 lands). Truth: T87 and T98 fail.
+  6. `Names outside ASCII` flaw: not a regression, the original rejects them too (probed `größe`, `café`, Arabic). No work.
 
 - **N3 / I5c** (sonnet-1, head `fab4428`, 5 commits behind trunk). Not accepted yet. Soundness is good: on 170 random polynomial goals every one of the 102 "proven" results agrees with a dense grid. Four things:
   1. Speed: median solve 21 ms against 3 ms, 90th percentile 105 ms, worst 522 ms. The rule is 1.25 times the original or +100 ms on the same sheet, so the slow tail must go (the decisions on the board for N3 stand: float outward intervals, sheet tolerance 1e-6 not 1e-4). I added no new sheets for this; `fuzz-tools/` has the random-polynomial run I used (`gen3.py`, `check3.py`).

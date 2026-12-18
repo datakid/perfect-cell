@@ -34,6 +34,10 @@ Order of release: land returned tasks, then L1b, L2, N1, L3, L4, W5, W6, L5. The
 
 Passing numbers were trusted: 144 small sheets, accepted differences that were real regressions, features marked built without being seen on screen. Judge the page, at sizes and on sheets the tests do not have. Never report what each agent is doing.
 
+## Review runs on a one-core box
+
+`compare.mjs` caches each sheet's diffs in `$TMP/pc-compare-cache-<hash of dist>.json` and stops at `COMPARE_BUDGET_MS` (set by `review.mjs`), exit 3. The retry after a failed compare re-measures only sheets with a `time` diff. A full review of one head is gate, compare (2 calls), browser, truth: 5 calls of `review.mjs --task <id>`.
+
 ## Fuzz tools
 
 `fuzz.mjs` (exact, part of `review.mjs`) checks whole-number and set sheets. `fuzz-tools/` has scipy-based ones (`gen.py`, `check.py` for linear and whole-number, `gen3.py`, `check3.py` for polynomial goals on boxes; `run.mjs` solves). Copy to `/tmp/fz`; `python3 gen.py; node run.mjs <tree> out.json; python3 check.py out.json`. Confirm every flag by brute force before blaming the engine.

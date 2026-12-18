@@ -44,7 +44,7 @@ To report (about 8 minutes; it stops between stages, so run the same command aga
 node /tmp/pcm/docs/coordination/review.mjs --task L1
 ```
 
-It builds, runs the phase gate, compares 144 sheets with the original, runs the browser tests, checks the truth sheets on screen and looks for code the app never imports. `open` lines belong to tasks that are not yours. `FAIL` lines are yours.
+The compare stage keeps its results in the temp folder and stops at about 4 minutes with `COMPARE partial: n/m sheets`; run the same command again and it continues. It builds, runs the phase gate, compares 144 sheets with the original, runs the browser tests, checks the truth sheets on screen and looks for code the app never imports. `open` lines belong to tasks that are not yours. `FAIL` lines are yours.
 
 ## Git
 
