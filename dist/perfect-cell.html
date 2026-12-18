@@ -954,10 +954,16 @@ const f64 = new Float64Array(1);
 const u64 = new BigUint64Array(f64.buffer);
 
 const abs = x => (x < ZERO ? -x : x);
+const SAFE_LIMIT = 9007199254740992n;
 
 function bitLength(x) {
   const m = abs(x);
   if (m === ZERO) return 0;
+  if (m < SAFE_LIMIT) {
+    const n = Number(m);
+    const high = Math.floor(n / 4294967296);
+    return high > 0 ? 64 - Math.clz32(high) : 32 - Math.clz32(n);
+  }
   const hex = m.toString(16);
   return (hex.length - 1) * 4 + (32 - Math.clz32(parseInt(hex[0], 16)));
 }
@@ -2058,9 +2064,19 @@ function core(text, hints) {
     throw new ParseError('E_EMPTY_SIDE', [o.from, o.to], { op: o.v, side: j === 0 ? 'before' : 'after' });
   };
   const hidden = new Set();
+  const steps = new Map();
+  const gcdBig = (a, b) => { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) [a, b] = [b, a % b]; return a; };
+  const lcmBig = (a, b) => a / gcdBig(a, b) * b;
   const declareSet = (p, line) => {
     const { name, key, values, from, to } = p.set;
-    S.slot(key, name);
+    const owner = S.slot(key, name);
+    try {
+      let den = 1n;
+      for (const v of values) den = lcmBig(den, Q.fromDecimal(v.text).d);
+      steps.set(owner, { n: 1n, d: den });
+    } catch (e) {
+      if (!(e instanceof RangeError || e instanceof TypeError)) throw e;
+    }
     const z = values.map((_, k) => {
       const s = S.slot(key + '$' + k, key + '$' + k);
       hidden.add(s);
@@ -2246,11 +2262,19 @@ function core(text, hints) {
       const coefs = new Map(L.coef);
       for (const [j, v] of Rr.coef) coefs.set(j, coefs.has(j) ? Q.sub(coefs.get(j), v) : Q.neg(v));
       const live = [...coefs].filter(([, v]) => Q.sign(v) !== 0);
-      if (!live.length || live.some(([j, v]) => !Q.isInt(v) || !ints.has(unk[j]))) return false;
+      const stepOf = j => (ints.has(unk[j]) ? Q.from(1) : steps.get(unk[j]) || null);
+      if (!live.length || live.some(([j]) => !stepOf(j))) return false;
+      const unit = live.map(([j, v]) => Q.mul(v, stepOf(j)));
+      let D = 1n;
+      for (const v of unit) D = lcmBig(D, v.d);
+      let g = 0n;
+      for (const v of unit) g = gcdBig(g, v.n * (D / v.d));
       const b = Q.sub(Rr.c0, L.c0);
       const below = c.op === '<';
-      const whole = n => ({ n, d: 1n });
-      const shift = Q.toNumber(below ? Q.sub(b, Q.sub(Q.neg(whole(floorQ(Q.neg(b)))), Q.from(1))) : Q.sub(Q.add(whole(floorQ(b)), Q.from(1)), b));
+      const scaled = { n: b.n * D, d: b.d * g };
+      const edge = below ? -floorQ({ n: -scaled.n, d: scaled.d }) - 1n : floorQ(scaled) + 1n;
+      const target = { n: edge * g, d: D };
+      const shift = Q.toNumber(below ? Q.sub(b, target) : Q.sub(target, b));
       const old = c.r;
       c.r = E => (below ? old(E) - shift : old(E) + shift);
       c.ra = { t: below ? 'sub' : 'add', s: c.ra.s, line: c.line, a: c.ra, b: { t: 'num', s: c.ra.s, line: c.line, v: shift, text: String(shift) } };
