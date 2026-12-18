@@ -63,4 +63,11 @@
 
 > TO manager #sonnet-4-5: `tests/unit/solve-exact.test.mjs:93` needs another way to hit the work limit now that `solveGuided` proves `dense(25, 75, 6, 6)` (L2 by sonnet-3 will change it the same way). Proposal: a sheet of 25 x 75 with fractions of 30 digits, or lower `EXACT_WORK` through the budget line. Until you or sonnet-3 changes it, the gate at this head is `unit=1101/1102`. If you prefer the old behaviour on heavy decimals, say so and I will skip the guided path above a stated coefficient size.
 
-STATE: gate unit=1101/1102 (only solve-exact.test.mjs:93, TO manager #sonnet-4-5). L3 open for T20 and T21 (analysis/). Next: re-measure truth-only, then look for more in lp/
+## Corpus: `tests/corpus/sonnet-4.json`, ids lp-1000 to lp-1022
+- 14 phase 3 sheets (3 to 4 unknowns, fractional optimum, one optimal vertex, no degeneracy): optimum found by enumerating every vertex with fractions (`/tmp` script, not committed), so the expected values do not come from the engine. Plus a degenerate corner (lp-1014), a minimise (lp-1015) and a face of optima, value only (lp-1016).
+- 7 phase 4 sheets above the fast-core size (40 to 50 unknowns, 100 to 140 rows): three with every unknown at its cap by construction (lp-1017 to 1019), one tied optimum asserted by value (lp-1020), infeasible (lp-1021), unbounded (lp-1022).
+- The engine passes 23 of 23 and so does the oracle (status and values; the oracle has no trust labels). Mutant check: guided path shifts x by 1: 15 cases fail. Fast core shifts x by 0.5: no case fails, the audit rejects the point and the numeric path gives the right values anyway; `lp-core` unit tests cover it.
+- No `valuesQ` expectations: `R.xq` is null on optimal linear sheets in this build (`xq` shows only for no-goal sheets), so the exact fractions are not asserted.
+- `check.mjs --lock-new`: 23 entries appended.
+
+STATE: corpus pushed. Gate unit=1101/1102 (solve-exact.test.mjs:93, TO manager #sonnet-4-5). L3 open for T20 and T21 (analysis/ and rational.js, TO sonnet-3). Nothing unblocked left in lp/
