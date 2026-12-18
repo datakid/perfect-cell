@@ -2,7 +2,7 @@ import { UNITS, unitEntry } from './units.js';
 
 const operand = n => (n.t === 'name' && UNITS.has(n.raw)) || (n.t === 'pow' && operand(n.a) && n.b.t === 'num' && Number.isInteger(n.b.v) && !n.b.date);
 
-const baseName = n => (n.t === 'pow' ? baseName(n.a) : n);
+export const baseName = n => (n.t === 'pow' ? baseName(n.a) : n);
 
 const isUnitExpr = n => {
   if (n.t === 'mul' && n.implicit && !n.callLike && (n.after === 'num' || n.after === 'paren') && operand(n.b)) return true;
@@ -38,6 +38,10 @@ function decimalText(factor) {
 }
 
 export function applyUnits(n, accepted) {
+  if (n.t === 'mul' && n.implicit && n.after === 'num' && n.a.t === 'div' && n.a.b.t === 'num' && !n.a.b.date && accepted.has(unitKey(baseName(n.b)))) {
+    const num = applyUnits(n.a.b, accepted);
+    return { ...n.a, a: applyUnits(n.a.a, accepted), b: { t: 'mul', s: [n.a.b.s[0], n.b.s[1]], line: n.line, implicit: true, after: 'num', a: num, b: applyUnits(n.b, accepted) } };
+  }
   if (n.t === 'name') return accepted.has(unitKey(n)) ? unitConstant(n) : n;
   if (n.t === 'call') return { ...n, args: n.args.map(a => applyUnits(a, accepted)) };
   const out = { ...n };

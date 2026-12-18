@@ -23,6 +23,7 @@ const CATALOGUE = {
   E_TOLERANCE_RANGE: ['error', () => 'Tolerance must be a number from 1e-12 to 1e-3'],
   E_DATE_INVALID: ['error', a => 'Not a calendar date: ' + a.tok],
   E_UNIT_MISMATCH: ['error', a => 'Cannot combine ' + (a.a || 'a plain number') + ' and ' + (a.b || 'a plain number')],
+  E_UNIT_UNKNOWN: ['error', a => 'Unknown unit ' + a.u],
   E_UNIT_FUNCTION: ['error', a => a.fn + ' needs a plain number, got ' + a.dim],
   E_UNIT_POWER: ['error', a => 'Cannot raise ' + (a.dim || 'a plain number') + ' to this power'],
   W_UNIT_SHADOWED: ['warning', a => a.u + ' is a name here, not a unit'],
@@ -44,6 +45,7 @@ const CATALOGUE = {
 export const CODES = Object.keys(CATALOGUE);
 
 export const FIXES = {
+  E_UNIT_UNKNOWN: 'Use the nearest unit symbol. No fix when no unit is close.',
   E_UNIT_MISMATCH: 'If the right operand is a single-letter unit after a number, insert * before it.',
   E_UNEXPECTED_TOKEN: 'Delete the token, when the line then reads.',
   E_UNFINISHED: 'Delete a dangling + - * / ^ at the end, when the line then reads. Any other ending needs a value that cannot be guessed.',

@@ -1,13 +1,18 @@
-import { inferUnits, formatDim, dimEqual, unitEntry } from './units.js';
+import { inferUnits, formatDim, dimEqual, unitEntry, parseUnit } from './units.js';
 
 class Skip extends Error {}
 
-export const factorOf = symbol => {
-  const f = unitEntry(symbol).factor;
-  if (!f.includes('/')) return Number(f);
-  const [a, b] = f.split('/');
-  return Number(a) / Number(b);
+const info = symbol => {
+  const e = unitEntry(symbol);
+  if (e) {
+    const [a, b] = e.factor.includes('/') ? e.factor.split('/') : [e.factor, '1'];
+    return { dim: e.dim, factor: Number(a) / Number(b) };
+  }
+  const p = parseUnit(symbol);
+  return p.ok ? { dim: p.dim, factor: p.value } : null;
 };
+
+export const factorOf = symbol => info(symbol).factor;
 
 export function checkUnits({ defs, cons, obj, unk }) {
   let seen = false;
@@ -51,6 +56,7 @@ export function checkUnits({ defs, cons, obj, unk }) {
       cons: cons.map(c => ({ l: adapt(c.la), r: adapt(c.ra), line: c.line })),
       obj: obj && obj.ast ? { node: adapt(obj.ast), line: obj.line } : null
     };
+    if ([...defs.values()].some(d => d.ast && d.ast.display)) seen = true;
     if (!seen) return null;
     model.unk = [...unk, ...fresh];
     return inferUnits(model);
@@ -76,7 +82,8 @@ export function literalUnit(ast) {
 
 export function unitView(dim, symbol) {
   if (!dim) return null;
-  if (symbol && dimEqual(dim, unitEntry(symbol).dim)) return { unit: symbol, factor: factorOf(symbol) };
+  const given = symbol ? info(symbol) : null;
+  if (given && dimEqual(dim, given.dim)) return { unit: symbol, factor: given.factor };
   const text = formatDim(dim);
   return text ? { unit: text, factor: 1 } : null;
 }

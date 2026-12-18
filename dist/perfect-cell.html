@@ -299,6 +299,7 @@ const CATALOGUE = {
   E_TOLERANCE_RANGE: ['error', () => 'Tolerance must be a number from 1e-12 to 1e-3'],
   E_DATE_INVALID: ['error', a => 'Not a calendar date: ' + a.tok],
   E_UNIT_MISMATCH: ['error', a => 'Cannot combine ' + (a.a || 'a plain number') + ' and ' + (a.b || 'a plain number')],
+  E_UNIT_UNKNOWN: ['error', a => 'Unknown unit ' + a.u],
   E_UNIT_FUNCTION: ['error', a => a.fn + ' needs a plain number, got ' + a.dim],
   E_UNIT_POWER: ['error', a => 'Cannot raise ' + (a.dim || 'a plain number') + ' to this power'],
   W_UNIT_SHADOWED: ['warning', a => a.u + ' is a name here, not a unit'],
@@ -320,6 +321,7 @@ const CATALOGUE = {
 const CODES = Object.keys(CATALOGUE);
 
 const FIXES = {
+  E_UNIT_UNKNOWN: 'Use the nearest unit symbol. No fix when no unit is close.',
   E_UNIT_MISMATCH: 'If the right operand is a single-letter unit after a number, insert * before it.',
   E_UNEXPECTED_TOKEN: 'Delete the token, when the line then reads.',
   E_UNFINISHED: 'Delete a dangling + - * / ^ at the end, when the line then reads. Any other ending needs a value that cannot be guessed.',
@@ -762,7 +764,7 @@ class ParseError extends Error {
   }
 }
 
-function parse(tokens, line = 0) {
+function parseTokens(tokens, line = 0) {
   let p = 0;
   const end = tokens.length ? tokens[tokens.length - 1].to : 0;
   const op = (k, v) => k && k.t === 'op' && k.v === v;
@@ -876,6 +878,26 @@ function parse(tokens, line = 0) {
   } catch (e) {
     if (e instanceof ParseError) e.consumed = p;
     throw e;
+  }
+}
+
+function parse(tokens, line = 0) {
+  try {
+    return parseTokens(tokens, line);
+  } catch (e) {
+    if (!(e instanceof ParseError)) throw e;
+    let t = -1;
+    for (let k = tokens.length - 2; k > 0; k--) if (tokens[k].t === 'name' && tokens[k].text.toLowerCase() === 'to') { t = k; break; }
+    if (t < 0) throw e;
+    const rest = tokens.slice(t + 1);
+    if (rest[0].t !== 'name' || !rest.every(k => k.t === 'name' || k.t === 'num' || (k.t === 'op' && ['*', '/', '^'].includes(k.v)))) throw e;
+    let out;
+    try {
+      out = parseTokens(tokens.slice(0, t), line);
+    } catch {
+      throw e;
+    }
+    return { ...out, display: { unit: rest.map(k => (k.t === 'op' ? k.v : k.raw)).join(''), s: [rest[0].from, rest[rest.length - 1].to] } };
   }
 }
 return { ParseError, parse };
@@ -1989,6 +2011,10 @@ function decimalText(factor) {
 }
 
 function applyUnits(n, accepted) {
+  if (n.t === 'mul' && n.implicit && n.after === 'num' && n.a.t === 'div' && n.a.b.t === 'num' && !n.a.b.date && accepted.has(unitKey(baseName(n.b)))) {
+    const num = applyUnits(n.a.b, accepted);
+    return { ...n.a, a: applyUnits(n.a.a, accepted), b: { t: 'mul', s: [n.a.b.s[0], n.b.s[1]], line: n.line, implicit: true, after: 'num', a: num, b: applyUnits(n.b, accepted) } };
+  }
   if (n.t === 'name') return accepted.has(unitKey(n)) ? unitConstant(n) : n;
   if (n.t === 'call') return { ...n, args: n.args.map(a => applyUnits(a, accepted)) };
   const out = { ...n };
@@ -1996,19 +2022,24 @@ function applyUnits(n, accepted) {
   if (n.b) out.b = applyUnits(n.b, accepted);
   return out;
 }
-return { unitPositions, unitKey, unitConstant, applyUnits };
+return { baseName, unitPositions, unitKey, unitConstant, applyUnits };
 })();
 const __m_engine_model_unit_check = (() => {
 'use strict';
-const { inferUnits, formatDim, dimEqual, unitEntry } = __m_engine_model_units;
+const { inferUnits, formatDim, dimEqual, unitEntry, parseUnit } = __m_engine_model_units;
 class Skip extends Error {}
 
-const factorOf = symbol => {
-  const f = unitEntry(symbol).factor;
-  if (!f.includes('/')) return Number(f);
-  const [a, b] = f.split('/');
-  return Number(a) / Number(b);
+const info = symbol => {
+  const e = unitEntry(symbol);
+  if (e) {
+    const [a, b] = e.factor.includes('/') ? e.factor.split('/') : [e.factor, '1'];
+    return { dim: e.dim, factor: Number(a) / Number(b) };
+  }
+  const p = parseUnit(symbol);
+  return p.ok ? { dim: p.dim, factor: p.value } : null;
 };
+
+const factorOf = symbol => info(symbol).factor;
 
 function checkUnits({ defs, cons, obj, unk }) {
   let seen = false;
@@ -2052,6 +2083,7 @@ function checkUnits({ defs, cons, obj, unk }) {
       cons: cons.map(c => ({ l: adapt(c.la), r: adapt(c.ra), line: c.line })),
       obj: obj && obj.ast ? { node: adapt(obj.ast), line: obj.line } : null
     };
+    if ([...defs.values()].some(d => d.ast && d.ast.display)) seen = true;
     if (!seen) return null;
     model.unk = [...unk, ...fresh];
     return inferUnits(model);
@@ -2077,7 +2109,8 @@ function literalUnit(ast) {
 
 function unitView(dim, symbol) {
   if (!dim) return null;
-  if (symbol && dimEqual(dim, unitEntry(symbol).dim)) return { unit: symbol, factor: factorOf(symbol) };
+  const given = symbol ? info(symbol) : null;
+  if (given && dimEqual(dim, given.dim)) return { unit: symbol, factor: given.factor };
   const text = formatDim(dim);
   return text ? { unit: text, factor: 1 } : null;
 }
@@ -2457,7 +2490,7 @@ const { Q } = __m_engine_num_rational;
 const { children, resolveNames, walk } = __m_engine_parse_ast;
 const { unitPositions, unitKey, applyUnits } = __m_engine_model_unit_scan;
 const { checkUnits, literalUnit } = __m_engine_model_unit_check;
-const { unitEntry } = __m_engine_model_units;
+const { unitEntry, unitSymbols, dimEqual, formatDim, parseUnit } = __m_engine_model_units;
 const { compileFloat } = __m_engine_eval_float;
 const { affine, affineExact } = __m_engine_eval_affine;
 const { quadExact } = __m_engine_eval_quad;
@@ -2509,6 +2542,10 @@ function compile(tokens, S, line, known) {
     if (e instanceof ParseError) touch(tokens, e.consumed, S);
     throw e;
   }
+  if (ast.display) {
+    const got = parseUnit(ast.display.unit);
+    if (!got.ok) throw new ParseError('E_UNIT_UNKNOWN', ast.display.s, { u: got.unit || ast.display.unit });
+  }
   if (known.units && known.units.size) ast = applyUnits(ast, known.units);
   const bad = firstCall(ast, key => !known(key));
   if (bad) throw new ParseError('E_UNKNOWN_FUNCTION', bad.a.s, { name: bad.a.raw });
@@ -2519,7 +2556,7 @@ function compile(tokens, S, line, known) {
     ids.add(slot);
     return { t: 'var', s: n.s, line, slot };
   });
-  return { f: compileFloat(tree), ids, ast: tree };
+  return { f: compileFloat(tree), ids, ast: ast.display ? { ...tree, display: ast.display } : tree };
 }
 
 const expanded = p => ({ tokens: p.tokens && expandPhrases(p.tokens), expr: p.expr && expandPhrases(p.expr), rel: p.rel && expandPhrases(p.rel), guess: p.guess && expandPhrases(p.guess) });
@@ -2664,6 +2701,10 @@ function core(text, hints) {
       const w = nearest(e.args.name, functionNames());
       return w ? reads(i, fix('Use ' + w, i, a, b, w)) : null;
     }
+    if (e.code === 'E_UNIT_UNKNOWN') {
+      const w = nearest(e.args.u, unitSymbols());
+      return w ? reads(i, fix('Use ' + w, i, a, b, w)) : null;
+    }
     if (e.code === 'E_TOLERANCE_TWICE' || e.code === 'E_BUDGET_TWICE') return fix('Delete line', i, 0, line.length, '');
     if (e.code === 'E_UNFINISHED') {
       const t = trailingOperator(line, codeEnd(line));
@@ -2799,7 +2840,10 @@ function core(text, hints) {
     note(diag('I_UNIT_READ', u.line, u.s[0], u.s[1], { u: u.raw, name: e.name, num }, first.lead ? fix('Write ' + num + ' * ' + u.raw, u.line, first.lead.s[0], u.s[1], num + ' * ' + u.raw) : null));
   }
   for (const u of facts.shadow) note(diag('W_UNIT_SHADOWED', u.name.line, u.name.s[0], u.name.s[1], { u: u.name.raw }));
-  const found = checkUnits({ defs, cons, obj, unk });
+  const valSlots = new Map();
+  out.forEach((r, k) => { if (r && r.k === 'val' && r.ast) valSlots.set(k, -1000 - k); });
+  const withVals = new Map([...defs, ...[...valSlots].map(([k, slot]) => [slot, { ast: out[k].ast, line: k }])]);
+  const found = checkUnits({ defs: withVals, cons, obj, unk });
   let units = null;
   if (found && found.error) {
     const f = found.error;
@@ -2809,7 +2853,17 @@ function core(text, hints) {
     note(d);
     out[f.line] = errorRow(d);
   } else if (found) {
-    units = { dims: found.dims, lit: new Map([...defs].map(([slot, d]) => [slot, literalUnit(d.ast)])) };
+    units = { dims: found.dims, lit: new Map([...withVals].map(([slot, d]) => [slot, d.ast.display ? d.ast.display.unit : literalUnit(d.ast)])), val: valSlots };
+    for (const [slot, d] of withVals) {
+      if (!d.ast.display) continue;
+      const have = found.dims.get(slot), want = parseUnit(d.ast.display.unit).dim;
+      if (have && dimEqual(have, want)) continue;
+      const e = diag('E_UNIT_MISMATCH', d.line, 0, codeEnd(lines[d.line]), { a: have ? formatDim(have) : '', b: d.ast.display.unit });
+      note(e);
+      out[d.line] = errorRow(e);
+      units = null;
+      break;
+    }
   }
   let firstDate = null;
   const spot = n => { if (n.t === 'num' && n.date && (!firstDate || n.line < firstDate.line || (n.line === firstDate.line && n.s[0] < firstDate.s[0]))) firstDate = n; };
@@ -6112,7 +6166,7 @@ function lineViews(M, R) {
   }
   return M.out.map((row, i) => {
     const base = lineView(M, R, row, i, good);
-    const u = base.k === 'def' ? unitFor(M, row.slot, base.value) : null;
+    const u = base.k === 'def' ? unitFor(M, row.slot, base.value) : base.k === 'val' && M.units && M.units.val.has(i) ? unitFor(M, M.units.val.get(i), base.value) : null;
     const view = u ? { ...base, unit: u.unit, shown: u.shown } : base;
     const warning = M.diagnostics.find(d => d.line === i && d.severity === 'warning');
     const marked = warning ? { ...view, diag: warning } : view;
@@ -6357,7 +6411,7 @@ function cell(view) {
       if (view.unit) return val(view.shown, 'v') + ' <span class="u">' + esc(view.unit) + '</span>';
       return view.date ? '<span class="v" data-c="' + view.value + '">' + dayText(view.value) + '</span>' : val(view.value, 'v');
     case 'val':
-      return val(view.value, 'v');
+      return view.unit ? val(view.shown, 'v') + ' <span class="u">' + esc(view.unit) + '</span>' : val(view.value, 'v');
     case 'table':
       return quiet('table · ' + view.names.join(', ') + ' · ' + view.rows + (view.rows === 1 ? ' row' : ' rows'));
     case 'list':
@@ -6468,7 +6522,7 @@ function fixesHtml(M) {
 }
 
 const withUnit = (M, slot, value) => {
-  const u = slot >= 0 ? unitFor(M, slot, value) : null;
+  const u = slot === undefined ? null : unitFor(M, slot, value);
   return u ? fmt(u.shown) + ' ' + esc(u.unit) : fmt(value);
 };
 
@@ -6502,7 +6556,7 @@ function verdict(M, SOL, pv, plot) {
   const tr = n && ['solved', 'optimal', 'infeasible', 'unbounded'].includes(st) ? TRUST[S.trust] : null;
   let verdictHtml = '<div class="vh"><span class="bs"><span class="badge ' + (good ? 'g' : (st === 'infeasible' && !stop) || st === 'false' ? 'b' : 'w') + '">' + (st === 'calc' ? 'arithmetic' : stop ? 'stopped' : st) + '</span>' + (tr ? '<span class="badge ' + (S.trust === 'unproven' ? 'w' : 'g') + '">' + tr[0] + '</span>' : '') + '</span><span class="ms">' + (S.ms < 1 ? '<1' : Math.round(S.ms)) + ' ms</span></div><h2>' + (st === 'optimal' ? (S.attained === false ? (M.obj.sign < 0 ? 'Supremum' : 'Infimum') : M.obj.sign < 0 ? 'Maximum' : 'Minimum') : H[0]) + '</h2><p class="sub">' + (st === 'optimal' && !M.cons.length ? '' : H[1] + ' ') + (tr ? tr[1] : '') + '</p>';
   if (st === 'optimal') verdictHtml += '<div class="big"><span>' + esc(M.obj.label) + '</span><b>' + fmt(S.f) + '</b></div>';
-  if (st === 'calc') { const i = M.out.map(r => r.k === 'def' || r.k === 'val').lastIndexOf(true); if (i >= 0) { const r = M.out[i]; verdictHtml += '<div class="big"><span>' + (r.k === 'def' ? esc(M.names[r.slot]) : 'line ' + (i + 1)) + '</span><b>' + (lineViews(M, S)[i].date ? dayText(r.k === 'def' ? S.E[r.slot] : r.f(S.E)) : withUnit(M, r.k === 'def' ? r.slot : -1, r.k === 'def' ? S.E[r.slot] : r.f(S.E))) + '</b></div>'; } }
+  if (st === 'calc') { const i = M.out.map(r => r.k === 'def' || r.k === 'val').lastIndexOf(true); if (i >= 0) { const r = M.out[i]; verdictHtml += '<div class="big"><span>' + (r.k === 'def' ? esc(M.names[r.slot]) : 'line ' + (i + 1)) + '</span><b>' + (lineViews(M, S)[i].date ? dayText(r.k === 'def' ? S.E[r.slot] : r.f(S.E)) : withUnit(M, r.k === 'def' ? r.slot : M.units && M.units.val.has(i) ? M.units.val.get(i) : undefined, r.k === 'def' ? S.E[r.slot] : r.f(S.E))) + '</b></div>'; } }
   if (n && st !== 'ask' && !stop) verdictHtml += '<ul class="ans">' + M.unk.slice(0, Math.min(14, n)).map((s, i) => '<li><button class="arow' + (i === Math.min(pv, n - 1) && n > 1 && st !== 'free' ? ' on' : '') + '" data-v="' + i + '"><span>' + esc(M.names[s]) + '</span><b>' + (st === 'free' ? '?' : (good ? '' : '≈ ') + withUnit(M, s, S.x[i])) + (S.ranges && !S.unique ? '<small>' + fmt(S.ranges[i][0]) + ' to ' + fmt(S.ranges[i][1]) + '</small>' : '') + '</b></button></li>').join('') + '</ul>';
   if (S.alts.length) verdictHtml += '<div class="alts"><span class="cap">Also works</span>' + S.alts.map(a => '<span class="chip2">' + M.unk.slice(0, n).map((s, i) => esc(M.names[s]) + ' = ' + fmt(a.x[i])).join(', ') + '</span>').join('') + '</div>';
   if (!stop) verdictHtml += plotHtml(plot, M);

@@ -9,7 +9,7 @@ import { Q } from '../num/rational.js';
 import { children, resolveNames, walk } from '../parse/ast.js';
 import { unitPositions, unitKey, applyUnits } from './unit-scan.js';
 import { checkUnits, literalUnit } from './unit-check.js';
-import { unitEntry } from './units.js';
+import { unitEntry, unitSymbols, dimEqual, formatDim, parseUnit } from './units.js';
 import { compileFloat } from '../eval/float.js';
 import { affine, affineExact } from '../eval/affine.js';
 import { quadExact } from '../eval/quad.js';
@@ -62,6 +62,10 @@ function compile(tokens, S, line, known) {
     if (e instanceof ParseError) touch(tokens, e.consumed, S);
     throw e;
   }
+  if (ast.display) {
+    const got = parseUnit(ast.display.unit);
+    if (!got.ok) throw new ParseError('E_UNIT_UNKNOWN', ast.display.s, { u: got.unit || ast.display.unit });
+  }
   if (known.units && known.units.size) ast = applyUnits(ast, known.units);
   const bad = firstCall(ast, key => !known(key));
   if (bad) throw new ParseError('E_UNKNOWN_FUNCTION', bad.a.s, { name: bad.a.raw });
@@ -72,7 +76,7 @@ function compile(tokens, S, line, known) {
     ids.add(slot);
     return { t: 'var', s: n.s, line, slot };
   });
-  return { f: compileFloat(tree), ids, ast: tree };
+  return { f: compileFloat(tree), ids, ast: ast.display ? { ...tree, display: ast.display } : tree };
 }
 
 const expanded = p => ({ tokens: p.tokens && expandPhrases(p.tokens), expr: p.expr && expandPhrases(p.expr), rel: p.rel && expandPhrases(p.rel), guess: p.guess && expandPhrases(p.guess) });
@@ -217,6 +221,10 @@ function core(text, hints) {
       const w = nearest(e.args.name, functionNames());
       return w ? reads(i, fix('Use ' + w, i, a, b, w)) : null;
     }
+    if (e.code === 'E_UNIT_UNKNOWN') {
+      const w = nearest(e.args.u, unitSymbols());
+      return w ? reads(i, fix('Use ' + w, i, a, b, w)) : null;
+    }
     if (e.code === 'E_TOLERANCE_TWICE' || e.code === 'E_BUDGET_TWICE') return fix('Delete line', i, 0, line.length, '');
     if (e.code === 'E_UNFINISHED') {
       const t = trailingOperator(line, codeEnd(line));
@@ -352,7 +360,10 @@ function core(text, hints) {
     note(diag('I_UNIT_READ', u.line, u.s[0], u.s[1], { u: u.raw, name: e.name, num }, first.lead ? fix('Write ' + num + ' * ' + u.raw, u.line, first.lead.s[0], u.s[1], num + ' * ' + u.raw) : null));
   }
   for (const u of facts.shadow) note(diag('W_UNIT_SHADOWED', u.name.line, u.name.s[0], u.name.s[1], { u: u.name.raw }));
-  const found = checkUnits({ defs, cons, obj, unk });
+  const valSlots = new Map();
+  out.forEach((r, k) => { if (r && r.k === 'val' && r.ast) valSlots.set(k, -1000 - k); });
+  const withVals = new Map([...defs, ...[...valSlots].map(([k, slot]) => [slot, { ast: out[k].ast, line: k }])]);
+  const found = checkUnits({ defs: withVals, cons, obj, unk });
   let units = null;
   if (found && found.error) {
     const f = found.error;
@@ -362,7 +373,17 @@ function core(text, hints) {
     note(d);
     out[f.line] = errorRow(d);
   } else if (found) {
-    units = { dims: found.dims, lit: new Map([...defs].map(([slot, d]) => [slot, literalUnit(d.ast)])) };
+    units = { dims: found.dims, lit: new Map([...withVals].map(([slot, d]) => [slot, d.ast.display ? d.ast.display.unit : literalUnit(d.ast)])), val: valSlots };
+    for (const [slot, d] of withVals) {
+      if (!d.ast.display) continue;
+      const have = found.dims.get(slot), want = parseUnit(d.ast.display.unit).dim;
+      if (have && dimEqual(have, want)) continue;
+      const e = diag('E_UNIT_MISMATCH', d.line, 0, codeEnd(lines[d.line]), { a: have ? formatDim(have) : '', b: d.ast.display.unit });
+      note(e);
+      out[d.line] = errorRow(e);
+      units = null;
+      break;
+    }
   }
   let firstDate = null;
   const spot = n => { if (n.t === 'num' && n.date && (!firstDate || n.line < firstDate.line || (n.line === firstDate.line && n.s[0] < firstDate.s[0]))) firstDate = n; };

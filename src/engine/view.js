@@ -88,7 +88,7 @@ export function lineViews(M, R) {
   }
   return M.out.map((row, i) => {
     const base = lineView(M, R, row, i, good);
-    const u = base.k === 'def' ? unitFor(M, row.slot, base.value) : null;
+    const u = base.k === 'def' ? unitFor(M, row.slot, base.value) : base.k === 'val' && M.units && M.units.val.has(i) ? unitFor(M, M.units.val.get(i), base.value) : null;
     const view = u ? { ...base, unit: u.unit, shown: u.shown } : base;
     const warning = M.diagnostics.find(d => d.line === i && d.severity === 'warning');
     const marked = warning ? { ...view, diag: warning } : view;

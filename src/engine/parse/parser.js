@@ -13,7 +13,7 @@ export class ParseError extends Error {
   }
 }
 
-export function parse(tokens, line = 0) {
+function parseTokens(tokens, line = 0) {
   let p = 0;
   const end = tokens.length ? tokens[tokens.length - 1].to : 0;
   const op = (k, v) => k && k.t === 'op' && k.v === v;
@@ -127,5 +127,25 @@ export function parse(tokens, line = 0) {
   } catch (e) {
     if (e instanceof ParseError) e.consumed = p;
     throw e;
+  }
+}
+
+export function parse(tokens, line = 0) {
+  try {
+    return parseTokens(tokens, line);
+  } catch (e) {
+    if (!(e instanceof ParseError)) throw e;
+    let t = -1;
+    for (let k = tokens.length - 2; k > 0; k--) if (tokens[k].t === 'name' && tokens[k].text.toLowerCase() === 'to') { t = k; break; }
+    if (t < 0) throw e;
+    const rest = tokens.slice(t + 1);
+    if (rest[0].t !== 'name' || !rest.every(k => k.t === 'name' || k.t === 'num' || (k.t === 'op' && ['*', '/', '^'].includes(k.v)))) throw e;
+    let out;
+    try {
+      out = parseTokens(tokens.slice(0, t), line);
+    } catch {
+      throw e;
+    }
+    return { ...out, display: { unit: rest.map(k => (k.t === 'op' ? k.v : k.raw)).join(''), s: [rest[0].from, rest[rest.length - 1].to] } };
   }
 }

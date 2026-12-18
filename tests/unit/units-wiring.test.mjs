@@ -73,3 +73,34 @@ test('the first unit read is announced once with its own fix', () => {
 test('sheets without units carry no unit data', () => {
   eq(build('a = 2\nb = a * 3').units, null);
 });
+
+test('a unit after a number binds to that number before a division', () => {
+  eq(shown('v = 10 m / 2 s'), [[5, 'm/s']]);
+  eq(shown('a = 12 kg / 3 kg'), [4]);
+  eq(shown('v = 60 km / 2 h')[0][0].toFixed(4), '8.3333');
+  eq(shown('v = 10 m / 2 s * 3'), [[15, 'm/s']]);
+  eq(shown('w = 6 kg / 2 kg / 3'), [1]);
+  eq(shown('v = (10 m) / (2 s)'), [[5, 'm/s']]);
+});
+
+test('a bare expression line prints its unit', () => {
+  eq(shown('5 kg + 300 g'), [[5.3, 'kg']]);
+  eq(shown('3 m * 2'), [[6, 'm']]);
+  eq(shown('x = 4\nx * 2'), [4, 8]);
+});
+
+test('to converts the display, plain and compound units', () => {
+  eq(shown('d = 5 km to m'), [[5000, 'm']]);
+  eq(shown('t = 90 min to h'), [[1.5, 'h']]);
+  eq(shown('x = 3 h\ny = x to min'), [[3, 'h'], [180, 'min']]);
+  eq(shown('v = 36 km/h to m/s'), [[10, 'm/s']]);
+  eq(shown('to = 4\nz = to * 2'), [4, 8]);
+});
+
+test('to with an unknown unit or another dimension is an error on its line', () => {
+  eq(first('d = 5 km to xyz', 'E_UNIT_UNKNOWN').message, 'Unknown unit xyz');
+  eq(first('d = 5 km to xyz', 'E_UNIT_UNKNOWN').fix, null);
+  eq(first('d = 5 km to inchs', 'E_UNIT_UNKNOWN').fix.insert, 'inch');
+  eq(first('d = 5 kg to m', 'E_UNIT_MISMATCH').message, 'Cannot combine kg and m');
+  eq(build('d = 5 to m').err, 0);
+});
