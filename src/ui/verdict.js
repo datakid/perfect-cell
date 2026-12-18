@@ -40,6 +40,20 @@ const withUnit = (M, slot, value) => {
   return u ? fmt(u.shown) + ' ' + esc(u.unit) : fmt(value);
 };
 
+const PROVEN = new Set(['exact', 'enclosed']);
+const NUMERIC = /^(augmented Lagrangian|Levenberg)/;
+
+function honest(M, S, notes) {
+  let out = notes;
+  if (PROVEN.has(S.trust)) out = out.filter(t => t.code !== 'N_STARTS_AGREE');
+  if (out.some(t => t.code === 'N_TOL_OVERRIDES_EXACT')) out = out.filter(t => t.code !== 'N_UNIQUE' && t.code !== 'N_MANY');
+  const fromSets = M.setInts && M.setInts.length && M.ints.every(s => M.setInts.includes(s));
+  if (fromSets) out = out.map(t => (t.code === 'N_WHOLE_PROVEN' ? { ...t, text: t.text.replace('Whole numbers proven', 'Set values proven') } : t.code === 'N_WHOLE_CUT' ? { ...t, text: t.text.replace('A better whole-number answer', 'A better set value') } : t));
+  return out;
+}
+
+const methodLine = S => (PROVEN.has(S.trust) && NUMERIC.test(S.method) ? 'exact check of the optimality conditions (KKT)' : S.method);
+
 const INFO_ORDER = ['I_STRICT_INTEGER', 'I_DATE_READ', 'I_AUTO_FREE', 'I_CYCLE_AS_EQUATION'];
 
 function infoNotes(M) {
@@ -75,7 +89,7 @@ export function verdict(M, SOL, pv, plot) {
   if (S.alts.length) verdictHtml += '<div class="alts"><span class="cap">Also works</span>' + S.alts.map(a => '<span class="chip2">' + M.unk.slice(0, n).map((s, i) => esc(M.names[s]) + ' = ' + fmt(a.x[i])).join(', ') + '</span>').join('') + '</div>';
   if (!stop) verdictHtml += plotHtml(plot, M);
   if (S.sensitivity) verdictHtml += '<div class="worth"><span class="cap">What a rule is worth</span><ul class="notes">' + S.sensitivity.rules.map(r => '<li>' + esc(r.sentence) + '</li>').join('') + '</ul>' + (S.sensitivity.inputs.length ? '<span class="cap">How far an input can move, about</span><ul class="notes">' + S.sensitivity.inputs.map(r => '<li>' + esc(r.sentence) + '</li>').join('') + '</ul>' : '') + '</div>';
-  const notes = [...S.notes, ...infoNotes(M).map(text => ({ text }))];
+  const notes = honest(M, S, [...S.notes, ...infoNotes(M).map(text => ({ text }))]);
   if (notes.length) verdictHtml += '<ul class="notes">' + notes.map(t => '<li' + (t.code === 'N_CONFLICT' ? ' class="why"' : '') + '>' + esc(t.text === undefined ? t : t.text) + '</li>').join('') + '</ul>';
   if (S.conflict && S.conflict.fix) {
     const f = S.conflict.fix;
@@ -83,7 +97,7 @@ export function verdict(M, SOL, pv, plot) {
   }
   verdictHtml += fixesHtml(M);
   const userRules = M.cons.filter(c => !c.gen).length;
-  if (S.method) verdictHtml += '<div class="stat">' + n + ' unknown' + (n === 1 ? '' : 's') + ' · ' + userRules + ' rule' + (userRules === 1 ? '' : 's') + ' · ' + S.runs + ' run' + (S.runs === 1 ? '' : 's') + ' · miss ' + S.resid.toExponential(1) + '<br>' + S.method + '</div>';
+  if (S.method) verdictHtml += '<div class="stat">' + n + ' unknown' + (n === 1 ? '' : 's') + ' · ' + userRules + ' rule' + (userRules === 1 ? '' : 's') + ' · ' + S.runs + ' run' + (S.runs === 1 ? '' : 's') + ' · miss ' + S.resid.toExponential(1) + '<br>' + methodLine(S) + '</div>';
   const vb = $('vbody'), key = st + [S.f, ...S.E].map(fmt);
   vb.classList.toggle('tick', key !== vkey); vkey = key; vb.innerHTML = verdictHtml; vb.dataset.t = tr ? S.trust : '';
 }
