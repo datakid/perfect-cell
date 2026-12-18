@@ -1,7 +1,7 @@
 import { $, esc } from './dom.js';
 import { fmt, dayText } from './format.js';
 import { lineViews, unitFor } from '../engine/view.js';
-import { NO_FIX } from '../engine/diagnostics.js';
+import { NO_FIX, UNFIXED_WHY } from '../engine/diagnostics.js';
 import { plotHtml } from './plot.js';
 
 const HEAD = {
@@ -25,7 +25,8 @@ export function fixHtml(d, M) {
     const edits = [f, ...(f.also || [])].map(x => ({ line: x.line, from: x.from, to: x.to, insert: x.insert, old: M.lines[x.line].slice(x.from, x.to) }));
     return '<button class="fix" data-edits="' + esc(JSON.stringify(edits)) + '">' + esc(f.label) + '</button>';
   }
-  return '<div class="nofix">No automatic fix: ' + esc(NO_FIX[d.code] || 'more than one repair reads correctly, so the choice is yours.') + '</div>';
+  const why = NO_FIX[d.code] || UNFIXED_WHY[d.code];
+  return why ? '<div class="nofix">No automatic fix: ' + esc(why) + '</div>' : '';
 }
 
 function fixesHtml(M) {

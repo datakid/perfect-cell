@@ -446,7 +446,23 @@ function nearestLimit(raw, low, high, lowText, highText) {
   if (raw.trim() === '' || !Number.isFinite(v)) return null;
   return v > high ? highText : v < low ? lowText : null;
 }
-return { CODES, FIXES, NO_FIX, diag, errorRow, fix, byChanging, distance, nearest, functionNames, trailingOperator, extraArguments, withoutGap, reversedRange, nearestLimit };
+
+const UNFIXED_WHY = {
+  E_UNIT_UNKNOWN: 'No unit symbol is close to this one.',
+  E_UNIT_MISMATCH: 'Either side could be the wrong one.',
+  E_UNEXPECTED_TOKEN: 'Deleting the token would not leave a line that reads.',
+  E_UNFINISHED: 'It needs a value that cannot be guessed.',
+  E_EXTRA_PAREN: 'Deleting it would not leave a line that reads.',
+  E_UNKNOWN_FUNCTION: 'No function name is close to this one.',
+  E_FUNCTION_ARITY: 'Too few arguments need a value that cannot be guessed.',
+  E_RESERVED_WORD: 'Renaming it would not leave a sheet that reads.',
+  E_BAD_NUMBER: 'There is more than one way to repair this number.',
+  E_UNKNOWN_CHAR: 'Deleting the character would not leave a line that reads.',
+  E_RANGE_BAD: 'The range needs a choice of size or ends.',
+  E_TOLERANCE_RANGE: 'The value is not a number.',
+  E_BUDGET_RANGE: 'The value is not a number.'
+};
+return { CODES, FIXES, NO_FIX, diag, errorRow, fix, byChanging, distance, nearest, functionNames, trailingOperator, extraArguments, withoutGap, reversedRange, nearestLimit, UNFIXED_WHY };
 })();
 const __m_engine_parse_phrases = (() => {
 'use strict';
@@ -6489,7 +6505,7 @@ const __m_ui_verdict = (() => {
 const { $, esc } = __m_ui_dom;
 const { fmt, dayText } = __m_ui_format;
 const { lineViews, unitFor } = __m_engine_view;
-const { NO_FIX } = __m_engine_diagnostics;
+const { NO_FIX, UNFIXED_WHY } = __m_engine_diagnostics;
 const { plotHtml } = __m_ui_plot;
 const HEAD = {
   empty: ['Empty', 'One statement per line.'],
@@ -6512,7 +6528,8 @@ function fixHtml(d, M) {
     const edits = [f, ...(f.also || [])].map(x => ({ line: x.line, from: x.from, to: x.to, insert: x.insert, old: M.lines[x.line].slice(x.from, x.to) }));
     return '<button class="fix" data-edits="' + esc(JSON.stringify(edits)) + '">' + esc(f.label) + '</button>';
   }
-  return '<div class="nofix">No automatic fix: ' + esc(NO_FIX[d.code] || 'more than one repair reads correctly, so the choice is yours.') + '</div>';
+  const why = NO_FIX[d.code] || UNFIXED_WHY[d.code];
+  return why ? '<div class="nofix">No automatic fix: ' + esc(why) + '</div>' : '';
 }
 
 function fixesHtml(M) {

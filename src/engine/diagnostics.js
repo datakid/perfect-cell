@@ -170,3 +170,19 @@ export function nearestLimit(raw, low, high, lowText, highText) {
   if (raw.trim() === '' || !Number.isFinite(v)) return null;
   return v > high ? highText : v < low ? lowText : null;
 }
+
+export const UNFIXED_WHY = {
+  E_UNIT_UNKNOWN: 'No unit symbol is close to this one.',
+  E_UNIT_MISMATCH: 'Either side could be the wrong one.',
+  E_UNEXPECTED_TOKEN: 'Deleting the token would not leave a line that reads.',
+  E_UNFINISHED: 'It needs a value that cannot be guessed.',
+  E_EXTRA_PAREN: 'Deleting it would not leave a line that reads.',
+  E_UNKNOWN_FUNCTION: 'No function name is close to this one.',
+  E_FUNCTION_ARITY: 'Too few arguments need a value that cannot be guessed.',
+  E_RESERVED_WORD: 'Renaming it would not leave a sheet that reads.',
+  E_BAD_NUMBER: 'There is more than one way to repair this number.',
+  E_UNKNOWN_CHAR: 'Deleting the character would not leave a line that reads.',
+  E_RANGE_BAD: 'The range needs a choice of size or ends.',
+  E_TOLERANCE_RANGE: 'The value is not a number.',
+  E_BUDGET_RANGE: 'The value is not a number.'
+};
