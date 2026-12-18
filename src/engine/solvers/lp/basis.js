@@ -1,12 +1,17 @@
 import { Q } from '../../num/rational.js';
-import { verifyOptimal, verifyUnbounded, verifyInfeasible } from './exact.js';
+import { verifyOptimal, verifyUnbounded, verifyInfeasible, BIT_CAP } from './exact.js';
 
 const ZERO = Q.from(0);
+const LIMIT = 1n << BigInt(BIT_CAP);
+
+const small = q => q.n < LIMIT && q.n > -LIMIT && q.d < LIMIT;
+
+const fit = q => { if (!small(q)) throw new RangeError('bits'); return q; };
 
 function sparse(rows) {
   return rows.map(r => {
     const m = new Map();
-    r.forEach((v, j) => { if (!Q.isZero(v)) m.set(j, v); });
+    r.forEach((v, j) => { if (!Q.isZero(v)) m.set(j, fit(v)); });
     return m;
   });
 }
@@ -14,7 +19,7 @@ function sparse(rows) {
 export function solveSquare(matrix, rhs, step = () => {}) {
   const k = rhs.length;
   const rows = sparse(matrix);
-  const b = rhs.slice();
+  const b = rhs.map(fit);
   const colRows = Array.from({ length: k }, () => new Set());
   rows.forEach((r, i) => { for (const j of r.keys()) colRows[j].add(i); });
   const live = new Set(rows.keys());
@@ -39,11 +44,11 @@ export function solveSquare(matrix, rhs, step = () => {}) {
       const r = rows[i];
       const f = Q.div(r.get(c), pv);
       for (const [j, v] of prow) {
-        const next = Q.sub(r.get(j) ?? ZERO, Q.mul(f, v));
+        const next = fit(Q.sub(r.get(j) ?? ZERO, Q.mul(f, v)));
         if (Q.isZero(next)) { if (r.delete(j)) colRows[j].delete(i); }
         else { if (!r.has(j)) colRows[j].add(i); r.set(j, next); }
       }
-      b[i] = Q.sub(b[i], Q.mul(f, b[p]));
+      b[i] = fit(Q.sub(b[i], Q.mul(f, b[p])));
       step();
     }
     pivots.push([p, c]);

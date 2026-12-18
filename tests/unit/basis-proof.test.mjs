@@ -206,9 +206,17 @@ test('a ray that points the wrong way or a Farkas vector with the wrong sign is 
   eq(verifyFarkas(PI, { ...ri.basis, art: ri.basis.art.map(a => ({ ...a, sign: 0 })) }), null);
 });
 
-test('a huge coefficient on a binding rule does not stop the sparse exact check', () => {
+test('a coefficient past 4096 bits on a binding rule stops the sparse check with the bits note, quickly', () => {
+  const t0 = performance.now();
   const R = run(generate({ n: 40, m: 90, extra: 'a2 + a3 <= 1.000001^250' }));
-  eq([R.status, R.trust, codes(R).filter(c => /EXACT/.test(c))], ['optimal', 'exact', []]);
+  ok(performance.now() - t0 < 2000, String(performance.now() - t0));
+  eq([R.status, R.trust, codes(R).filter(c => /EXACT/.test(c))], ['optimal', 'verified', ['N_EXACT_BITS']]);
+  const negative = run(generate({ n: 40, m: 90, extra: '-1*a2 - 1*a3 >= -1.000001^250' }));
+  eq([negative.trust, codes(negative).filter(c => /EXACT/.test(c))], ['verified', ['N_EXACT_BITS']]);
+  const grown = run(generate({ n: 40, m: 90, extra: '1.000001^150*a2 + a3 = 1\na2 + 1.000001^150*a3 = 1' }));
+  eq([grown.trust, codes(grown).filter(c => /EXACT/.test(c))], ['verified', ['N_EXACT_BITS']]);
+  const small = run(generate({ n: 40, m: 90, extra: 'a2 + a3 <= 1.0001^25' }));
+  eq([small.status, small.trust, codes(small).filter(c => /EXACT/.test(c))], ['optimal', 'exact', []]);
 });
 
 test('the whole-number exact search says it stopped on its leaf limit, and keeps its notes apart from the bits note', () => {
