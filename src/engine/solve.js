@@ -5,7 +5,7 @@ import { EXP } from './constants.js';
 import { linear, simplex } from './solvers/lp/tableau.js';
 import { milp } from './solvers/milp.js';
 import { meterWork, Budget } from './budget.js';
-import { exactProblem, exactQuadratic, solveExact, certificateOf, proveWhole } from './solvers/lp/exact.js';
+import { exactProblem, exactQuadratic, solveGuided, certificateOf, proveWhole } from './solvers/lp/exact.js';
 import { solveQP } from './solvers/qp.js';
 import { numericPath } from './solvers/numeric-path.js';
 import { settleStrict } from './solvers/strict.js';
@@ -43,7 +43,7 @@ function exactProof(M, out, nodes) {
   try {
     if (M.ints.length) return { problem, certificate: proveWhole(problem, M.ints, out.status === 'infeasible' ? null : out.x, new Budget(WHOLE_WORK)) };
     const budget = new Budget(EXACT_WORK);
-    const result = solveExact(problem, budget);
+    const result = solveGuided(problem, budget);
     if (result.reason === 'bits') out.notes.push(note('N_EXACT_BITS', 'Numbers grew too large for the exact check, so this answer is verified, not proven exact.'));
     return { problem, result, certificate: certificateOf(problem, result) };
   } catch (e) {
