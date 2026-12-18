@@ -12,10 +12,16 @@ const f64 = new Float64Array(1);
 const u64 = new BigUint64Array(f64.buffer);
 
 const abs = x => (x < ZERO ? -x : x);
+const SAFE_LIMIT = 9007199254740992n;
 
 export function bitLength(x) {
   const m = abs(x);
   if (m === ZERO) return 0;
+  if (m < SAFE_LIMIT) {
+    const n = Number(m);
+    const high = Math.floor(n / 4294967296);
+    return high > 0 ? 64 - Math.clz32(high) : 32 - Math.clz32(n);
+  }
   const hex = m.toString(16);
   return (hex.length - 1) * 4 + (32 - Math.clz32(parseInt(hex[0], 16)));
 }
