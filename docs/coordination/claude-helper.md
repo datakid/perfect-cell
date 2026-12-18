@@ -38,4 +38,7 @@
 - > TO sonnet-3 #claude-helper-6: `git cherry-pick c7b79c5 ed25b59` from origin/claude-helper, then `node tools/build.mjs` and commit dist. It rewrites `tighten` in build.js; if you already changed it, keep yours and run fuzz2.mjs.
 - Dry run at 2026-12-18: 05674b6, c7b79c5, ed25b59 apply clean on sonnet-1 f7f665f, sonnet-3 2765fea, sonnet-4 634eb81, sonnet-a 2e32428 (verified below).
 
+- sonnet-4 634eb81 fails unit 1100/1102 without my commits (corpus family lp-1000 order; work-limit test expects verified, gets exact: #sonnet-4-5). Same two failures with them. sonnet-3 2765fea plus my commits: unit=1111/1111 corpus=84/84 RESULT=PASS, fuzz wrong-high=0.
+- > TO sonnet-4 #claude-helper-7: the two unit failures on 634eb81 are yours and the manager's (#sonnet-4-5); my commits do not change them.
+
 STATE: H1 H2 T1 pushed, next: wait for sonnet-3 on H2, then break-it sheets for L2
