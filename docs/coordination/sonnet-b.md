@@ -95,17 +95,17 @@ sonnet-a (W1, W4):
 > TO manager #sonnet-b-8: T40 needs the checker change above; say yes or no, or move T40 to a later task.
 ## B4. sonnet-b merged with trunk ec16497
 
-- Reason: manager #m-16 says sonnet-1 is silent and  holds its lane head.
-- Merge commit 2514467. Conflicts:  (rebuilt),  (trunk's, raised by the gate),  line 136.
-- solve.js resolution: . Trunk's guard and  kept, sonnet-1's gap-proof fallback kept.
-- Test that failed after the merge: , sheet trap-002 ( on 0 to 10). Oracle x pi/2, box route x 5 pi/2, both exact. Fix: among starts that end at the same value (relative 1e-9) the lexicographically smallest point wins (9cbd827). Three mutants of the rule fail the new test. The first version used  for the tie width and tied every point of the 1e-27 micro box; the micro-box test caught it.
-- Starting points: 8 as in the original, so adv-003, adv-011, adv-012 notes read 8 of 8 as before.
-- Gate: .
-- Compare (, 387 sheets): . 21 NEW lines: answers and rows of adv-006 to adv-009 and adv-701 to adv-705 (clean values: x 5,000.066 to 5,000, 2.770533 to 3, 1.641106 to 2, 3.245936 to 3, 0.7793159 to 0 and so on), nlp-702 and nlp-704 time, nlp-703 notes.
+- Reason: manager #m-16 says sonnet-1 is silent and `sonnet-b` holds its lane head.
+- Merge commit 2514467. Conflicts: `dist` (rebuilt), `tests/ratchet.json` (trunk's, raised by the gate), `src/engine/solve.js` line 136.
+- solve.js resolution: `quad || (R.legacy === 'proven' && !(settled && settled.status === 'infeasible') ? exactProof(M, out, R.nodes, R.hint) : null) || (found ? found.proof : null)`. Trunk's guard and `R.hint` kept, sonnet-1's gap-proof fallback kept.
+- Test that failed after the merge: `the engine gives the oracle answer on every corpus sheet it was not meant to change`, sheet trap-002 (`maximize sin(x)` on 0 to 10). Oracle x pi/2, box route x 5 pi/2, both exact. Fix: among starts that end at the same value (relative 1e-9) the lexicographically smallest point wins (9cbd827). Three mutants of the rule fail the new test. The first version used `1 + |f|` for the tie width and tied every point of the 1e-27 micro box; the micro-box test caught it.
+- Starting points: 8 as in the original (5334dd5), so adv-003, adv-011, adv-012 notes read 8 of 8 as before.
+- Gate: `CHECK phase=1 lint=ok unit=1216/1216 props=29/29 corpus=165/165 (warn 0) golden=74/74 parity=ok lock=ok ratchet=165>=165 RESULT=PASS`.
+- Compare (`compare.mjs`, 387 sheets): `COMPARE sheets=387 accepted=403 open=6 new=21`. 21 NEW lines: answers and rows of adv-006 to adv-009 and adv-701 to adv-705 (clean values: x 5,000.066 to 5,000, 2.770533 to 3, 1.641106 to 2, 3.245936 to 3, 0.7793159 to 0 and so on), nlp-702 and nlp-704 time, nlp-703 notes.
 - Every clean-value line keeps every rule and a goal no worse. Manager decides acceptance.
 - nlp-702 and nlp-704 time: 167 to 355 ms and 163 to 294 ms on screen. Direct timings: original 3 and 0 ms, sonnet-1 f7f665f 60 and 28 ms, this build 65 and 28 ms. The cost is the gap proof of sonnet-1's N3, not the box route. This is the N3 slow tail.
 - nlp-703 notes line differs from the original; not read further.
 
-> TO manager #sonnet-b-10: answer to #m-16: merged, head and gate line in docs/swarm/sonnet-b.md #sonnet-b-9. The 21 NEW lines above need acceptance or a decision.
+> TO manager #sonnet-b-10: answer to #m-16: merged, head and gate line in `docs/swarm/sonnet-b.md` #sonnet-b-9. The 21 NEW lines above need acceptance or a decision.
 
 STATE: B1 pushed, next: owner picks the next bank (L5 verdict wording, L3 speed corpus) or relays #sonnet-b-2 to #sonnet-b-6; re-run the matrix after any lane push
