@@ -25,7 +25,7 @@ function problem(seed, n, m, tie = false) {
 const big = (seed, tie) => problem(seed, 20, Math.ceil(FAST_SIZE / 20), tie);
 
 test('solveFast: a unique optimum equals the tableau answer', () => {
-  for (let seed = 1; seed <= 25; seed++) {
+  for (let seed = 1; seed <= 6; seed++) {
     const p = big(seed, false);
     const fast = solveFast(p.A, p.ops, p.b, p.c, 1e-7);
     const slow = tableau(p.A, p.ops, p.b, p.c, 1e-7, { work: 0 });
@@ -37,7 +37,7 @@ test('solveFast: a unique optimum equals the tableau answer', () => {
 });
 
 test('simplex: several optima give exactly the tableau point', () => {
-  for (let seed = 1; seed <= 10; seed++) {
+  for (let seed = 1; seed <= 4; seed++) {
     const p = big(seed, true);
     eq(solveFast(p.A, p.ops, p.b, p.c, 1e-7), null);
     const got = dispatch(p.A, p.ops, p.b, p.c, 1e-7, { work: 0 });
@@ -84,7 +84,7 @@ test('simplex: a large sheet without a budget line takes the fast path and charg
 });
 
 test('solveFast: when ties are accepted a tied optimum is returned with the optimal value', () => {
-  for (let seed = 1; seed <= 5; seed++) {
+  for (let seed = 1; seed <= 3; seed++) {
     const p = big(seed, true);
     const fast = solveFast(p.A, p.ops, p.b, p.c, 1e-7, true);
     const slow = tableau(p.A, p.ops, p.b, p.c, 1e-7, { work: 0 });

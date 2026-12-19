@@ -2,7 +2,7 @@ import { simplex as tableau } from './tableau.js';
 import { solveLP } from './interface.js';
 import { Budget } from '../../budget.js';
 
-export const FAST_SIZE = 3000;
+export const FAST_SIZE = 30000;
 export const TIE_SIZE = 100000;
 const FAST_WORK = 4e9;
 const OPS = { '<': '<=', '>': '>=', '=': '=' };
@@ -16,6 +16,14 @@ function residual(A, ops, b, x) {
     worst = Math.max(worst, ops[i] === '=' ? Math.abs(d) : ops[i] === '<' ? d : -d);
   }
   return worst;
+}
+
+function hintOf(r, n, m) {
+  const basic = new Set(r.basis.head);
+  const tight = [];
+  for (let i = 0; i < m; i++) if (!basic.has(n + i)) tight.push(i);
+  const cols = r.basis.head.filter(h => h < n).sort((a, b) => a - b);
+  return tight.length === cols.length ? { tight, cols } : null;
 }
 
 function singleOptimum(r, ops, c) {
@@ -50,7 +58,7 @@ export function solveFast(A, ops, b, c, feas, tied = false) {
   const x = Array.from(r.x);
   const scale = 1 + Math.max(0, ...b.map(Math.abs));
   if (!x.every(Number.isFinite) || residual(A, ops, b, x) > Math.max(feas, 1e-9) * scale) return null;
-  return { status: 'optimal', x, f: r.f };
+  return { status: 'optimal', x, f: r.f, basis: hintOf(r, n, A.length) };
 }
 
 export function simplex(A, ops, b, c, feas = 1e-7, W = { work: 0 }) {

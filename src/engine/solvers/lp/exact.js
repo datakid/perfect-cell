@@ -1,11 +1,9 @@
 import { Q } from '../../num/rational.js';
 import { withBudget } from '../../budget.js';
-import { solveLP } from './interface.js';
 
 const ZERO = Q.from(0);
 const ONE = Q.from(1);
 export const BIT_CAP = 4096;
-const GUESS_WORK = 2e7;
 const BIT_LIMIT = 1n << BigInt(BIT_CAP);
 
 const eq = (a, b) => Q.cmp(a, b) === 0;
@@ -307,126 +305,6 @@ function searchPhases(p, budget) {
   return { ...none('optimal'), x, f: dot(p.c, x), y, d: z.slice(0, n), basis: S.basis() };
 }
 
-const wide = v => (v.n < 0n ? -v.n : v.n) >= BIT_LIMIT || v.d >= BIT_LIMIT;
-
-function solveSquare(M, rhs, budget, fit) {
-  const k = M.length;
-  const A = M.map((row, i) => [...row, rhs[i]]);
-  for (let col = 0; col < k; col++) {
-    if (budget.exhausted) return null;
-    let pivot = -1;
-    for (let i = col; i < k; i++) if (!Q.isZero(A[i][col]) && (pivot < 0 || Q.cmp(Q.abs(A[i][col]), Q.abs(A[pivot][col])) > 0)) pivot = i;
-    if (pivot < 0) return null;
-    [A[col], A[pivot]] = [A[pivot], A[col]];
-    const inv = Q.div(ONE, A[col][col]);
-    for (let j = col; j <= k; j++) if (!Q.isZero(A[col][j])) A[col][j] = fit(Q.mul(A[col][j], inv));
-    for (let i = 0; i < k; i++) {
-      if (i === col || Q.isZero(A[i][col])) continue;
-      const f = A[i][col];
-      for (let j = col; j <= k; j++) if (!Q.isZero(A[col][j])) A[i][j] = fit(Q.sub(A[i][j], Q.mul(f, A[col][j])));
-    }
-  }
-  return A.map(row => row[k]);
-}
-
-function verifyBasis(p, guess, budget) {
-  const { n } = p;
-  const m = p.rows.length;
-  const base = n + m;
-  const { head, atUpper } = guess;
-  if (!Array.isArray(head) || head.length !== m) return null;
-  if (head.some(h => !Number.isInteger(h) || h < 0 || h >= base)) return null;
-  const lo = [...p.lo, ...p.rows.map(r => slackBounds(r.op).lo)];
-  const hi = [...p.hi, ...p.rows.map(r => slackBounds(r.op).hi)];
-  const basic = new Set(head);
-  let over = false;
-  const fit = q => {
-    if (wide(q)) over = true;
-    return q;
-  };
-  const upper = Array.from({ length: base }, (_, j) => {
-    if (basic.has(j) || (lo[j] === null && hi[j] === null)) return false;
-    return hi[j] !== null && (lo[j] === null || Boolean(atUpper && atUpper[j]));
-  });
-  const cols = head.filter(h => h < n).sort((a, b) => a - b);
-  const tight = [];
-  for (let i = 0; i < m; i++) if (!basic.has(n + i)) tight.push(i);
-  if (tight.length !== cols.length) return null;
-  const x = Array.from({ length: n }, (_, j) => (basic.has(j) ? ZERO : lo[j] === null && hi[j] === null ? ZERO : upper[j] ? hi[j] : lo[j]));
-  const rhs = tight.map(i => {
-    let v = p.rows[i].b;
-    for (let j = 0; j < n; j++) if (!basic.has(j) && !Q.isZero(x[j]) && !Q.isZero(p.rows[i].a[j])) v = fit(Q.sub(v, Q.mul(p.rows[i].a[j], x[j])));
-    return v;
-  });
-  const solved = solveSquare(tight.map(i => cols.map(j => p.rows[i].a[j])), rhs, budget, fit);
-  if (!solved) return null;
-  cols.forEach((j, s) => {
-    x[j] = solved[s];
-  });
-  const duals = solveSquare(cols.map(j => tight.map(i => p.rows[i].a[j])), cols.map(j => p.c[j]), budget, fit);
-  if (!duals) return null;
-  const y = Array(m).fill(ZERO);
-  tight.forEach((i, s) => {
-    y[i] = duals[s];
-  });
-  if (!verifyOptimal(p, x, y)) return null;
-  const d = Array.from({ length: n }, (_, j) => {
-    let v = p.c[j];
-    for (const i of tight) if (!Q.isZero(y[i]) && !Q.isZero(p.rows[i].a[j])) v = fit(Q.sub(v, Q.mul(y[i], p.rows[i].a[j])));
-    return v;
-  });
-  if (over) return { status: 'limit', reason: 'bits' };
-  if (!isUnique(p, basic, x, y, d)) return null;
-  return { ...none('optimal'), x, f: dot(p.c, x), y, d, basis: { head: head.slice(), atUpper: upper } };
-}
-
-function isUnique(p, basic, x, y, d) {
-  const { n } = p;
-  for (let j = 0; j < n; j++) {
-    const lo = p.lo[j];
-    const hi = p.hi[j];
-    if (basic.has(j)) {
-      if ((lo !== null && !lt(lo, x[j])) || (hi !== null && !lt(x[j], hi))) return false;
-    } else if (lo === null && hi === null) {
-      return false;
-    } else if (!(lo !== null && hi !== null && eq(lo, hi)) && Q.isZero(d[j])) {
-      return false;
-    }
-  }
-  return p.rows.every((r, i) => {
-    if (r.op === '=') return !basic.has(n + i);
-    const gap = Q.sub(r.b, dot(r.a, x));
-    return basic.has(n + i) ? (r.op === '<=' ? Q.sign(gap) > 0 : Q.sign(gap) < 0) : !Q.isZero(y[i]);
-  });
-}
-
-function degenerateDuals(p, r) {
-  const basic = new Set(r.basis.head);
-  let big = 0;
-  for (const v of r.y) big = Math.max(big, Math.abs(v));
-  return p.rows.some((row, i) => row.op !== '=' && !basic.has(p.n + i) && Math.abs(r.y[i]) <= 1e-9 * (1 + big));
-}
-
-function floatBasis(p, budget) {
-  if (p.rows.length === 0 || p.n === 0) return null;
-  const num = v => Q.toNumber(v);
-  try {
-    const r = solveLP({
-      core: 'revised',
-      n: p.n,
-      rows: p.rows.map(row => ({ a: Float64Array.from(row.a, num), op: row.op, b: num(row.b) })),
-      lo: Float64Array.from(p.lo, v => (v === null ? -Infinity : num(v))),
-      hi: Float64Array.from(p.hi, v => (v === null ? Infinity : num(v))),
-      c: Float64Array.from(p.c, num),
-      budget: budget.child(GUESS_WORK)
-    });
-    return r.status === 'optimal' && r.basis && !degenerateDuals(p, r) ? r.basis : null;
-  } catch (e) {
-    if (e instanceof RangeError || e instanceof TypeError) return null;
-    throw e;
-  }
-}
-
 export function solveExact(problem, budget) {
   if (!budget) throw new TypeError('solveExact: a budget is required');
   for (let j = 0; j < problem.n; j++) {
@@ -558,13 +436,4 @@ export function exactProblem(M) {
     if (e instanceof RangeError) return null;
     throw e;
   }
-}
-
-export function solveGuided(problem, budget, basis = null) {
-  if (!budget) throw new TypeError('solveGuided: a budget is required');
-  const fast = withBudget(budget, () => {
-    const guess = basis || floatBasis(problem, budget);
-    return guess && !budget.exhausted ? verifyBasis(problem, guess, budget) : null;
-  });
-  return fast || solveExact(problem, budget);
 }

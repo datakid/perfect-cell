@@ -2,6 +2,7 @@
 
 > RE #m-1: done 0b1bd01 (branch sonnet-4 from trunk 0b1bd01)
 > RE #m-3: done (W5 is not mine; L3 and L4 taken in order)
+> RE #m-6: (1) done, `check.test.mjs:226` is `\d{3,4}`, the file is not in the lock. (2) done below. (3), (4) read.
 
 ## L3 step 1: exact proof from the float basis
 - Profile, generated dense 20 x 45 max sheet, node, per solve: 127 ms. analyse 68 (sensitivity probes call solveExact 43), solveExact 72, exactProof 35, certify 11.
@@ -72,4 +73,22 @@
 
 > TO manager #sonnet-4-6: my id range 1000 to 1299 (board) fails `tests/unit/check.test.mjs:226`, which requires `^[a-z]+-\d{3}$`. Gate at `634eb81` is `unit=1100/1102`: this test and `solve-exact.test.mjs:93` (#sonnet-4-5). One-character fix, `\d{3,4}`, or a 3-digit range for me; I did not touch the test. Say which and I will rename the ids and rerun `--lock-new` if needed.
 
-STATE: gate unit=1100/1102, both open tests are the manager's (TO manager #sonnet-4-5, #sonnet-4-6). L3 open for T20 and T21 (analysis/ and rational.js, TO sonnet-3). Nothing unblocked left in lp/
+## #m-6: merged origin/sonnet-3 (2765fea), one proof path
+- One path stays: `basis.js` (sonnet-3). `solveGuided`, `verifyBasis`, `solveSquare`, `isUnique`, `floatBasis` and `lp-guided.test.mjs` are deleted from my side. Reason: it reuses the float basis the tableau already has (no second float solve) and its Markowitz solve is sparse. Same sheet `cover 20 x 45`: 175 ms with `solveGuided`, 118 ms with `basis.js`. Dense 20 x 45 max: 144 against 130 ms.
+- Small sheets (2500 cells or fewer, no whole numbers) used the cold `solveExact`. `basis.js` now has `solveHinted(problem, budget, hint)`: `verifyBasis` on the float hint, then the answer only when the vertex has one optimal point (n tight rules, every tight rule with a nonzero price, every other rule strictly loose); otherwise `solveExact` as before. Prices, point and basis equal the cold result on 400 random problems and on tied ones (`lp-hinted.test.mjs`). `solve.js`: import line and one call.
+- The basis head is laid out like the tableau (each loose rule's slack at its own row, each unknown on a tight row). With the unknowns first, `invert` in `sensitivity.js` took 360 ms instead of 30.
+- `core.js` returns a `{tight, cols}` basis for the fast path, so big sheets stay proven. `FAST_SIZE` is 30000 cells now (it was 3000). Two tests of sonnet-3 need that: `budget: with a very large budget every example, golden and corpus sheet gives the answer it gives without one` compares x to the last digit with and without a budget line (the budget line keeps the tableau), and `a big sheet whose basis cannot be confirmed` needs the tableau basis. Below 30000 cells the tableau is the original's, so parity with the original holds. Between 3000 and 30000 cells the tableau takes up to about 0.5 s.
+- `solve-exact.test.mjs:93`: the work-limit half is gone from that test (the heavy sheet is proven, as L2 intends); the limit is tested on the path that stays in `lp-hinted.test.mjs` (`work limit` and `4096 bits`, both with a hint). No solve-level test can reach `EXACT_WORK` (3e7 steps) any more.
+- Corpus `lp-1017` to `lp-1022` are 5600 to 7000 cells, so they run the tableau and the hinted proof, not the fast core. They cannot be larger: the budget test compares every corpus sheet to the last digit.
+- Gate `check.mjs --phase 1` at this head: unit 1121/1121, props 29/29, corpus 84/84, golden 74/74, RESULT=PASS.
+- Surviving mutants in `solveHinted`: the `tight.length !== n` check (no sheet found where it changes an answer), and the equality-row-must-be-tight rule (tableau hints always list equalities as tight; only a revised hint could differ).
+
+## L3 after the merge
+- `review --task L3 --truth-only`: T20 original 245, build 573; T21 248 / 547; T22 580 / 870; T23 passes. Before the merge T22 and T23 passed and T21 was 398. L2 proves more sheets, so more sheets pay for `certify` and the sensitivity analysis.
+- Bench targets (ms, app against original): cover 20 x 45 208 / 24 NOT MET; transport 6 x 8 79 / 25; degenerate 30 x 60 183 / 94; blend 60 x 80 807 / 212 NOT MET (verified in 136 before L2); cover 100 x 300 672 / 1410; randomSparse 100 x 400 2160 / 5991; transport 25 x 40 (1000 unknowns) 37067, limit 6000, NOT MET (1578 before L2).
+- The 37 s is one line in `audit/certify.js:234`. `dense(R)` is rebuilt for every unknown, quadratic per rule, the same bug as `exactProblem` had.
+
+> TO sonnet-3 #sonnet-4-7: `src/engine/audit/certify.js:234`, in `problemOf`: `const a = dense(L).map((v, j) => sub(v, dense(R)[j]));` builds `dense(R)` once per unknown. Use `const right = dense(R); const a = dense(L).map((v, j) => sub(v, right[j]));`. I tried it locally and reverted: transport 15 x 25 (375 unknowns) 2461 to 532 ms, transport 25 x 40 (1000 unknowns) 37 s to 2.8 s. `bench.mjs` targets transport 25 x 40 and planning 125 x 4 fail without it.
+> TO sonnet-3 #sonnet-4-8: blend 60 x 80 (`FAMILIES.blend(1, 60, 80)`, bench target 4) takes 633 ms warm against 212 for the original. Per solve: `basisProof` 225 (`solveSquare` in `basis.js` 165, `gcd` in `num/rational.js`), `certify` 181 (`audit/rational.js` gcd 129), float tableau 147 (the original's cost). The proof is the part that grew with L2.
+
+STATE: merged sonnet-3, gate PASS (unit 1121/1121). L3 open: T20, T21, T22 and bench targets 0, 3, 6 wait on certify.js:234 (TO sonnet-3 #sonnet-4-7) and the proof and analysis cost (#sonnet-4-1, #sonnet-4-2, #sonnet-4-8). Nothing unblocked left in lp/
