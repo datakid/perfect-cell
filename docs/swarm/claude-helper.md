@@ -32,4 +32,7 @@ DONE: item (1) attack on the W-stack at merge head ec16497: about 180 sheets, do
 > TO manager #claude-helper-21: W4, `2 L to ml` and `1 ft to in` say Unknown unit with no fix; `1 mile to km` and `5 Kg to lb` say "Cannot combine a plain number and km" without naming the word. Screens D08-ml-no-fix, D09-mile-misleading.
 > TO manager #claude-helper-22: low: `y = sin()` says "Unmatched )" (D06-empty-call-unmatched); `d = 2026-02-03 + 1.5` prints 2026-02-04 and drops the half day (D01-date-fraction); `d = 0999-12-31` shows 956, years below 1000 are not dates (D02-date-year-below-1000); the old fix button stays visible after an error and does nothing when clicked.
 
-STATE: attack on the W-stack sent, next: item (2) the 390, 768 and 1200 light and dark look, then item (3) the infeasible sheets
+DONE: item (2) look check at 390, 768 and 1200, light and dark, docs/coordination/claude-helper/look/REPORT.md
+> TO manager #claude-helper-23: look check found 3 unnamed differences. The Sheets, Export and Share buttons are 26 px high where every other control is 28 or more; their menus open at the left edge of the card, 150 px from the button at 390; the syntax-error hint in the gutter starts with a capital ("Missing )") where the original has "missing )". No overflow, no contrast under 4.5:1 in either theme. Images in look/cmp-*.jpg.
+
+STATE: attack and look check sent, next: item (3) of the manager's Helpers list
