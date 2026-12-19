@@ -68,8 +68,8 @@ test('milp: every whole-number example, golden and corpus sheet that is linear i
     if (R.trust === 'exact') exact++;
     else rest.push(id + ':' + R.trust);
   }
-  eq(exact, 53, 'rest ' + rest.join(' '));
-  eq(rest.sort(), ['adv-005:unproven', 'golden:det-knapsack:verified', 'golden:det-wholecurve:unproven', 'golden:g3-whole:unproven']);
+  eq(exact, 56, 'rest ' + rest.join(' '));
+  eq(rest.sort(), ['adv-005:unproven', 'golden:det-wholecurve:unproven', 'golden:g3-whole:unproven']);
 });
 
 test('milp: hand sheets, feasible with no goal, infeasible, mixed with a continuous unknown, and equalities', () => {
@@ -216,7 +216,7 @@ const knapsack = (n, seed) => {
   return v.join(', ') + ' are whole\n' + v.map(x => x + ' between 0 and 3').join('\n') + '\n' + w.map((x, i) => x + '*' + v[i]).join(' + ') + ' <= ' + cap + '\nvalue = ' + val.map((x, i) => x + '*' + v[i]).join(' + ') + '\nmaximize value';
 };
 
-test('milp: knapsacks that cost a few hundred nodes to the float search are proven, and a search too large stays verified', () => {
+test('milp: knapsacks that cost a few hundred nodes to the float search are proven, and so is the one that costs 1787', () => {
   for (const [n, seed] of [[9, 4], [11, 2], [12, 5]]) {
     const R = solve(build(knapsack(n, seed)));
     eq([R.status, R.trust], ['optimal', 'exact'], n + ' ' + seed);
@@ -224,8 +224,9 @@ test('milp: knapsacks that cost a few hundred nodes to the float search are prov
   const parts = readFileSync(join(ROOT, 'tests/golden/sheets.txt'), 'utf8').split(/^=== (.*)\n/m);
   const text = parts[parts.indexOf('det-knapsack') + 1];
   const R = solve(build(text));
-  eq([R.status, R.trust], ['optimal', 'verified']);
-  eq(R.notes.some(n => n.code === 'N_EXACT_BITS'), false);
+  eq([R.status, R.trust], ['optimal', 'exact']);
+  eq(R.nodes, 1787);
+  eq(R.notes.some(n => n.code === 'N_EXACT_BITS' || n.code === 'N_EXACT_LIMIT'), false);
 });
 
 test('milp: unbounded or out-of-budget relaxations give no certificate instead of an error', () => {

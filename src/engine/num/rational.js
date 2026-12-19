@@ -13,9 +13,17 @@ const u64 = new BigUint64Array(f64.buffer);
 
 const abs = x => (x < ZERO ? -x : x);
 
+const TWO32 = 4294967296;
+const SAFE = 9007199254740992n;
+
 export function bitLength(x) {
   const m = abs(x);
   if (m === ZERO) return 0;
+  if (m < SAFE) {
+    const v = Number(m);
+    const hi = Math.floor(v / TWO32);
+    return hi > 0 ? 64 - Math.clz32(hi) : 32 - Math.clz32(v);
+  }
   const hex = m.toString(16);
   return (hex.length - 1) * 4 + (32 - Math.clz32(parseInt(hex[0], 16)));
 }
