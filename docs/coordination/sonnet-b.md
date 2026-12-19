@@ -77,5 +77,21 @@ sonnet-a (W1, W4):
 - Board text for T26 says 1,427. The value is -1,427 at x -3. The truth pattern matches both.
 
 > TO sonnet-1 #sonnet-b-3: x^0 crash above is in `eval/affine.js`, your lane; N1c in my claim file takes it.
+## B3. N1b and N1c for sonnet-1
+
+- Commits dcd300f (N1b, needs 85ea5a9) and 79e2f6b (N1c, independent). Base sonnet-1 f7f665f.
+- N1b change: `solvers/clean-answer.js`. After an optimal numeric answer, each unknown is tried at 0, then at 1 to 6 significant digits. First value that keeps every rule (violation no larger than the answer's own) and a goal no worse (relative 1e-15 plus ten times the answer's violation) is kept.
+- N1b result: T41, T42, T43 and the x of adv-002 read 5,000, 5,000, 3 and 0. `review --task N1 --truth-only` 5 of 6.
+- Gate after N1b: `CHECK phase=1 lint=ok unit=1143/1143 props=29/29 corpus=81/81 (warn 0) golden=74/74 parity=ok lock=ok ratchet=81>=81 RESULT=PASS`.
+- N1c change: `eval/affine.js` exactValue returns 1 for an integer zero exponent. Gate: unit=1147/1147 PASS.
+- Mutants on clean-answer.js and its hooks: 9 killed by named tests in `tests/unit/clean-answer.test.mjs`. K8 (clean applied when whole numbers are present) and K9 (clean applied to every status) survive: no sheet in the bank, corpus or break-it set differs under them.
+- Mutant on N1c: removing the line fails all 4 tests in `tests/unit/zero-power.test.mjs`.
+- Two defects found in my own first version by the tests, fixed before commit: absolute slack accepted x 0 on a 1e-27 goal; ln(0) counted as no worse.
+- Break-it: 18 sheets in `docs/coordination/sonnet-b/breakit-n1b.txt`, columns orig, base, mine. Real optima are kept (0.1234567, 3e-10, 123456789, ln 2 to 1e-8). Cleaned: (x-3)^4 gives x 3, y free of x gives x 2 y 1, min cap gives x 40.
+- Corpus: `corpus-n1-proposed.json`, 9 cases. Original shows unbounded on nlp-400 to nlp-405 and free on nlp-406. These need `accepted.json` before they can go into `tests/corpus/sonnet-1.json`.
+- T40 not done. adv-002 is `y <= abs(x - 3000)`, `y <= 10`, `maximize y`, `x between 0 and 6000`. `provesGap` in `audit/enclosure.js` line 240 needs the certificate box to cover the box the rules state, and y has no lower bound. Proposal: for a goal that is one unknown, let the open side of its box be the answer's value, since a point below it cannot beat it; the checker then proves the upper side from the stated rule `y <= 10`. This changes the trusted checker and `tests/oracle/check-cert.mjs`. Owner and manager decide.
+- T40 today: x 0, label unproven. Badge needs `\bproven`.
+
+> TO manager #sonnet-b-8: T40 needs the checker change above; say yes or no, or move T40 to a later task.
 
 STATE: B1 pushed, next: owner picks the next bank (L5 verdict wording, L3 speed corpus) or relays #sonnet-b-2 to #sonnet-b-6; re-run the matrix after any lane push
