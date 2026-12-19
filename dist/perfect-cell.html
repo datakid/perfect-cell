@@ -5669,6 +5669,42 @@ function boxedAnswer(M, R) {
 }
 return { boxedAnswer };
 })();
+const __m_engine_solvers_clean_answer = (() => {
+'use strict';
+const { residual } = __m_engine_audit_residual;
+const DIGITS = 6;
+const SLACK = 1e-15;
+const LEVER = 10;
+
+function candidates(v) {
+  const out = [];
+  const add = c => { if (Number.isFinite(c) && c !== v && !out.includes(c)) out.push(c); };
+  add(0);
+  for (let d = 1; d <= DIGITS; d++) add(Number(v.toPrecision(d)));
+  return out;
+}
+
+function cleanAnswer(M, R, x) {
+  const sz = M.names.length + M.cons.length + 1;
+  const goal = z => M.obj.sign * M.obj.f(M.run(z));
+  const f0 = goal(x);
+  const miss = residual(M, x);
+  const cap = f0 + (SLACK + LEVER * miss) * Math.abs(f0);
+  let cur = x.slice();
+  for (let j = 0; j < cur.length; j++) {
+    for (const c of candidates(cur[j])) {
+      if (R.work > R.limit) return cur;
+      R.work += 2 * sz;
+      const z = cur.slice();
+      z[j] = c;
+      const f = goal(z);
+      if (Number.isFinite(f) && f <= cap && residual(M, z) <= miss) { cur = z; break; }
+    }
+  }
+  return cur;
+}
+return { cleanAnswer };
+})();
 const __m_engine_solvers_numeric_path = (() => {
 'use strict';
 const { jacobian } = __m_engine_eval_forward;
@@ -5681,6 +5717,7 @@ const { lm } = __m_engine_solvers_lm;
 const { polish } = __m_engine_solvers_numeric;
 const { numericProofs } = __m_engine_solvers_numeric_proofs;
 const { boxedAnswer } = __m_engine_solvers_box_search;
+const { cleanAnswer } = __m_engine_solvers_clean_answer;
 function numericPath(M, R, fin) {
   const n = M.unk.length, T = M.tol, sz = M.names.length + M.cons.length + 1;
   const nh = M.cons.filter(c => c.op === '=').length, cap = M.ints.length ? BUDGET.whole : BUDGET.start;
@@ -5690,8 +5727,9 @@ function numericPath(M, R, fin) {
     R.runs = boxed.tried;
     R.method = 'projected gradient inside the box';
     R.notes.push(note('N_STARTS_AGREE', boxed.agree + ' of ' + boxed.tried + ' starting points reached this value.'));
-    R.found = () => numericProofs(M, 'optimal', boxed.x);
-    return fin('optimal', boxed.x);
+    const answer = cleanAnswer(M, R, boxed.x);
+    R.found = () => numericProofs(M, 'optimal', answer);
+    return fin('optimal', answer);
   }
   const mkC = (lo, hi) => {
     const C = x => {
@@ -5815,8 +5853,9 @@ function numericPath(M, R, fin) {
   if (R.proof) R.notes.push(note(R.proof.startsWith('Feasible') ? 'N_PROOF_FRACTIONS' : 'N_PROOF_CONTRADICT', R.proof));
   if (res.ok && !M.obj && nh < n && !M.ints.length && !R.proof) R.notes.push(note('N_UNDERDETERMINED', n + ' unknowns, ' + nh + ' equation' + (nh === 1 ? '' : 's') + ': many answers fit. Showing the one nearest the start.'));
   const status = R.proof || !res.ok ? 'infeasible' : res.drift ? 'unbounded' : M.obj ? 'optimal' : 'solved';
-  R.found = () => numericProofs(M, status, res.x);
-  return fin(status, res.x);
+  const answer = status === 'optimal' && M.obj && !M.ints.length ? cleanAnswer(M, R, res.x) : res.x;
+  R.found = () => numericProofs(M, status, answer);
+  return fin(status, answer);
 }
 return { numericPath };
 })();
