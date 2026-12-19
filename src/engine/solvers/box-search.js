@@ -6,7 +6,7 @@ import { boxOf } from './box-sheet.js';
 
 const GRID = 3000;
 const LINE_SIZE = 513;
-const STARTS = 5;
+const STARTS = 8;
 const TIE = 1e-9;
 const FIRST_STEP = 0.01;
 const ITERATIONS = 300;

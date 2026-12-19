@@ -115,7 +115,7 @@ test('a goal that is undefined on part of the box keeps the old route', () => {
 test('the best of several separated starting points wins over the best single sample', () => {
   const a = direct('minimize 0 - 0.9 / (1 + ((x + 2.5) / 0.2)^2) - 1 / (1 + ((x - 2.5098) / 0.02)^2)\nx between -5 and 5');
   ok(a.f === undefined && Math.abs(a.x[0] - 2.5098) < 1e-3, String(a.x));
-  eq(a.tried, 5);
+  eq(a.tried, 8);
   eq(a.agree, 1);
 });
 
