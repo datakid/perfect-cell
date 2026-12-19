@@ -103,6 +103,7 @@ export function exactValue(n, ctx) {
     case 'pow': {
       const k = exactValue(n.b, ctx);
       if (!Q.isInt(k) || Q.cmp(Q.abs(k), Q.from(MAX_POWER)) > 0) return inexactly(n, ctx);
+      if (Q.isZero(k)) return Q.from(1);
       const base = exactValue(n.a, ctx);
       return power(base, Number(k.n));
     }
