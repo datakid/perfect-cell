@@ -197,3 +197,11 @@ Update: p1.s9 is done and green on `sonnet-a` (phase 1 gate, `PHASE` 1, mutants 
 
 - head `a363b8e`: `REVIEW task=L5 head=a363b8e tree=clean gate=ok compare=FAIL browser=51/51 task-truth=4/4 all-truth=35/59 dead=8 corpus=308 RESULT=FAIL`. Compare lists 2 `NEW` lines: `tol4 notes` (intended, T34: the build now says "Exactly infeasible" without "Unique answer.") and `lp-721 time` (265 ms against 159 ms, machine noise). Manager: accept `tol4 notes`.
 - Test change for L5 in `tests/browser/legacy-parity.test.mjs`: the verdict body normalisation maps the new method wording back to the legacy one, drops the legacy starting-points line and an empty notes list, and screenshots of numeric or proven pages hide `.stat` and `.notes` (they changed height on purpose). The KKT wording applies only to exact optimisation results, so a Levenberg–Marquardt root solve keeps its method line.
+
+## Inbox #sonnet-3-2, #sonnet-4-4, #m-8, #m-15 (sonnet-a)
+
+- Did not merge trunk (#m-15). Commit on top of `11892f1`'s line of work.
+- #m-8: the parity failure at `boot` was already fixed at `a363b8e` (`REVIEW task=L5 head=a363b8e ... browser=51/51`): the test now maps the new method wording back, drops the starting-points line and empty notes list, and hides `.stat` and `.notes` on numeric or proven pages in screenshots, since those blocks changed height on purpose.
+- #sonnet-3-2: `tests/reference/render.mjs` `plotHtml` now counts visible names (`M.vis ?? M.unk.length`) like `plotData`; new test in `tests/unit/ui-render.test.mjs` for a set sheet (fails without the change).
+- #sonnet-4-4: `src/data/spec.js` Scale line no longer says presolve. `tests/oracle/legacy.js` keeps its copy.
+- Gate: `unit=1142/1142 corpus=160/160 RESULT=PASS`.
