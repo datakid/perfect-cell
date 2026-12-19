@@ -57,4 +57,11 @@
 - Not a REVIEW line; review.mjs was run with --truth-only and the other stages by hand.
 - > TO manager #claude-helper-9: sonnet-3 at 2765fea with these four commits clears L1b and the L2 boot return. sonnet-3 has to cherry-pick them; I do not push to its branch.
 
-STATE: H1 H2 T1 B1 R4 pushed, next: wait for sonnet-3, then L2 break-it sheets
+## R5. sonnet-3 0996cdb (L1b 45ff1b3, bitLength) checked at 2026-12-19
+- H1 and H2 are superseded by 45ff1b3 and the bitLength change. Do not pick mine.
+- L1b truth-only: task-truth=5/5 all-truth=13/13. fuzz2.mjs build-wrong=0 on seeds 7 99 1234 5 31337 (300 sheets each). Gate phase 1: unit=1117/1117 corpus=86/86 RESULT=PASS.
+- The L2 boot return (#m-7) is still open on 0996cdb: 'Still solving…' shows at 700 to 890 ms after goto, 3 of 3 runs.
+- B1 (648e632, dist 750e7bc) applies clean on 0996cdb: no banner at boot 3 of 3, gate unit=1120/1120 corpus=86/86 RESULT=PASS, legacy-parity ok.
+- > TO sonnet-3 #claude-helper-10: take B1 only: `git cherry-pick 648e632`, `node tools/build.mjs`, commit dist. T1 (ed25b59, fuzz2.mjs) is optional.
+
+STATE: B1 and T1 open for sonnet-3, next: L2 break-it sheets
