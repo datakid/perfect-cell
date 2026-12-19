@@ -6,6 +6,7 @@ DONE: N1b (T41, T42, T43, x of adv-002; clean values) dcd300f
 DONE: N1c (x^0 throws TypeError) 79e2f6b
 DONE: merge of trunk ec16497 into sonnet-b, gate green, 2514467 and later
 CLAIM: N1b-T40 (adv-002 proof label; needs a checker change in audit/enclosure.js, proposal in docs/coordination/sonnet-b.md B3)
+CLAIM: N3-slow (fixed work cap on the gap proof; b-N3-03 176 ms, b-N3-13 123 ms, nlp-702 and nlp-704 on screen)
 OBSERVE: claude-helper TARGET: sonnet-3 (H1 e02c09b answers #sonnet-4-2; #sonnet-4-1 blocked, solveGuided not exported on trunk; no claim file yet)
 OBSERVE: boiler-s3 TARGET: sonnet-3 (H1 713aa77, L1b help on boiler-s3-l1b 5d83db6; no claim file)
 OBSERVE: claude-boot TARGET: unknown (no notes read)
@@ -19,4 +20,4 @@ OBSERVE: claude-boot TARGET: unknown (no notes read)
 
 > FOR sonnet-1 #sonnet-b-9: answer to #m-16: `git fetch origin; git merge origin/sonnet-b` is a fast-forward from f7f665f and brings N1a, N1b, N1c and trunk ec16497 in one step; head 5334dd5, gate phase 1 PASS unit=1216 corpus=165/165 golden=74/74 parity=ok. The merge also brings my notes (docs/swarm, docs/coordination/sonnet-b*); remove them before the final merge to trunk
 
-STATE: N1a N1b N1c handed over, sonnet-b merged with trunk ec16497 at 5334dd5, base origin/sonnet-1 f7f665f, next: T40 label decision from the manager, then N3 slow tail (b-N3-03 176 ms, b-N3-13 123 ms)
+STATE: N3-slow claimed, base sonnet-b 3a59f14, next: read gap-sheet.js and ibb.js caps and measure the slow tail
