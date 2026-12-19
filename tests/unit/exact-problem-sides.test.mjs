@@ -43,3 +43,9 @@ test('rhsRanging: a basis whose columns are dependent gives no ranging', () => {
   const result = { status: 'optimal', x: [], y: [], f: null, basis: { head: [0, 0, 2, 3], atUpper: Array(6).fill(false) } };
   eq(rhsRanging(p, result, [Q.from(1), Q.from(0), Q.from(0), Q.from(0)]), null);
 });
+
+test('rhsRanging: a basis that names the same slack twice gives no ranging', () => {
+  const p = exactProblem(build('maximize x + y\nx + y <= 4\n2 x + y <= 6\nx >= 0\ny >= 0'));
+  const result = { status: 'optimal', x: [], y: [], f: null, basis: { head: [4, 4, 0, 1], atUpper: Array(6).fill(false) } };
+  eq(rhsRanging(p, result, [Q.from(1), Q.from(0), Q.from(0), Q.from(0)]), null);
+});
