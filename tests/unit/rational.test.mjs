@@ -306,3 +306,16 @@ test('operations do not modify their inputs', () => {
   eq(a, a0);
   eq(b, b0);
 });
+
+test('bitLength: the float shortcut and the hex path agree on every neighbour of 2^k, both signs, past the 2^53 switch', () => {
+  const slow = x => { const m = x < 0n ? -x : x; if (m === 0n) return 0; const hex = m.toString(16); return (hex.length - 1) * 4 + (32 - Math.clz32(parseInt(hex[0], 16))); };
+  for (let k = 0; k <= 70; k++) for (const d of [-2n, -1n, 0n, 1n, 2n]) {
+    const v = (1n << BigInt(k)) + d;
+    eq(bitLength(v), slow(v), 'k ' + k + ' d ' + d);
+    eq(bitLength(-v), slow(v), 'k ' + k + ' d ' + d + ' negative');
+  }
+  eq(bitLength((1n << 53n) - 1n), 53);
+  eq(bitLength(1n << 53n), 54);
+  eq(bitLength((1n << 32n) - 1n), 32);
+  eq(bitLength(1n << 32n), 33);
+});
