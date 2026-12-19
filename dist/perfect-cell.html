@@ -6342,6 +6342,7 @@ const { boxOf } = __m_engine_solvers_box_sheet;
 const GRID = 3000;
 const LINE_SIZE = 513;
 const STARTS = 5;
+const TIE = 1e-9;
 const FIRST_STEP = 0.01;
 const ITERATIONS = 300;
 const HALVINGS = 60;
@@ -6439,7 +6440,10 @@ function boxedAnswer(M, R) {
     if (starts.every(p => s.z.some((v, i) => Math.abs(v - p.z[i]) > 0.02 * (hi[i] - lo[i])))) starts.push(s);
   }
   const found = starts.map(s => descend(s.z));
-  const best = found.reduce((a, b) => (b.f < a.f ? b : a));
+  const top = found.reduce((a, b) => (b.f < a.f ? b : a));
+  const tied = found.filter(r => Math.abs(r.f - top.f) <= TIE * Math.abs(top.f));
+  const first = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; };
+  const best = tied.reduce((a, b) => (first(b.x, a.x) < 0 ? b : a));
   const agree = found.filter(r => Math.abs(r.f - best.f) <= 1e-6 * (1 + Math.abs(best.f))).length;
   return { x: best.x, tried: found.length, agree, n };
 }

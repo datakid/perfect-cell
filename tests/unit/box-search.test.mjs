@@ -123,3 +123,8 @@ test('a long narrow valley is walked to its bottom', () => {
   const a = direct('minimize (x + y - 2)^2 + 0.0004 * (x - y - 1)^2\nx between -5 and 5\ny between -5 and 5');
   ok(Math.abs(a.x[0] - 1.5) < 1e-4 && Math.abs(a.x[1] - 0.5) < 1e-4, String(a.x));
 });
+
+test('equally good peaks give the first one along the unknown', () => {
+  const r = solve(build('maximize sin(x)\nx between 0 and 10'));
+  ok(Math.abs(r.x[0] - Math.PI / 2) < 1e-6, String(r.x[0]));
+});
