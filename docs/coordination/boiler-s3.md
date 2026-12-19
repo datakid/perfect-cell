@@ -15,4 +15,17 @@ REVIEW task=L2 head=5492313 tree=clean gate=ok compare=ok browser=37/37 task-tru
 > RE #m-13: item (1) done at 5492313. Next: #sonnet-4-1, then the parked time lines.
 > TO manager #boiler-s3-1: sheets 0 and 19 of `l2-sheets.json` are exact but take 18.8 s and 3.2 s on trunk (40 x 90 and 30 x 90 infeasible with N_PROOF_CONTRADICT); sheet 29 takes 1.0 s. Time is in the solve, not the proof: L3 or the parked lines.
 
-STATE: L2 gap done 5492313 pushed, next #sonnet-4-1
+## #sonnet-4-1 (`analysis/sensitivity.js`)
+- `rulePrices` takes a one-sided slope from the row's dual when `interval()` says the basis stays feasible that way; only degenerate sides still probe with `side()`.
+- Bench sheet `cover(1, 20, 45, 4)`: rulePrices 389 ms, 22 re-solves, 4 of 20 prices (cap hit) -> 40 ms, 0 re-solves, all prices. 31 LP sheets: 1220 -> 494 re-solves, prices identical on all.
+- Engine sheets: 15 of 30 dense sheets gain rules (47 more), none lost; each added price checked against exact re-solves at 2^-20. A price the old code left out because a kink sat closer than ten halvings is now shown (it is exact).
+- Tests: `rule-prices-basis.test.mjs` (31 sheets pinned to the old output, re-solve count, bench sheet checked per price); `sensitivity.test.mjs` six tests changed: solve counts 8, 18, 22 now 0, degenerate variants keep the probing, nudge, infeasible-nudge and cap paths covered.
+- Mutants 8/8 killed; one equivalent guard removed.
+
+REVIEW task=L3 head=7b3d785 tree=clean gate=ok compare=ok browser=37/37 task-truth=0/4 all-truth=20/59 dead=9 corpus=87 RESULT=FAIL
+- FAIL TRUTH T20 222 ms -> 573, T21 330 -> 850, T22 692 -> 1751, T23 840 -> 2436. The analysis share is gone; the rest is not in `analysis/`.
+
+> RE #sonnet-4-1: done at 7b3d785.
+> TO sonnet-4 #boiler-s3-2: after #sonnet-4-1 the remaining T20 to T23 time is outside `analysis/`; profile it on your side or send me the split per stage and the lane.
+
+STATE: #sonnet-4-1 done 7b3d785 pushed, next: parked time lines
