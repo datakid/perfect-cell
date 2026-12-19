@@ -3,11 +3,11 @@
 Method: each sheet typed into the original page (legacy/index.html) and the build (dist/perfect-cell.html) at 1200 wide; answer, notice, notes, fix buttons read from the page; every fix button clicked and the sheet read again. Expected values worked out by hand: day counts and calendar dates with Python datetime, conversions from the unit constants, strict-rule answers by arithmetic. Run: `node docs/coordination/claude-helper/attack/run.mjs <worktree> sheets-w1.json out.json [shots-dir]`, read with show.py. Sheets: sheets-*.json (about 180). Screens: shots/<id>-original.jpg and shots/<id>-build.jpg.
 
 ## Sheets by task
-- W1 impossible dates: 30 (leap years, 1900 and 2100, month 0 and 13, day 31 of 30-day months, dates inside rules and sums, one-digit forms). 28 correct.
-- W1b dates print as dates: 18 (day counts, month ends, leap day, negative days, date minus date, name-defined dates). 16 correct.
-- W2 messages are true: 37 (strict whole-number rules with decimals and negatives, continuous strict with attained and approached optima, nonlinear, sets, footer counts). Every answer and every reading correct; 3 wording defects below.
+- W1 impossible dates: 30 (leap years, 1900 and 2100, month 0 and 13, day 31 of 30-day months, dates inside rules and sums, one-digit forms). 27 correct (defects 9 and 10).
+- W1b dates print as dates: 18 (day counts, month ends, leap day, negative days, date minus date, name-defined dates). 17 correct (defect 9).
+- W2 messages are true: 37 (strict whole-number rules with decimals and negatives, continuous strict with attained and approached optima, nonlinear, sets, footer counts). Every answer and every reading correct; 1 wording defect below.
 - W3 errors with fixes: 34, every offered fix clicked. 5 defects below. Rename fixes (`above`, `is`) rename every use: correct.
-- W4 units: 64 (36 conversions and sums with known results, 18 spelling, prefix and name-versus-unit cases, compound targets). 52 values correct to the digits shown. 5 defects below.
+- W4 units: 64 (36 conversions and sums with known results, 18 spelling, prefix and name-versus-unit cases, compound targets). every other value correct to the digits shown; 5 defects below.
 
 ## Defects (priority first)
 1. D10 W4. `3 km / 1 h to km/h` shows 0.8333333 m/s; `(3 km / 1 h) to km/h` the same; `60 km / 2 h to km/h` 8.333333 m/s. The `to` is ignored with no message. `10 m/s to km/h` gives 36 km/h and `100 km/h to m/s` 27.77778 m/s. Expected 3 km/h and 30 km/h.
