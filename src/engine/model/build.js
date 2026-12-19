@@ -135,9 +135,28 @@ function core(text, hints) {
     throw new ParseError('E_EMPTY_SIDE', [o.from, o.to], { op: o.v, side: j === 0 ? 'before' : 'after' });
   };
   const hidden = new Set();
+  const units = new Map();
+  const gcdBig = (a, b2) => {
+    a = a < 0n ? -a : a;
+    b2 = b2 < 0n ? -b2 : b2;
+    while (b2 !== 0n) [a, b2] = [b2, a % b2];
+    return a;
+  };
   const declareSet = (p, line) => {
     const { name, key, values, from, to } = p.set;
-    S.slot(key, name);
+    const xs = S.slot(key, name);
+    try {
+      let g = 0n;
+      let step = 1n;
+      for (const v of values) {
+        const q = Q.fromDecimal(v.text);
+        g = gcdBig(g, q.n);
+        step = (step * q.d) / gcdBig(step, q.d);
+      }
+      if (g !== 0n) units.set(xs, { n: g, d: step });
+    } catch (e) {
+      if (!(e instanceof RangeError || e instanceof TypeError || e instanceof SyntaxError)) throw e;
+    }
     const z = values.map((_, k) => {
       const s = S.slot(key + '$' + k, key + '$' + k);
       hidden.add(s);
@@ -323,11 +342,19 @@ function core(text, hints) {
       const coefs = new Map(L.coef);
       for (const [j, v] of Rr.coef) coefs.set(j, coefs.has(j) ? Q.sub(coefs.get(j), v) : Q.neg(v));
       const live = [...coefs].filter(([, v]) => Q.sign(v) !== 0);
-      if (!live.length || live.some(([j, v]) => !Q.isInt(v) || !ints.has(unk[j]))) return false;
-      const b = Q.sub(Rr.c0, L.c0);
+      const grid = live.map(([j, v]) => {
+        const u = ints.has(unk[j]) ? Q.from(1) : units.get(unk[j]);
+        return u ? Q.mul(v, u) : null;
+      });
+      if (!live.length || grid.some(a => a === null)) return false;
+      let lcm = 1n;
+      for (const a of grid) lcm = (lcm * a.d) / gcdBig(lcm, a.d);
+      const b0 = Q.sub(Rr.c0, L.c0);
+      const m = { n: lcm, d: 1n };
+      const b = Q.mul(b0, m);
       const below = c.op === '<';
       const whole = n => ({ n, d: 1n });
-      const shift = Q.toNumber(below ? Q.sub(b, Q.sub(Q.neg(whole(floorQ(Q.neg(b)))), Q.from(1))) : Q.sub(Q.add(whole(floorQ(b)), Q.from(1)), b));
+      const shift = Q.toNumber(Q.div(below ? Q.sub(b, Q.sub(Q.neg(whole(floorQ(Q.neg(b)))), Q.from(1))) : Q.sub(Q.add(whole(floorQ(b)), Q.from(1)), b), m));
       const old = c.r;
       c.r = E => (below ? old(E) - shift : old(E) + shift);
       c.ra = { t: below ? 'sub' : 'add', s: c.ra.s, line: c.line, a: c.ra, b: { t: 'num', s: c.ra.s, line: c.line, v: shift, text: String(shift) } };
