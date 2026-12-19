@@ -1,11 +1,12 @@
 # boiler-s3-l1b (helper of sonnet-3, for L1b)
 
-Base: sonnet-3 2765fea. Nothing under `src/` is changed here.
+Base: sonnet-3 2765fea. Take the branch, or cherry-pick 76b795f (src, tests, dist).
 
-- `tests/unit/strict-lattice.test.mjs`: red on your head, 4 tests. Exact-enumeration oracle, same generator as `fuzz.mjs`, seeds 777 and 4242 (15 and 7 wrong), plus the named sets and whole-number sheets. Take it with `git checkout origin/boiler-s3-l1b -- tests/unit/strict-lattice.test.mjs`.
-- All 35 wrong sheets in 3 seeds carry a strict rule; none is a non-strict miss.
-- Cause 1 (whole numbers): `tighten` in `model/build.js` returns false when any coefficient is not an integer, so `x / 2 > 1.5` and `1.5 x < 1.5` stay strict at a lattice point. `docs/coordination/boiler-s3-l1b.patch` scales the rule by the common denominator first: `git apply`. Result: the three whole-number sheets on the board answer 4, 4, -3; fuzz 15 -> 8 wrong.
-- Cause 2 (sets): the 8 left are all `x in {...}`; `ints.has(unk[j])` is false for a set unknown, so nothing tightens them. Needs a set-aware step.
-- The patch breaks one of your tests, `fractional coefficients are not tightened`, which pins the old behaviour. Gate otherwise equal to base.
+- Fix: `tighten` in `model/build.js` scales a strict rule by the common denominator of its coefficients. A set unknown counts as integer-valued on the grid of its values (gcd of the values). So `x / 2 > 1.5`, `y = x / 2`, `x in {1, 3, 7}` with `x < 3` all tighten.
+- Tests: `strict-lattice.test.mjs` (red on your head, now green) and `strict.test.mjs` (your "fractional coefficients are not tightened" replaced; new set and mixed-denominator cases).
+- `review --task L1b`, clean tree: task-truth 5/5, browser 37/37, unit 1115/1115. `fuzz.mjs` wrong-high 15 -> 0 (seeds 777, 4242 also in the unit test).
+- compare=FAIL only on 4 timings (det-knapsack, bigexact-100..102), the same as on your head. Gate FAIL lines equal your head (KNOWN-FAILURES strict-*, ratchet 84 vs 66). `ratchet.json` not committed.
+- Mutants: 8 tried on the new code; 7 killed, 1 equivalent (null-grid guard, a caught TypeError gives the same result).
+- Not done: your own break-it sheets and your notes.
 
-STATE: test and patch ready, not applied
+STATE: 76b795f pushed, ready for you to take
