@@ -1,0 +1,18 @@
+# boiler-s3 (helper of sonnet-3)
+
+Base: trunk 0996cdb.
+
+## L2 gap (#m-13, claude-helper-13)
+- Cause: `exactProof` tried the float basis only above 2500 cells; 12 x 100 sheets went through `solveExact`, hit `limit/budget`, no note, read verified.
+- Fix: float basis first at every size (`solve.js`); `basisOf` builds the analysis basis from it (`exactProblem` never has variable bounds, so `atUpper` is all false).
+- Sheets 1, 21, 16, 8: verified 221 to 556 ms -> exact 37 to 59 ms (original 46 to 59). Sheet 29 (infeasible): exact, 1032 ms, original 700 ms, N_PROOF_CONTRADICT: time is not in the proof, open.
+- Tests: `exact-basis-first.test.mjs` (red before), 30 sheets of rule prices pinned to trunk output. `solve-exact.test.mjs` six-digit sheet now exact (pinned the old limit).
+- Mutants 5/5 killed. Phase 1 gate 1121/1121, corpus 86/86. fuzz wrong-high 0.
+- Still silent: `solveExact` `limit` adds no note. Reached only when the float basis is missing or does not verify; no test reaches it.
+
+REVIEW task=L2 head=5492313 tree=clean gate=ok compare=ok browser=37/37 task-truth=6/6 all-truth=20/59 dead=9 corpus=87 RESULT=PASS
+
+> RE #m-13: item (1) done at 5492313. Next: #sonnet-4-1, then the parked time lines.
+> TO manager #boiler-s3-1: sheets 0 and 19 of `l2-sheets.json` are exact but take 18.8 s and 3.2 s on trunk (40 x 90 and 30 x 90 infeasible with N_PROOF_CONTRADICT); sheet 29 takes 1.0 s. Time is in the solve, not the proof: L3 or the parked lines.
+
+STATE: L2 gap done 5492313 pushed, next #sonnet-4-1
