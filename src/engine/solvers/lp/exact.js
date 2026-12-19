@@ -399,7 +399,8 @@ export function exactQuadratic(M) {
     const rows = M.cons.map(k => {
       const L = M.affineExact(k.la);
       const R = M.affineExact(k.ra);
-      return { a: dense(L).map((v, j) => Q.sub(v, dense(R)[j])), op: OPERATOR[k.op], b: Q.sub(R.c0, L.c0) };
+      const right = dense(R);
+      return { a: dense(L).map((v, j) => (right[j] === ZERO ? v : Q.sub(v, right[j]))), op: OPERATOR[k.op], b: Q.sub(R.c0, L.c0) };
     });
     const f = M.quadExact(M.obj.ast);
     const s = Q.from(M.obj.sign > 0 ? 1 : -1);
@@ -426,7 +427,8 @@ export function exactProblem(M) {
     const rows = M.cons.map(k => {
       const L = M.affineExact(k.la);
       const R = M.affineExact(k.ra);
-      return { a: dense(L).map((v, j) => Q.sub(v, dense(R)[j])), op: OPERATOR[k.op], b: Q.sub(R.c0, L.c0) };
+      const right = dense(R);
+      return { a: dense(L).map((v, j) => (right[j] === ZERO ? v : Q.sub(v, right[j]))), op: OPERATOR[k.op], b: Q.sub(R.c0, L.c0) };
     });
     const goal = M.obj ? dense(M.affineExact(M.obj.ast)).map(v => (M.obj.sign > 0 ? v : Q.neg(v))) : Array(n).fill(ZERO);
     return { n, rows, lo: Array(n).fill(null), hi: Array(n).fill(null), c: goal, inexact: M.inexactInput() };

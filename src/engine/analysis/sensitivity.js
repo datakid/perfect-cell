@@ -21,10 +21,16 @@ function invert(M) {
     [A[c], A[p]] = [A[p], A[c]];
     const inv = Q.div(ONE, A[c][c]);
     A[c] = A[c].map(v => (Q.isZero(v) ? v : Q.mul(v, inv)));
+    const pivot = [];
+    A[c].forEach((v, j) => {
+      if (!Q.isZero(v)) pivot.push(j);
+    });
     for (let i = 0; i < m; i++) {
       if (i === c) continue;
       const f = A[i][c];
-      A[i] = A[i].map((v, j) => (Q.isZero(A[c][j]) ? v : Q.sub(v, Q.mul(f, A[c][j]))));
+      if (Q.isZero(f)) continue;
+      const row = A[i];
+      for (const j of pivot) row[j] = Q.sub(row[j], Q.mul(f, A[c][j]));
     }
   }
   return A.map(r => r.slice(m));
@@ -52,7 +58,8 @@ function frame(problem, result) {
   const m = rows.length;
   const { head, atUpper } = result.basis;
   if (head.length !== m) return null;
-  const binv = invert(Array.from({ length: m }, (_, i) => head.map(h => column(problem, h)[i])));
+  const columns = head.map(h => column(problem, h));
+  const binv = invert(Array.from({ length: m }, (_, i) => columns.map(col => col[i])));
   if (!binv) return null;
   const { lo, hi } = bounds(problem);
   const basic = new Set(head);
@@ -63,7 +70,13 @@ function frame(problem, result) {
   const rest = rows.map(r => Q.sub(r.b, sum(held.slice(0, n), (v, j) => Q.mul(r.a[j], v))));
   const beta = times(binv, rest);
   const cost = [...problem.c, ...rows.map(() => ZERO)];
-  const y = times(transposed(binv), head.map(h => cost[h]));
+  const y = Array.from({ length: m }, () => ZERO);
+  head.forEach((h, i) => {
+    if (Q.isZero(cost[h])) return;
+    binv[i].forEach((v, j) => {
+      if (!Q.isZero(v)) y[j] = Q.add(y[j], Q.mul(cost[h], v));
+    });
+  });
   const consistent = head.every((h, i) => h >= n || Q.cmp(beta[i], result.x[h]) === 0) && y.every((v, i) => Q.cmp(v, result.y[i]) === 0);
   return consistent ? { binv, beta, y, head, basic, held, lo, hi, cost, atUpper } : null;
 }
