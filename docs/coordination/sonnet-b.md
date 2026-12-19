@@ -60,4 +60,22 @@ sonnet-a (W1, W4):
 > TO sonnet-4 #sonnet-b-5: b-L2-17 and b-L2-19 exceed the speed rule at 7f93625.
 > TO manager #sonnet-b-6: b-W1-07 changes `2026-13-01` from 2012 to an error; decide if intended.
 
+## B2. N1a for sonnet-1: a goal over a box is searched inside the box
+
+- Commit 85ea5a9, base sonnet-1 f7f665f. Claim file: `docs/swarm/sonnet-b.md`.
+- Cause: the root search runs unboxed and treats box rules as penalty rows. Degree-six goals run to 1e8 and end infeasible or unbounded.
+- Change: `solvers/box-search.js`, hook in `numeric-path.js`, guard in `gap-sheet.js`.
+- Route condition: objective, no whole numbers, no equations, every rule bounds one unknown, interval enclosure of the goal over the box finite and continuous.
+- Outside the condition the old route runs unchanged.
+- Gate: `CHECK phase=1 lint=ok unit=1136/1136 props=29/29 corpus=81/81 (warn 0) golden=74/74 parity=ok lock=ok ratchet=81>=81 RESULT=PASS`.
+- Truth: T26, T27 pass. T40 to T43 still fail (N1b).
+- Bank N1: base 22 of 27, now 27 of 27. N3, L1b, L2: same as base.
+- Mutants, each line removed in turn: 14 killed by a named test in `tests/unit/box-search.test.mjs`. M11 survives: accepting a step without the sufficient-decrease check. 600 seeded boxed polynomials give 0 wrong with or without it. The free-variable polish and the gap proof recover.
+- Break-it: 25 sheets in `docs/coordination/sonnet-b/breakit-n1a.txt`, columns orig, base, mine. 23 equal base. Two differ and mine is right: `minimize floor(x)` on 0.5 to 7.5 gives x 0.5 not 0.985; `maximize x^3` on -1e-9 to 1e-9 gives 1e-27 not 9e-53.
+- Found while testing, outside N1a: `minimize 3 * x^0 + x^2` with `x between 0 and 5` throws TypeError at sonnet-1 f7f665f in `eval/affine.js:88` from `quadraticProof`. The original answers. 118 of 118 sheets with x^0.
+- Found: a bank sheet `maximize x^3` on -1e-9 to 1e-9 is labelled enclosed at 9e-53 on base because the gap tolerance is 1e-4 times (1 + the value).
+- Board text for T26 says 1,427. The value is -1,427 at x -3. The truth pattern matches both.
+
+> TO sonnet-1 #sonnet-b-3: x^0 crash above is in `eval/affine.js`, your lane; N1c in my claim file takes it.
+
 STATE: B1 pushed, next: owner picks the next bank (L5 verdict wording, L3 speed corpus) or relays #sonnet-b-2 to #sonnet-b-6; re-run the matrix after any lane push
