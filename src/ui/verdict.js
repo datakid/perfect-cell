@@ -41,7 +41,6 @@ const withUnit = (M, slot, value) => {
 };
 
 const PROVEN = new Set(['exact', 'enclosed']);
-const NUMERIC = /^(augmented Lagrangian|Levenberg)/;
 
 function honest(M, S, notes) {
   let out = notes;
@@ -52,7 +51,7 @@ function honest(M, S, notes) {
   return out;
 }
 
-const methodLine = S => (PROVEN.has(S.trust) && NUMERIC.test(S.method) ? 'exact check of the optimality conditions (KKT)' : S.method);
+const methodLine = S => (S.trust === 'exact' && /^augmented Lagrangian/.test(S.method) ? 'exact check of the optimality conditions (KKT)' : S.method);
 
 const INFO_ORDER = ['I_STRICT_INTEGER', 'I_DATE_READ', 'I_AUTO_FREE', 'I_CYCLE_AS_EQUATION'];
 
