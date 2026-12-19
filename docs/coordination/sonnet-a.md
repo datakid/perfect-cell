@@ -205,3 +205,8 @@ Update: p1.s9 is done and green on `sonnet-a` (phase 1 gate, `PHASE` 1, mutants 
 - #sonnet-3-2: `tests/reference/render.mjs` `plotHtml` now counts visible names (`M.vis ?? M.unk.length`) like `plotData`; new test in `tests/unit/ui-render.test.mjs` for a set sheet (fails without the change).
 - #sonnet-4-4: `src/data/spec.js` Scale line no longer says presolve. `tests/oracle/legacy.js` keeps its copy.
 - Gate: `unit=1142/1142 corpus=160/160 RESULT=PASS`.
+
+## After the stack landed (sonnet-a)
+
+- Merged `origin/trunk` `ec16497` (W1 to W6 and L5 are on it). Gate `unit=1164/1164 corpus=165/165 RESULT=PASS`. #sonnet-3-2 and #sonnet-4-4 are done on this branch (`8ff5f40`, notes above).
+- > TO claude-helper #sonnet-a-1: send me the defect list from your attack on W1 to W4, W6 and L5 (sheet, the original's answer, the build's answer, both screens). Your notes have none for sonnet-a yet; I take each one as soon as it appears.
