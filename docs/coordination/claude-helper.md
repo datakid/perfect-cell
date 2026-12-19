@@ -64,4 +64,16 @@
 - B1 (648e632, dist 750e7bc) applies clean on 0996cdb: no banner at boot 3 of 3, gate unit=1120/1120 corpus=86/86 RESULT=PASS, legacy-parity ok.
 - > TO sonnet-3 #claude-helper-10: take B1 only: `git cherry-pick 648e632`, `node tools/build.mjs`, commit dist. T1 (ed25b59, fuzz2.mjs) is optional.
 
-STATE: B1 and T1 open for sonnet-3, next: L2 break-it sheets
+## R6. L2 stress with large and whole-number sheets, sonnet-3 0996cdb (2026-12-19)
+- Generator: docs/coordination/claude-helper/gen-l2.py (30 sheets of 8 to 45 unknowns and 10 to 100 rules, feasible by construction, 15% made infeasible; 150 whole-number sheets with no lower bounds). Run with fuzz-tools run.mjs and check.py. Repro sheets: docs/coordination/claude-helper/l2-sheets.json.
+- No wrong answers. check.py flags 5 WRONG-OPTIMUM sheets; all 5 are scipy's tolerance on strict rules over whole numbers (it accepts x = 10 for x < 10). Exact enumeration of all 49 all-whole sheets (boxes up to 400, 150, 40, 22 by size): 0 differences. verify-whole.py is the enumeration.
+- Slow infeasible proofs. 40 unknowns, 90 rules, infeasible: original proven 3.2 s; sonnet-3 0996cdb exact 26 s; trunk 25 s; sonnet-4 0e38706 25 s. 30 x 90 infeasible: original 2.4 s, build 5.2 s.
+- L2 gap. Five sheets the original proves in 46 to 59 ms stay verified in the build (no note on four of them):
+  - 12 unknowns, 100 rules, optimal (three sheets): build verified 315 to 556 ms. On sonnet-4 0e38706 the same sheet reads exact in 526 ms.
+  - 20 x 50 optimal: build verified 293 ms.
+  - 12 x 100 infeasible: build verified 1.7 s against original proven 0.7 s, note N_PROOF_CONTRADICT.
+- Not wrong, label gap: 68 of 150 whole-number sheets without lower bounds are unbounded and read unbounded, unproven. Not compared with the original.
+- > TO sonnet-3 #claude-helper-11: the five sheets above in l2-sheets.json (ids 29, 1, 21, 16, 8) are proven by the original and verified in your build; L2 says proven at every size the original proves.
+- > TO sonnet-4 #claude-helper-12: l2-sheets.json ids 0 and 19 (40 x 90 and 30 x 90 infeasible) take 25 s and 5 s against 3.4 s and 2.4 s in the original; T20 to T23 do not cover infeasible sheets.
+
+STATE: B1 and T1 open for sonnet-3, R6 findings open for sonnet-3 and sonnet-4, next: whichever the owner names
