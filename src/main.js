@@ -4,7 +4,7 @@ import { $, store, esc, toast, copy } from './ui/dom.js';
 import { tint, play } from './ui/icon.js';
 import { ed, highlightHtml, numbersHtml, chipsHtml, caret } from './ui/editor.js';
 import { row, rowsHtml } from './ui/rows.js';
-import { verdict } from './ui/verdict.js';
+import { verdict, fixHtml } from './ui/verdict.js';
 import { menu } from './ui/menus.js';
 import { createSolverClient, makeWorker, FALLBACK_NOTE, FALLBACK_TEXT } from './ui/solver-client.js';
 import { initSpec } from './ui/spec-dialog.js';
@@ -14,9 +14,10 @@ let M, RM, SOL, LV, PLOT, RT, pending, sheet, timer, p7, rowsH = [], pv = 0, not
 
 const workText = work => Math.round(work / 1e6) + ' million work units';
 
-function banner(text) {
+function banner(text, extra) {
   $('notice').hidden = false;
-  $('notice').textContent = text;
+  if (extra) $('notice').innerHTML = esc(text) + extra;
+  else $('notice').textContent = text;
 }
 
 function paint() {
@@ -55,7 +56,8 @@ function run() {
     client.cancel();
     rowsH = M.out.map((R, i) => R.k === 'err' ? '<span class="e">' + esc(R.err) + '</span>' : rowsH[i] || '');
     $('res').innerHTML = rowsHtml(rowsH);
-    banner('Line ' + (M.err + 1) + ': ' + M.out[M.err].err + '.' + (SOL ? ' Last good answer shown.' : ''));
+    const bad = M.diagnostics.find(d => d.severity === 'error' && d.line === M.err);
+    banner('Line ' + (M.err + 1) + ': ' + M.out[M.err].err + '.' + (SOL ? ' Last good answer shown.' : ''), bad ? fixHtml(bad, M) : '');
     $('verdict').classList.add('stale'); p7.updated(M, SOL); return;
   }
   pending = M;

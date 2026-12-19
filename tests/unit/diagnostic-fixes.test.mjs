@@ -24,6 +24,11 @@ const FIXED = [
   ['E_MISSING_PAREN', 'x = (1 + 2', 'x = (1 + 2)', 'Insert )'],
   ['E_EXTRA_PAREN', 'x = 1)', 'x = 1', 'Delete'],
   ['E_UNKNOWN_FUNCTION', 'sqr(x) = 4', 'sqrt(x) = 4', 'Use sqrt'],
+  ['E_DATE_INVALID', 'y = 2026-02-30', 'y = 2026 - 02 - 30', 'Write as subtraction: 2026 - 02 - 30'],
+  ['E_UNIT_MISMATCH', 'a = 3 m + 2 s', 'a = 3 m + 2 * s', 'Insert *'],
+  ['E_UNIT_UNKNOWN', 'd = 5 km to inchs', 'd = 5 km to inch', 'Use inch'],
+  ['E_UNIT_UNKNOWN', 'w = 5 lb to kgg', 'w = 5 lb to kg', 'Use kg'],
+  ['E_DATE_INVALID', 'x = 2027-13-01 + 1', 'x = 2027 - 13 - 01 + 1', 'Write as subtraction: 2027 - 13 - 01'],
   ['E_FUNCTION_ARITY', 'x = sqrt(1, 2)', 'x = sqrt(1)', 'Delete the extra argument'],
   ['E_FUNCTION_ARITY', 'x = sqrt(1, 2, 3)', 'x = sqrt(1)', 'Delete the extra arguments'],
   ['E_FUNCTION_ARITY', 'x = 2 * abs((1 + 2), 5) + 1', 'x = 2 * abs((1 + 2)) + 1', 'Delete the extra argument'],
@@ -57,6 +62,11 @@ const UNFIXED = [
   ['E_EXTRA_PAREN', 'x = sqrt()'],
   ['E_UNKNOWN_FUNCTION', 'y = 2\nz = foo(y)'],
   ['E_BAD_NUMBER', 'x = 1.2.3'],
+  ['E_UNIT_MISMATCH', 'a = 3 m + 2 kg'],
+  ['E_UNIT_UNKNOWN', 'd = 5 km to xyz'],
+  ['E_UNIT_FUNCTION', 'x = sin(3 m)'],
+  ['E_UNIT_POWER', 'x = 2 ^ (3 m)'],
+  ['W_UNIT_SHADOWED', 's = 4\nt = 3 s'],
   ['E_BAD_NUMBER', 'x = 2e+'],
   ['E_EMPTY_SIDE', 'x >= '],
   ['E_EMPTY_SIDE', '= 3'],
@@ -191,4 +201,15 @@ test('the text helpers behind the fixes', () => {
   eq(nearestLimit('Infinity', 1e-12, 1e-3, 'lo', 'hi'), null);
   eq(withoutGap('x =   y', 6), 3);
   eq(withoutGap('xy', 1), 1);
+});
+
+test('a rename fix changes every use of the name, so the sheet has no error of that code left', () => {
+  const sheet = 'above = 3\ny = above + above\nz = y + 1';
+  const d = build(sheet).diagnostics.find(x => x.code === 'E_RESERVED_WORD');
+  const edits = [d.fix, ...(d.fix.also || [])].sort((a, b) => b.line - a.line || b.from - a.from);
+  const lines = sheet.split('\n');
+  for (const f of edits) lines[f.line] = lines[f.line].slice(0, f.from) + f.insert + lines[f.line].slice(f.to);
+  const after = build(lines.join('\n'));
+  eq(after.err, -1);
+  eq(lines.join('\n'), 'above_ = 3\ny = above_ + above_\nz = y + 1');
 });

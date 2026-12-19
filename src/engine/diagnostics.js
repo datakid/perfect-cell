@@ -21,6 +21,13 @@ const CATALOGUE = {
   E_LIST_USE: ['error', a => a.name + ' is a list; use sum, avg, min, max or count'],
   E_RANGE_BAD: ['error', () => 'A range needs whole numbers, first to last, at most 10000 long'],
   E_TOLERANCE_RANGE: ['error', () => 'Tolerance must be a number from 1e-12 to 1e-3'],
+  E_DATE_INVALID: ['error', a => 'Not a calendar date: ' + a.tok],
+  E_UNIT_MISMATCH: ['error', a => 'Cannot combine ' + (a.a || 'a plain number') + ' and ' + (a.b || 'a plain number')],
+  E_UNIT_UNKNOWN: ['error', a => 'Unknown unit ' + a.u],
+  E_UNIT_FUNCTION: ['error', a => a.fn + ' needs a plain number, got ' + a.dim],
+  E_UNIT_POWER: ['error', a => 'Cannot raise ' + (a.dim || 'a plain number') + ' to this power'],
+  W_UNIT_SHADOWED: ['warning', a => a.u + ' is a name here, not a unit'],
+  I_UNIT_READ: ['info', a => a.u + ' read as ' + a.name + '. Write ' + a.num + ' * ' + a.u + ' to use it as a name'],
   E_TOLERANCE_TWICE: ['error', a => 'Tolerance already set on line ' + a.n],
   E_BUDGET_RANGE: ['error', () => 'Budget must be a number from 1e4 to 1e10'],
   E_BUDGET_TWICE: ['error', a => 'Budget already set on line ' + a.n],
@@ -28,8 +35,9 @@ const CATALOGUE = {
   W_REDEFINED_AS_RULE: ['warning', a => a.name + ' already has a value on line ' + a.n + '; this line is a rule'],
   W_GOAL_SUPERSEDED: ['warning', a => 'Replaced by the goal on line ' + a.n],
   W_CURRENCY_IGNORED: ['warning', () => 'Currency symbol ignored until units are on'],
-  I_STRICT_INTEGER: ['info', () => 'Strict < and > on whole numbers are tightened: x < 5 is read as x ≤ 4.'],
+  I_STRICT_INTEGER: ['info', a => 'Strict < and > on whole numbers are tightened: “' + a.rule + '” is read as “' + a.reading + '”.'],
   I_STRICT_AS_NONSTRICT: ['info', () => 'Strict < and > are treated as ≤ and ≥.'],
+  I_DATE_READ: ['info', a => a.text + ' read as a date'],
   I_AUTO_FREE: ['info', a => 'Nothing marked free. Moved ' + a.name + ', the only input involved.'],
   I_CYCLE_AS_EQUATION: ['info', () => 'Circular definition solved as an equation.']
 };
@@ -37,6 +45,8 @@ const CATALOGUE = {
 export const CODES = Object.keys(CATALOGUE);
 
 export const FIXES = {
+  E_UNIT_UNKNOWN: 'Use the nearest unit symbol. No fix when no unit is close.',
+  E_UNIT_MISMATCH: 'If the right operand is a single-letter unit after a number, insert * before it.',
   E_UNEXPECTED_TOKEN: 'Delete the token, when the line then reads.',
   E_UNFINISHED: 'Delete a dangling + - * / ^ at the end, when the line then reads. Any other ending needs a value that cannot be guessed.',
   E_MISSING_PAREN: 'Insert ) at the end of the expression.',
@@ -47,6 +57,7 @@ export const FIXES = {
   E_RESERVED_WORD: 'Rename the keyword to word_, when the line then reads.',
   E_BAD_NUMBER: 'Delete a stray e after a number. Other malformed numbers have more than one repair.',
   E_UNKNOWN_CHAR: 'Delete the character.',
+  E_DATE_INVALID: 'Write the date as a subtraction with spaces, which keeps the old reading.',
   E_GUESS_NOT_NUMBER: 'Delete the starting guess.',
   E_LIST_USE: 'Wrap the list in sum( ).',
   E_RANGE_BAD: 'Swap reversed whole ends. Any other range needs a choice of size or ends.',
@@ -60,6 +71,9 @@ export const FIXES = {
 };
 
 export const NO_FIX = {
+  E_UNIT_FUNCTION: 'The argument has to lose its unit, and which way to do that is the writer’s choice.',
+  E_UNIT_POWER: 'A dimensioned value cannot take this power, so the expression has to change.',
+  W_UNIT_SHADOWED: 'Renaming the name or reading it as a unit both change the meaning.',
   E_EMPTY_SIDE: 'The missing value is the writer’s to supply and cannot be guessed.',
   E_SET_VALUES: 'Which numbers the set should hold is the writer’s choice.',
   E_IF_CONDITION: 'Which comparison or which else-value was meant cannot be known.',
@@ -156,3 +170,19 @@ export function nearestLimit(raw, low, high, lowText, highText) {
   if (raw.trim() === '' || !Number.isFinite(v)) return null;
   return v > high ? highText : v < low ? lowText : null;
 }
+
+export const UNFIXED_WHY = {
+  E_UNIT_UNKNOWN: 'No unit symbol is close to this one.',
+  E_UNIT_MISMATCH: 'Either side could be the wrong one.',
+  E_UNEXPECTED_TOKEN: 'Deleting the token would not leave a line that reads.',
+  E_UNFINISHED: 'It needs a value that cannot be guessed.',
+  E_EXTRA_PAREN: 'Deleting it would not leave a line that reads.',
+  E_UNKNOWN_FUNCTION: 'No function name is close to this one.',
+  E_FUNCTION_ARITY: 'Too few arguments need a value that cannot be guessed.',
+  E_RESERVED_WORD: 'Renaming it would not leave a sheet that reads.',
+  E_BAD_NUMBER: 'There is more than one way to repair this number.',
+  E_UNKNOWN_CHAR: 'Deleting the character would not leave a line that reads.',
+  E_RANGE_BAD: 'The range needs a choice of size or ends.',
+  E_TOLERANCE_RANGE: 'The value is not a number.',
+  E_BUDGET_RANGE: 'The value is not a number.'
+};

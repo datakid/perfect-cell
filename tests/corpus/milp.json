@@ -113,5 +113,189 @@
       "x": 3
     },
     "source": "hand"
+  },
+  {
+    "id": "milp-011",
+    "phase": 1,
+    "family": "milp",
+    "sheet": "a, b, c are whole\na between 0 and 3\nb between 0 and 7\nc between 0 and 5\n\n7 * a + 6 * b + 7 * c <= 45\nmaximize 11 * a + 2 * b + 4 * c",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 3,
+      "b": 0,
+      "c": 3
+    },
+    "f": 45,
+    "source": "ref:brute (192 points, 83 feasible, unique best)"
+  },
+  {
+    "id": "milp-012",
+    "phase": 1,
+    "family": "milp",
+    "sheet": "a, b, c are whole\na between 0 and 6\nb between 0 and 9\nc between 0 and 6\n\n9 * a + 7 * b + 9 * c <= 49\nmaximize 13 * a + 3 * b + 11 * c",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 5,
+      "b": 0,
+      "c": 0
+    },
+    "f": 65,
+    "source": "ref:brute (490 points, 67 feasible, unique best)"
+  },
+  {
+    "id": "milp-013",
+    "phase": 1,
+    "family": "milp",
+    "sheet": "a, b, c are whole\na between 0 and 7\nb between 0 and 7\nc between 0 and 8\n\n5 * a + b + 3 * c >= 33\nminimize 7 * a + 2 * b + 12 * c",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 6,
+      "b": 3,
+      "c": 0
+    },
+    "f": 48,
+    "source": "ref:brute (576 points, 295 feasible, unique best)"
+  },
+  {
+    "id": "milp-014",
+    "phase": 1,
+    "family": "milp",
+    "sheet": "a, b, c are whole\na between 0 and 7\nb between 0 and 5\nc between 0 and 7\n\n4 * a + 9 * b + 6 * c <= 34\n7 * a + 9 * b + 8 * c <= 80\nmaximize 8 * a + 3 * b + 2 * c",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 7,
+      "b": 0,
+      "c": 1
+    },
+    "f": 58,
+    "source": "ref:brute (384 points, 64 feasible, unique best)"
+  },
+  {
+    "id": "milp-015",
+    "phase": 1,
+    "family": "milp",
+    "sheet": "a, b, c are whole\na between 0 and 4\nb between 0 and 8\nc between 0 and 5\n\n8 * a + 2 * b + 3 * c <= 20\n6 * a + 5 * b + 8 * c <= 32\n5 * a + 2 * b + 2 * c <= 15\nmaximize 3 * a + 15 * b + 10 * c",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 0,
+      "b": 6,
+      "c": 0
+    },
+    "f": 90,
+    "source": "ref:brute (270 points, 37 feasible, unique best)"
+  },
+  {
+    "id": "milp-016",
+    "phase": 1,
+    "family": "milp",
+    "sheet": "a, b, c are whole\na between 0 and 7\nb between 0 and 8\nc between 0 and 8\n\n7 * a + 6 * b + 7 * c >= 82\n8 * a + 5 * b + c >= 39\n7 * a + 5 * b + 2 * c >= 41\nminimize 10 * a + 11 * b + 7 * c",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 4,
+      "b": 0,
+      "c": 8
+    },
+    "f": 96,
+    "source": "ref:brute (648 points, 277 feasible, unique best)"
+  },
+  {
+    "id": "milp-017",
+    "phase": 1,
+    "family": "milp",
+    "sheet": "a, b, c are whole\na between 0 and 8\nb between 0 and 6\nc between 0 and 8\n\n8 * a + 6 * b + c <= 40\n8 * a + 5 * b + 3 * c <= 37\nmaximize 13 * a + 12 * b + 2 * c",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 0,
+      "b": 6,
+      "c": 2
+    },
+    "f": 76,
+    "source": "ref:brute (567 points, 120 feasible, unique best)"
+  },
+  {
+    "id": "milp-018",
+    "phase": 1,
+    "family": "milp",
+    "sheet": "a, b, c are whole\na between 0 and 5\nb between 0 and 3\nc between 0 and 8\n\n8 * a + b + 6 * c <= 31\n9 * a + b + 6 * c <= 43\n5 * a + 4 * b + c <= 13\nmaximize 11 * a + 13 * b + 8 * c",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 0,
+      "b": 2,
+      "c": 4
+    },
+    "f": 58,
+    "source": "ref:brute (216 points, 31 feasible, unique best)"
+  },
+  {
+    "id": "milp-019",
+    "phase": 1,
+    "family": "milp",
+    "sheet": "a, b, c, d are whole\na between 0 and 4\nb between 0 and 7\nc between 0 and 9\nd between 0 and 4\n\n2 * a + 2 * b + 6 * c + d >= 40\nminimize 6 * a + 2 * b + 13 * c + 12 * d",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 1,
+      "b": 7,
+      "c": 4,
+      "d": 0
+    },
+    "f": 72,
+    "source": "ref:brute (2000 points, 1020 feasible, unique best)"
+  },
+  {
+    "id": "milp-020",
+    "phase": 1,
+    "family": "milp",
+    "sheet": "a, b, c, d are whole\na between 0 and 5\nb between 0 and 3\nc between 0 and 3\nd between 0 and 5\n\n9 * a + 5 * b + 4 * c + 6 * d <= 29\nmaximize 4 * a + 8 * b + 5 * c + 14 * d",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 0,
+      "b": 1,
+      "c": 0,
+      "d": 4
+    },
+    "f": 64,
+    "source": "ref:brute (576 points, 88 feasible, unique best)"
+  },
+  {
+    "id": "milp-021",
+    "phase": 1,
+    "family": "milp",
+    "sheet": "a, b, c, d are whole\na between 0 and 6\nb between 0 and 3\nc between 0 and 3\nd between 0 and 4\n\na + 2 * b + 6 * c + 3 * d <= 15\n4 * a + 3 * b + 5 * c + 2 * d <= 31\nmaximize 13 * a + 4 * b + 13 * c + 10 * d",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 6,
+      "b": 0,
+      "c": 0,
+      "d": 3
+    },
+    "f": 108,
+    "source": "ref:brute (560 points, 152 feasible, unique best)"
+  },
+  {
+    "id": "milp-022",
+    "phase": 1,
+    "family": "milp",
+    "sheet": "a, b, c, d are whole\na between 0 and 5\nb between 0 and 4\nc between 0 and 3\nd between 0 and 9\n\n5 * a + 3 * b + 3 * c + 4 * d >= 47\n4 * a + 5 * b + 9 * c + 9 * d >= 73\nminimize 9 * a + 10 * b + 7 * c + 6 * d",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 3,
+      "b": 0,
+      "c": 0,
+      "d": 8
+    },
+    "f": 75,
+    "source": "ref:brute (1200 points, 431 feasible, unique best)"
   }
 ]
