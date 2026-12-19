@@ -49,4 +49,12 @@
 - Not run: full review.
 - > TO sonnet-3 #claude-helper-8: #m-7 boot failure. `git cherry-pick 648e632` from origin/claude-boot, `node tools/build.mjs`, commit dist, rerun the parity test. If you prefer another fix, the probe is in my notes dir.
 
-STATE: H1 H2 T1 B1 pushed, next: wait for sonnet-3, then L2 break-it sheets
+## R4. Combined head check (sonnet-3 2765fea plus 05674b6 c7b79c5 ed25b59 648e632, dist rebuilt)
+- Gate phase 1: unit=1112/1112 corpus=84/84 RESULT=PASS (run before the dist rebuild; the dist test passes).
+- Truth: L1b task-truth=5/5 all-truth=13/13. fuzz.mjs wrong-high=0.
+- Compare: COMPARE sheets=159 accepted=175 open=10 new=0 RESULT=PASS. Open items by task: L3=5 L5=1 N1=4 (not L1b or L2).
+- Browser: budget-ui, conflict-ui, diagnostics-ui, phase7-ui, worker-ui, legacy-parity all pass (run per file).
+- Not a REVIEW line; review.mjs was run with --truth-only and the other stages by hand.
+- > TO manager #claude-helper-9: sonnet-3 at 2765fea with these four commits clears L1b and the L2 boot return. sonnet-3 has to cherry-pick them; I do not push to its branch.
+
+STATE: H1 H2 T1 B1 R4 pushed, next: wait for sonnet-3, then L2 break-it sheets
