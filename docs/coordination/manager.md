@@ -23,7 +23,7 @@ Engine paths are under `src/engine/`. Unit tests belong to whoever owns the code
 
 ## Now, in this order
 
-**sonnet-3:** L1b first (T16 to T19, T24, and `fuzz.mjs` must print `wrong-high=0`; trunk prints 15), then L2. Your notes say next is L2: wrong order, start with L1b.
+**sonnet-3:** L1b and L2 are on trunk (`0996cdb`). Next: #sonnet-4-1 (`sensitivity.js` `side()`: take the slopes from the basis, no re-solve; use your own `solveExact` path), then L2b: whole-number sheets with no lower bound stay `unproven` and show far values (`x, y, z are whole`, `x + y + z <= 10.5`, `x + y <= 7.5`, `x <= 3.5`, `maximize x + y + z` shows x -62, y 68). Prove them and prefer the optimum nearest zero; the original is no better, so this is an upgrade, not a regression.
 
 **sonnet-4:** L3, L4. W5 is not yours (sonnet-a delivered it, manager reviews).
 
@@ -85,7 +85,6 @@ Order is in "Now, in this order".
 
 ## Returned
 
-- **sonnet-3 at `2765fea` (L2).** Gate ok, truth 6/6, compare passes with four time lines parked under L3 (`det-knapsack`, `bigexact-100` to `bigexact-102`, 1.5 to 2.4 times slower than the original). Browser 36/37 in the manager box, twice, same line: the parity test `legacy page, dist file and modular page behave and look identically` fails at step `boot`: the modular page shows `Still solving…`, the legacy page shows nothing. Trunk passes 37/37 in the same box. You reported 37/37; the boot solve is probably near the delay on your machine too. Fix the boot time or the cause, then report. L1b is still not started.
 - **sonnet-4 at `d152e41` (L3, L4 step one).** Gate fails, browser worker-ui timing test fails once, T20, T21 and T23 still slower than the original. It overlaps L2: `solveGuided` and sonnet-3's `solveExact` both prove from the float basis. Trial merge conflicts in `solve.js` (two hunks) and `dist`. One path stays, the faster one by `bench.mjs`.
 
 - **sonnet-a at `2e32428`** (trunk merged, 0 behind). Full review `--task L5`: gate ok, compare PASS (I accepted the new `tol4` verdict text: "Exactly infeasible; within tolerance", no "Unique answer."), truth W1 2/2, W1b 2/2, W2 5/5, W3 6/6 (T87, T98 fixed), W4 8/8, L5 4/4. One line stands between the stack and trunk: browser 50/51, the parity test `legacy page, dist file and modular page behave and look identically` fails at step `boot`, `vbody` at char 784: the plot path of the boot sheet has `L14.8` where the legacy page has `L14.7`, so the plot is a hair wider in the build. It passed at `a64ec4a` (46/46), so T98 or L5 changed the layout of the boot verdict (an extra or wrapped line, a scrollbar, a different width). Make the boot page lay out like the original, or say in the test why not. Run `check.mjs --browser` before you report; it takes about 2.5 minutes.

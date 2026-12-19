@@ -72,5 +72,5 @@
   "src/engine/classify/convexity.js": "N3",
   "src/engine/model/units.js": "W4"
 },
- "closed": ["L6", "L1"]
+ "closed": ["L6", "L1", "L1b", "L2"]
 }
