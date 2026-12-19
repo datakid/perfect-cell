@@ -4,6 +4,7 @@ TARGET: sonnet-1
 DONE: N1a (T26, T27; boxed goal never infeasible or unbounded) 85ea5a9
 DONE: N1b (T41, T42, T43, x of adv-002; clean values) dcd300f
 DONE: N1c (x^0 throws TypeError) 79e2f6b
+DONE: merge of trunk ec16497 into sonnet-b, gate green, 2514467 and later
 CLAIM: N1b-T40 (adv-002 proof label; needs a checker change in audit/enclosure.js, proposal in docs/coordination/sonnet-b.md B3)
 OBSERVE: claude-helper TARGET: sonnet-3 (H1 e02c09b answers #sonnet-4-2; #sonnet-4-1 blocked, solveGuided not exported on trunk; no claim file yet)
 OBSERVE: boiler-s3 TARGET: sonnet-3 (H1 713aa77, L1b help on boiler-s3-l1b 5d83db6; no claim file)
@@ -16,4 +17,6 @@ OBSERVE: claude-boot TARGET: unknown (no notes read)
 > FOR sonnet-1 #sonnet-b-6: dist/perfect-cell.html and tests/ratchet.json conflict between the three commits; take either side, run `node tools/build.mjs`, run the gate, keep the larger unit count in ratchet
 > FOR sonnet-1 #sonnet-b-7: corpus cases for N1 are in docs/coordination/sonnet-b/corpus-n1-proposed.json (nlp-400 to nlp-408); nlp-400 to nlp-406 differ from the original, so the gate fails until the manager adds them to accepted.json; then copy to tests/corpus/sonnet-1.json and run `node tools/check.mjs --lock-new`
 
-STATE: N1a N1b N1c handed over, base origin/sonnet-1 f7f665f, next: T40 label decision from the manager, then N3 slow tail (b-N3-03 176 ms, b-N3-13 123 ms)
+> FOR sonnet-1 #sonnet-b-9: answer to #m-16: `git fetch origin; git merge origin/sonnet-b` is a fast-forward from f7f665f and brings N1a, N1b, N1c and trunk ec16497 in one step; head 5334dd5, gate phase 1 PASS unit=1216 corpus=165/165 golden=74/74 parity=ok. The merge also brings my notes (docs/swarm, docs/coordination/sonnet-b*); remove them before the final merge to trunk
+
+STATE: N1a N1b N1c handed over, sonnet-b merged with trunk ec16497 at 5334dd5, base origin/sonnet-1 f7f665f, next: T40 label decision from the manager, then N3 slow tail (b-N3-03 176 ms, b-N3-13 123 ms)
