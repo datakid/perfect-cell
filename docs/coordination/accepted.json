@@ -325,6 +325,11 @@
    "id": "unit-707",
    "field": "rows",
    "new": "2|30 · h is a name here, not a unit"
+  },
+  {
+   "id": "tol4",
+   "field": "notes",
+   "new": "Tolerance set: rules within 1e−3, whole numbers and audit within 1e−2.|Exactly infeasible; within tolerance 1e−3 at these values"
   }
  ],
  "open": [
@@ -333,12 +338,6 @@
    "field": "badge",
    "new": "optimal|verified",
    "task": "L2"
-  },
-  {
-   "id": "tol4",
-   "field": "notes",
-   "new": "Tolerance set: rules within 1e−3, whole numbers and audit within 1e−2.|Unique answer.|Exactly infeasible; within tolerance 1e−3 at these values",
-   "task": "L5"
   },
   {
    "id": "ph-row-gt",
