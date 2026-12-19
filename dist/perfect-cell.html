@@ -5255,16 +5255,16 @@ function rulePrices(problem, result, options = {}) {
     const r = problem.rows[i];
     const gap = Q.sub(r.b, sum(r.a, (v, j) => Q.mul(v, result.x[j])));
     if (!Q.isZero(gap)) continue;
-    const up = side(ctx, problem, i, 1, result.f);
-    const down = side(ctx, problem, i, -1, result.f);
+    const price = F.y[i];
+    const direction = problem.rows.map((_, k) => (k === i ? ONE : ZERO));
+    const [low, high] = interval(F, times(F.binv, direction));
+    const up = high === null || Q.sign(high) > 0 ? price : side(ctx, problem, i, 1, result.f);
+    const down = low === null || Q.sign(low) < 0 ? price : side(ctx, problem, i, -1, result.f);
     if (up === 'stop' || down === 'stop') {
       complete = false;
       break;
     }
-    const price = F.y[i];
     if (up === null || down === null || Q.cmp(down, price) > 0 || Q.cmp(price, up) > 0) continue;
-    const direction = problem.rows.map((_, k) => (k === i ? ONE : ZERO));
-    const [low, high] = interval(F, times(F.binv, direction));
     prices.push({ row: i, price, down, up, degenerate: Q.cmp(down, up) !== 0, range: [low === null ? null : Q.add(r.b, low), high === null ? null : Q.add(r.b, high)] });
   }
   return { prices, solves: ctx.solves, complete };

@@ -37,7 +37,9 @@ test('rulePrices: the classic production example gives the textbook prices and r
   const r = rulePrices(exact, result, big());
   eq(r.complete, true);
   eq(r.prices.map(p => [p.row, show(p.price), show(p.down), show(p.up), p.degenerate, p.range.map(show)]), [[1, '-3/2', '-3/2', '-3/2', false, ['6', '18']], [2, '-1', '-1', '-1', false, ['12', '24']]]);
-  eq(r.solves, 8);
+  eq(r.solves, 0);
+  const none = rulePrices(exact, result, { budget: new Budget(0), maxSolves: 0 });
+  eq([none.complete, none.prices.length, none.solves], [true, 2, 0]);
 });
 
 test('rulePrices: a slack row has no price entry', () => {
@@ -50,7 +52,7 @@ test('rulePrices: a kink very close to the current value needs several halvings 
   const result = solveExact(p, new Budget(1e12));
   const r = rulePrices(p, result, big());
   eq(r.prices.map(x => [x.row, show(x.price), show(x.down), show(x.up), x.degenerate]), [[0, '-1', '-1', '-1', false]]);
-  ok(r.solves > 4);
+  eq(r.solves, 0);
 });
 
 const single = (rows, c = [q(-1)]) => ({ n: 1, rows: rows.map(([op, b]) => ({ a: [q(1)], op, b: Q.fromDecimal(b) })), lo: [q(0)], hi: [null], c });
@@ -60,16 +62,26 @@ const priced = p => {
   return [out.solves, out.complete, out.prices.map(x => [x.row, show(x.price), show(x.down), show(x.up)])];
 };
 
-test('rulePrices: the first nudge is a sixteenth of the right-hand side, and halves until the slopes agree', () => {
-  eq(priced(single([['<=', '100'], ['<=', '103']])), [8, true, [[0, '-1', '-1', '-1']]]);
+test('rulePrices: a price the basis confirms needs no nudge, even with a kink closer than ten halvings', () => {
+  eq(priced(single([['<=', '100'], ['<=', '103']])), [0, true, [[0, '-1', '-1', '-1']]]);
+  eq(priced(single([['<=', '4'], ['<=', '4.00001']])), [0, true, [[0, '-1', '-1', '-1']]]);
+});
+
+test('rulePrices: a kink very close to a degenerate row needs several halvings of the nudge', () => {
+  const r = priced(single([['<=', '4'], ['<=', '4'], ['<=', '4.01']]));
+  eq(r, [4, true, [[0, '-1', '-1', '0'], [1, '0', '-1', '0']]]);
+});
+
+test('rulePrices: where the basis cannot confirm a side, the first nudge is a sixteenth of the right-hand side and halves until the slopes agree', () => {
+  eq(priced(single([['<=', '100'], ['<=', '100'], ['<=', '103']])), [4, true, [[0, '-1', '-1', '0'], [1, '0', '-1', '0']]]);
 });
 
 test('rulePrices: a nudge that makes the problem infeasible is halved until it does not', () => {
-  eq(priced(single([['>=', '3'], ['<=', '3.01']], [q(1)])), [9, true, [[0, '1', '1', '1']]]);
+  eq(priced(single([['>=', '3'], ['>=', '3'], ['<=', '3.01']], [q(1)])), [9, true, [[0, '0', '0', '1'], [1, '1', '0', '1']]]);
 });
 
-test('rulePrices: a price that cannot be confirmed after ten halvings is left out rather than shown', () => {
-  eq(priced(single([['<=', '4'], ['<=', '4.00001']])), [22, true, []]);
+test('rulePrices: a side the basis cannot confirm and ten halvings cannot confirm is left out rather than shown', () => {
+  eq(priced(single([['<=', '4'], ['<=', '4'], ['>=', '3.9999999']])), [12, true, [[0, '-1', '-1', '0']]]);
 });
 
 test('rulePrices: two identical tight rows are both reported, each with its own up and down price', () => {
@@ -108,19 +120,16 @@ test('rulePrices: ranges can be unbounded on either side', () => {
 });
 
 test('rulePrices: the re-solve cap stops early and says so, a spent budget gives no prices', () => {
-  const { exact, result } = solved(WYNDOR);
-  const three = rulePrices(exact, result, { budget: new Budget(1e12), maxSolves: 3 });
-  eq([three.complete, three.prices.length, three.solves], [false, 0, 3]);
-  const four = rulePrices(exact, result, { budget: new Budget(1e12), maxSolves: 4 });
-  eq([four.complete, four.prices.length, four.solves], [false, 1, 4]);
-  const five = rulePrices(exact, result, { budget: new Budget(1e12), maxSolves: 5 });
-  eq([five.complete, five.prices.length], [false, 1]);
-  const eight = rulePrices(exact, result, { budget: new Budget(1e12), maxSolves: 8 });
-  eq([eight.complete, eight.prices.length], [true, 2]);
-  const seven = rulePrices(exact, result, { budget: new Budget(1e12), maxSolves: 7 });
-  eq([seven.complete, seven.prices.length], [false, 1]);
-  const spent = rulePrices(exact, result, { budget: new Budget(0) });
-  eq([spent.complete, spent.prices.length], [false, 0]);
+  const p = single([['<=', '100'], ['<=', '100'], ['<=', '103']]);
+  const result = solveExact(p, new Budget(1e12));
+  const run = o => {
+    const r = rulePrices(p, result, { budget: new Budget(1e12), ...o });
+    return [r.complete, r.prices.length, r.solves];
+  };
+  eq(run({ maxSolves: 2 }), [false, 1, 2]);
+  eq(run({ maxSolves: 3 }), [false, 1, 3]);
+  eq(run({ maxSolves: 4 }), [true, 2, 4]);
+  eq(run({ budget: new Budget(0) }), [false, 0, 2]);
   eq(MAX_SOLVES, 200);
 });
 

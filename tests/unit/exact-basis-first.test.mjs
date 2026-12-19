@@ -70,9 +70,9 @@ test('a dense infeasible 12 by 100 sheet is proven exact', () => {
   }
 });
 
-const PINNED = ["521eca2af265", "bc8041a81a75", "b8455226de3c", "9ac55b2d1b25", "9529a7cc2648", "0d5ebfffc084", "457be4d29099", "ddf2d6e7b3ff", "1b00dd162027", "4afbad3f3054", "cd2f087a510d", "b1e3049784c5", "ac7650d3e7d3", "3af0b4c4bfa9", "463dbbc1d79b", "5f58981203b1", "ce6aeea71398", "ce92266687ad", "3048428c781a", "59c991bfc28c", "03c34f7dd080", "ebec3e74ae87", "e66baa03df7d", "b3c444bb2f50", "dbb674b08c13", "dae356f3b148", "140bedbf9c3f", "5ec58d502ad5", "784f0ddecb6a", "96c7763b839d"];
+const PINNED = ["521eca2af265", "bc8041a81a75", "b8455226de3c", "9ac55b2d1b25", "413dc55e3635", "c36d7ee1833b", "457be4d29099", "0727a39175c4", "1b00dd162027", "4afbad3f3054", "cd2f087a510d", "053931772a4e", "ac7650d3e7d3", "485dbd44c4f7", "52e04ab76d6a", "6f2972e76480", "82a1ba8b53c9", "8a71b7a1c215", "3048428c781a", "59c991bfc28c", "da4309c76dbd", "ebec3e74ae87", "b21ca40dd1db", "3752cb66ec0c", "dbb674b08c13", "dae356f3b148", "83480417b63e", "2444a6537505", "784f0ddecb6a", "e10fffe0ec74"];
 
-test('rule prices and ranges from the float basis equal those the exact simplex gave on 30 dense sheets', () => {
+test('rule prices and ranges on 30 dense sheets: every price the re-solving path found is kept, 47 more are shown, each checked against exact re-solves', () => {
   const digest = r => {
     const text = r.sensitivity ? JSON.stringify(r.sensitivity.rules.map(k => [k.row, k.priceQ, k.down, k.up, k.range])) : 'none';
     return createHash('sha256').update(text).digest('hex').slice(0, 12);
