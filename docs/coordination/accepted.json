@@ -343,11 +343,6 @@
   },
   {
    "id": "strictlat-102",
-   "field": "notes",
-   "new": "Whole numbers proven by branch and bound across 1 sub-problems.|Strict < and > on whole numbers are tightened: x < 5 is read as x ≤ 4."
-  },
-  {
-   "id": "strictlat-102",
    "field": "rows",
    "new": "whole|✓ 2 ≥ 2tight|▼ 4"
   },
@@ -368,13 +363,18 @@
   },
   {
    "id": "strictlat-104",
+   "field": "rows",
+   "new": "whole|✗ 2.307692 ≥ 3|✗ 2.307692 ≤ 2|▼ 2.307692"
+  },
+  {
+   "id": "strictlat-102",
    "field": "notes",
-   "new": "These linear rules contradict each other.|Strict < and > on whole numbers are tightened: x < 5 is read as x ≤ 4."
+   "new": "Whole numbers proven by branch and bound across 1 sub-problem.|Strict < and > on whole numbers are tightened: “x / 2 > 1.5” is read as “x / 2 ≥ 2”."
   },
   {
    "id": "strictlat-104",
-   "field": "rows",
-   "new": "whole|✗ 2.307692 ≥ 3|✗ 2.307692 ≤ 2|▼ 2.307692"
+   "field": "notes",
+   "new": "These linear rules contradict each other.|Strict < and > on whole numbers are tightened: “x > 2” is read as “x ≥ 3”.|Strict < and > on whole numbers are tightened: “x < 3” is read as “x ≤ 2”."
   }
  ],
  "open": [
@@ -473,10 +473,19 @@
    "task": "L3"
   },
   {
-   "id": "tol4",
-   "field": "notes",
-   "new": "Tolerance set: rules within 1e−3, whole numbers and audit within 1e−2.|Unique answer.|Exactly infeasible; within tolerance 1e−3 at these values",
-   "task": "L5"
+   "id": "lp-028",
+   "field": "time",
+   "task": "L3"
+  },
+  {
+   "id": "root-006",
+   "field": "time",
+   "task": "L3"
+  },
+  {
+   "id": "lp-721",
+   "field": "time",
+   "task": "L3"
   }
  ]
 }

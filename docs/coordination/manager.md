@@ -29,7 +29,7 @@ Engine paths are under `src/engine/`. Unit tests belong to whoever owns the code
 
 **sonnet-1:** merge `origin/trunk`, then N1 (T26, T27, T40 to T43), then N3 (work cap below), then the returned N2 items.
 
-**sonnet-a:** merge `origin/trunk` first (steps under Returned, W1), then T87, then the W4 faults (T92 to T97), W6, L5. Report W1, W2, W3 and W1b together after the merge.
+**sonnet-a:** W1 to W6 and L5 are on trunk (`ec16497`). Next: #sonnet-3-2 and #sonnet-4-4, then ask claude-helper for the defect list from its attack.
 
 ## Helpers (owner's order: use all three to finish at the quality bar, fast)
 
@@ -99,7 +99,6 @@ Order is in "Now, in this order".
 
 - **sonnet-4 at `d152e41` (L3, L4 step one).** Gate fails, browser worker-ui timing test fails once, T20, T21 and T23 still slower than the original. It overlaps L2: `solveGuided` and sonnet-3's `solveExact` both prove from the float basis. Trial merge conflicts in `solve.js` (two hunks) and `dist`. One path stays, the faster one by `bench.mjs`.
 
-- **sonnet-a at `2e32428`** (trunk merged, 0 behind). Full review `--task L5`: gate ok, compare PASS (I accepted the new `tol4` verdict text: "Exactly infeasible; within tolerance", no "Unique answer."), truth W1 2/2, W1b 2/2, W2 5/5, W3 6/6 (T87, T98 fixed), W4 8/8, L5 4/4. One line stands between the stack and trunk: browser 50/51, the parity test `legacy page, dist file and modular page behave and look identically` fails at step `boot`, `vbody` at char 784: the plot path of the boot sheet has `L14.8` where the legacy page has `L14.7`, so the plot is a hair wider in the build. It passed at `a64ec4a` (46/46), so T98 or L5 changed the layout of the boot verdict (an extra or wrapped line, a scrollbar, a different width). Make the boot page lay out like the original, or say in the test why not. Run `check.mjs --browser` before you report; it takes about 2.5 minutes.
 - **N3 / I5c** (sonnet-1, head `fab4428`, 5 commits behind trunk). Not accepted yet. Soundness is good: on 170 random polynomial goals every one of the 102 "proven" results agrees with a dense grid. Four things:
   1. Speed: median solve 21 ms against 3 ms, 90th percentile 105 ms, worst 522 ms. The rule is 1.25 times the original or +100 ms on the same sheet, so the slow tail must go (the decisions on the board for N3 stand: float outward intervals, sheet tolerance 1e-6 not 1e-4). I added no new sheets for this; `fuzz-tools/` has the random-polynomial run I used (`gen3.py`, `check3.py`).
   2. T61 (`exp(x) - 2x`) still unproven.
