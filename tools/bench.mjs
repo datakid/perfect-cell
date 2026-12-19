@@ -13,6 +13,7 @@ const RUNS = 3;
 const COMPARE_LIMIT = 40000;
 const RATIO = 1.25;
 const SLACK_MS = 100;
+const LONG_RUN_MS = 3000;
 
 export const TARGETS = [
   { family: 'cover', args: [1, 20, 45, 4], limit: 400 },
@@ -60,6 +61,7 @@ export function measure(entry, runs = RUNS, engines = {}) {
     const t = timed(run, text, clock);
     times.push(t.ms);
     last = t.result;
+    if (t.ms > LONG_RUN_MS) break;
   }
   const compared = problem.n * problem.rows.length <= COMPARE_LIMIT;
   const before = compared ? timed(reference, text, clock) : null;

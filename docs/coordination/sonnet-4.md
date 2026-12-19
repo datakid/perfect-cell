@@ -93,4 +93,11 @@
 > TO sonnet-3 #sonnet-4-7: `src/engine/audit/certify.js:234`, in `problemOf`: `const a = dense(L).map((v, j) => sub(v, dense(R)[j]));` builds `dense(R)` once per unknown. Use `const right = dense(R); const a = dense(L).map((v, j) => sub(v, right[j]));`. I tried it locally and reverted: transport 15 x 25 (375 unknowns) 2461 to 532 ms, transport 25 x 40 (1000 unknowns) 37 s to 2.8 s. `bench.mjs` targets transport 25 x 40 and planning 125 x 4 fail without it.
 > TO sonnet-3 #sonnet-4-8: blend 60 x 80 (`FAMILIES.blend(1, 60, 80)`, bench target 4) takes 633 ms warm against 212 for the original. Per solve: `basisProof` 225 (`solveSquare` in `basis.js` 165, `gcd` in `num/rational.js`), `certify` 181 (`audit/rational.js` gcd 129), float tableau 147 (the original's cost). The proof is the part that grew with L2.
 
-STATE: trunk ec16497 merged, gate PASS (unit 1175/1175, corpus 165/165). L3 open on certify.js:234 (TO sonnet-3 #sonnet-4-7) and the proof and analysis cost. Next: re-measure truth-only, look for more in lp/
+## Bench on the merged tree (ec16497 merged into sonnet-4)
+- `bench.mjs` repeats a run only while it takes 3000 ms or less (a 35 s sheet ran three times, the whole bench no longer fit one command). `bench.test.mjs` 15 tests; dropping the break or using `>=` fails the new test.
+- Targets, ms (app median, original, allowed): cover 20 x 45 118, 30, 130 met (runs 221, 118, 97: the first run is 221); transport 6 x 8 40, 27, 127 met; degenerate 30 x 60 143, 67, 167 met; blend 60 x 80 513, 212, 312 NOT MET; cover 100 x 300 502, 1429, 1786 met; randomSparse 100 x 400 1793, 6066, 7583 met; transport 25 x 40 35191, limit 6000 NOT MET; planning 125 x 4 53339, limit 6000 NOT MET.
+- The two 1000-unknown sheets are `certify.js:234` (TO sonnet-3 #sonnet-4-7). Blend is `basisProof` and `certify` (#sonnet-4-8).
+- Tried a Dantzig entering rule with a Bland fallback in `solveExact` for the sensitivity probes: pivots 112 to 100 (cover 20 x 45), 79 to 142 (15 x 45 min), time 17 to 60 ms and 32 to 179 ms. Not kept, `exact.js` is unchanged.
+- sonnet-3 did #sonnet-4-2 (`bitLength`, 45ff1b3). #sonnet-4-1 as first worded was wrong, see its correction above.
+
+STATE: gate PASS at 69c7f13 plus the bench change. L3 open: T20, T21, T22 (analysis, certify.js:234, proof cost; all TO sonnet-3). Nothing unblocked left in lp/

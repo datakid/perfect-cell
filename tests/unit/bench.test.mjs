@@ -85,6 +85,17 @@ test('bench: the time of the app is the median of its runs and each run is timed
   eq(e.count(), 3);
 });
 
+test('bench: a run longer than three seconds is not repeated, and one of exactly three seconds is', () => {
+  const long = engines([3001, 5]);
+  const once = measure({ ...small, limit: 1e6 }, 3, long);
+  eq(once.runs, [3001]);
+  eq(long.count(), 1);
+  const edge = engines([3000, 3000, 3000, 5]);
+  const three = measure({ ...small, limit: 1e6 }, 3, edge);
+  eq(three.runs, [3000, 3000, 3000]);
+  eq(edge.count(), 3);
+});
+
 test('bench: the app is met at exactly the allowed time and not a millisecond later', () => {
   const at = measure({ ...small, limit: 1e6 }, 1, engines([200, 100]));
   eq([at.allowedMs, at.ms, at.met], [200, 200, true]);
