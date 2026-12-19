@@ -1,6 +1,8 @@
 import { BUDGET } from '../constants.js';
 import { simplex } from './lp/tableau.js';
 
+const DIVE = 16;
+
 export function milp(L, ints, R, tol = { feas: 1e-7, whole: 1e-6 }) {
   const n = L.c.length; let best = null, cut = false, frac = false, unb = null;
   R.work = R.work || 0;
@@ -16,7 +18,17 @@ export function milp(L, ints, R, tol = { feas: 1e-7, whole: 1e-6 }) {
     if (i === undefined) { ints.forEach(j => r.x[j] = Math.round(r.x[j])); best = r; return; }
     const fl = Math.floor(r.x[i]), u = Array(n).fill(0); u[i] = 1;
     const dn = ex.concat([[u, '<', fl]]), up = ex.concat([[u, '>', fl + 1]]);
-    for (const e of r.x[i] - fl < .5 ? [dn, up] : [up, dn]) go(e);
+    const order = r.x[i] - fl < .5 ? [dn, up] : [up, dn];
+    if (!best && ex.length >= DIVE) {
+      const bound = e => {
+        const q = simplex(L.A.concat(e.map(k => k[0])), L.ops.concat(e.map(k => k[1])), L.b.concat(e.map(k => k[2])), L.c, tol.feas, R);
+        return q && q.status === 'optimal' ? q.f : q ? Infinity : -Infinity;
+      };
+      const [a, b] = order.map(bound);
+      if (b < a) order.reverse();
+      else if (a === b) order.splice(0, 2, dn, up);
+    }
+    for (const e of order) go(e);
   };
   go([]);
   if (unb) return unb;

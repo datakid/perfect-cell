@@ -1,0 +1,80 @@
+[
+  {
+    "id": "trap-001",
+    "phase": 1,
+    "family": "trap",
+    "sheet": "minimize x^4 - 4 * x^2",
+    "expect": "optimal",
+    "mustNot": [
+      "exact"
+    ],
+    "f": -4,
+    "extra": {
+      "valueSet": {
+        "x": [
+          1.41421356,
+          -1.41421356
+        ]
+      }
+    },
+    "source": "hand: derivative 4x^3 - 8x = 0 gives x = 0 or +-sqrt(2), f(+-sqrt 2) = 4 - 8 = -4, x = 0 is a local peak"
+  },
+  {
+    "id": "trap-002",
+    "phase": 1,
+    "family": "trap",
+    "sheet": "maximize sin(x)\nx between 0 and 10",
+    "expect": "optimal",
+    "mustNot": [
+      "exact"
+    ],
+    "f": 1,
+    "extra": {
+      "valueSet": {
+        "x": [
+          1.57079633,
+          7.85398163
+        ]
+      }
+    },
+    "source": "hand: peaks at pi/2 and 5 pi/2"
+  },
+  {
+    "id": "trap-003",
+    "phase": 1,
+    "family": "trap",
+    "sheet": "minimize 1 * (x^2 - 1)^2 + y^2",
+    "expect": "optimal",
+    "mustNot": [
+      "exact"
+    ],
+    "values": {
+      "y": 0
+    },
+    "f": 0,
+    "extra": {
+      "valueSet": {
+        "x": [
+          1,
+          -1
+        ]
+      }
+    },
+    "source": "hand: zero only at x = +-1, y = 0"
+  },
+  {
+    "id": "trap-004",
+    "phase": 1,
+    "family": "trap",
+    "sheet": "maximize x^2\nx between -3 and 2",
+    "expect": "optimal",
+    "mustNot": [
+      "exact"
+    ],
+    "values": {
+      "x": -3
+    },
+    "f": 9,
+    "source": "hand: a convex function peaks at a box end, the left end gives 9 against 4"
+  }
+]

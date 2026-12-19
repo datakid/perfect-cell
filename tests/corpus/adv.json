@@ -123,5 +123,54 @@
       "y": 5000
     },
     "source": "hand (G1 with a box)"
+  },
+  {
+    "id": "adv-009",
+    "phase": 1,
+    "family": "adv",
+    "sheet": "y <= abs(x - 2)\ny <= 1\nx between 0 and 4\nmaximize y",
+    "expect": "optimal",
+    "values": {
+      "y": 1
+    },
+    "f": 1,
+    "source": "hand: |x - 2| reaches 1 at x = 1 or x = 3 and beyond"
+  },
+  {
+    "id": "adv-010",
+    "phase": 1,
+    "family": "adv",
+    "sheet": "y <= min(x, 3 - x)\nx between 0 and 3\nmaximize y",
+    "expect": "optimal",
+    "values": {
+      "x": 1.5,
+      "y": 1.5
+    },
+    "f": 1.5,
+    "source": "hand: the tent peaks where x = 3 - x"
+  },
+  {
+    "id": "adv-011",
+    "phase": 1,
+    "family": "adv",
+    "sheet": "minimize abs(x - 2) + abs(x - 6) + abs(x - 7)\nx between 0 and 10",
+    "expect": "optimal",
+    "values": {
+      "x": 6
+    },
+    "f": 5,
+    "source": "hand: the median 6, f = 4 + 0 + 1"
+  },
+  {
+    "id": "adv-012",
+    "phase": 1,
+    "family": "adv",
+    "sheet": "maximize min(x, 10 - 2 * x)\nx between 0 and 10",
+    "expect": "optimal",
+    "values": {
+      "x": 3.3333333333333335
+    },
+    "f": 3.3333333333333335,
+    "source": "hand: x = 10 - 2x gives x = 10/3"
   }
 ]

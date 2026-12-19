@@ -107,6 +107,7 @@ const strictBreak = text => {
 
 const intended = text => intendedBase(text) || engine.build(text).diagnostics.some(d => d.code === 'I_STRICT_INTEGER') || strictBreak(text);
 
+const oneSubProblem = rec => (rec.notes ? { ...rec, notes: rec.notes.map(n => n.replace('across 1 sub-problems', 'across 1 sub-problem')) } : rec);
 const MOVED = /^Strict < and > are treated|^Nothing marked free\.|^A strict rule is tight/;
 
 test('P-build: 6000 random sheets build the same model as legacy', () => {
@@ -134,7 +135,7 @@ test('P-build: 400 random sheets solve to the same snapshot as legacy', () => {
   for (let i = 0; i < 400; i++) {
     const text = sheet(r);
     if (intended(text)) continue;
-    const a = legacyAsV2(snapshotSheet(oracle, text)), b = v2Normal(snapshotSheet(engine, text));
+    const a = oneSubProblem(legacyAsV2(snapshotSheet(oracle, text))), b = v2Normal(snapshotSheet(engine, text));
     if (isNumericMethod(a) && isNumericMethod(b)) {
       numericCompared++;
       continue;
@@ -175,7 +176,7 @@ test('P-solve: on 1500 random sheets the numeric answers are no less sound than 
     for (let i = 0; i < 500; i++) {
       const text = sheet(r);
       if (intended(text)) continue;
-      const a = legacyAsV2(snapshotSheet(oracle, text)), b = v2Normal(snapshotSheet(engine, text));
+      const a = oneSubProblem(legacyAsV2(snapshotSheet(oracle, text))), b = v2Normal(snapshotSheet(engine, text));
       if (!(isNumericMethod(a) && isNumericMethod(b))) continue;
       const M = engine.build(text), v = verdict(M, engine.solve(M), oracle.solve(oracle.build(text)));
       tally.n++;

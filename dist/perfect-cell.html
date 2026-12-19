@@ -215,6 +215,10 @@ footer span:before{content:"";display:inline-block;width:5px;height:5px;margin-r
 .t.iv{color:var(--mute);background:var(--rule)}
 button.fix{display:block;margin-top:12px;font:500 12.5px var(--mono);color:var(--acc);background:var(--acc2);border:1px solid var(--acc);border-radius:2px;padding:7px 11px;cursor:pointer;text-align:left}
 button.fix:hover{background:var(--card)}
+.nofix{margin-top:8px;font-size:12.5px;color:var(--mute)}
+.fixes{margin-top:14px}
+.fixrow{margin-bottom:10px}
+.fixline{display:block;font-size:12.5px;color:var(--mute)}
 [data-skin=soft] button.fix{border-radius:8px}
 [data-skin=soft] .t.cx,[data-skin=soft] .t.iv{font:600 10px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase}
 .nums .cx{opacity:1;color:var(--bad);font-weight:700}
@@ -293,6 +297,13 @@ const CATALOGUE = {
   E_LIST_USE: ['error', a => a.name + ' is a list; use sum, avg, min, max or count'],
   E_RANGE_BAD: ['error', () => 'A range needs whole numbers, first to last, at most 10000 long'],
   E_TOLERANCE_RANGE: ['error', () => 'Tolerance must be a number from 1e-12 to 1e-3'],
+  E_DATE_INVALID: ['error', a => 'Not a calendar date: ' + a.tok],
+  E_UNIT_MISMATCH: ['error', a => 'Cannot combine ' + (a.a || 'a plain number') + ' and ' + (a.b || 'a plain number')],
+  E_UNIT_UNKNOWN: ['error', a => 'Unknown unit ' + a.u],
+  E_UNIT_FUNCTION: ['error', a => a.fn + ' needs a plain number, got ' + a.dim],
+  E_UNIT_POWER: ['error', a => 'Cannot raise ' + (a.dim || 'a plain number') + ' to this power'],
+  W_UNIT_SHADOWED: ['warning', a => a.u + ' is a name here, not a unit'],
+  I_UNIT_READ: ['info', a => a.u + ' read as ' + a.name + '. Write ' + a.num + ' * ' + a.u + ' to use it as a name'],
   E_TOLERANCE_TWICE: ['error', a => 'Tolerance already set on line ' + a.n],
   E_BUDGET_RANGE: ['error', () => 'Budget must be a number from 1e4 to 1e10'],
   E_BUDGET_TWICE: ['error', a => 'Budget already set on line ' + a.n],
@@ -300,8 +311,9 @@ const CATALOGUE = {
   W_REDEFINED_AS_RULE: ['warning', a => a.name + ' already has a value on line ' + a.n + '; this line is a rule'],
   W_GOAL_SUPERSEDED: ['warning', a => 'Replaced by the goal on line ' + a.n],
   W_CURRENCY_IGNORED: ['warning', () => 'Currency symbol ignored until units are on'],
-  I_STRICT_INTEGER: ['info', () => 'Strict < and > on whole numbers are tightened: x < 5 is read as x ≤ 4.'],
+  I_STRICT_INTEGER: ['info', a => 'Strict < and > on whole numbers are tightened: “' + a.rule + '” is read as “' + a.reading + '”.'],
   I_STRICT_AS_NONSTRICT: ['info', () => 'Strict < and > are treated as ≤ and ≥.'],
+  I_DATE_READ: ['info', a => a.text + ' read as a date'],
   I_AUTO_FREE: ['info', a => 'Nothing marked free. Moved ' + a.name + ', the only input involved.'],
   I_CYCLE_AS_EQUATION: ['info', () => 'Circular definition solved as an equation.']
 };
@@ -309,6 +321,8 @@ const CATALOGUE = {
 const CODES = Object.keys(CATALOGUE);
 
 const FIXES = {
+  E_UNIT_UNKNOWN: 'Use the nearest unit symbol. No fix when no unit is close.',
+  E_UNIT_MISMATCH: 'If the right operand is a single-letter unit after a number, insert * before it.',
   E_UNEXPECTED_TOKEN: 'Delete the token, when the line then reads.',
   E_UNFINISHED: 'Delete a dangling + - * / ^ at the end, when the line then reads. Any other ending needs a value that cannot be guessed.',
   E_MISSING_PAREN: 'Insert ) at the end of the expression.',
@@ -319,6 +333,7 @@ const FIXES = {
   E_RESERVED_WORD: 'Rename the keyword to word_, when the line then reads.',
   E_BAD_NUMBER: 'Delete a stray e after a number. Other malformed numbers have more than one repair.',
   E_UNKNOWN_CHAR: 'Delete the character.',
+  E_DATE_INVALID: 'Write the date as a subtraction with spaces, which keeps the old reading.',
   E_GUESS_NOT_NUMBER: 'Delete the starting guess.',
   E_LIST_USE: 'Wrap the list in sum( ).',
   E_RANGE_BAD: 'Swap reversed whole ends. Any other range needs a choice of size or ends.',
@@ -332,6 +347,9 @@ const FIXES = {
 };
 
 const NO_FIX = {
+  E_UNIT_FUNCTION: 'The argument has to lose its unit, and which way to do that is the writer’s choice.',
+  E_UNIT_POWER: 'A dimensioned value cannot take this power, so the expression has to change.',
+  W_UNIT_SHADOWED: 'Renaming the name or reading it as a unit both change the meaning.',
   E_EMPTY_SIDE: 'The missing value is the writer’s to supply and cannot be guessed.',
   E_SET_VALUES: 'Which numbers the set should hold is the writer’s choice.',
   E_IF_CONDITION: 'Which comparison or which else-value was meant cannot be known.',
@@ -428,7 +446,23 @@ function nearestLimit(raw, low, high, lowText, highText) {
   if (raw.trim() === '' || !Number.isFinite(v)) return null;
   return v > high ? highText : v < low ? lowText : null;
 }
-return { CODES, FIXES, NO_FIX, diag, errorRow, fix, byChanging, distance, nearest, functionNames, trailingOperator, extraArguments, withoutGap, reversedRange, nearestLimit };
+
+const UNFIXED_WHY = {
+  E_UNIT_UNKNOWN: 'No unit symbol is close to this one.',
+  E_UNIT_MISMATCH: 'Either side could be the wrong one.',
+  E_UNEXPECTED_TOKEN: 'Deleting the token would not leave a line that reads.',
+  E_UNFINISHED: 'It needs a value that cannot be guessed.',
+  E_EXTRA_PAREN: 'Deleting it would not leave a line that reads.',
+  E_UNKNOWN_FUNCTION: 'No function name is close to this one.',
+  E_FUNCTION_ARITY: 'Too few arguments need a value that cannot be guessed.',
+  E_RESERVED_WORD: 'Renaming it would not leave a sheet that reads.',
+  E_BAD_NUMBER: 'There is more than one way to repair this number.',
+  E_UNKNOWN_CHAR: 'Deleting the character would not leave a line that reads.',
+  E_RANGE_BAD: 'The range needs a choice of size or ends.',
+  E_TOLERANCE_RANGE: 'The value is not a number.',
+  E_BUDGET_RANGE: 'The value is not a number.'
+};
+return { CODES, FIXES, NO_FIX, diag, errorRow, fix, byChanging, distance, nearest, functionNames, trailingOperator, extraArguments, withoutGap, reversedRange, nearestLimit, UNFIXED_WHY };
 })();
 const __m_engine_parse_phrases = (() => {
 'use strict';
@@ -555,6 +589,7 @@ function lex(src, a = 0, b = src.text.length) {
   const out = [];
   const push = (t, v, i, end) => out.push({ t, v, text: text.slice(i, end), raw: line.slice(from[i], to[end - 1]), from: from[i], to: to[end - 1] });
   let i = a;
+  let pending = null;
   while (i < b) {
     if (/\s/.test(text[i])) { i++; continue; }
     const g = group[i];
@@ -576,6 +611,7 @@ function lex(src, a = 0, b = src.text.length) {
         i += 10;
         continue;
       }
+      if (+when[1] >= 1000) pending = { at: i, from: from[i], to: to[i + 9], tok: text.slice(i, i + 10), y: when[1], m: when[2], d: when[3] };
     }
     let end = i;
     NUM.lastIndex = i;
@@ -590,6 +626,7 @@ function lex(src, a = 0, b = src.text.length) {
       end = i + m[0].length;
       if (type === 'num' && text[end - 1] === '.' && text[end] === '.') end--;
       push(type, type === 'num' ? +text.slice(i, end) : text.slice(i, end), i, end);
+      if (pending && pending.at === i) out[out.length - 1].badDate = pending;
     } else {
       end = i + 1;
       if (i + 1 < b && group[i + 1] === 0 && PAIRS.has(text.slice(i, i + 2))) end = i + 2;
@@ -743,7 +780,7 @@ class ParseError extends Error {
   }
 }
 
-function parse(tokens, line = 0) {
+function parseTokens(tokens, line = 0) {
   let p = 0;
   const end = tokens.length ? tokens[tokens.length - 1].to : 0;
   const op = (k, v) => k && k.t === 'op' && k.v === v;
@@ -762,6 +799,7 @@ function parse(tokens, line = 0) {
   const primary = () => {
     const k = tokens[p++];
     if (!k) return fail(k);
+    if (k.t === 'num' && k.badDate) throw new ParseError('E_DATE_INVALID', [k.badDate.from, k.badDate.to], { tok: k.badDate.tok, y: k.badDate.y, m: k.badDate.m, d: k.badDate.d });
     if (k.t === 'num') return node('num', [k.from, k.to], line, k.date ? { v: k.v, text: String(k.v), date: true } : { v: k.v, text: k.text });
     if (op(k, '(')) {
       const a = add();
@@ -825,7 +863,7 @@ function parse(tokens, line = 0) {
         if (prev.t === 'num' && k.t === 'name' && /^e$/i.test(k.text) && prev.to === k.from) throw new ParseError('E_BAD_NUMBER', [prev.from, k.to], { tok: prev.raw + k.raw, why: 'exponent' });
         const callLike = op(k, '(') && prev.t === 'name' && prev.to === k.from && a.t === 'name';
         const b = power();
-        a = node('mul', [a.s[0], b.s[1]], line, callLike ? { a, b, implicit: true, callLike: true } : { a, b, implicit: true });
+        a = node('mul', [a.s[0], b.s[1]], line, callLike ? { a, b, implicit: true, callLike: true } : { a, b, implicit: true, after: prev.t === 'num' ? 'num' : op(prev, ')') ? 'paren' : null });
         continue;
       }
       break;
@@ -856,6 +894,26 @@ function parse(tokens, line = 0) {
   } catch (e) {
     if (e instanceof ParseError) e.consumed = p;
     throw e;
+  }
+}
+
+function parse(tokens, line = 0) {
+  try {
+    return parseTokens(tokens, line);
+  } catch (e) {
+    if (!(e instanceof ParseError)) throw e;
+    let t = -1;
+    for (let k = tokens.length - 2; k > 0; k--) if (tokens[k].t === 'name' && tokens[k].text.toLowerCase() === 'to') { t = k; break; }
+    if (t < 0) throw e;
+    const rest = tokens.slice(t + 1);
+    if (rest[0].t !== 'name' || !rest.every(k => k.t === 'name' || k.t === 'num' || (k.t === 'op' && ['*', '/', '^'].includes(k.v)))) throw e;
+    let out;
+    try {
+      out = parseTokens(tokens.slice(0, t), line);
+    } catch {
+      throw e;
+    }
+    return { ...out, display: { unit: rest.map(k => (k.t === 'op' ? k.v : k.raw)).join(''), s: [rest[0].from, rest[rest.length - 1].to] } };
   }
 }
 return { ParseError, parse };
@@ -955,9 +1013,17 @@ const u64 = new BigUint64Array(f64.buffer);
 
 const abs = x => (x < ZERO ? -x : x);
 
+const TWO32 = 4294967296;
+const SAFE = 9007199254740992n;
+
 function bitLength(x) {
   const m = abs(x);
   if (m === ZERO) return 0;
+  if (m < SAFE) {
+    const v = Number(m);
+    const hi = Math.floor(v / TWO32);
+    return hi > 0 ? 64 - Math.clz32(hi) : 32 - Math.clz32(v);
+  }
   const hex = m.toString(16);
   return (hex.length - 1) * 4 + (32 - Math.clz32(parseInt(hex[0], 16)));
 }
@@ -1559,6 +1625,521 @@ function foldLists(P, tables = { found: [] }) {
 }
 return { tablesOf, foldLists };
 })();
+const __m_engine_model_units = (() => {
+'use strict';
+const DIMENSIONS = ['L', 'M', 'T', 'USD', 'EUR', 'GBP'];
+
+const gcd = (a, b) => {
+  a = a < 0n ? -a : a;
+  b = b < 0n ? -b : b;
+  while (b) [a, b] = [b, a % b];
+  return a;
+};
+const norm = (n, d) => {
+  if (d < 0n) [n, d] = [-n, -d];
+  const g = gcd(n, d) || 1n;
+  return [n / g, d / g];
+};
+const qadd = (a, b) => norm(a[0] * b[1] + b[0] * a[1], a[1] * b[1]);
+const qsub = (a, b) => norm(a[0] * b[1] - b[0] * a[1], a[1] * b[1]);
+const qmul = (a, b) => norm(a[0] * b[0], a[1] * b[1]);
+const qdiv = (a, b) => {
+  if (b[0] === 0n) throw new RangeError('division by zero');
+  return norm(a[0] * b[1], a[1] * b[0]);
+};
+const qzero = a => a[0] === 0n;
+const qshow = a => (a[1] === 1n ? String(a[0]) : a[0] + '/' + a[1]);
+const Z = [0n, 1n];
+const ONE = [1n, 1n];
+
+function qparse(text) {
+  const s = String(text).trim();
+  const slash = s.indexOf('/');
+  if (slash >= 0) return qdiv(qparse(s.slice(0, slash)), qparse(s.slice(slash + 1)));
+  const m = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(s);
+  if (!m || !(m[2] || m[3])) throw new TypeError('not a number: ' + s);
+  const frac = m[3] || '', e = Number(m[4] || 0) - frac.length;
+  const n = BigInt((m[2] || '0') + frac) * (m[1] === '-' ? -1n : 1n);
+  return e >= 0 ? norm(n * 10n ** BigInt(e), 1n) : norm(n, 10n ** BigInt(-e));
+}
+
+function qpow(a, k) {
+  let r = ONE;
+  const base = k < 0 ? [a[1], a[0]] : a;
+  for (let i = 0; i < Math.abs(k); i++) r = qmul(r, base);
+  return r;
+}
+
+const toNumber = q => Number(q[0]) / Number(q[1]);
+
+const vec = d => d.map(qparse);
+const show = v => v.map(qshow);
+
+const ZERO_DIM = Object.freeze(['0', '0', '0', '0', '0', '0']);
+
+function dimension(exponents) {
+  const out = Array(6).fill('0');
+  for (const [key, value] of Object.entries(exponents)) {
+    const i = DIMENSIONS.indexOf(key);
+    if (i < 0) throw new RangeError('Unknown dimension ' + key);
+    out[i] = qshow(qparse(value));
+  }
+  return out;
+}
+
+const dimAdd = (a, b) => show(vec(a).map((x, i) => qadd(x, qparse(b[i]))));
+const dimSub = (a, b) => show(vec(a).map((x, i) => qsub(x, qparse(b[i]))));
+const dimScale = (a, k) => show(vec(a).map(x => qmul(x, qparse(k))));
+const dimEqual = (a, b) => vec(a).every((x, i) => x[0] === qparse(b[i])[0] && x[1] === qparse(b[i])[1]);
+const dimIsZero = a => vec(a).every(qzero);
+
+const ORDER = [3, 4, 5, 1, 0, 2];
+const SYMBOL = { 0: 'm', 1: 'kg', 2: 's', 3: '$', 4: '€', 5: '£' };
+
+function formatDim(d) {
+  const v = vec(d);
+  const power = (i, q) => SYMBOL[i] + (q[0] === 1n && q[1] === 1n ? '' : q[1] === 1n ? '^' + q[0] : '^(' + qshow(q) + ')');
+  const positive = ORDER.filter(i => v[i][0] > 0n).map(i => power(i, v[i]));
+  const negative = ORDER.filter(i => v[i][0] < 0n).map(i => '/' + power(i, qmul(v[i], [-1n, 1n])));
+  if (!positive.length && !negative.length) return '';
+  return (positive.length ? positive.join('*') : '1') + negative.join('');
+}
+
+const L = [1, 0, 0, 0, 0, 0], M = [0, 1, 0, 0, 0, 0], T = [0, 0, 1, 0, 0, 0];
+const D = a => a.map(String);
+
+const ROWS = [
+  [['m'], 'metre', D(L), '1'], [['km'], 'kilometre', D(L), '1000'], [['cm'], 'centimetre', D(L), '0.01'], [['mm'], 'millimetre', D(L), '0.001'],
+  [['inch'], 'inch', D(L), '0.0254'], [['ft'], 'foot', D(L), '0.3048'], [['yd'], 'yard', D(L), '0.9144'], [['mi'], 'mile', D(L), '1609.344'],
+  [['kg'], 'kilogram', D(M), '1'], [['g'], 'gram', D(M), '0.001'], [['mg'], 'milligram', D(M), '1e-6'], [['t'], 'tonne', D(M), '1000'],
+  [['lb'], 'pound', D(M), '0.45359237'], [['oz'], 'ounce', D(M), '0.028349523125'],
+  [['s'], 'second', D(T), '1'], [['ms'], 'millisecond', D(T), '0.001'], [['min'], 'minute', D(T), '60'], [['h', 'hr'], 'hour', D(T), '3600'],
+  [['day', 'days'], 'day', D(T), '86400'], [['week', 'weeks'], 'week', D(T), '604800'],
+  [['L'], 'litre', ['3', '0', '0', '0', '0', '0'], '0.001'], [['mL'], 'millilitre', ['3', '0', '0', '0', '0', '0'], '1e-6'],
+  [['$', 'USD'], 'US dollar', ['0', '0', '0', '1', '0', '0'], '1'],
+  [['€', 'EUR'], 'euro', ['0', '0', '0', '0', '1', '0'], '1'],
+  [['£', 'GBP'], 'pound sterling', ['0', '0', '0', '0', '0', '1'], '1']
+];
+
+const UNITS = new Map();
+for (const [symbols, name, dim, factor] of ROWS) {
+  const entry = Object.freeze({ symbol: symbols[0], symbols, name, dim: Object.freeze(dim), factor: qshow(qparse(factor)) });
+  for (const s of symbols) UNITS.set(s, entry);
+}
+
+function unitSymbols() {
+  return [...UNITS.keys()];
+}
+
+function unitEntry(symbol) {
+  return UNITS.get(symbol) || null;
+}
+
+function parseUnit(text) {
+  const src = String(text).trim().replace(/\s*([*/])\s*/g, '$1');
+  if (!src || /\s/.test(src)) return { ok: false, error: 'SYNTAX', at: 0 };
+  const re = /([*/]?)([^\s*/^]+)(?:\^(-?\d+))?/y;
+  let pos = 0, dim = [...vec(ZERO_DIM)], factor = ONE;
+  const parts = [];
+  while (pos < src.length) {
+    re.lastIndex = pos;
+    const m = re.exec(src);
+    if (!m || (pos === 0 && m[1]) || (pos > 0 && !m[1])) return { ok: false, error: 'SYNTAX', at: pos };
+    const entry = UNITS.get(m[2]);
+    if (!entry) return { ok: false, error: 'UNKNOWN_UNIT', at: pos, unit: m[2] };
+    const e = (m[3] === undefined ? 1 : Number(m[3])) * (m[1] === '/' ? -1 : 1);
+    dim = dim.map((x, i) => qadd(x, qmul(qparse(entry.dim[i]), [BigInt(e), 1n])));
+    factor = qmul(factor, qpow(qparse(entry.factor), e));
+    parts.push({ symbol: entry.symbol, exponent: e });
+    pos = re.lastIndex;
+  }
+  return { ok: true, dim: show(dim), factor: qshow(factor), value: toNumber(factor), parts };
+}
+
+function convertFactor(from, to) {
+  const a = parseUnit(from), b = parseUnit(to);
+  if (!a.ok) return { ok: false, error: a.error, unit: a.unit || from };
+  if (!b.ok) return { ok: false, error: b.error, unit: b.unit || to };
+  if (!dimEqual(a.dim, b.dim)) return { ok: false, error: 'DIMENSION', a: formatDim(a.dim), b: formatDim(b.dim) };
+  const f = qdiv(qparse(a.factor), qparse(b.factor));
+  return { ok: true, factor: qshow(f), value: toNumber(f) };
+}
+
+function createDimensionSystem() {
+  let count = 0;
+  const rows = new Map();
+
+  const reduce = (terms, rhs) => {
+    const t = new Map(terms);
+    let r = rhs.slice();
+    for (const [v, c] of [...t]) {
+      if (!rows.has(v)) continue;
+      const row = rows.get(v);
+      t.delete(v);
+      for (const [u, k] of row.terms) {
+        const next = qsub(t.get(u) || Z, qmul(c, k));
+        if (qzero(next)) t.delete(u); else t.set(u, next);
+      }
+      r = r.map((x, i) => qsub(x, qmul(c, row.rhs[i])));
+    }
+    return { terms: t, rhs: r };
+  };
+
+  const resolve = (terms, rhs) => {
+    const t = new Map();
+    for (const { v, c } of terms) {
+      const next = qadd(t.get(v) || Z, qparse(c));
+      if (qzero(next)) t.delete(v); else t.set(v, next);
+    }
+    return reduce(t, vec(rhs));
+  };
+
+  return {
+    variable() {
+      return count++;
+    },
+    equate(terms, target) {
+      const { terms: t, rhs } = resolve(terms, target);
+      if (!t.size) return { ok: rhs.every(qzero) };
+      const pivot = Math.min(...t.keys());
+      const lead = t.get(pivot);
+      const row = { terms: new Map(), rhs: rhs.map(x => qdiv(x, lead)) };
+      for (const [u, k] of t) if (u !== pivot) row.terms.set(u, qdiv(k, lead));
+      for (const other of rows.values()) {
+        if (!other.terms.has(pivot)) continue;
+        const k = other.terms.get(pivot);
+        other.terms.delete(pivot);
+        for (const [u, c] of row.terms) {
+          const next = qsub(other.terms.get(u) || Z, qmul(k, c));
+          if (qzero(next)) other.terms.delete(u); else other.terms.set(u, next);
+        }
+        other.rhs = other.rhs.map((x, i) => qsub(x, qmul(k, row.rhs[i])));
+      }
+      rows.set(pivot, row);
+      return { ok: true };
+    },
+    dimensionOf(v) {
+      return rows.has(v) ? show(rows.get(v).rhs) : [...ZERO_DIM];
+    },
+    evaluate(terms, constant) {
+      const total = vec(constant);
+      for (const { v, c } of terms) {
+        const d = vec(this.dimensionOf(v));
+        for (let i = 0; i < 6; i++) total[i] = qadd(total[i], qmul(qparse(c), d[i]));
+      }
+      return show(total);
+    }
+  };
+}
+
+const TRANSCENDENTAL = new Set(['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'exp', 'ln', 'log']);
+
+function constantExponent(node) {
+  switch (node.t) {
+    case 'num':
+      return Number.isFinite(node.v) ? qparse(String(node.v)) : null;
+    case 'neg': {
+      const a = constantExponent(node.a);
+      return a && qsub(Z, a);
+    }
+    case 'add':
+    case 'sub':
+    case 'mul':
+    case 'div': {
+      const a = constantExponent(node.a), b = constantExponent(node.b);
+      if (!a || !b) return null;
+      if (node.t === 'div') return qzero(b) ? null : qdiv(a, b);
+      return { add: qadd, sub: qsub, mul: qmul }[node.t](a, b);
+    }
+    default:
+      return null;
+  }
+}
+
+function inferUnits(model) {
+  const sys = createDimensionSystem();
+  const ids = new Map(model.unk.map(slot => [slot, sys.variable()]));
+  const forms = new Map();
+  let failure = null;
+
+  const form = (terms, constant) => ({ terms, constant });
+  const constantForm = constant => form([], constant);
+  const add = (a, b) => form([...a.terms, ...b.terms], dimAdd(a.constant, b.constant));
+  const sub = (a, b) => form([...a.terms, ...b.terms.map(t => ({ v: t.v, c: qshow(qsub(Z, qparse(t.c))) }))], dimSub(a.constant, b.constant));
+  const scale = (a, k) => form(a.terms.map(t => ({ v: t.v, c: qshow(qmul(qparse(t.c), k)) })), dimScale(a.constant, qshow(k)));
+  const show2 = f => formatDim(sys.evaluate(f.terms, f.constant));
+
+  const demand = (f, line, code, extra) => {
+    const r = sys.equate(f.terms, dimScale(f.constant, '-1'));
+    if (!r.ok && !failure) failure = { code, line, ...extra };
+    return r.ok;
+  };
+
+  const same = (a, b, line) => {
+    const d = sub(a, b);
+    const r = sys.equate(d.terms, dimScale(d.constant, '-1'));
+    if (!r.ok && !failure) failure = { code: 'E_UNIT_MISMATCH', line, a: show2(a), b: show2(b) };
+    return r.ok;
+  };
+
+  const checks = [];
+  const recordPower = (scaled, base, line) => checks.push({ scaled, base, line });
+
+  const walk = node => {
+    switch (node.t) {
+      case 'num':
+      case 'konst':
+        return constantForm([...ZERO_DIM]);
+      case 'date':
+        return constantForm(dimension({ T: 1 }));
+      case 'var':
+        return form([{ v: ids.get(node.slot), c: '1' }], [...ZERO_DIM]);
+      case 'ref': {
+        if (!forms.has(node.slot)) forms.set(node.slot, walk(model.defs.get(node.slot).node));
+        return forms.get(node.slot);
+      }
+      case 'neg':
+      case 'pct':
+        return walk(node.a);
+      case 'add':
+      case 'sub': {
+        const a = walk(node.a), b = walk(node.b);
+        same(a, b, node.line);
+        return a;
+      }
+      case 'mul':
+        return add(walk(node.a), walk(node.b));
+      case 'div':
+        return sub(walk(node.a), walk(node.b));
+      case 'pow': {
+        const a = walk(node.a), k = constantExponent(node.b);
+        if (!k) {
+          const b = walk(node.b);
+          demand(a, node.line, 'E_UNIT_POWER', { dim: show2(a) });
+          demand(b, node.line, 'E_UNIT_POWER', { dim: show2(b) });
+          return constantForm([...ZERO_DIM]);
+        }
+        const scaled = scale(a, k);
+        recordPower(scaled, a, node.line);
+        return scaled;
+      }
+      case 'call': {
+        const args = node.args.map(walk);
+        if (TRANSCENDENTAL.has(node.fn)) {
+          demand(args[0], node.line, 'E_UNIT_FUNCTION', { fn: node.fn, dim: show2(args[0]) });
+          return constantForm([...ZERO_DIM]);
+        }
+        if (node.fn === 'sqrt') {
+          const scaled = scale(args[0], [1n, 2n]);
+          recordPower(scaled, args[0], node.line);
+          return scaled;
+        }
+        if (node.fn === 'sign') return constantForm([...ZERO_DIM]);
+        for (let i = 1; i < args.length; i++) same(args[0], args[i], node.line);
+        return args[0];
+      }
+      case 'unit': {
+        const a = walk(node.a);
+        demand(a, node.line, 'E_UNIT_MISMATCH', { a: show2(a), b: '' });
+        const u = parseUnit(node.unit);
+        return constantForm(u.ok ? u.dim : [...ZERO_DIM]);
+      }
+      case 'conv': {
+        const a = walk(node.a), u = parseUnit(node.unit);
+        const target = constantForm(u.ok ? u.dim : [...ZERO_DIM]);
+        same(a, target, node.line);
+        return target;
+      }
+      case 'if': {
+        same(walk(node.l), walk(node.r), node.line);
+        const a = walk(node.a), b = walk(node.b);
+        same(a, b, node.line);
+        return a;
+      }
+      case 'name':
+        throw new Error('Unresolved name ' + node.raw);
+      default:
+        throw new Error('Unsupported node ' + node.t);
+    }
+  };
+
+  const items = [];
+  for (const def of model.defs.values()) items.push({ line: def.line, run: () => walk(def.node) });
+  for (const con of model.cons) items.push({ line: con.line, run: () => same(walk(con.l), walk(con.r), con.line) });
+  if (model.obj) items.push({ line: model.obj.line, run: () => walk(model.obj.node) });
+  items.sort((x, y) => x.line - y.line);
+  for (const item of items) {
+    item.run();
+    if (failure) break;
+  }
+
+  if (!failure) {
+    for (const c of checks) {
+      if (vec(sys.evaluate(c.scaled.terms, c.scaled.constant)).some(x => x[1] !== 1n && x[1] !== 2n)) {
+        failure = { code: 'E_UNIT_POWER', line: c.line, dim: show2(c.base) };
+        break;
+      }
+    }
+  }
+
+  const dims = new Map();
+  if (!failure) {
+    for (const [slot, id] of ids) dims.set(slot, sys.dimensionOf(id));
+    for (const [slot, def] of model.defs) {
+      const f = forms.get(slot) || walk(def.node);
+      dims.set(slot, sys.evaluate(f.terms, f.constant));
+    }
+  }
+  return { dims, error: failure };
+}
+return { DIMENSIONS, ZERO_DIM, dimension, dimAdd, dimSub, dimScale, dimEqual, dimIsZero, formatDim, UNITS, unitSymbols, unitEntry, parseUnit, convertFactor, createDimensionSystem, inferUnits };
+})();
+const __m_engine_model_unit_scan = (() => {
+'use strict';
+const { UNITS, unitEntry } = __m_engine_model_units;
+const operand = n => (n.t === 'name' && UNITS.has(n.raw)) || (n.t === 'pow' && operand(n.a) && n.b.t === 'num' && Number.isInteger(n.b.v) && !n.b.date);
+
+const baseName = n => (n.t === 'pow' ? baseName(n.a) : n);
+
+const isUnitExpr = n => {
+  if (n.t === 'mul' && n.implicit && !n.callLike && (n.after === 'num' || n.after === 'paren') && operand(n.b)) return true;
+  if ((n.t === 'div' || (n.t === 'mul' && !n.implicit)) && isUnitExpr(n.a) && operand(n.b)) return true;
+  return false;
+};
+
+function unitPositions(ast) {
+  const out = [];
+  const visit = n => {
+    if (isUnitExpr(n)) out.push({ name: baseName(n.b), lead: n.t === 'mul' && n.implicit ? n.a : null });
+    if (n.t === 'call') n.args.forEach(visit);
+    else {
+      if (n.a) visit(n.a);
+      if (n.b) visit(n.b);
+    }
+  };
+  visit(ast);
+  return out;
+}
+
+const unitKey = n => n.line + ':' + n.s[0];
+
+function unitConstant(n) {
+  const e = unitEntry(n.raw);
+  return { t: 'num', s: n.s, line: n.line, v: Number(decimalText(e.factor)), text: decimalText(e.factor), unit: e.symbol, unitDim: e.dim };
+}
+
+function decimalText(factor) {
+  if (!factor.includes('/')) return factor;
+  const [a, b] = factor.split('/');
+  return String(Number(a) / Number(b));
+}
+
+function applyUnits(n, accepted) {
+  if (n.t === 'mul' && n.implicit && n.after === 'num' && n.a.t === 'div' && n.a.b.t === 'num' && !n.a.b.date && accepted.has(unitKey(baseName(n.b)))) {
+    const num = applyUnits(n.a.b, accepted);
+    return { ...n.a, a: applyUnits(n.a.a, accepted), b: { t: 'mul', s: [n.a.b.s[0], n.b.s[1]], line: n.line, implicit: true, after: 'num', a: num, b: applyUnits(n.b, accepted) } };
+  }
+  if (n.t === 'name') return accepted.has(unitKey(n)) ? unitConstant(n) : n;
+  if (n.t === 'call') return { ...n, args: n.args.map(a => applyUnits(a, accepted)) };
+  const out = { ...n };
+  if (n.a) out.a = applyUnits(n.a, accepted);
+  if (n.b) out.b = applyUnits(n.b, accepted);
+  return out;
+}
+return { baseName, unitPositions, unitKey, unitConstant, applyUnits };
+})();
+const __m_engine_model_unit_check = (() => {
+'use strict';
+const { inferUnits, formatDim, dimEqual, unitEntry, parseUnit } = __m_engine_model_units;
+class Skip extends Error {}
+
+const info = symbol => {
+  const e = unitEntry(symbol);
+  if (e) {
+    const [a, b] = e.factor.includes('/') ? e.factor.split('/') : [e.factor, '1'];
+    return { dim: e.dim, factor: Number(a) / Number(b) };
+  }
+  const p = parseUnit(symbol);
+  return p.ok ? { dim: p.dim, factor: p.value } : null;
+};
+
+const factorOf = symbol => info(symbol).factor;
+
+function checkUnits({ defs, cons, obj, unk }) {
+  let seen = false;
+  const fresh = [];
+  const adapt = (n, inExp) => {
+    switch (n.t) {
+      case 'num':
+        if (n.unit) {
+          seen = true;
+          return { t: 'unit', line: n.line, a: { t: 'num', v: 1, line: n.line }, unit: n.unit };
+        }
+        if (n.v === 0 && !n.date && !inExp) {
+          const slot = -1 - fresh.length;
+          fresh.push(slot);
+          return { t: 'var', slot, line: n.line };
+        }
+        return { t: 'num', v: n.v, line: n.line };
+      case 'konst':
+        return { t: 'konst', line: n.line };
+      case 'var':
+        return { t: defs.has(n.slot) ? 'ref' : 'var', slot: n.slot, line: n.line };
+      case 'neg':
+      case 'pct':
+        return { t: n.t, line: n.line, a: adapt(n.a, inExp) };
+      case 'add':
+      case 'sub':
+      case 'mul':
+      case 'div':
+        return { t: n.t, line: n.line, a: adapt(n.a, inExp), b: adapt(n.b, inExp) };
+      case 'pow':
+        return { t: 'pow', line: n.line, a: adapt(n.a, inExp), b: adapt(n.b, true) };
+      case 'call':
+        return { t: 'call', fn: n.fn, line: n.line, args: n.args.map(a => adapt(a, inExp)) };
+      default:
+        throw new Skip();
+    }
+  };
+  try {
+    const model = {
+      defs: new Map([...defs].map(([slot, d]) => [slot, { node: adapt(d.ast), line: d.line }])),
+      cons: cons.map(c => ({ l: adapt(c.la), r: adapt(c.ra), line: c.line })),
+      obj: obj && obj.ast ? { node: adapt(obj.ast), line: obj.line } : null
+    };
+    if ([...defs.values()].some(d => d.ast && d.ast.display)) seen = true;
+    if (!seen) return null;
+    model.unk = [...unk, ...fresh];
+    return inferUnits(model);
+  } catch (e) {
+    if (e instanceof Skip) return null;
+    throw e;
+  }
+}
+
+function literalUnit(ast) {
+  const found = new Set();
+  const visit = n => {
+    if (n.unit) found.add(n.unit);
+    if (n.t === 'call') n.args.forEach(visit);
+    else {
+      if (n.a) visit(n.a);
+      if (n.b) visit(n.b);
+    }
+  };
+  visit(ast);
+  return found.size === 1 ? [...found][0] : null;
+}
+
+function unitView(dim, symbol) {
+  if (!dim) return null;
+  const given = symbol ? info(symbol) : null;
+  if (given && dimEqual(dim, given.dim)) return { unit: symbol, factor: given.factor };
+  const text = formatDim(dim);
+  return text ? { unit: text, factor: 1 } : null;
+}
+return { factorOf, checkUnits, literalUnit, unitView };
+})();
 const __m_engine_eval_float = (() => {
 'use strict';
 const { CONST, FN } = __m_engine_constants;
@@ -1931,7 +2512,10 @@ const { RESERVED } = __m_engine_parse_phrases;
 const { parse, ParseError } = __m_engine_parse_parser;
 const { foldLists, tablesOf } = __m_engine_parse_lists;
 const { Q } = __m_engine_num_rational;
-const { children, resolveNames } = __m_engine_parse_ast;
+const { children, resolveNames, walk } = __m_engine_parse_ast;
+const { unitPositions, unitKey, applyUnits } = __m_engine_model_unit_scan;
+const { checkUnits, literalUnit } = __m_engine_model_unit_check;
+const { unitEntry, unitSymbols, dimEqual, formatDim, parseUnit } = __m_engine_model_units;
 const { compileFloat } = __m_engine_eval_float;
 const { affine, affineExact } = __m_engine_eval_affine;
 const { quadExact } = __m_engine_eval_quad;
@@ -1983,6 +2567,11 @@ function compile(tokens, S, line, known) {
     if (e instanceof ParseError) touch(tokens, e.consumed, S);
     throw e;
   }
+  if (ast.display) {
+    const got = parseUnit(ast.display.unit);
+    if (!got.ok) throw new ParseError('E_UNIT_UNKNOWN', ast.display.s, { u: got.unit || ast.display.unit });
+  }
+  if (known.units && known.units.size) ast = applyUnits(ast, known.units);
   const bad = firstCall(ast, key => !known(key));
   if (bad) throw new ParseError('E_UNKNOWN_FUNCTION', bad.a.s, { name: bad.a.raw });
   const ids = new Set();
@@ -1992,34 +2581,50 @@ function compile(tokens, S, line, known) {
     ids.add(slot);
     return { t: 'var', s: n.s, line, slot };
   });
-  return { f: compileFloat(tree), ids, ast: tree };
+  return { f: compileFloat(tree), ids, ast: ast.display ? { ...tree, display: ast.display } : tree };
 }
 
 const expanded = p => ({ tokens: p.tokens && expandPhrases(p.tokens), expr: p.expr && expandPhrases(p.expr), rel: p.rel && expandPhrases(p.rel), guess: p.guess && expandPhrases(p.guess) });
 
-function survey(P, X) {
-  const plain = new Map(), occ = [];
-  const visit = (n, line) => {
-    if (n.t === 'mul' && n.callLike) return visit(n.b, line);
-    if (n.t === 'name') {
-      plain.set(n.key, (plain.get(n.key) || 0) + 1);
-      occ.push({ key: n.key, raw: n.raw, line, s: n.s });
-      return;
-    }
-    for (const c of children(n)) visit(c, line);
-  };
+function survey(P, X, S) {
+  const parsed = [];
   P.forEach((p, i) => {
     const lists = p.k === 'rel' ? split(X[i].tokens).parts : p.k === 'obj' ? (p.rel ? split(X[i].rel).parts : [X[i].expr]) : p.k === 'ask' && p.guess ? [X[i].guess] : [];
     for (const part of lists) {
       if (!part.length) continue;
       try {
-        visit(parse(part, i), i);
+        parsed.push({ ast: parse(part, i), line: i });
       } catch (e) {
         if (!(e instanceof ParseError)) throw e;
       }
     }
   });
-  return { plain, occ };
+  const cand = new Map();
+  for (const { ast } of parsed) for (const u of unitPositions(ast)) cand.set(unitKey(u.name), u);
+  const tally = skip => {
+    const plain = new Map(), occ = [];
+    const visit = (n, line) => {
+      if (n.t === 'mul' && n.callLike) return visit(n.b, line);
+      if (n.t === 'name') {
+        if (skip.has(unitKey(n))) return;
+        plain.set(n.key, (plain.get(n.key) || 0) + 1);
+        occ.push({ key: n.key, raw: n.raw, line, s: n.s });
+        return;
+      }
+      for (const c of children(n)) visit(c, line);
+    };
+    for (const { ast, line } of parsed) visit(ast, line);
+    return { plain, occ };
+  };
+  const other = tally(new Set(cand.keys())).plain;
+  const accepted = new Map(), shadow = [];
+  for (const [k, u] of cand) {
+    if (other.has(u.name.key) || S.claimed.has(u.name.key)) shadow.push(u);
+    else accepted.set(k, u);
+  }
+  const { plain, occ } = tally(new Set(accepted.keys()));
+  const order = (a, b) => a.name.line - b.name.line || a.name.s[0] - b.name.s[0];
+  return { plain, occ, units: new Set(accepted.keys()), unitNodes: [...accepted.values()].sort(order), shadow: shadow.sort(order) };
 }
 
 const codeEnd = line => {
@@ -2049,8 +2654,9 @@ function core(text, hints) {
   });
   P.forEach(p => p.set && want.add(p.set.key));
   want.forEach(n => S.claimed.add(n));
-  const facts = survey(P, X);
+  const facts = survey(P, X, S);
   const known = key => facts.plain.has(key) || S.claimed.has(key);
+  known.units = facts.units;
   const note = d => { diagnostics.push(d); return d; };
   const side = (q, j, line) => {
     if (q.parts[j].length) return compile(q.parts[j], S, line, known);
@@ -2072,12 +2678,14 @@ function core(text, hints) {
     const word = k => tok('name', key + '$' + k);
     const amount = v => (v.neg ? [tok('op', '('), tok('op', '-'), tok('num', v.text), tok('op', ')')] : [tok('num', v.text)]);
     const lines = [[tok('name', name), tok('op', '='), ...values.flatMap((v, k) => [...(k ? [tok('op', '+')] : []), ...amount(v), tok('op', '*'), word(k)])], [...z.flatMap((_, k) => [...(k ? [tok('op', '+')] : []), word(k)]), tok('op', '='), tok('num', 1)], ...z.map((_, k) => [word(k), tok('op', '>='), tok('num', 0)])];
+    const before = cons.length;
     for (const tokens of lines) rel(tokens, line);
+    cons.slice(before).forEach(c => { c.gen = true; });
     return { k: 'decl', tag: 'in {' + values.map(v => (v.neg ? '−' : '') + v.text).join(', ') + '}' };
   };
   const rel = (tokens, line) => {
     const q = split(tokens);
-    if (q.ops.length === 0) return { k: 'val', f: side(q, 0, line).f };
+    if (q.ops.length === 0) { const e = side(q, 0, line); return { k: 'val', f: e.f, ast: e.ast }; }
     if (q.ops.length === 1 && /^=+$/.test(q.ops[0].v) && single(q.parts[0])) {
       const nm = q.parts[0][0].text, key = nm.toLowerCase(), e = side(q, 1, line), s = S.slot(key, nm), at = [q.parts[0][0].from, q.parts[0][0].to];
       if (!defs.has(s) && !want.has(key)) { defs.set(s, { slot: s, f: e.f, ids: e.ids, line, span: at, ast: e.ast }); return { k: 'def', slot: s }; }
@@ -2088,18 +2696,27 @@ function core(text, hints) {
     for (let j = 0; j < q.ops.length; j++) {
       const a = es[j], b = es[j + 1], v = q.ops[j].v, o = v.replace(/=/g, '');
       if (v === '<' || v === '>') strict = true;
-      made.push({ op: o || '=', l: a.f, r: b.f, la: a.ast, ra: b.ast, ids: new Set([...a.ids, ...b.ids]), line, s: 1, strict: v === '<' || v === '>', at: [q.ops[j].from, q.ops[j].to] });
+      const said = k => { const l = q.parts[k], r = q.parts[k + 1]; return l.length && r.length ? lines[line].slice(l[0].from, r[r.length - 1].to).trim() : ''; };
+      const part = k => { const t = q.parts[k]; const w = t.length ? lines[line].slice(t[0].from, t[t.length - 1].to).trim() : ''; return w || t.map(x => x.raw).join(' '); };
+      made.push({ op: o || '=', l: a.f, r: b.f, la: a.ast, ra: b.ast, ids: new Set([...a.ids, ...b.ids]), line, s: 1, strict: v === '<' || v === '>', at: [q.ops[j].from, q.ops[j].to], txt: [part(j), part(j + 1)], said: said(j) });
     }
     cons.push(...made);
     return { k: 'con', cons: made };
+  };
+  const spread = (after, text) => {
+    const before = core(lines.join('\n'), false);
+    return after.out.some((r, k) => r.k === 'err' && r.err === text && !(before.out[k] && before.out[k].k === 'err' && before.out[k].err === text));
   };
   const reads = (i, f) => {
     if (!f || !hints) return f;
     const next = lines.slice();
     next[i] = lines[i].slice(0, f.from) + f.insert + lines[i].slice(f.to);
-    return core(next.join('\n'), false).out[i].k === 'err' ? null : f;
+    const after = core(next.join('\n'), false);
+    return after.out[i].k === 'err' || spread(after, fixText) ? null : f;
   };
+  let fixText = null;
   const fixFor = (e, i) => {
+    fixText = diag(e.code, 0, 0, 0, e.args).message;
     const [a, b] = e.s, line = lines[i];
     if (e.code === 'E_MISSING_PAREN') return reads(i, fix('Insert )', i, a, b, ')'));
     if (e.code === 'E_EXTRA_PAREN') return reads(i, fix('Delete', i, a, b, ''));
@@ -2107,6 +2724,10 @@ function core(text, hints) {
     if (e.code === 'E_JOIN_WORDS') return reads(i, fix('Join with _', i, a, b, e.args.a + '_' + e.args.b));
     if (e.code === 'E_UNKNOWN_FUNCTION') {
       const w = nearest(e.args.name, functionNames());
+      return w ? reads(i, fix('Use ' + w, i, a, b, w)) : null;
+    }
+    if (e.code === 'E_UNIT_UNKNOWN') {
+      const w = nearest(e.args.u, unitSymbols());
       return w ? reads(i, fix('Use ' + w, i, a, b, w)) : null;
     }
     if (e.code === 'E_TOLERANCE_TWICE' || e.code === 'E_BUDGET_TWICE') return fix('Delete line', i, 0, line.length, '');
@@ -2121,6 +2742,10 @@ function core(text, hints) {
     if (e.code === 'E_BAD_NUMBER') return /[0-9.]e$/i.test(line.slice(a, b)) ? reads(i, fix('Delete e', i, b - 1, b, '')) : null;
     if (e.code === 'E_GUESS_NOT_NUMBER') return reads(i, fix('Delete the starting guess', i, withoutGap(line, a), b, ''));
     if (e.code === 'E_LIST_USE') return reads(i, fix('Use sum(' + e.args.name + ')', i, a, b, 'sum(' + line.slice(a, b) + ')'));
+    if (e.code === 'E_DATE_INVALID') {
+      const spaced = e.args.y + ' - ' + e.args.m + ' - ' + e.args.d;
+      return reads(i, fix('Write as subtraction: ' + spaced, i, a, b, spaced));
+    }
     if (e.code === 'E_RANGE_BAD') {
       const r = reversedRange(line.slice(a, b));
       return r ? reads(i, fix('Use ' + r, i, a, b, r)) : null;
@@ -2136,8 +2761,29 @@ function core(text, hints) {
     let m;
     while ((m = re.exec(body))) {
       if (!RESERVED.has(m[0].toLowerCase())) continue;
-      const candidate = line.slice(0, m.index) + m[0] + '_' + line.slice(m.index + m[0].length);
-      if (core(candidate, false).err < 0) return diag('E_RESERVED_WORD', i, m.index, m.index + m[0].length, { w: m[0] }, fix('Rename to ' + m[0] + '_', i, m.index, m.index + m[0].length, m[0] + '_'));
+      const before = core(lines.join('\n'), false);
+      const holds = k => {
+        const l = lines[k], c = l.search(/#|\/\//);
+        return new RegExp('(?<![\\w])' + m[0] + '(?![\\w])', 'i').test(c < 0 ? l : l.slice(0, c));
+      };
+      const bad = k => before.out[k] && before.out[k].k === 'err' && holds(k);
+      if (!bad(i)) continue;
+      const edits = [];
+      lines.forEach((l, k) => {
+        if (!bad(k)) return;
+        const c = l.search(/#|\/\//), part = c < 0 ? l : l.slice(0, c), w = new RegExp('(?<![\\w])' + m[0] + '(?![\\w])', 'gi');
+        let x;
+        while ((x = w.exec(part))) edits.push({ line: k, from: x.index, to: x.index + x[0].length, insert: x[0] + '_' });
+      });
+      const next = lines.map((l, k) => edits.filter(ed => ed.line === k).sort((u, v) => v.from - u.from).reduce((t, ed) => t.slice(0, ed.from) + ed.insert + t.slice(ed.to), l));
+      const after = core(next.join('\n'), false);
+      const worse = after.out[i].k === 'err' || after.out.some((r, k) => r.k === 'err' && !(before.out[k] && before.out[k].k === 'err'));
+      const mine = edits.find(ed => ed.line === i && ed.from === m.index);
+      if (worse || !mine) continue;
+      const f = fix('Rename to ' + m[0] + '_', i, mine.from, mine.to, mine.insert);
+      const rest = edits.filter(ed => ed !== mine);
+      if (rest.length) f.also = rest;
+      return diag('E_RESERVED_WORD', i, m.index, m.index + m[0].length, { w: m[0] }, f);
     }
     return null;
   };
@@ -2213,6 +2859,44 @@ function core(text, hints) {
   let unk = S.names.map((_, s) => s).filter(s => !defs.has(s));
   unk = [...unk.filter(s => !hidden.has(s)), ...unk.filter(s => hidden.has(s))];
   const run = x => { const E = new Float64Array(N); for (let i = 0; i < unk.length; i++) E[unk[i]] = x[i]; for (const d of order) E[d.slot] = d.f(E); return E; };
+  const first = facts.unitNodes.find(u => u.lead) || facts.unitNodes[0];
+  if (first) {
+    const u = first.name, e = unitEntry(u.raw), num = first.lead ? lines[u.line].slice(first.lead.s[0], first.lead.s[1]) : '1';
+    note(diag('I_UNIT_READ', u.line, u.s[0], u.s[1], { u: u.raw, name: e.name, num }, first.lead ? fix('Write ' + num + ' * ' + u.raw, u.line, first.lead.s[0], u.s[1], num + ' * ' + u.raw) : null));
+  }
+  for (const u of facts.shadow) note(diag('W_UNIT_SHADOWED', u.name.line, u.name.s[0], u.name.s[1], { u: u.name.raw }));
+  const valSlots = new Map();
+  out.forEach((r, k) => { if (r && r.k === 'val' && r.ast) valSlots.set(k, -1000 - k); });
+  const withVals = new Map([...defs, ...[...valSlots].map(([k, slot]) => [slot, { ast: out[k].ast, line: k }])]);
+  const found = checkUnits({ defs: withVals, cons, obj, unk });
+  let units = null;
+  if (found && found.error) {
+    const f = found.error;
+    const right = f.code === 'E_UNIT_MISMATCH' ? facts.unitNodes.filter(u => u.name.line === f.line).pop() : null;
+    const insertAt = right && right.lead && right.name.raw.length === 1 ? right : null;
+    const d = diag(f.code, f.line, 0, codeEnd(lines[f.line]), f, insertAt ? fix('Insert *', f.line, insertAt.name.s[0], insertAt.name.s[0], '* ') : null);
+    note(d);
+    out[f.line] = errorRow(d);
+  } else if (found) {
+    units = { dims: found.dims, lit: new Map([...withVals].map(([slot, d]) => [slot, d.ast.display ? d.ast.display.unit : literalUnit(d.ast)])), val: valSlots };
+    for (const [slot, d] of withVals) {
+      if (!d.ast.display) continue;
+      const have = found.dims.get(slot), want = parseUnit(d.ast.display.unit).dim;
+      if (have && dimEqual(have, want)) continue;
+      const e = diag('E_UNIT_MISMATCH', d.line, 0, codeEnd(lines[d.line]), { a: have ? formatDim(have) : '', b: d.ast.display.unit });
+      note(e);
+      out[d.line] = errorRow(e);
+      units = null;
+      break;
+    }
+  }
+  let firstDate = null;
+  const spot = n => { if (n.t === 'num' && n.date && (!firstDate || n.line < firstDate.line || (n.line === firstDate.line && n.s[0] < firstDate.s[0]))) firstDate = n; };
+  for (const d of defs.values()) if (d.ast) walk(d.ast, spot);
+  for (const c of cons) { walk(c.la, spot); walk(c.ra, spot); }
+  if (obj && obj.ast) walk(obj.ast, spot);
+  for (const r of out) if (r && r.k === 'val' && r.ast) walk(r.ast, spot);
+  if (firstDate) note(diag('I_DATE_READ', firstDate.line, firstDate.s[0], firstDate.s[1], { text: lines[firstDate.line].slice(firstDate.s[0], firstDate.s[1]) }));
   const holds = (c, E, strictly = false) => { const d = (c.l(E) - c.r(E)) * c.s; if (c.op === '=') return Math.abs(d) <= tol.audit; const v = c.op === '<' ? d : -d; return strictly && c.strict && !c.tightened ? v < -Math.min(tol.audit, 1e-9) : v <= tol.audit; };
   if (!unk.length && (obj || cons.length)) {
     const seen = new Set(), walk = s => { if (seen.has(s)) return; seen.add(s); const d = defs.get(s); d && d.ids.forEach(walk); };
@@ -2240,21 +2924,70 @@ function core(text, hints) {
   let zero = null;
   const ctx = { defs, memo: new Map(), forms: new Map(), unkIndex, value: node => compileFloat(node)(zero || (zero = run(unk.map(() => 0)))) };
   const floorQ = q => (q.n >= 0n ? q.n / q.d : -((-q.n + q.d - 1n) / q.d));
+  const flat = (la, ra) => {
+    const L = affineExact(la, ctx);
+    const Rr = affineExact(ra, ctx);
+    const coef = new Map(L.coef);
+    for (const [j, v] of Rr.coef) coef.set(j, coef.has(j) ? Q.sub(coef.get(j), v) : Q.neg(v));
+    return { coef: new Map([...coef].filter(([, v]) => Q.sign(v) !== 0)), b: Q.sub(Rr.c0, L.c0) };
+  };
+  const loose = j => !ints.has(unk[j]);
+  const eliminate = (row, j, pivot) => {
+    const w = row.coef.get(j);
+    row.coef.delete(j);
+    row.b = Q.sub(row.b, Q.mul(w, pivot.b));
+    for (const [m, v] of pivot.coef) {
+      const next = Q.sub(row.coef.get(m) ?? Q.from(0), Q.mul(w, v));
+      if (Q.sign(next) === 0) row.coef.delete(m); else row.coef.set(m, next);
+    }
+  };
+  const substitute = (row, table) => {
+    for (let again = true; again;) {
+      again = false;
+      for (const [j, pivot] of table) if (row.coef.has(j)) { eliminate(row, j, pivot); again = true; }
+    }
+    return row;
+  };
+  let pivots = null;
+  const pivotTable = () => {
+    if (pivots) return pivots;
+    const table = new Map();
+    for (const k of cons) {
+      if (k.op !== '=') continue;
+      let row;
+      try { row = flat(k.la, k.ra); } catch (e) { if (e instanceof RangeError || e instanceof TypeError || /^affine form of/.test(e.message)) continue; throw e; }
+      substitute(row, table);
+      const j = [...row.coef.keys()].find(loose);
+      if (j === undefined) continue;
+      const a = row.coef.get(j);
+      row.coef.delete(j);
+      const pivot = { coef: new Map([...row.coef].map(([m, v]) => [m, Q.div(v, a)])), b: Q.div(row.b, a) };
+      table.set(j, pivot);
+    }
+    pivots = table;
+    return table;
+  };
+  const gcdB = (x, y) => { while (y) [x, y] = [y, x % y]; return x < 0n ? -x : x; };
   const tighten = c => {
     try {
-      const L = affineExact(c.la, ctx);
-      const Rr = affineExact(c.ra, ctx);
-      const coefs = new Map(L.coef);
-      for (const [j, v] of Rr.coef) coefs.set(j, coefs.has(j) ? Q.sub(coefs.get(j), v) : Q.neg(v));
-      const live = [...coefs].filter(([, v]) => Q.sign(v) !== 0);
-      if (!live.length || live.some(([j, v]) => !Q.isInt(v) || !ints.has(unk[j]))) return false;
-      const b = Q.sub(Rr.c0, L.c0);
+      const row = substitute(flat(c.la, c.ra), pivotTable());
+      const live = [...row.coef];
+      if (!live.length || live.some(([j]) => loose(j))) return false;
+      let D = 1n;
+      for (const [, v] of live) D = D / gcdB(D, v.d) * v.d;
+      const scaled = Q.mul(row.b, { n: D, d: 1n });
       const below = c.op === '<';
-      const whole = n => ({ n, d: 1n });
-      const shift = Q.toNumber(below ? Q.sub(b, Q.sub(Q.neg(whole(floorQ(Q.neg(b)))), Q.from(1))) : Q.sub(Q.add(whole(floorQ(b)), Q.from(1)), b));
+      const edge = below ? -floorQ(Q.neg(scaled)) - 1n : floorQ(scaled) + 1n;
+      const gap = below ? Q.sub(scaled, { n: edge, d: 1n }) : Q.sub({ n: edge, d: 1n }, scaled);
+      const shift = Q.toNumber(Q.div(gap, { n: D, d: 1n }));
+      const Rr = affineExact(c.ra, ctx);
       const old = c.r;
       c.r = E => (below ? old(E) - shift : old(E) + shift);
       c.ra = { t: below ? 'sub' : 'add', s: c.ra.s, line: c.line, a: c.ra, b: { t: 'num', s: c.ra.s, line: c.line, v: shift, text: String(shift) } };
+      const free = [...Rr.coef].some(([, v]) => Q.sign(v) !== 0);
+      const stepped = Math.round((Q.toNumber(Rr.c0) + (below ? -shift : shift)) * 1e9) / 1e9;
+      c.rule = c.said || c.txt[0] + ' ' + c.op + ' ' + c.txt[1];
+      c.reading = c.txt[0] + (below ? ' ≤ ' : ' ≥ ') + (free ? c.txt[1] + (below ? ' - ' : ' + ') + shift : stepped);
       c.tightened = true;
       return true;
     } catch (e) {
@@ -2262,13 +2995,13 @@ function core(text, hints) {
       throw e;
     }
   };
-  for (const c of cons) if (c.strict) note(diag(tighten(c) ? 'I_STRICT_INTEGER' : 'I_STRICT_AS_NONSTRICT', c.line, c.at[0], c.at[1]));
+  for (const c of cons) if (c.strict) note(tighten(c) ? diag('I_STRICT_INTEGER', c.line, c.at[0], c.at[1], { rule: c.rule, reading: c.reading }) : diag('I_STRICT_AS_NONSTRICT', c.line, c.at[0], c.at[1]));
   const byCons = cons.map(c => worst(classOf(c.la, ctx), classOf(c.ra, ctx))), byObj = obj ? classOf(obj.ast, ctx) : null;
   const classes = { cons: byCons, obj: byObj, sheet: worst(...byCons, byObj || 'constant') };
   const g0 = unk.map((s, i) => guess.has(s) ? guess.get(s) : 1 + .137 * i), E0 = run(g0);
   cons.forEach(c => { const m = Math.max(1, Math.abs(c.l(E0)), Math.abs(c.r(E0))); c.s = isFinite(m) ? 1 / m : 1; });
   let sf = 1; if (obj) { const v = Math.abs(obj.f(E0)); if (isFinite(v) && v > 1) sf = 1 / v; }
-  return { vis: unk.filter(s => !hidden.has(s)).length, budget: budget.set ? { value: budget.set, line: budget.line } : null, lines, tables: P.flatMap((p, line) => (p.table ? [{ line, names: p.table.names, rows: p.table.rows }] : [])), lists: P.flatMap((p, line) => (p.list ? [{ line, name: p.list.name, items: p.list.items.map(v => Q.toNumber(v)) }] : [])), out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), affineExact: node => affineExact(node, ctx), quadExact: node => quadExact(node, ctx), inexactInput: () => Boolean(ctx.exact && ctx.exact.inexact), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
+  return { setInts: [...ints].filter(s => hidden.has(s)), units, vis: unk.filter(s => !hidden.has(s)).length, budget: budget.set ? { value: budget.set, line: budget.line } : null, lines, tables: P.flatMap((p, line) => (p.table ? [{ line, names: p.table.names, rows: p.table.rows }] : [])), lists: P.flatMap((p, line) => (p.list ? [{ line, name: p.list.name, items: p.list.items.map(v => Q.toNumber(v)) }] : [])), out, names: S.names, idx: S.idx, unk, uset: new Set(unk), g0, ints: unk.map((s, i) => ints.has(s) ? i : -1).filter(i => i >= 0), cons, obj, run, holds, sf, ask, auto, strict, tol, diagnostics, classes, affine: node => affine(node, ctx), affineExact: node => affineExact(node, ctx), quadExact: node => quadExact(node, ctx), inexactInput: () => Boolean(ctx.exact && ctx.exact.inexact), defs: order.map(d => ({ slot: d.slot, ast: d.ast })), err: out.findIndex(r => r.k === 'err') };
 }
 return { build };
 })();
@@ -3347,6 +4080,7 @@ function simplex(A, ops, b, c, feas = 1e-7, W = { work: 0 }) {
     const f = z[e]; if (f) for (let j = 0; j <= w; j++) z[j] -= f * r[j];
     B[l] = e; W.work += m * w;
   };
+  let entering = -1;
   const run = cost => {
     const z = new Float64Array(w + 1);
     for (let j = 0; j <= w; j++) { let s = j < w ? cost[j] : 0; for (let i = 0; i < m; i++) s -= cost[B[i]] * T[i][j]; z[j] = s; }
@@ -3356,14 +4090,14 @@ function simplex(A, ops, b, c, feas = 1e-7, W = { work: 0 }) {
       for (let j = 0; j < a0; j++) if (z[j] < -EPS) { e = j; break; }
       if (e < 0) return -z[w];
       for (let i = 0; i < m; i++) if (T[i][e] > EPS) { const q = T[i][w] / T[i][e]; if (q < best - 1e-12 || (Math.abs(q - best) <= 1e-12 && B[i] < B[l])) { best = q; l = i; } }
-      if (l < 0) return -Infinity;
+      if (l < 0) { entering = e; return -Infinity; }
       pivot(l, e, z);
     }
     return NaN;
   };
   const p1 = run(new Float64Array(w).fill(1, a0));
   if (!isFinite(p1)) return null;
-  if (p1 > Math.max(feas, 1e-9) * (1 + Math.max(0, ...b.map(Math.abs)))) return { status: 'infeasible' };
+  if (p1 > Math.max(feas, 1e-9) * (1 + Math.max(0, ...b.map(Math.abs)))) return { status: 'infeasible', basis: farkasHint(B, sc, a0, n, m, A.map((_, i) => (b[i] < 0 || (b[i] === 0 && ops[i] === '>') ? -1 : 1))) };
   const z0 = new Float64Array(w + 1);
   for (let i = 0; i < m; i++) if (B[i] >= a0) { let e = -1; for (let j = 0; j < a0; j++) if (Math.abs(T[i][j]) > EPS) { e = j; break; } if (e >= 0) pivot(i, e, z0); }
   const c2 = new Float64Array(w);
@@ -3371,7 +4105,36 @@ function simplex(A, ops, b, c, feas = 1e-7, W = { work: 0 }) {
   const f = run(c2), x = Array(n).fill(0);
   if (f !== f) return null;
   for (let i = 0; i < m; i++) { const k = B[i]; if (k < n) x[k] += T[i][w]; else if (k < 2 * n) x[k - n] -= T[i][w]; }
-  return { status: f === -Infinity ? 'unbounded' : 'optimal', x, f };
+  const base = basisHint(B, sc, a0, n);
+  const ray = f === -Infinity && base ? rayHint(entering, sc, n) : null;
+  return { status: f === -Infinity ? 'unbounded' : 'optimal', x, f, basis: f === -Infinity ? (ray ? { ...base, ray } : null) : base };
+}
+
+function rayHint(e, sc, n) {
+  if (e < 2 * n) return { col: e % n, sign: e < n ? 1 : -1 };
+  const row = sc.indexOf(e);
+  return row >= 0 ? { row } : null;
+}
+
+function farkasHint(B, sc, a0, n, m, sg) {
+  const inBasis = new Set(B), tight = [], art = [], cols = new Set();
+  for (let i = 0; i < m; i++) {
+    if (inBasis.has(a0 + i)) art.push({ row: i, sign: sg[i] });
+    else if (!inBasis.has(sc[i])) tight.push(i);
+  }
+  for (const k of B) {
+    if (k < 2 * n) cols.add(k % n);
+  }
+  return tight.length === cols.size ? { tight, cols: [...cols], art } : null;
+}
+
+function basisHint(B, sc, a0, n) {
+  const inBasis = new Set(B), tight = [], cols = new Set();
+  for (let i = 0; i < sc.length; i++) if (!inBasis.has(sc[i])) tight.push(i);
+  for (const k of B) {
+    if (k < 2 * n) cols.add(k % n);
+  }
+  return tight.length === cols.size && !B.some(k => k >= a0) ? { tight, cols: [...cols] } : null;
 }
 return { linear, simplex };
 })();
@@ -3379,6 +4142,8 @@ const __m_engine_solvers_milp = (() => {
 'use strict';
 const { BUDGET } = __m_engine_constants;
 const { simplex } = __m_engine_solvers_lp_tableau;
+const DIVE = 16;
+
 function milp(L, ints, R, tol = { feas: 1e-7, whole: 1e-6 }) {
   const n = L.c.length; let best = null, cut = false, frac = false, unb = null;
   R.work = R.work || 0;
@@ -3394,7 +4159,17 @@ function milp(L, ints, R, tol = { feas: 1e-7, whole: 1e-6 }) {
     if (i === undefined) { ints.forEach(j => r.x[j] = Math.round(r.x[j])); best = r; return; }
     const fl = Math.floor(r.x[i]), u = Array(n).fill(0); u[i] = 1;
     const dn = ex.concat([[u, '<', fl]]), up = ex.concat([[u, '>', fl + 1]]);
-    for (const e of r.x[i] - fl < .5 ? [dn, up] : [up, dn]) go(e);
+    const order = r.x[i] - fl < .5 ? [dn, up] : [up, dn];
+    if (!best && ex.length >= DIVE) {
+      const bound = e => {
+        const q = simplex(L.A.concat(e.map(k => k[0])), L.ops.concat(e.map(k => k[1])), L.b.concat(e.map(k => k[2])), L.c, tol.feas, R);
+        return q && q.status === 'optimal' ? q.f : q ? Infinity : -Infinity;
+      };
+      const [a, b] = order.map(bound);
+      if (b < a) order.reverse();
+      else if (a === b) order.splice(0, 2, dn, up);
+    }
+    for (const e of order) go(e);
   };
   go([]);
   if (unb) return unb;
@@ -3750,7 +4525,7 @@ const OPERATOR = { '<': '<=', '>': '>=', '=': '=' };
 
 const WHOLE_LEAVES = 400;
 
-function proveWhole(problem, ints, point, budget) {
+function proveWhole(problem, ints, point, budget, leaf = null, why = {}) {
   const split = v => {
     const [p, q = '1'] = Q.toString(v).split('/');
     const n = BigInt(p);
@@ -3773,10 +4548,10 @@ function proveWhole(problem, ints, point, budget) {
   const leaves = [];
   const stack = [{ lo: problem.lo.slice(), hi: problem.hi.slice() }];
   while (stack.length) {
-    if (leaves.length + stack.length > WHOLE_LEAVES) return null;
+    if (leaves.length + stack.length > WHOLE_LEAVES) { why.limit = 'leaves'; return null; }
     const { lo, hi } = stack.pop();
     const node = { ...problem, lo, hi };
-    const result = solveExact(node, budget);
+    const result = (leaf && leaf(node)) || solveExact(node, budget);
     if (result.status !== 'optimal' && result.status !== 'infeasible') return null;
     if (result.status === 'infeasible' || (best !== null && !lt(dot(problem.c, result.x), best))) {
       const cert = certificateOf(node, result);
@@ -5974,6 +6749,144 @@ function settleStrict(M, status, x) {
 }
 return { strictRoom, nearInterior, settleStrict };
 })();
+const __m_engine_solvers_lp_basis = (() => {
+'use strict';
+const { Q } = __m_engine_num_rational;
+const { verifyOptimal, verifyUnbounded, verifyInfeasible, BIT_CAP } = __m_engine_solvers_lp_exact;
+const ZERO = Q.from(0);
+const LIMIT = 1n << BigInt(BIT_CAP);
+
+const small = q => q.n < LIMIT && q.n > -LIMIT && q.d < LIMIT;
+
+const fit = q => { if (!small(q)) throw new RangeError('bits'); return q; };
+
+function sparse(rows) {
+  return rows.map(r => {
+    const m = new Map();
+    r.forEach((v, j) => { if (!Q.isZero(v)) m.set(j, fit(v)); });
+    return m;
+  });
+}
+
+function solveSquare(matrix, rhs, step = () => {}) {
+  const k = rhs.length;
+  const rows = sparse(matrix);
+  const b = rhs.map(fit);
+  const colRows = Array.from({ length: k }, () => new Set());
+  rows.forEach((r, i) => { for (const j of r.keys()) colRows[j].add(i); });
+  const live = new Set(rows.keys());
+  const pivots = [];
+  while (live.size) {
+    let pick = null;
+    let cost = Infinity;
+    for (const i of live) {
+      const r = rows[i];
+      for (const j of r.keys()) {
+        const c = (r.size - 1) * (colRows[j].size - 1);
+        if (c < cost) { cost = c; pick = [i, j]; if (c === 0) break; }
+      }
+      if (cost === 0) break;
+    }
+    if (!pick) return null;
+    const [p, c] = pick;
+    const prow = rows[p];
+    const pv = prow.get(c);
+    for (const i of [...colRows[c]]) {
+      if (i === p) continue;
+      const r = rows[i];
+      const f = Q.div(r.get(c), pv);
+      for (const [j, v] of prow) {
+        const next = fit(Q.sub(r.get(j) ?? ZERO, Q.mul(f, v)));
+        if (Q.isZero(next)) { if (r.delete(j)) colRows[j].delete(i); }
+        else { if (!r.has(j)) colRows[j].add(i); r.set(j, next); }
+      }
+      b[i] = fit(Q.sub(b[i], Q.mul(f, b[p])));
+      step();
+    }
+    pivots.push([p, c]);
+    live.delete(p);
+    for (const j of prow.keys()) colRows[j].delete(p);
+  }
+  const z = Array(k).fill(ZERO);
+  for (let t = pivots.length - 1; t >= 0; t--) {
+    const [p, c] = pivots[t];
+    let v = b[p];
+    for (const [j, a] of rows[p]) if (j !== c) v = Q.sub(v, Q.mul(a, z[j]));
+    z[c] = Q.div(v, rows[p].get(c));
+  }
+  return z;
+}
+
+function rowScale(a) {
+  let top = ZERO;
+  for (const v of a) { const m = Q.sign(v) < 0 ? Q.neg(v) : v; if (Q.cmp(m, top) > 0) top = m; }
+  return Q.isZero(top) ? Q.from(1) : Q.div(Q.from(1), top);
+}
+
+const transpose = matrix => matrix[0].map((_, j) => matrix.map(r => r[j]));
+
+function verifyBasis(problem, hint, step) {
+  const n = problem.n;
+  const m = problem.rows.length;
+  if (!hint || hint.tight.length !== hint.cols.length) return null;
+  const { tight, cols } = hint;
+  const A = tight.map(i => cols.map(j => problem.rows[i].a[j]));
+  const z = tight.length ? solveSquare(A, tight.map(i => problem.rows[i].b), step) : [];
+  if (!z) return null;
+  const x = Array(n).fill(ZERO);
+  cols.forEach((j, t) => { x[j] = z[t]; });
+  const w = tight.length ? solveSquare(transpose(A), cols.map(j => problem.c[j]), step) : [];
+  if (!w) return null;
+  const y = Array(m).fill(ZERO);
+  tight.forEach((i, t) => { y[i] = w[t]; });
+  if (!verifyOptimal(problem, x, y)) return null;
+  return { x, y };
+}
+
+function verifyRay(problem, hint, step) {
+  const n = problem.n;
+  const { tight, cols, ray: way } = hint;
+  if (!way || tight.length !== cols.length) return null;
+  const A = tight.map(i => cols.map(j => problem.rows[i].a[j]));
+  const z = tight.length ? solveSquare(A, tight.map(i => problem.rows[i].b), step) : [];
+  if (!z) return null;
+  let rhs;
+  if (way.col !== undefined) {
+    if (cols.includes(way.col)) return null;
+    rhs = tight.map(i => Q.neg(way.sign > 0 ? problem.rows[i].a[way.col] : Q.neg(problem.rows[i].a[way.col])));
+  } else {
+    const at = tight.indexOf(way.row);
+    if (at < 0) return null;
+    rhs = tight.map((_, k) => (k === at ? Q.from(problem.rows[way.row].op === '<=' ? -1 : 1) : ZERO));
+  }
+  const r = tight.length ? solveSquare(A, rhs, step) : [];
+  if (!r) return null;
+  const x = Array(n).fill(ZERO);
+  const ray = Array(n).fill(ZERO);
+  cols.forEach((j, t) => { x[j] = z[t]; ray[j] = r[t]; });
+  if (way.col !== undefined) ray[way.col] = Q.from(way.sign);
+  return verifyUnbounded(problem, x, ray) ? { x, ray } : null;
+}
+
+function verifyFarkas(problem, hint, step) {
+  const m = problem.rows.length;
+  const { tight, cols, art } = hint;
+  if (!art || !art.length || tight.length !== cols.length) return null;
+  const known = Array(m).fill(ZERO);
+  for (const { row, sign } of art) known[row] = Q.mul(Q.from(sign), rowScale(problem.rows[row].a));
+  let w = [];
+  if (tight.length) {
+    const A = tight.map(i => cols.map(j => problem.rows[i].a[j]));
+    const rhs = cols.map(j => Q.neg(art.reduce((sum, { row }) => (Q.isZero(problem.rows[row].a[j]) ? sum : Q.add(sum, Q.mul(known[row], problem.rows[row].a[j]))), ZERO)));
+    w = solveSquare(transpose(A), rhs, step);
+    if (!w) return null;
+  }
+  const y = known.slice();
+  tight.forEach((i, t) => { y[i] = w[t]; });
+  return verifyInfeasible(problem, y) ? y : null;
+}
+return { solveSquare, verifyBasis, verifyRay, verifyFarkas };
+})();
 const __m_engine_analysis_infeasible = (() => {
 'use strict';
 const { Q } = __m_engine_num_rational;
@@ -6587,7 +7500,8 @@ function sensitivityOf(M, problem, result) {
 function analyse(M, out, proof) {
   try {
     if (out.status === 'infeasible' && !M.ints.length) {
-      const conflict = conflictOf(M, { budget: new Budget(WORK) });
+      const big = proof.problem.n * proof.problem.rows.length > 2500;
+      const conflict = conflictOf(M, { budget: new Budget(big ? WORK / 50 : WORK) });
       if (!conflict) return;
       out.conflict = conflict;
       out.notes.push(note('N_CONFLICT', conflictText(conflict)));
@@ -6609,17 +7523,18 @@ const { EXP } = __m_engine_constants;
 const { linear, simplex } = __m_engine_solvers_lp_tableau;
 const { milp } = __m_engine_solvers_milp;
 const { meterWork, Budget } = __m_engine_budget;
-const { exactProblem, exactQuadratic, solveExact, certificateOf, proveWhole } = __m_engine_solvers_lp_exact;
+const { exactProblem, exactQuadratic, solveExact, certificateOf, proveWhole, verifyOptimal } = __m_engine_solvers_lp_exact;
 const { solveQP } = __m_engine_solvers_qp;
 const { numericPath } = __m_engine_solvers_numeric_path;
 const { settleStrict } = __m_engine_solvers_strict;
+const { verifyBasis, verifyRay, verifyFarkas } = __m_engine_solvers_lp_basis;
+const { simplex: floatSimplex } = __m_engine_solvers_lp_tableau;
 const { Q } = __m_engine_num_rational;
 const { analyse } = __m_engine_analysis_report;
 const EXACT_WORK = 3e7;
 const ANSWER_NOTES = new Set(['N_UNIQUE', 'N_MANY', 'N_UNDERDETERMINED', 'N_STARTS_AGREE', 'N_WHOLE_PROVEN', 'N_WHOLE_FOUND', 'N_WHOLE_CUT']);
 
-const WHOLE_WORK = 2.5e6;
-const WHOLE_NODES = 1000;
+const WHOLE_WORK = 2.5e7;
 
 function quadraticProof(M, x) {
   const problem = exactQuadratic(M);
@@ -6639,19 +7554,73 @@ function quadraticProof(M, x) {
   }
 }
 
-function exactProof(M, out, nodes) {
-  if (M.ints.length && nodes > WHOLE_NODES) return null;
+function basisProof(problem, hint, status) {
+  const budget = new Budget(EXACT_WORK);
+  const step = () => { if (budget.charge(1) === false) throw new RangeError('exact work'); };
+  if (status === 'unbounded') {
+    const found = verifyRay(problem, hint, step);
+    if (!found) return null;
+    const result = { status: 'unbounded', x: found.x, ray: found.ray };
+    return { problem, result, certificate: certificateOf(problem, result) };
+  }
+  if (status === 'infeasible') {
+    const farkas = verifyFarkas(problem, hint, step);
+    if (!farkas) return null;
+    const result = { status: 'infeasible', farkas };
+    return { problem, result, certificate: certificateOf(problem, result) };
+  }
+  const found = verifyBasis(problem, hint, step);
+  if (!found) return null;
+  const f = problem.c.reduce((sum, v, j) => (Q.isZero(v) ? sum : Q.add(sum, Q.mul(v, found.x[j]))), Q.from(0));
+  const result = { status: 'optimal', x: found.x, y: found.y, f };
+  return { problem, result, certificate: certificateOf(problem, result) };
+}
+
+function leafHinter(problem, form, budget) {
+  const n = problem.n, m = problem.rows.length;
+  const unit = j => Array.from({ length: n }, (_, k) => (k === j ? 1 : 0));
+  const unitQ = j => Array.from({ length: n }, (_, k) => (k === j ? Q.from(1) : Q.from(0)));
+  return node => {
+    const extra = [];
+    node.lo.forEach((v, j) => { if (v !== null) extra.push({ j, op: '>=', v }); });
+    node.hi.forEach((v, j) => { if (v !== null) extra.push({ j, op: '<=', v }); });
+    const found = floatSimplex(form.A.concat(extra.map(e => unit(e.j))), form.ops.concat(extra.map(e => (e.op === '>=' ? '>' : '<'))), form.b.concat(extra.map(e => Q.toNumber(e.v))), form.c);
+    if (!found || found.status !== 'optimal' || !found.basis) return null;
+    const lifted = { ...problem, rows: problem.rows.concat(extra.map(e => ({ a: unitQ(e.j), op: e.op, b: e.v }))), lo: problem.lo.map(() => null), hi: problem.hi.map(() => null) };
+    const exact = verifyBasis(lifted, found.basis, () => { if (budget.charge(1) === false) throw new RangeError('exact work'); });
+    if (!exact) return null;
+    const y = exact.y.slice(0, m);
+    if (!verifyOptimal(node, exact.x, y)) return null;
+    return { status: 'optimal', x: exact.x, y, f: problem.c.reduce((sum, v, j) => (Q.isZero(v) ? sum : Q.add(sum, Q.mul(v, exact.x[j]))), Q.from(0)) };
+  };
+}
+
+function exactProof(M, out, nodes, hint) {
   const problem = exactProblem(M);
-  if (!problem || problem.inexact || problem.n * problem.rows.length > 2500) return null;
+  if (!problem || problem.inexact) return null;
+  const big = problem.n * problem.rows.length > 2500;
+  const limit = () => out.notes.push(note('N_EXACT_LIMIT', 'The exact check stopped at its work limit, so this answer is verified, not proven exact.'));
+  const bits = () => out.notes.push(note('N_EXACT_BITS', 'Numbers grew too large for the exact check, so this answer is verified, not proven exact.'));
   try {
-    if (M.ints.length) return { problem, certificate: proveWhole(problem, M.ints, out.status === 'infeasible' ? null : out.x, new Budget(WHOLE_WORK)) };
+    if (!M.ints.length && big) {
+      const proved = hint ? basisProof(problem, hint, out.status === 'solved' ? 'optimal' : out.status) : null;
+      if (!proved) out.notes.push(note('N_EXACT_BASIS', 'The exact check could not confirm the basis of this sheet, so this answer is verified, not proven exact.'));
+      return proved;
+    }
+    if (M.ints.length) {
+      const budget = new Budget(WHOLE_WORK), why = {};
+      const certificate = proveWhole(problem, M.ints, out.status === 'infeasible' ? null : out.x, budget, hint && hint.form ? leafHinter(problem, hint.form, budget) : null, why);
+      if (!certificate && (why.limit || budget.exhausted)) limit();
+      return { problem, certificate };
+    }
     const budget = new Budget(EXACT_WORK);
     const result = solveExact(problem, budget);
-    if (result.reason === 'bits') out.notes.push(note('N_EXACT_BITS', 'Numbers grew too large for the exact check, so this answer is verified, not proven exact.'));
+    if (result.reason === 'bits') bits();
     return { problem, result, certificate: certificateOf(problem, result) };
   } catch (e) {
-    if (e instanceof RangeError) return null;
-    throw e;
+    if (!(e instanceof RangeError)) throw e;
+    if (e.message === 'exact work') limit(); else bits();
+    return null;
   }
 }
 
@@ -6681,7 +7650,7 @@ function solve(M, options = {}) {
     const found = !quad && !settled && R.found ? R.found() : null;
     const answer = quad ? quad.x : found ? found.x : x;
     const out = makeResult(M, R, status, answer, M.run(answer), performance.now() - t0);
-    const proof = quad || (R.legacy === 'proven' ? exactProof(M, out, R.nodes) : null) || (found ? found.proof : null);
+    const proof = quad || (R.legacy === 'proven' && !(settled && settled.status === 'infeasible') ? exactProof(M, out, R.nodes, R.hint) : null) || (found ? found.proof : null);
     const certificate = proof ? proof.certificate : null;
     if (certificate && certificate.kind === 'lp-unbounded' && settled && settled.status === 'unbounded') certificate.x = Array.from(x, v => Q.toString(Q.fromDouble(v)));
     const overrides = T.set > 0 && certificate !== null && certificate.kind === 'lp-infeasible' && out.status !== 'infeasible';
@@ -6702,8 +7671,9 @@ function solve(M, options = {}) {
   if (L) {
     const r = M.ints.length ? milp(L, M.ints, R, T) : simplex(L.A, L.ops, L.b, L.c, T.feas, R);
     if (r && r.status !== 'infeasible' && (r.status === 'unbounded' || audit(r.x) <= T.audit)) {
+      R.hint = M.ints.length ? { form: L } : r.basis ?? null;
       R.method = 'exact simplex' + (M.ints.length ? ' + branch & bound' : ''); R.legacy = r.cut || (M.ints.length && r.status === 'unbounded') ? 'local' : 'proven'; R.cut = !!r.cut; R.runs = 1;
-      if (M.ints.length && r.status === 'optimal') R.notes.push(r.cut ? note('N_WHOLE_CUT', 'Search stopped early after ' + R.nodes + ' sub-problems. A better whole-number answer may exist.') : note('N_WHOLE_PROVEN', 'Whole numbers proven by branch and bound across ' + R.nodes + ' sub-problems.'));
+      if (M.ints.length && r.status === 'optimal') R.notes.push(r.cut ? note('N_WHOLE_CUT', 'Search stopped early after ' + R.nodes + (R.nodes === 1 ? ' sub-problem' : ' sub-problems') + '. A better whole-number answer may exist.') : note('N_WHOLE_PROVEN', 'Whole numbers proven by branch and bound across ' + R.nodes + (R.nodes === 1 ? ' sub-problem.' : ' sub-problems.')));
       if (r.status === 'optimal' && !M.obj && !M.ints.length && n <= 8) {
         R.limit = Infinity;
         R.ranges = M.unk.map((_, j) => [1, -1].map(d => { const c = Array(n).fill(0); c[j] = d; const q = simplex(L.A, L.ops, L.b, c, T.feas, R); return q && q.status === 'optimal' ? q.x[j] : -d * Infinity; }));
@@ -6712,7 +7682,7 @@ function solve(M, options = {}) {
       }
       return fin(r.status === 'unbounded' ? 'unbounded' : M.obj ? 'optimal' : 'solved', r.x);
     }
-    if (r && r.status === 'infeasible') { R.legacy = 'proven'; R.proof = r.frac ? 'Feasible with fractions. No whole-number answer exists.' : 'These linear rules contradict each other.'; }
+    if (r && r.status === 'infeasible') { R.hint = M.ints.length ? { form: L } : r.basis ?? null; R.legacy = 'proven'; R.proof = r.frac ? 'Feasible with fractions. No whole-number answer exists.' : 'These linear rules contradict each other.'; }
     if (R.stopped) return fin('infeasible', M.g0);
     R.nodes = 0;
   }
@@ -6746,7 +7716,7 @@ const SPEC = [
   [1, 'Numeric path', 'Levenberg-Marquardt for equations, augmented Lagrangian with BFGS for goals, seeded multi-start, agreement count reported.'],
   [1, 'Tolerances', 'One documented set: feasibility 1e-7 scaled, whole 1e-6, audit 1e-6. A line such as “tolerance 1e-9” sets feasibility; whole and audit follow at ten times it.'],
   [1, 'Determinism', 'Same sheet gives the same answer bit for bit. Work budgets replace clock cut-offs. Seeded starts only.'],
-  [1, 'AST and exact derivatives', 'Replace closures with an AST. Automatic differentiation, symbolic linear, quadratic and convex detection instead of numeric probing.'],
+  [0, 'AST and exact derivatives', 'Replace closures with an AST. Automatic differentiation, symbolic linear, quadratic and convex detection instead of numeric probing.'],
   [0, 'Exact arithmetic', 'BigInt rationals for linear sheets. 1/3 prints as 1/3. No rounding anywhere on the proven path.'],
   [0, 'Proven nonlinear roots', 'Interval Newton or Krawczyk: enclose each root, prove it exists, list all roots inside a stated box.'],
   [0, 'Proven nonlinear optimum', 'Convex sheets promote to proven. Otherwise interval branch and bound with a budget and a reported gap.'],
@@ -6754,7 +7724,7 @@ const SPEC = [
   [0, 'Explain infeasible', 'Smallest set of conflicting lines, highlighted, with the cheapest single change that fixes it.'],
   [0, 'Sensitivity', 'Shadow price for each tight rule and how far each input can move before the answer changes.'],
   [0, 'Units', '5 kg, 3 m/s, 20%, currency. Convert automatically, refuse to add metres to seconds.'],
-  [1, 'Language', 'if/then/else, lists with sum and avg, ranges 1..12, pasted spreadsheet tables, dates, x in {1,2,5}, strict inequalities with real meaning.'],
+  [0, 'Language', 'if/then/else, lists with sum and avg, ranges 1..12, pasted spreadsheet tables, dates, x in {1,2,5}, strict inequalities with real meaning.'],
   [0, 'Errors', 'Every unreadable line gets a caret position and one suggested fix. Never reinterpret silently. Warn on a name used once.'],
   [0, 'Scale', '500 unknowns and 2000 rules under 200 ms: bounded revised simplex with LU, presolve, best-bound search, cuts.'],
   [1, 'Worker', 'Engine in a worker, cancellable, with progress and a budget. Main thread never blocks.'],
@@ -6783,6 +7753,7 @@ return { build, solve, toJSON, fromJSON, version, examples, spec };
 /*ENGINE-END*/
 const __m_engine_view = (() => {
 'use strict';
+const { unitView } = __m_engine_model_unit_check;
 const { children } = __m_engine_parse_ast;
 const GOOD = ['solved', 'optimal', 'calc'];
 const PLOTTED = ['solved', 'optimal', 'infeasible'];
@@ -6857,6 +7828,12 @@ function lineView(M, R, row, i, good) {
   }
 }
 
+function unitFor(M, slot, value) {
+  if (!M.units) return null;
+  const v = unitView(M.units.dims.get(slot), M.units.lit.get(slot));
+  return v ? { unit: v.unit, shown: value / v.factor } : null;
+}
+
 function lineViews(M, R) {
   const good = GOOD.includes(R.status);
   const marks = new Map();
@@ -6865,7 +7842,9 @@ function lineViews(M, R) {
     for (const line of R.conflict.lines) marks.set(line, 'conflict');
   }
   return M.out.map((row, i) => {
-    const view = lineView(M, R, row, i, good);
+    const base = lineView(M, R, row, i, good);
+    const u = base.k === 'def' ? unitFor(M, row.slot, base.value) : base.k === 'val' && M.units && M.units.val.has(i) ? unitFor(M, M.units.val.get(i), base.value) : null;
+    const view = u ? { ...base, unit: u.unit, shown: u.shown } : base;
     const warning = M.diagnostics.find(d => d.line === i && d.severity === 'warning');
     const marked = warning ? { ...view, diag: warning } : view;
     return marks.has(i) ? { ...marked, mark: marks.get(i) } : marked;
@@ -6914,7 +7893,7 @@ function plotData(M, R, plotVar) {
     domain: [a, b]
   };
 }
-return { lineViews, plotData };
+return { unitFor, lineViews, plotData };
 })();
 const __m_engine_protocol = (() => {
 'use strict';
@@ -7004,6 +7983,8 @@ const __m_ui_format = (() => {
 'use strict';
 const fmt = v => !isFinite(v) ? (v !== v ? 'undefined' : v > 0 ? '∞' : '−∞') : Math.abs(v) < 1e-9 ? '0' : Math.abs(v) >= 1e12 || Math.abs(v) < 1e-5 ? v.toExponential(4).replace('e+', 'e').replace(/-/g, '−') : (+v.toPrecision(7)).toLocaleString('en-US', { maximumFractionDigits: 7 }).replace('-', '−');
 
+const dayText = days => (Math.abs(days) < 2.9e6 ? new Date(Math.floor(days) * 86400000).toISOString().slice(0, 10) : fmt(days));
+
 function markHtml(html, marks) {
   if (!marks.length) return html;
   let out = '', col = 0, open = null, i = 0;
@@ -7037,7 +8018,7 @@ function markHtml(html, marks) {
   shut();
   return out;
 }
-return { fmt, markHtml };
+return { fmt, dayText, markHtml };
 })();
 const __m_ui_editor = (() => {
 'use strict';
@@ -7084,12 +8065,11 @@ return { ed, LH, caret, highlightHtml, numbersHtml, chipsHtml };
 const __m_ui_rows = (() => {
 'use strict';
 const { esc } = __m_ui_dom;
-const { fmt } = __m_ui_format;
+const { fmt, dayText } = __m_ui_format;
 const OPS = { '=': '=', '<': '≤', '>': '≥' };
 
 const val = (v, c) => '<span class="' + c + '" data-c="' + v + '">' + fmt(v) + '</span>';
 
-const dayText = days => (Math.abs(days) < 2.9e6 ? new Date(Math.floor(days) * 86400000).toISOString().slice(0, 10) : fmt(days));
 
 const quiet = text => '<span class="m" style="margin:0">' + text + '</span>';
 
@@ -7105,9 +8085,10 @@ function unknownHtml(view) {
 function cell(view) {
   switch (view.k) {
     case 'def':
+      if (view.unit) return val(view.shown, 'v') + ' <span class="u">' + esc(view.unit) + '</span>';
       return view.date ? '<span class="v" data-c="' + view.value + '">' + dayText(view.value) + '</span>' : val(view.value, 'v');
     case 'val':
-      return val(view.value, 'v');
+      return view.unit ? val(view.shown, 'v') + ' <span class="u">' + esc(view.unit) + '</span>' : val(view.value, 'v');
     case 'table':
       return quiet('table · ' + view.names.join(', ') + ' · ' + view.rows + (view.rows === 1 ? ' row' : ' rows'));
     case 'list':
@@ -7183,7 +8164,9 @@ return { plotHtml };
 const __m_ui_verdict = (() => {
 'use strict';
 const { $, esc } = __m_ui_dom;
-const { fmt } = __m_ui_format;
+const { fmt, dayText } = __m_ui_format;
+const { lineViews, unitFor } = __m_engine_view;
+const { NO_FIX, UNFIXED_WHY } = __m_engine_diagnostics;
 const { plotHtml } = __m_ui_plot;
 const HEAD = {
   empty: ['Empty', 'One statement per line.'],
@@ -7200,7 +8183,41 @@ const STOP = ['Stopped at the budget', 'No answer fit every rule before the budg
 const TRUST = { exact: ['proven exact', 'Exact method.'], enclosed: ['proven enclosed', 'Bounds are proven.'], verified: ['verified', 'Rechecked at these values.'], unproven: ['unproven', 'Local search, not guaranteed.'] };
 let vkey;
 
-const INFO_ORDER = ['I_STRICT_INTEGER', 'I_STRICT_AS_NONSTRICT', 'I_AUTO_FREE', 'I_CYCLE_AS_EQUATION'];
+function fixHtml(d, M) {
+  if (d.fix) {
+    const f = d.fix;
+    const edits = [f, ...(f.also || [])].map(x => ({ line: x.line, from: x.from, to: x.to, insert: x.insert, old: M.lines[x.line].slice(x.from, x.to) }));
+    return '<button class="fix" data-edits="' + esc(JSON.stringify(edits)) + '">' + esc(f.label) + '</button>';
+  }
+  const why = NO_FIX[d.code] || UNFIXED_WHY[d.code];
+  return why ? '<div class="nofix">No automatic fix: ' + esc(why) + '</div>' : '';
+}
+
+function fixesHtml(M) {
+  const items = M.diagnostics.filter(d => d.severity === 'warning');
+  if (!items.length) return '';
+  return '<div class="fixes">' + items.map(d => '<div class="fixrow"><span class="fixline">Line ' + (d.line + 1) + ': ' + esc(d.message) + '</span>' + fixHtml(d, M) + '</div>').join('') + '</div>';
+}
+
+const withUnit = (M, slot, value) => {
+  const u = slot === undefined ? null : unitFor(M, slot, value);
+  return u ? fmt(u.shown) + ' ' + esc(u.unit) : fmt(value);
+};
+
+const PROVEN = new Set(['exact', 'enclosed']);
+
+function honest(M, S, notes) {
+  let out = notes;
+  if (PROVEN.has(S.trust)) out = out.filter(t => t.code !== 'N_STARTS_AGREE');
+  if (out.some(t => t.code === 'N_TOL_OVERRIDES_EXACT')) out = out.filter(t => t.code !== 'N_UNIQUE' && t.code !== 'N_MANY');
+  const fromSets = M.setInts && M.setInts.length && M.ints.every(s => M.setInts.includes(s));
+  if (fromSets) out = out.map(t => (t.code === 'N_WHOLE_PROVEN' ? { ...t, text: t.text.replace('Whole numbers proven', 'Set values proven') } : t.code === 'N_WHOLE_CUT' ? { ...t, text: t.text.replace('A better whole-number answer', 'A better set value') } : t));
+  return out;
+}
+
+const methodLine = S => (S.trust === 'exact' && /^augmented Lagrangian/.test(S.method) ? 'exact check of the optimality conditions (KKT)' : S.method);
+
+const INFO_ORDER = ['I_STRICT_INTEGER', 'I_DATE_READ', 'I_AUTO_FREE', 'I_CYCLE_AS_EQUATION'];
 
 function infoNotes(M) {
   const seen = new Set(), out = [];
@@ -7230,18 +8247,20 @@ function verdict(M, SOL, pv, plot) {
   const tr = n && ['solved', 'optimal', 'infeasible', 'unbounded'].includes(st) ? TRUST[S.trust] : null;
   let verdictHtml = '<div class="vh"><span class="bs"><span class="badge ' + (good ? 'g' : (st === 'infeasible' && !stop) || st === 'false' ? 'b' : 'w') + '">' + (st === 'calc' ? 'arithmetic' : stop ? 'stopped' : st) + '</span>' + (tr ? '<span class="badge ' + (S.trust === 'unproven' ? 'w' : 'g') + '">' + tr[0] + '</span>' : '') + '</span><span class="ms">' + (S.ms < 1 ? '<1' : Math.round(S.ms)) + ' ms</span></div><h2>' + (st === 'optimal' ? (S.attained === false ? (M.obj.sign < 0 ? 'Supremum' : 'Infimum') : M.obj.sign < 0 ? 'Maximum' : 'Minimum') : H[0]) + '</h2><p class="sub">' + (st === 'optimal' && !M.cons.length ? '' : H[1] + ' ') + (tr ? tr[1] : '') + '</p>';
   if (st === 'optimal') verdictHtml += '<div class="big"><span>' + esc(M.obj.label) + '</span><b>' + fmt(S.f) + '</b></div>';
-  if (st === 'calc') { const i = M.out.map(r => r.k === 'def' || r.k === 'val').lastIndexOf(true); if (i >= 0) { const r = M.out[i]; verdictHtml += '<div class="big"><span>' + (r.k === 'def' ? esc(M.names[r.slot]) : 'line ' + (i + 1)) + '</span><b>' + fmt(r.k === 'def' ? S.E[r.slot] : r.f(S.E)) + '</b></div>'; } }
-  if (n && st !== 'ask' && !stop) verdictHtml += '<ul class="ans">' + M.unk.slice(0, Math.min(14, n)).map((s, i) => '<li><button class="arow' + (i === Math.min(pv, n - 1) && n > 1 && st !== 'free' ? ' on' : '') + '" data-v="' + i + '"><span>' + esc(M.names[s]) + '</span><b>' + (st === 'free' ? '?' : (good ? '' : '≈ ') + fmt(S.x[i])) + (S.ranges && !S.unique ? '<small>' + fmt(S.ranges[i][0]) + ' to ' + fmt(S.ranges[i][1]) + '</small>' : '') + '</b></button></li>').join('') + '</ul>';
+  if (st === 'calc') { const i = M.out.map(r => r.k === 'def' || r.k === 'val').lastIndexOf(true); if (i >= 0) { const r = M.out[i]; verdictHtml += '<div class="big"><span>' + (r.k === 'def' ? esc(M.names[r.slot]) : 'line ' + (i + 1)) + '</span><b>' + (lineViews(M, S)[i].date ? dayText(r.k === 'def' ? S.E[r.slot] : r.f(S.E)) : withUnit(M, r.k === 'def' ? r.slot : M.units && M.units.val.has(i) ? M.units.val.get(i) : undefined, r.k === 'def' ? S.E[r.slot] : r.f(S.E))) + '</b></div>'; } }
+  if (n && st !== 'ask' && !stop) verdictHtml += '<ul class="ans">' + M.unk.slice(0, Math.min(14, n)).map((s, i) => '<li><button class="arow' + (i === Math.min(pv, n - 1) && n > 1 && st !== 'free' ? ' on' : '') + '" data-v="' + i + '"><span>' + esc(M.names[s]) + '</span><b>' + (st === 'free' ? '?' : (good ? '' : '≈ ') + withUnit(M, s, S.x[i])) + (S.ranges && !S.unique ? '<small>' + fmt(S.ranges[i][0]) + ' to ' + fmt(S.ranges[i][1]) + '</small>' : '') + '</b></button></li>').join('') + '</ul>';
   if (S.alts.length) verdictHtml += '<div class="alts"><span class="cap">Also works</span>' + S.alts.map(a => '<span class="chip2">' + M.unk.slice(0, n).map((s, i) => esc(M.names[s]) + ' = ' + fmt(a.x[i])).join(', ') + '</span>').join('') + '</div>';
   if (!stop) verdictHtml += plotHtml(plot, M);
   if (S.sensitivity) verdictHtml += '<div class="worth"><span class="cap">What a rule is worth</span><ul class="notes">' + S.sensitivity.rules.map(r => '<li>' + esc(r.sentence) + '</li>').join('') + '</ul>' + (S.sensitivity.inputs.length ? '<span class="cap">How far an input can move, about</span><ul class="notes">' + S.sensitivity.inputs.map(r => '<li>' + esc(r.sentence) + '</li>').join('') + '</ul>' : '') + '</div>';
-  const notes = [...S.notes, ...infoNotes(M).map(text => ({ text }))];
+  const notes = honest(M, S, [...S.notes, ...infoNotes(M).map(text => ({ text }))]);
   if (notes.length) verdictHtml += '<ul class="notes">' + notes.map(t => '<li' + (t.code === 'N_CONFLICT' ? ' class="why"' : '') + '>' + esc(t.text === undefined ? t : t.text) + '</li>').join('') + '</ul>';
   if (S.conflict && S.conflict.fix) {
     const f = S.conflict.fix;
-    verdictHtml += '<button class="fix" data-line="' + f.line + '" data-from="' + f.from + '" data-to="' + f.to + '" data-insert="' + esc(f.insert) + '" data-old="' + esc(M.lines[f.line].slice(f.from, f.to)) + '">Try it: ' + esc(f.label) + '</button>';
+    verdictHtml += '<button class="fix" data-edits="' + esc(JSON.stringify([{ line: f.line, from: f.from, to: f.to, insert: f.insert, old: M.lines[f.line].slice(f.from, f.to) }])) + '">Try it: ' + esc(f.label) + '</button>';
   }
-  if (S.method) verdictHtml += '<div class="stat">' + n + ' unknown' + (n === 1 ? '' : 's') + ' · ' + M.cons.length + ' rule' + (M.cons.length === 1 ? '' : 's') + ' · ' + S.runs + ' run' + (S.runs === 1 ? '' : 's') + ' · miss ' + S.resid.toExponential(1) + '<br>' + S.method + '</div>';
+  verdictHtml += fixesHtml(M);
+  const userRules = M.cons.filter(c => !c.gen).length;
+  if (S.method) verdictHtml += '<div class="stat">' + n + ' unknown' + (n === 1 ? '' : 's') + ' · ' + userRules + ' rule' + (userRules === 1 ? '' : 's') + ' · ' + S.runs + ' run' + (S.runs === 1 ? '' : 's') + ' · miss ' + S.resid.toExponential(1) + '<br>' + methodLine(S) + '</div>';
   const vb = $('vbody'), key = st + [S.f, ...S.E].map(fmt);
   vb.classList.toggle('tick', key !== vkey); vkey = key; vb.innerHTML = verdictHtml; vb.dataset.t = tr ? S.trust : '';
 }
@@ -7250,14 +8269,14 @@ if (typeof document !== 'undefined') {
   document.addEventListener('click', e => {
     const b = e.target.closest ? e.target.closest('button.fix') : null;
     if (!b) return;
-    const ed = $('ed'), lines = ed.value.split('\n'), at = +b.dataset.line, from = +b.dataset.from, to = +b.dataset.to;
-    if (lines[at] === undefined || lines[at].slice(from, to) !== b.dataset.old) return;
-    lines[at] = lines[at].slice(0, from) + b.dataset.insert + lines[at].slice(to);
+    const ed = $('ed'), lines = ed.value.split('\n'), edits = JSON.parse(b.dataset.edits);
+    if (edits.some(x => lines[x.line] === undefined || lines[x.line].slice(x.from, x.to) !== x.old)) return;
+    edits.sort((u, v) => v.line - u.line || v.from - u.from).forEach(x => { lines[x.line] = lines[x.line].slice(0, x.from) + x.insert + lines[x.line].slice(x.to); });
     ed.value = lines.join('\n');
     ed.dispatchEvent(new Event('input', { bubbles: true }));
   });
 }
-return { verdict };
+return { fixHtml, verdict };
 })();
 const __m_ui_menus = (() => {
 'use strict';
@@ -7273,7 +8292,7 @@ return { menu };
 const __m_ui_solver_client = (() => {
 'use strict';
 const { fromJSON } = __m_engine_result;
-const SLOW_MS = 300;
+const SLOW_MS = 1000;
 const READY_MS = 2000;
 const FALLBACK_NOTE = 'N_WORKER_FALLBACK';
 const FALLBACK_TEXT = 'Background solving is unavailable here, so long solves can pause typing.';
@@ -8257,7 +9276,7 @@ const { $, store, esc, toast, copy } = __m_ui_dom;
 const { tint, play } = __m_ui_icon;
 const { ed, highlightHtml, numbersHtml, chipsHtml, caret } = __m_ui_editor;
 const { row, rowsHtml } = __m_ui_rows;
-const { verdict } = __m_ui_verdict;
+const { verdict, fixHtml } = __m_ui_verdict;
 const { menu } = __m_ui_menus;
 const { createSolverClient, makeWorker, FALLBACK_NOTE, FALLBACK_TEXT } = __m_ui_solver_client;
 const { initSpec } = __m_ui_spec_dialog;
@@ -8266,9 +9285,10 @@ let M, RM, SOL, LV, PLOT, RT, pending, sheet, timer, p7, rowsH = [], pv = 0, not
 
 const workText = work => Math.round(work / 1e6) + ' million work units';
 
-function banner(text) {
+function banner(text, extra) {
   $('notice').hidden = false;
-  $('notice').textContent = text;
+  if (extra) $('notice').innerHTML = esc(text) + extra;
+  else $('notice').textContent = text;
 }
 
 function paint() {
@@ -8307,7 +9327,8 @@ function run() {
     client.cancel();
     rowsH = M.out.map((R, i) => R.k === 'err' ? '<span class="e">' + esc(R.err) + '</span>' : rowsH[i] || '');
     $('res').innerHTML = rowsHtml(rowsH);
-    banner('Line ' + (M.err + 1) + ': ' + M.out[M.err].err + '.' + (SOL ? ' Last good answer shown.' : ''));
+    const bad = M.diagnostics.find(d => d.severity === 'error' && d.line === M.err);
+    banner('Line ' + (M.err + 1) + ': ' + M.out[M.err].err + '.' + (SOL ? ' Last good answer shown.' : ''), bad ? fixHtml(bad, M) : '');
     $('verdict').classList.add('stale'); p7.updated(M, SOL); return;
   }
   pending = M;

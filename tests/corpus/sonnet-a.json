@@ -1,0 +1,1941 @@
+[
+  {
+    "id": "milp-701",
+    "phase": 2,
+    "family": "milp",
+    "sheet": "a, b, c, d, e, f are whole\na between 0 and 9\nb between 0 and 9\nc between 0 and 9\nd between 0 and 9\ne between 0 and 9\nf between 0 and 9\n\n5 * a + 4 * b + 2 * c + 5 * d + e + 4 * f <= 63\n9 * a + 3 * b + 9 * c + 6 * d + 3 * e + 2 * f <= 72\n9 * a + 7 * b + 3 * c + 3 * d + 5 * e + 2 * f <= 79\nmaximize 13 * a + 4 * b + 6 * c + 7 * d + 3 * e + 3 * f",
+    "expect": "optimal",
+    "trust": "exact",
+    "f": 104,
+    "source": "ref:brute (1000000 points)"
+  },
+  {
+    "id": "milp-702",
+    "phase": 2,
+    "family": "milp",
+    "sheet": "a, b, c, d, e, f are whole\na between 0 and 9\nb between 0 and 9\nc between 0 and 9\nd between 0 and 9\ne between 0 and 9\nf between 0 and 9\n\n9 * a + 3 * b + 2 * c + 7 * d + 8 * e + 8 * f <= 74\n9 * a + 8 * b + 8 * c + 5 * d + 7 * e + 2 * f <= 106\n2 * a + 2 * b + 5 * c + 6 * d + 8 * e + 5 * f <= 61\nmaximize 4 * a + 2 * b + 8 * c + 12 * d + 8 * e + 9 * f",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 1,
+      "b": 0,
+      "c": 1,
+      "d": 9,
+      "e": 0,
+      "f": 0
+    },
+    "f": 120,
+    "source": "ref:brute (1000000 points)"
+  },
+  {
+    "id": "milp-703",
+    "phase": 2,
+    "family": "milp",
+    "sheet": "a, b, c, d, e, f are whole\na between 0 and 9\nb between 0 and 9\nc between 0 and 9\nd between 0 and 9\ne between 0 and 9\nf between 0 and 9\n\n5 * a + 7 * b + 2 * c + 5 * d + 4 * e + 2 * f <= 69\na + 7 * b + 6 * c + 6 * d + 3 * e + 4 * f <= 60\n7 * a + 7 * b + 2 * c + 4 * d + 6 * e + 9 * f <= 95\nmaximize 7 * a + 12 * b + 10 * c + 6 * d + 4 * e + 5 * f",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 9,
+      "b": 0,
+      "c": 8,
+      "d": 0,
+      "e": 1,
+      "f": 0
+    },
+    "f": 147,
+    "source": "ref:brute (1000000 points)"
+  },
+  {
+    "id": "milp-704",
+    "phase": 2,
+    "family": "milp",
+    "sheet": "a, b, c, d, e, f are whole\na between 0 and 9\nb between 0 and 9\nc between 0 and 9\nd between 0 and 9\ne between 0 and 9\nf between 0 and 9\n\n7 * a + 6 * b + 5 * c + 5 * d + 8 * e + 6 * f <= 114\n8 * a + 4 * b + 8 * c + 6 * d + 6 * e + 5 * f <= 90\n3 * a + b + 5 * c + 3 * d + 6 * e + 6 * f <= 58\nmaximize 4 * a + 3 * b + 10 * c + 4 * d + 15 * e + 3 * f",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 0,
+      "b": 4,
+      "c": 0,
+      "d": 0,
+      "e": 9,
+      "f": 0
+    },
+    "f": 147,
+    "source": "ref:brute (1000000 points)"
+  },
+  {
+    "id": "lang-701",
+    "phase": 2,
+    "family": "lang",
+    "sheet": "a1 = 1\na2 = a1 * 1.5 - 1\na3 = a2 * 1.5 + 1\na4 = a3 * 1.5 - 1\na5 = a4 * 1.5 + 1\na6 = a5 * 1.5 - 1\na7 = a6 * 1.5 + 1\na8 = a7 * 1.5 - 1\na9 = a8 * 1.5 + 1\na10 = a9 * 1.5 - 1\na11 = a10 * 1.5 + 1\na12 = a11 * 1.5 - 1\na13 = a12 * 1.5 + 1\na14 = a13 * 1.5 - 1\na15 = a14 * 1.5 + 1\na16 = a15 * 1.5 - 1\na17 = a16 * 1.5 + 1\na18 = a17 * 1.5 - 1\na19 = a18 * 1.5 + 1\na20 = a19 * 1.5 - 1\na21 = a20 * 1.5 + 1\na22 = a21 * 1.5 - 1\na23 = a22 * 1.5 + 1\na24 = a23 * 1.5 - 1\na25 = a24 * 1.5 + 1\na26 = a25 * 1.5 - 1\na27 = a26 * 1.5 + 1\na28 = a27 * 1.5 - 1\na29 = a28 * 1.5 + 1\na30 = a29 * 1.5 - 1",
+    "expect": "calc",
+    "values": {
+      "a30": 76700.02369315363
+    },
+    "source": "hand: the chain evaluated in order, 30 definitions"
+  },
+  {
+    "id": "lang-702",
+    "phase": 2,
+    "family": "lang",
+    "sheet": "a1 = 1\na2 = a1 * 2 - 1\na3 = a2 * 2 + 1\na4 = a3 * 2 - 1\na5 = a4 * 2 + 1\na6 = a5 * 2 - 1\na7 = a6 * 2 + 1\na8 = a7 * 2 - 1\na9 = a8 * 2 + 1\na10 = a9 * 2 - 1\na11 = a10 * 2 + 1\na12 = a11 * 2 - 1\na13 = a12 * 2 + 1\na14 = a13 * 2 - 1\na15 = a14 * 2 + 1\na16 = a15 * 2 - 1\na17 = a16 * 2 + 1\na18 = a17 * 2 - 1\na19 = a18 * 2 + 1\na20 = a19 * 2 - 1\na21 = a20 * 2 + 1\na22 = a21 * 2 - 1\na23 = a22 * 2 + 1\na24 = a23 * 2 - 1\na25 = a24 * 2 + 1\na26 = a25 * 2 - 1\na27 = a26 * 2 + 1\na28 = a27 * 2 - 1\na29 = a28 * 2 + 1\na30 = a29 * 2 - 1\na31 = a30 * 2 + 1\na32 = a31 * 2 - 1\na33 = a32 * 2 + 1\na34 = a33 * 2 - 1\na35 = a34 * 2 + 1\na36 = a35 * 2 - 1\na37 = a36 * 2 + 1\na38 = a37 * 2 - 1\na39 = a38 * 2 + 1\na40 = a39 * 2 - 1",
+    "expect": "calc",
+    "values": {
+      "a40": 366503875925
+    },
+    "source": "hand: the chain evaluated in order, 40 definitions"
+  },
+  {
+    "id": "lang-703",
+    "phase": 2,
+    "family": "lang",
+    "sheet": "a1 = 1\na2 = a1 * 1.1 - 1\na3 = a2 * 1.1 + 1\na4 = a3 * 1.1 - 1\na5 = a4 * 1.1 + 1\na6 = a5 * 1.1 - 1\na7 = a6 * 1.1 + 1\na8 = a7 * 1.1 - 1\na9 = a8 * 1.1 + 1\na10 = a9 * 1.1 - 1\na11 = a10 * 1.1 + 1\na12 = a11 * 1.1 - 1\na13 = a12 * 1.1 + 1\na14 = a13 * 1.1 - 1\na15 = a14 * 1.1 + 1\na16 = a15 * 1.1 - 1\na17 = a16 * 1.1 + 1\na18 = a17 * 1.1 - 1\na19 = a18 * 1.1 + 1\na20 = a19 * 1.1 - 1\na21 = a20 * 1.1 + 1\na22 = a21 * 1.1 - 1\na23 = a22 * 1.1 + 1\na24 = a23 * 1.1 - 1\na25 = a24 * 1.1 + 1\na26 = a25 * 1.1 - 1\na27 = a26 * 1.1 + 1\na28 = a27 * 1.1 - 1\na29 = a28 * 1.1 + 1\na30 = a29 * 1.1 - 1\na31 = a30 * 1.1 + 1\na32 = a31 * 1.1 - 1\na33 = a32 * 1.1 + 1\na34 = a33 * 1.1 - 1\na35 = a34 * 1.1 + 1\na36 = a35 * 1.1 - 1\na37 = a36 * 1.1 + 1\na38 = a37 * 1.1 - 1\na39 = a38 * 1.1 + 1\na40 = a39 * 1.1 - 1\na41 = a40 * 1.1 + 1\na42 = a41 * 1.1 - 1\na43 = a42 * 1.1 + 1\na44 = a43 * 1.1 - 1\na45 = a44 * 1.1 + 1\na46 = a45 * 1.1 - 1\na47 = a46 * 1.1 + 1\na48 = a47 * 1.1 - 1\na49 = a48 * 1.1 + 1\na50 = a49 * 1.1 - 1",
+    "expect": "calc",
+    "values": {
+      "a50": 55.42421565699799
+    },
+    "source": "hand: the chain evaluated in order, 50 definitions"
+  },
+  {
+    "id": "lang-704",
+    "phase": 2,
+    "family": "lang",
+    "sheet": "a1 = 1\na2 = a1 * 0.5 - 1\na3 = a2 * 0.5 + 1\na4 = a3 * 0.5 - 1\na5 = a4 * 0.5 + 1\na6 = a5 * 0.5 - 1\na7 = a6 * 0.5 + 1\na8 = a7 * 0.5 - 1\na9 = a8 * 0.5 + 1\na10 = a9 * 0.5 - 1\na11 = a10 * 0.5 + 1\na12 = a11 * 0.5 - 1\na13 = a12 * 0.5 + 1\na14 = a13 * 0.5 - 1\na15 = a14 * 0.5 + 1\na16 = a15 * 0.5 - 1\na17 = a16 * 0.5 + 1\na18 = a17 * 0.5 - 1\na19 = a18 * 0.5 + 1\na20 = a19 * 0.5 - 1\na21 = a20 * 0.5 + 1\na22 = a21 * 0.5 - 1\na23 = a22 * 0.5 + 1\na24 = a23 * 0.5 - 1\na25 = a24 * 0.5 + 1\na26 = a25 * 0.5 - 1\na27 = a26 * 0.5 + 1\na28 = a27 * 0.5 - 1\na29 = a28 * 0.5 + 1\na30 = a29 * 0.5 - 1\na31 = a30 * 0.5 + 1\na32 = a31 * 0.5 - 1\na33 = a32 * 0.5 + 1\na34 = a33 * 0.5 - 1\na35 = a34 * 0.5 + 1",
+    "expect": "calc",
+    "values": {
+      "a35": 0.6666666666860692
+    },
+    "source": "hand: the chain evaluated in order, 35 definitions"
+  },
+  {
+    "id": "lang-705",
+    "phase": 2,
+    "family": "lang",
+    "sheet": "x = ?\n3 * x + 2 = 20",
+    "expect": "solved",
+    "trust": "exact",
+    "values": {
+      "x": 6
+    },
+    "source": "hand: 3x = 18"
+  },
+  {
+    "id": "lang-706",
+    "phase": 2,
+    "family": "lang",
+    "sheet": "total = 0.1 + 0.2\nnext = total * 10",
+    "expect": "calc",
+    "values": {
+      "total": 0.3,
+      "next": 3
+    },
+    "source": "hand: decimal sums"
+  },
+  {
+    "id": "lp-701",
+    "phase": 3,
+    "family": "lp",
+    "sheet": "maximize 5 * x + y + 4 * z\n3 * z <= 12\nx + y + 3 * z <= 32\n6 * x + 5 * y + 6 * z <= 54\n6 * x + y + 5 * z <= 44\nx between 0 and 8\ny between 0 and 7\nz between 0 and 9",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 6.916666666666667,
+      "y": 2.5,
+      "z": 0
+    },
+    "f": 37.083333333333336,
+    "source": "ref:vertex, fraction answer"
+  },
+  {
+    "id": "lp-702",
+    "phase": 3,
+    "family": "lp",
+    "sheet": "minimize 3 * x + 8 * y + 6 * z + w\n4 * x + 3 * y + 4 * z + 2 * w >= 21\nx + 5 * y + 5 * z >= 12\n4 * y + 5 * z + 2 * w <= 64\nx + 4 * y + z + 5 * w <= 40\nx + 3 * y + 3 * w <= 28\nx between 0 and 11\ny between 0 and 4\nz between 0 and 4\nw between 0 and 6",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 0,
+      "y": 0,
+      "z": 2.4,
+      "w": 5.7
+    },
+    "f": 20.1,
+    "source": "ref:vertex, fraction answer"
+  },
+  {
+    "id": "lp-703",
+    "phase": 3,
+    "family": "lp",
+    "sheet": "maximize 3 * x + 3 * y + 7 * z\n6 * x + 3 * y + z <= 42\n4 * x + 3 * y + 6 * z <= 64\n4 * x + 4 * y + 3 * z <= 32\n5 * x + 2 * y + 3 * z <= 33\nx between 0 and 10\ny between 0 and 11\nz between 0 and 8",
+    "expect": "optimal",
+    "trust": "exact",
+    "f": 62,
+    "source": "ref:vertex (tied vertices, only f checked), fraction answer"
+  },
+  {
+    "id": "lp-704",
+    "phase": 3,
+    "family": "lp",
+    "sheet": "minimize 5 * x + 3 * y + z + 3 * w\n2 * x + 2 * y + z + 2 * w >= 12\n3 * x + 6 * y + z + 6 * w >= 16\nx + 5 * y + 2 * z + 3 * w <= 48\n2 * y + 5 * z <= 26\nx between 0 and 10\ny between 0 and 7\nz between 0 and 8\nw between 0 and 4",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 0,
+      "y": 0,
+      "z": 5.2,
+      "w": 3.4
+    },
+    "f": 15.4,
+    "source": "ref:vertex, fraction answer"
+  },
+  {
+    "id": "lp-705",
+    "phase": 3,
+    "family": "lp",
+    "sheet": "maximize 3 * x + 4 * y + 2 * z\n3 * x + 5 * y + z <= 27\n6 * z <= 20\n3 * x + z <= 10\nx + 3 * y <= 9\n4 * x + 5 * y + 3 * z <= 32\nx between 0 and 6\ny between 0 and 7\nz between 0 and 10",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 2.2222222222222223,
+      "y": 2.259259259259259,
+      "z": 3.3333333333333335
+    },
+    "f": 22.37037037037037,
+    "source": "ref:vertex, fraction answer"
+  },
+  {
+    "id": "lp-706",
+    "phase": 3,
+    "family": "lp",
+    "sheet": "minimize 3 * x + 9 * y + z + 5 * w\n3 * x + 5 * y + 5 * w >= 14\n4 * y + 5 * z + 4 * w >= 14\n6 * x + 4 * y + z + 4 * w <= 70\nx between 0 and 4\ny between 0 and 12\nz between 0 and 7\nw between 0 and 10",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 0,
+      "y": 0,
+      "z": 0.56,
+      "w": 2.8
+    },
+    "f": 14.56,
+    "source": "ref:vertex, fraction answer"
+  },
+  {
+    "id": "lp-707",
+    "phase": 3,
+    "family": "lp",
+    "sheet": "maximize 6 * x + 5 * y + z\n5 * x + 5 * y + 6 * z <= 60\n4 * x + 6 * z <= 39\n4 * x + z <= 18\nx between 0 and 5\ny between 0 and 5\nz between 0 and 11",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 4.5,
+      "y": 5,
+      "z": 0
+    },
+    "f": 52,
+    "source": "ref:vertex, fraction answer"
+  },
+  {
+    "id": "lp-708",
+    "phase": 3,
+    "family": "lp",
+    "sheet": "minimize 7 * x + 9 * y + 3 * z + 4 * w\n2 * x + y + z + 5 * w >= 10\n5 * x + 4 * y + 5 * z + 3 * w >= 27\n4 * x + z + 5 * w <= 45\n3 * x + 4 * y + 4 * z + 4 * w <= 55\n2 * x + 4 * y + 4 * w <= 33\nx between 0 and 6\ny between 0 and 5\nz between 0 and 9\nw between 0 and 8",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 0,
+      "y": 0,
+      "z": 4.7727272727272725,
+      "w": 1.0454545454545454
+    },
+    "f": 18.5,
+    "source": "ref:vertex, fraction answer"
+  },
+  {
+    "id": "lp-709",
+    "phase": 3,
+    "family": "lp",
+    "sheet": "maximize 6 * x + 5 * y + 4 * z\n3 * x + 5 * y + 6 * z <= 80\n6 * x + 4 * y + 6 * z <= 60\n5 * y + z <= 22\n6 * x + 6 * y + 5 * z <= 48\n3 * x + 2 * y <= 18\nx between 0 and 11\ny between 0 and 8\nz between 0 and 7",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 6,
+      "y": 0,
+      "z": 2.4
+    },
+    "f": 45.6,
+    "source": "ref:vertex, fraction answer"
+  },
+  {
+    "id": "lp-710",
+    "phase": 3,
+    "family": "lp",
+    "sheet": "minimize 4 * x + 7 * y + 3 * z + w\n2 * x + y + 5 * z + 3 * w >= 12\n2 * x + 6 * y + 5 * z + 3 * w >= 24\n2 * y + 4 * z + 3 * w <= 48\n5 * x + y + 2 * z <= 42\n3 * z + w <= 8\nx between 0 and 11\ny between 0 and 6\nz between 0 and 9\nw between 0 and 6",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 0,
+      "y": 0.4444444444444444,
+      "z": 0.6666666666666666,
+      "w": 6
+    },
+    "f": 11.11111111111111,
+    "source": "ref:vertex, fraction answer"
+  },
+  {
+    "id": "lp-711",
+    "phase": 3,
+    "family": "lp",
+    "sheet": "maximize 8 * x + 6 * y + 7 * z\n2 * x + 5 * y + 3 * z <= 45\n6 * x + 6 * y + 3 * z <= 40\n4 * x + 3 * y + 4 * z <= 40\n3 * x + 5 * y + z <= 33\nx between 0 and 8\ny between 0 and 11\nz between 0 and 7",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 3.3333333333333335,
+      "y": 0,
+      "z": 6.666666666666667
+    },
+    "f": 73.33333333333333,
+    "source": "ref:vertex, fraction answer"
+  },
+  {
+    "id": "lp-712",
+    "phase": 3,
+    "family": "lp",
+    "sheet": "minimize 5 * x + 2 * y + 2 * z + 2 * w\n3 * x + 6 * y + 3 * z + 4 * w >= 16\n5 * x + 3 * y + 2 * w >= 10\n3 * x + 6 * y + 6 * w <= 50\n5 * w <= 28\nx between 0 and 10\ny between 0 and 4\nz between 0 and 10\nw between 0 and 10",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 0,
+      "y": 3.3333333333333335,
+      "z": 0,
+      "w": 0
+    },
+    "f": 6.666666666666667,
+    "source": "ref:vertex, fraction answer"
+  },
+  {
+    "id": "lp-713",
+    "phase": 3,
+    "family": "lp",
+    "sheet": "maximize 6 * x + 3 * y + z\n6 * x + 2 * y + z <= 33\n2 * x + 4 * y <= 26\n2 * x + 4 * y + 3 * z <= 45\n6 * x + 5 * y + 6 * z <= 54\n6 * x + 2 * y <= 30\nx between 0 and 8\ny between 0 and 6\nz between 0 and 5",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 3.4,
+      "y": 4.8,
+      "z": 1.6
+    },
+    "f": 36.4,
+    "source": "ref:vertex, fraction answer"
+  },
+  {
+    "id": "lp-714",
+    "phase": 3,
+    "family": "lp",
+    "sheet": "minimize 3 * x + 3 * y + 2 * z + 8 * w\ny + 6 * z >= 8\n3 * y + 2 * z + w >= 6\n6 * x + z + w <= 36\nx between 0 and 5\ny between 0 and 4\nz between 0 and 9\nw between 0 and 11",
+    "expect": "optimal",
+    "trust": "exact",
+    "f": 6,
+    "source": "ref:vertex (tied vertices, only f checked), fraction answer"
+  },
+  {
+    "id": "lp-715",
+    "phase": 3,
+    "family": "lp",
+    "sheet": "maximize 2 * x + 7 * y + 5 * z\n2 * x + 5 * y + 2 * z <= 45\n6 * x + 6 * y + z <= 52\nx + y + 2 * z <= 14\nx + 3 * y + 6 * z <= 33\n6 * y + 6 * z <= 56\nx between 0 and 8\ny between 0 and 4\nz between 0 and 11",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 4.2,
+      "y": 4,
+      "z": 2.8
+    },
+    "f": 50.4,
+    "source": "ref:vertex, fraction answer"
+  },
+  {
+    "id": "lpd-701",
+    "phase": 3,
+    "family": "lpd",
+    "sheet": "maximize 3 * x + 4 * y + 5 * z\n5 * x + 3 * y + 4 * z <= 34\nx + y + 5 * z <= 21\n5 * x + 4 * y + 5 * z <= 41\nx between 0 and 9\ny between 0 and 9\nz between 0 and 9",
+    "expect": "optimal",
+    "trust": "exact",
+    "f": 41,
+    "source": "ref:vertex (three rules meet at (2, 4, 3), degenerate)"
+  },
+  {
+    "id": "lpd-702",
+    "phase": 3,
+    "family": "lpd",
+    "sheet": "maximize 6 * x + y + 3 * z\n2 * x + 4 * y + 3 * z <= 16\n5 * x + y + 2 * z <= 20\nx + 4 * y + z <= 9\nx between 0 and 9\ny between 0 and 9\nz between 0 and 9",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 2.5454545454545454,
+      "y": 0,
+      "z": 3.6363636363636362
+    },
+    "f": 26.181818181818183,
+    "source": "ref:vertex (three rules meet at (3, 1, 2), degenerate)"
+  },
+  {
+    "id": "lpd-703",
+    "phase": 3,
+    "family": "lpd",
+    "sheet": "maximize 6 * x + 5 * y + 2 * z\n5 * x + 5 * y + 2 * z <= 32\n3 * x + 2 * y + z <= 16\nx + 4 * y + 3 * z <= 18\nx between 0 and 9\ny between 0 and 9\nz between 0 and 9",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 3.2,
+      "y": 3.2,
+      "z": 0
+    },
+    "f": 35.2,
+    "source": "ref:vertex (three rules meet at (3, 3, 1), degenerate)"
+  },
+  {
+    "id": "lpd-704",
+    "phase": 3,
+    "family": "lpd",
+    "sheet": "maximize 6 * x + 5 * y + 5 * z\nx + 5 * y + 5 * z <= 31\n5 * x + y + 2 * z <= 14\n2 * x + 4 * y + 4 * z <= 26\nx between 0 and 9\ny between 0 and 9\nz between 0 and 9",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 1.6666666666666667,
+      "y": 5.666666666666667,
+      "z": 0
+    },
+    "f": 38.333333333333336,
+    "source": "ref:vertex (three rules meet at (1, 3, 3), degenerate)"
+  },
+  {
+    "id": "lpd-705",
+    "phase": 3,
+    "family": "lpd",
+    "sheet": "maximize 4 * x + 2 * y + 6 * z\nx + y + 5 * z <= 9\nx + 5 * y + 3 * z <= 19\n2 * x + 2 * y + 4 * z <= 12\nx between 0 and 9\ny between 0 and 9\nz between 0 and 9",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 6,
+      "y": 0,
+      "z": 0
+    },
+    "f": 24,
+    "source": "ref:vertex (three rules meet at (1, 3, 1), degenerate)"
+  },
+  {
+    "id": "milp-705",
+    "phase": 3,
+    "family": "milp",
+    "sheet": "a, b, c are whole\na between 0 and 6\nb between 0 and 8\nc between 0 and 5\n\n6 * a + 4 * b + c <= 31\n7 * a + 2 * b + 2 * c <= 34\nmaximize 15 * a + 2 * b + 7 * c",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 3,
+      "b": 1,
+      "c": 5
+    },
+    "f": 82,
+    "source": "ref:brute (378 points)"
+  },
+  {
+    "id": "milp-706",
+    "phase": 3,
+    "family": "milp",
+    "sheet": "a, b, c are whole\na between 0 and 7\nb between 0 and 4\nc between 0 and 9\n\n6 * a + 6 * b + c <= 26\nmaximize 14 * a + 13 * b + 4 * c",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 3,
+      "b": 0,
+      "c": 8
+    },
+    "f": 74,
+    "source": "ref:brute (400 points)"
+  },
+  {
+    "id": "milp-707",
+    "phase": 3,
+    "family": "milp",
+    "sheet": "a, b, c are whole\na between 0 and 7\nb between 0 and 3\nc between 0 and 3\n\n5 * a + 6 * b + 9 * c >= 39\n3 * a + 2 * b + 8 * c >= 22\nminimize 8 * a + 3 * b + 3 * c",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 0,
+      "b": 2,
+      "c": 3
+    },
+    "f": 15,
+    "source": "ref:brute (128 points)"
+  },
+  {
+    "id": "milp-708",
+    "phase": 3,
+    "family": "milp",
+    "sheet": "a, b, c are whole\na between 0 and 8\nb between 0 and 7\nc between 0 and 3\n\n8 * a + 4 * b + 2 * c <= 34\nmaximize 10 * a + 7 * b + 5 * c",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 0,
+      "b": 7,
+      "c": 3
+    },
+    "f": 64,
+    "source": "ref:brute (288 points)"
+  },
+  {
+    "id": "milp-709",
+    "phase": 3,
+    "family": "milp",
+    "sheet": "a, b, c are whole\na between 0 and 3\nb between 0 and 9\nc between 0 and 9\n\n7 * a + 9 * b + 7 * c <= 57\n3 * a + 2 * b + 2 * c <= 24\n4 * a + 3 * b + 3 * c <= 22\nmaximize 3 * a + 4 * b + 14 * c",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 0,
+      "b": 0,
+      "c": 7
+    },
+    "f": 98,
+    "source": "ref:brute (400 points)"
+  },
+  {
+    "id": "milp-710",
+    "phase": 3,
+    "family": "milp",
+    "sheet": "a, b, c are whole\na between 0 and 9\nb between 0 and 6\nc between 0 and 3\n\n4 * a + 9 * b + 3 * c >= 47\n4 * a + b + 5 * c >= 33\nminimize 4 * a + 15 * b + 8 * c",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 9,
+      "b": 1,
+      "c": 1
+    },
+    "f": 59,
+    "source": "ref:brute (280 points)"
+  },
+  {
+    "id": "milp-711",
+    "phase": 3,
+    "family": "milp",
+    "sheet": "a, b, c are whole\na between 0 and 9\nb between 0 and 9\nc between 0 and 3\n\n4 * a + 2 * b + 2 * c <= 22\n4 * a + 4 * b + 7 * c <= 41\nmaximize 9 * a + 2 * b + 4 * c",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 5,
+      "b": 0,
+      "c": 1
+    },
+    "f": 49,
+    "source": "ref:brute (400 points)"
+  },
+  {
+    "id": "milp-712",
+    "phase": 3,
+    "family": "milp",
+    "sheet": "a, b, c, d are whole\na between 0 and 7\nb between 0 and 9\nc between 0 and 3\nd between 0 and 8\n\n9 * a + 4 * b + 3 * c + 8 * d <= 60\n7 * a + 4 * b + 9 * c + 3 * d <= 48\n8 * a + b + 9 * c + 7 * d <= 39\nmaximize 15 * a + 7 * b + 11 * c + 8 * d",
+    "expect": "optimal",
+    "trust": "exact",
+    "f": 95,
+    "source": "ref:brute (2880 points)"
+  },
+  {
+    "id": "milp-713",
+    "phase": 3,
+    "family": "milp",
+    "sheet": "a, b, c, d are whole\na between 0 and 9\nb between 0 and 5\nc between 0 and 8\nd between 0 and 6\n\n3 * a + 5 * b + 7 * c + 2 * d >= 42\nminimize 4 * a + 10 * b + 8 * c + 8 * d",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 0,
+      "b": 0,
+      "c": 6,
+      "d": 0
+    },
+    "f": 48,
+    "source": "ref:brute (3780 points)"
+  },
+  {
+    "id": "milp-714",
+    "phase": 3,
+    "family": "milp",
+    "sheet": "a, b, c, d are whole\na between 0 and 5\nb between 0 and 6\nc between 0 and 7\nd between 0 and 6\n\n4 * a + 4 * b + c + 8 * d <= 25\nmaximize 6 * a + 3 * b + 8 * c + 2 * d",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 4,
+      "b": 0,
+      "c": 7,
+      "d": 0
+    },
+    "f": 80,
+    "source": "ref:brute (2352 points)"
+  },
+  {
+    "id": "adv-701",
+    "phase": 3,
+    "family": "adv",
+    "sheet": "y <= round(x)\nx between 0 and 2.4\nmaximize y",
+    "expect": "optimal",
+    "mustNot": [
+      "exact"
+    ],
+    "values": {
+      "y": 2
+    },
+    "f": 2,
+    "source": "hand: round(2.4) is 2"
+  },
+  {
+    "id": "adv-702",
+    "phase": 3,
+    "family": "adv",
+    "sheet": "y <= floor(x)\nx between 0 and 3.9\nmaximize y",
+    "expect": "optimal",
+    "mustNot": [
+      "exact"
+    ],
+    "values": {
+      "y": 3
+    },
+    "f": 3,
+    "source": "hand: floor(3.9) is 3"
+  },
+  {
+    "id": "adv-703",
+    "phase": 3,
+    "family": "adv",
+    "sheet": "y <= ceil(x)\nx between 0 and 2.5\nmaximize y",
+    "expect": "optimal",
+    "mustNot": [
+      "exact"
+    ],
+    "values": {
+      "y": 3
+    },
+    "f": 3,
+    "source": "hand: ceil(2.5) is 3"
+  },
+  {
+    "id": "adv-704",
+    "phase": 3,
+    "family": "adv",
+    "sheet": "y <= 4 * sign(x - 1)\nx between 0 and 3\nmaximize y",
+    "expect": "optimal",
+    "mustNot": [
+      "exact"
+    ],
+    "values": {
+      "y": 4
+    },
+    "f": 4,
+    "source": "hand: sign is 1 once x passes 1"
+  },
+  {
+    "id": "adv-705",
+    "phase": 3,
+    "family": "adv",
+    "sheet": "y <= max(x, 3 - x)\nx between 0 and 3\nmaximize y",
+    "expect": "optimal",
+    "mustNot": [
+      "exact"
+    ],
+    "values": {
+      "y": 3
+    },
+    "f": 3,
+    "source": "hand: max(x, 3 - x) is 3 at both ends"
+  },
+  {
+    "id": "lp-716",
+    "phase": 4,
+    "family": "lp",
+    "sheet": "maximize 6000 * x + 7 * y + 9 * z\n5 * y + 6 * z <= 56\n4000 * x + y + 3 * z <= 30\n6 * y + 6 * z <= 52\nx between 0 and 0.006\ny between 0 and 9\nz between 0 and 5",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 0.005333333333333333,
+      "y": 8.666666666666666,
+      "z": 0
+    },
+    "f": 92.66666666666667,
+    "source": "ref:vertex on the unscaled sheet, then each name rescaled by 1000, 1, 1 (answer divides by the same factors)"
+  },
+  {
+    "id": "lp-717",
+    "phase": 4,
+    "family": "lp",
+    "sheet": "minimize 8 * x + 3000 * y + 4 * z\n3 * x + 4000 * y + z >= 8\nx + 2000 * y + 2 * z >= 6\n2 * x + 2000 * y + 4 * z <= 45\n5 * x + 2000 * y + 6 * z <= 52\nx between 0 and 9\ny between 0 and 0.006\nz between 0 and 11",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 0,
+      "y": 0.003,
+      "z": 0
+    },
+    "f": 9,
+    "source": "ref:vertex on the unscaled sheet, then each name rescaled by 1, 1000, 1 (answer divides by the same factors)"
+  },
+  {
+    "id": "lp-718",
+    "phase": 4,
+    "family": "lp",
+    "sheet": "maximize 1000000 * x + y + 5 * z\n3 * y + 5 * z <= 45\n2000000 * x + 3 * y + z <= 20\n6000000 * x + 4 * y <= 48\nx between 0 and 0.000006\ny between 0 and 12\nz between 0 and 11",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 0.0000055,
+      "y": 0,
+      "z": 9
+    },
+    "f": 50.5,
+    "source": "ref:vertex on the unscaled sheet, then each name rescaled by 1000000, 1, 1 (answer divides by the same factors)"
+  },
+  {
+    "id": "lp-719",
+    "phase": 4,
+    "family": "lp",
+    "sheet": "minimize 5 * x + 2 * y + 1000000 * z\n5 * x + 6000000 * z >= 18\n5000000 * z >= 9\n4 * y + 5000000 * z <= 24\n6 * x + y + 5000000 * z <= 56\nx between 0 and 7\ny between 0 and 6\nz between 0 and 0.00001",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 0,
+      "y": 0,
+      "z": 0.000003
+    },
+    "f": 3,
+    "source": "ref:vertex on the unscaled sheet, then each name rescaled by 1, 1, 1000000 (answer divides by the same factors)"
+  },
+  {
+    "id": "lp-720",
+    "phase": 4,
+    "family": "lp",
+    "sheet": "maximize 2000 * x + 8000 * y + 4000 * z\n4000 * x + 5000 * y + 4000 * z <= 40\n3000 * x + 3000 * y + 3000 * z <= 39\n2000 * x + 5000 * z <= 28\nx between 0 and 0.012\ny between 0 and 0.004\nz between 0 and 0.005",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 0,
+      "y": 0.004,
+      "z": 0.005
+    },
+    "f": 52,
+    "source": "ref:vertex on the unscaled sheet, then each name rescaled by 1000, 1000, 1000 (answer divides by the same factors)"
+  },
+  {
+    "id": "lp-721",
+    "phase": 4,
+    "family": "lp",
+    "sheet": "minimize 7000000 * x + 2000000 * y + z\n4000000 * x + 6000000 * y + 5 * z >= 16\n2000000 * x + 3000000 * y + 3 * z >= 12\n3000000 * x <= 12\n3000000 * x + 1000000 * y + 4 * z <= 45\nx between 0 and 0.00001\ny between 0 and 0.000008\nz between 0 and 4",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 0,
+      "y": 0,
+      "z": 4
+    },
+    "f": 4,
+    "source": "ref:vertex on the unscaled sheet, then each name rescaled by 1000000, 1000000, 1 (answer divides by the same factors)"
+  },
+  {
+    "id": "lp-722",
+    "phase": 4,
+    "family": "lp",
+    "sheet": "maximize 7000 * x + 9 * y + z\n1000 * x + 2 * z <= 14\n4 * y + 2 * z <= 24\n2000 * x + 4 * y + 4 * z <= 39\n2000 * x + y + 3 * z <= 30\n3000 * x + 2 * y + 2 * z <= 20\nx between 0 and 0.011\ny between 0 and 8\nz between 0 and 5",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 0.0026666666666666666,
+      "y": 6,
+      "z": 0
+    },
+    "f": 72.66666666666667,
+    "source": "ref:vertex on the unscaled sheet, then each name rescaled by 1000, 1, 1 (answer divides by the same factors)"
+  },
+  {
+    "id": "lp-723",
+    "phase": 4,
+    "family": "lp",
+    "sheet": "minimize 7 * x + 3000 * y + 7 * z\n3 * x + 6000 * y + 5 * z >= 21\nx + 2000 * y >= 6\n4 * x + 3000 * y + 5 * z <= 56\nx between 0 and 12\ny between 0 and 0.004\nz between 0 and 11",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 0,
+      "y": 0.0035,
+      "z": 0
+    },
+    "f": 10.5,
+    "source": "ref:vertex on the unscaled sheet, then each name rescaled by 1, 1000, 1 (answer divides by the same factors)"
+  },
+  {
+    "id": "lp-724",
+    "phase": 4,
+    "family": "lp",
+    "sheet": "maximize 3000000 * x + 4 * y + 4 * z\n3000000 * x + 5 * y + 2 * z <= 30\n6000000 * x + 5 * y + z <= 52\n2000000 * x + 6 * y + 5 * z <= 32\n2000000 * x + y + 2 * z <= 30\n6000000 * x + 6 * z <= 32\nx between 0 and 0.000008\ny between 0 and 12\nz between 0 and 4",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 0.000004253968253968254,
+      "y": 3.015873015873016,
+      "z": 1.0793650793650793
+    },
+    "f": 29.142857142857142,
+    "source": "ref:vertex on the unscaled sheet, then each name rescaled by 1000000, 1, 1 (answer divides by the same factors)"
+  },
+  {
+    "id": "lp-725",
+    "phase": 4,
+    "family": "lp",
+    "sheet": "minimize 3 * x + 6 * y + 3000000 * z\n5 * x + 6000000 * z >= 12\n2 * x + 6 * y + 2000000 * z >= 15\ny + 4000000 * z <= 30\nx between 0 and 6\ny between 0 and 11\nz between 0 and 0.000007",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 0,
+      "y": 1.8333333333333333,
+      "z": 0.000002
+    },
+    "f": 17,
+    "source": "ref:vertex on the unscaled sheet, then each name rescaled by 1, 1, 1000000 (answer divides by the same factors)"
+  },
+  {
+    "id": "lp-726",
+    "phase": 4,
+    "family": "lp",
+    "sheet": "maximize 1000 * x + 8000 * y + 2000 * z\n4000 * x + 4000 * y + 6000 * z <= 70\n4000 * x + 5000 * y + 4000 * z <= 40\n2000 * x + 3000 * y + 3000 * z <= 33\n4000 * x + 6000 * y + 3000 * z <= 36\n6000 * x + 4000 * y + 3000 * z <= 40\nx between 0 and 0.008\ny between 0 and 0.011\nz between 0 and 0.009",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 0,
+      "y": 0.006,
+      "z": 0
+    },
+    "f": 48,
+    "source": "ref:vertex on the unscaled sheet, then each name rescaled by 1000, 1000, 1000 (answer divides by the same factors)"
+  },
+  {
+    "id": "lp-727",
+    "phase": 4,
+    "family": "lp",
+    "sheet": "minimize 3000000 * x + 9000000 * y + 8 * z\n2000000 * x + 4000000 * y + z >= 8\n6000000 * x + z >= 12\n6000000 * y + z <= 30\nx between 0 and 0.000012\ny between 0 and 0.000012\nz between 0 and 12",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 0.000004,
+      "y": 0,
+      "z": 0
+    },
+    "f": 12,
+    "source": "ref:vertex on the unscaled sheet, then each name rescaled by 1000000, 1000000, 1 (answer divides by the same factors)"
+  },
+  {
+    "id": "lp-728",
+    "phase": 4,
+    "family": "lp",
+    "sheet": "maximize 4000 * x + 9 * y + 6 * z\n3000 * x + 2 * y <= 20\n6000 * x + 4 * y <= 27\n4000 * x + 2 * z <= 24\n6000 * x + 6 * y + z <= 56\nx between 0 and 0.008\ny between 0 and 10\nz between 0 and 6",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 0,
+      "y": 6.75,
+      "z": 6
+    },
+    "f": 96.75,
+    "source": "ref:vertex on the unscaled sheet, then each name rescaled by 1000, 1, 1 (answer divides by the same factors)"
+  },
+  {
+    "id": "lp-729",
+    "phase": 4,
+    "family": "lp",
+    "sheet": "minimize 2 * x + 6000 * y + 5 * z\n2 * x + 5000 * y >= 8\n3 * x + 5000 * y + 5 * z >= 14\n5 * x + 5000 * y + 3 * z <= 60\n3 * x + 2000 * y + 3 * z <= 33\nx between 0 and 10\ny between 0 and 0.011\nz between 0 and 10",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 4.666666666666667,
+      "y": 0,
+      "z": 0
+    },
+    "f": 9.333333333333334,
+    "source": "ref:vertex on the unscaled sheet, then each name rescaled by 1, 1000, 1 (answer divides by the same factors)"
+  },
+  {
+    "id": "lp-730",
+    "phase": 4,
+    "family": "lp",
+    "sheet": "maximize 2000000 * x + 7 * y + 8 * z\n4 * y + 6 * z <= 30\n5 * y + 4 * z <= 30\n5000000 * x + 5 * y + z <= 40\nx between 0 and 0.000009\ny between 0 and 12\nz between 0 and 7",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 0.000007,
+      "y": 0,
+      "z": 5
+    },
+    "f": 54,
+    "source": "ref:vertex on the unscaled sheet, then each name rescaled by 1000000, 1, 1 (answer divides by the same factors)"
+  },
+  {
+    "id": "milp-715",
+    "phase": 4,
+    "family": "milp",
+    "sheet": "a, b, c are whole\na between 0 and 5\nb between 0 and 3\nc between 0 and 5\n\n4000000 * a + 2000000 * b + 5000000 * c <= 26000000\n3000000 * a + 7000000 * b + 6000000 * c <= 20000000\nmaximize 14000000 * a + 7000000 * b + 9000000 * c",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 5,
+      "b": 0,
+      "c": 0
+    },
+    "f": 70000000,
+    "source": "ref:brute on the unscaled sheet, objective and every rule multiplied by one million"
+  },
+  {
+    "id": "milp-716",
+    "phase": 4,
+    "family": "milp",
+    "sheet": "a, b, c are whole\na between 0 and 7\nb between 0 and 9\nc between 0 and 5\n\n9000000 * a + 3000000 * b + 8000000 * c <= 49000000\n4000000 * a + 8000000 * b + 4000000 * c <= 36000000\nmaximize 12000000 * a + 15000000 * b + 12000000 * c",
+    "expect": "optimal",
+    "trust": "exact",
+    "f": 90000000,
+    "source": "ref:brute on the unscaled sheet, objective and every rule multiplied by one million"
+  },
+  {
+    "id": "milp-717",
+    "phase": 4,
+    "family": "milp",
+    "sheet": "a, b, c are whole\na between 0 and 5\nb between 0 and 4\nc between 0 and 6\n\n7000000 * a + 2000000 * b + 8000000 * c <= 31000000\n8000000 * a + 2000000 * b + 2000000 * c <= 19000000\nmaximize 14000000 * a + 4000000 * b + 12000000 * c",
+    "expect": "optimal",
+    "trust": "exact",
+    "f": 50000000,
+    "source": "ref:brute on the unscaled sheet, objective and every rule multiplied by one million"
+  },
+  {
+    "id": "milp-718",
+    "phase": 4,
+    "family": "milp",
+    "sheet": "a, b, c are whole\na between 0 and 4\nb between 0 and 9\nc between 0 and 7\n\n1000000 * a + 8000000 * b + 5000000 * c <= 54000000\n3000000 * a + 5000000 * b + 3000000 * c <= 33000000\nmaximize 7000000 * a + 12000000 * b + 13000000 * c",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 4,
+      "b": 0,
+      "c": 7
+    },
+    "f": 119000000,
+    "source": "ref:brute on the unscaled sheet, objective and every rule multiplied by one million"
+  },
+  {
+    "id": "milp-719",
+    "phase": 4,
+    "family": "milp",
+    "sheet": "a, b, c are whole\na between 0 and 5\nb between 0 and 9\nc between 0 and 8\n\n3000000 * a + 6000000 * b + 7000000 * c <= 47000000\n3000000 * a + 6000000 * b + 4000000 * c <= 43000000\nmaximize 12000000 * a + 3000000 * b + 14000000 * c",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 4,
+      "b": 0,
+      "c": 5
+    },
+    "f": 118000000,
+    "source": "ref:brute on the unscaled sheet, objective and every rule multiplied by one million"
+  },
+  {
+    "id": "milp-720",
+    "phase": 4,
+    "family": "milp",
+    "sheet": "a, b, c are whole\na between 0 and 8\nb between 0 and 7\nc between 0 and 5\n\n3000000 * a + 5000000 * b + 6000000 * c <= 28000000\n8000000 * a + 4000000 * b + 9000000 * c <= 43000000\nmaximize 4000000 * a + 11000000 * b + 6000000 * c",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 1,
+      "b": 5,
+      "c": 0
+    },
+    "f": 59000000,
+    "source": "ref:brute on the unscaled sheet, objective and every rule multiplied by one million"
+  },
+  {
+    "id": "milp-721",
+    "phase": 4,
+    "family": "milp",
+    "sheet": "a, b, c are whole\na between 0 and 7\nb between 0 and 6\nc between 0 and 8\n\n5000000 * a + 2000000 * b + 6000000 * c <= 45000000\n1000000 * a + 6000000 * b + 2000000 * c <= 17000000\nmaximize 5000000 * a + 10000000 * b + 13000000 * c",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 0,
+      "b": 0,
+      "c": 7
+    },
+    "f": 91000000,
+    "source": "ref:brute on the unscaled sheet, objective and every rule multiplied by one million"
+  },
+  {
+    "id": "milp-722",
+    "phase": 4,
+    "family": "milp",
+    "sheet": "a, b, c are whole\na between 0 and 3\nb between 0 and 9\nc between 0 and 8\n\n8000000 * a + 4000000 * b + 2000000 * c <= 40000000\n5000000 * a + 5000000 * b + 4000000 * c <= 35000000\nmaximize 15000000 * a + 2000000 * b + 6000000 * c",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 3,
+      "b": 0,
+      "c": 5
+    },
+    "f": 75000000,
+    "source": "ref:brute on the unscaled sheet, objective and every rule multiplied by one million"
+  },
+  {
+    "id": "lp-731",
+    "phase": 4,
+    "family": "lp",
+    "sheet": "maximize 8 * x + 3 * y + z\n4000000 * x + 1000000 * y <= 32000000\n5 * x + 6 * y + 6 * z <= 96\n5000000 * x + 6000000 * y + 5000000 * z <= 60000000\n4 * x + 5 * y <= 27\n6000000 * x + 1000000 * y + 1000000 * z <= 39000000\nx between 0 and 4\ny between 0 and 8\nz between 0 and 9",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 4,
+      "y": 2.2,
+      "z": 5.36
+    },
+    "f": 43.96,
+    "source": "ref:vertex on the unscaled sheet, every other rule multiplied by 1000000 (same answer)"
+  },
+  {
+    "id": "lp-732",
+    "phase": 4,
+    "family": "lp",
+    "sheet": "minimize 3 * x + 3 * y + 9 * z\n0.000006 * x + 0.000006 * z >= 0.000012\n6 * x + 4 * y + z >= 18\n0.000004 * x + 0.000004 * y <= 0.000024\n6 * x + 5 * y + 5 * z <= 80\n0.000004 * x + 0.0000049999999999999996 * z <= 0.000032999999999999996\nx between 0 and 12\ny between 0 and 10\nz between 0 and 11",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 3,
+      "y": 0,
+      "z": 0
+    },
+    "f": 9,
+    "source": "ref:vertex on the unscaled sheet, every other rule multiplied by 0.000001 (same answer)"
+  },
+  {
+    "id": "lp-733",
+    "phase": 4,
+    "family": "lp",
+    "sheet": "maximize 6 * x + 2 * y + 4 * z\n60000 * x + 60000 * y <= 360000\n2 * x + 3 * y + 5 * z <= 48\n20000 * x + 10000 * y + 40000 * z <= 240000\nx between 0 and 5\ny between 0 and 6\nz between 0 and 4",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 5,
+      "y": 1,
+      "z": 3.25
+    },
+    "f": 45,
+    "source": "ref:vertex on the unscaled sheet, every other rule multiplied by 10000 (same answer)"
+  },
+  {
+    "id": "lp-734",
+    "phase": 4,
+    "family": "lp",
+    "sheet": "minimize 6 * x + 3 * y + 2 * z\n0.0004 * x + 0.00030000000000000003 * y + 0.0002 * z >= 0.0015\n4 * x + 6 * y + 5 * z >= 24\n0.0004 * x + 0.0004 * z <= 0.0036000000000000003\nx between 0 and 12\ny between 0 and 4\nz between 0 and 4",
+    "expect": "optimal",
+    "trust": "exact",
+    "f": 15,
+    "source": "ref:vertex on the unscaled sheet, every other rule multiplied by 0.0001 (same answer)"
+  },
+  {
+    "id": "lp-735",
+    "phase": 4,
+    "family": "lp",
+    "sheet": "maximize 6 * x + 2 * y + 7 * z\n1000000 * y + 6000000 * z <= 32000000\n3 * x + y + z <= 18\n5000000 * x + 4000000 * y <= 27000000\nx between 0 and 5\ny between 0 and 9\nz between 0 and 9",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 4.222222222222222,
+      "y": 0,
+      "z": 5.333333333333333
+    },
+    "f": 62.666666666666664,
+    "source": "ref:vertex on the unscaled sheet, every other rule multiplied by 1000000 (same answer)"
+  },
+  {
+    "id": "lp-736",
+    "phase": 4,
+    "family": "lp",
+    "sheet": "minimize 4 * x + 7 * y + z\n0.0000049999999999999996 * x + 0.0000049999999999999996 * y + 0.000004 * z >= 0.000014\nx + 6 * y + 2 * z >= 15\n0.000006 * x + 0.000006 * y + 0.000001 * z <= 0.000036\nx between 0 and 9\ny between 0 and 9\nz between 0 and 9",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 0,
+      "y": 0,
+      "z": 7.5
+    },
+    "f": 7.5,
+    "source": "ref:vertex on the unscaled sheet, every other rule multiplied by 0.000001 (same answer)"
+  },
+  {
+    "id": "lp-737",
+    "phase": 4,
+    "family": "lp",
+    "sheet": "maximize 3 * x + 3 * y + 9 * z\n4000 * x + 3000 * y + 2000 * z <= 48000\nx + 5 * z <= 24\n3000 * x + 2000 * y + 2000 * z <= 16000\n3 * x + 4 * y + z <= 39\n6000 * y + 1000 * z <= 20000\nx between 0 and 6\ny between 0 and 5\nz between 0 and 8",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 0.5,
+      "y": 2.55,
+      "z": 4.7
+    },
+    "f": 51.45,
+    "source": "ref:vertex on the unscaled sheet, every other rule multiplied by 1000 (same answer)"
+  },
+  {
+    "id": "root-701",
+    "phase": 5,
+    "family": "root",
+    "sheet": "x between 1 and 2\nx ^ 2 = 3",
+    "expect": "solved",
+    "trust": "enclosed",
+    "valuesExpr": {
+      "x": "sqrt(3)"
+    },
+    "source": "ref:hp: square root of 3"
+  },
+  {
+    "id": "root-702",
+    "phase": 5,
+    "family": "root",
+    "sheet": "x between 1 and 3\nx ^ 3 = 7",
+    "expect": "solved",
+    "trust": "enclosed",
+    "valuesExpr": {
+      "x": "7 ^ (1 / 3)"
+    },
+    "source": "ref:hp: cube root of 7"
+  },
+  {
+    "id": "root-703",
+    "phase": 5,
+    "family": "root",
+    "sheet": "x between 0 and 2\nexp(x) = 3",
+    "expect": "solved",
+    "trust": "enclosed",
+    "valuesExpr": {
+      "x": "ln(3)"
+    },
+    "source": "ref:hp: natural log of 3"
+  },
+  {
+    "id": "root-704",
+    "phase": 5,
+    "family": "root",
+    "sheet": "x between 0 and 1.5\ncos(x) = 0.5",
+    "expect": "solved",
+    "trust": "enclosed",
+    "valuesExpr": {
+      "x": "acos(0.5)"
+    },
+    "source": "ref:hp: pi over 3"
+  },
+  {
+    "id": "root-705",
+    "phase": 5,
+    "family": "root",
+    "sheet": "x between 1 and 4\nln(x) = 1",
+    "expect": "solved",
+    "trust": "enclosed",
+    "valuesExpr": {
+      "x": "exp(1)"
+    },
+    "source": "ref:hp: e"
+  },
+  {
+    "id": "root-706",
+    "phase": 5,
+    "family": "root",
+    "sheet": "x between 0 and 2\ny between 0 and 2\nx ^ 2 + y ^ 2 = 1\nx = y",
+    "expect": "solved",
+    "trust": "enclosed",
+    "valuesExpr": {
+      "x": "sqrt(2) / 2",
+      "y": "sqrt(2) / 2"
+    },
+    "source": "ref:hp: x = y on the unit circle, the root inside the box"
+  },
+  {
+    "id": "root-707",
+    "phase": 5,
+    "family": "root",
+    "sheet": "x between 2.5 and 4\nx ^ 2 - 5 * x + 6 = 0",
+    "expect": "solved",
+    "trust": "enclosed",
+    "valuesExpr": {
+      "x": "3"
+    },
+    "source": "hand: (x - 2)(x - 3), only 3 is in the box"
+  },
+  {
+    "id": "root-708",
+    "phase": 5,
+    "family": "root",
+    "sheet": "x between 0 and 1\nx ^ 5 + x = 1",
+    "expect": "solved",
+    "trust": "enclosed",
+    "valuesExpr": {
+      "x": "0.754877666246693"
+    },
+    "source": "hand: Newton on x^5 + x - 1 from 0.75, converged to 15 digits"
+  },
+  {
+    "id": "cvx-701",
+    "phase": 5,
+    "family": "cvx",
+    "sheet": "minimize exp(x) - 2 * x",
+    "expect": "optimal",
+    "trust": "verified",
+    "valuesExpr": {
+      "x": "ln(2)"
+    },
+    "fExpr": "2 - 2 * ln(2)",
+    "source": "hand: exp(x) = 2"
+  },
+  {
+    "id": "cvx-702",
+    "phase": 5,
+    "family": "cvx",
+    "sheet": "minimize x^4 + y^4\nx + y = 2",
+    "expect": "optimal",
+    "trust": "verified",
+    "valuesExpr": {
+      "x": "1",
+      "y": "1"
+    },
+    "fExpr": "2",
+    "source": "hand: symmetry and convexity"
+  },
+  {
+    "id": "cvx-703",
+    "phase": 5,
+    "family": "cvx",
+    "sheet": "minimize 1 / x + x\nx >= 0.1",
+    "expect": "optimal",
+    "trust": "verified",
+    "valuesExpr": {
+      "x": "1"
+    },
+    "fExpr": "2",
+    "source": "hand: -1/x^2 + 1 = 0"
+  },
+  {
+    "id": "cvx-704",
+    "phase": 5,
+    "family": "cvx",
+    "sheet": "minimize x^2 + 2 * x * y + 2 * y^2 - 4 * x",
+    "expect": "optimal",
+    "trust": "verified",
+    "valuesExpr": {
+      "x": "4",
+      "y": "-2"
+    },
+    "fExpr": "-8",
+    "source": "hand: 2x + 2y = 4 and 2x + 4y = 0, f = 16 - 16 + 8 - 16"
+  },
+  {
+    "id": "cvx-705",
+    "phase": 5,
+    "family": "cvx",
+    "sheet": "minimize sqrt(1 + x^2) - x / 2",
+    "expect": "optimal",
+    "trust": "verified",
+    "valuesExpr": {
+      "x": "sqrt(3) / 3"
+    },
+    "fExpr": "sqrt(3) / 2",
+    "source": "hand: x / sqrt(1 + x^2) = 1/2 gives x^2 = 1/3"
+  },
+  {
+    "id": "cvx-706",
+    "phase": 5,
+    "family": "cvx",
+    "sheet": "maximize ln(x) - x / 2\nx >= 0.1",
+    "expect": "optimal",
+    "trust": "verified",
+    "valuesExpr": {
+      "x": "2"
+    },
+    "fExpr": "ln(2) - 1",
+    "source": "hand: 1/x = 1/2"
+  },
+  {
+    "id": "cvx-707",
+    "phase": 5,
+    "family": "cvx",
+    "sheet": "minimize 1 * (x - 1)^4",
+    "expect": "optimal",
+    "trust": "verified",
+    "valuesExpr": {
+      "x": "1"
+    },
+    "fExpr": "0",
+    "source": "hand: a fourth power is zero only at its centre"
+  },
+  {
+    "id": "cvx-708",
+    "phase": 5,
+    "family": "cvx",
+    "sheet": "minimize exp(x) + exp(-x)",
+    "expect": "optimal",
+    "trust": "verified",
+    "valuesExpr": {
+      "x": "0"
+    },
+    "fExpr": "2",
+    "source": "hand: derivative exp(x) - exp(-x) = 0 at 0"
+  },
+  {
+    "id": "cvx-709",
+    "phase": 5,
+    "family": "cvx",
+    "sheet": "minimize x^2 + y^2 + z^2\nx + 2 * y + 3 * z = 14",
+    "expect": "optimal",
+    "trust": "verified",
+    "valuesExpr": {
+      "x": "1",
+      "y": "2",
+      "z": "3"
+    },
+    "fExpr": "14",
+    "source": "hand: the point (1, 2, 3) is along the normal, 14/14 = 1 times (1, 2, 3)"
+  },
+  {
+    "id": "cvx-710",
+    "phase": 5,
+    "family": "cvx",
+    "sheet": "minimize 1 * (x - 2)^2 + (y + 1)^2\nx + y <= 0",
+    "expect": "optimal",
+    "trust": "verified",
+    "valuesExpr": {
+      "x": "1.5",
+      "y": "-1.5"
+    },
+    "fExpr": "0.5",
+    "source": "hand: the centre (2, -1) breaks x + y <= 0, project onto x + y = 0, f = 0.25 + 0.25"
+  },
+  {
+    "id": "nlp-701",
+    "phase": 5,
+    "family": "nlp",
+    "sheet": "maximize sin(x) + cos(x)\nx between 0 and 3",
+    "expect": "optimal",
+    "trust": "verified",
+    "valuesExpr": {
+      "x": "atan(1)"
+    },
+    "fExpr": "sqrt(2)",
+    "source": "hand: peak at pi/4, value sqrt(2)"
+  },
+  {
+    "id": "nlp-702",
+    "phase": 5,
+    "family": "nlp",
+    "sheet": "minimize x^3 - 3 * x\nx between 0 and 3",
+    "expect": "optimal",
+    "trust": "verified",
+    "valuesExpr": {
+      "x": "1"
+    },
+    "fExpr": "-2",
+    "source": "hand: derivative 3x^2 - 3 = 0, f = 1 - 3"
+  },
+  {
+    "id": "nlp-703",
+    "phase": 5,
+    "family": "nlp",
+    "sheet": "maximize x * exp(-x)\nx between 0 and 5",
+    "expect": "optimal",
+    "trust": "verified",
+    "valuesExpr": {
+      "x": "1"
+    },
+    "fExpr": "exp(-1)",
+    "source": "hand: derivative (1 - x) exp(-x) = 0"
+  },
+  {
+    "id": "nlp-704",
+    "phase": 5,
+    "family": "nlp",
+    "sheet": "minimize x^2 + 4 / x\nx between 0.5 and 5",
+    "expect": "optimal",
+    "trust": "verified",
+    "valuesExpr": {
+      "x": "2 ^ (1 / 3)"
+    },
+    "fExpr": "3 * 2 ^ (2 / 3)",
+    "source": "hand: 2x = 4 / x^2 gives x^3 = 2"
+  },
+  {
+    "id": "nlp-705",
+    "phase": 5,
+    "family": "nlp",
+    "sheet": "maximize x * y\nx + y = 10\nx >= 0\ny >= 0",
+    "expect": "optimal",
+    "trust": "verified",
+    "valuesExpr": {
+      "x": "5",
+      "y": "5"
+    },
+    "fExpr": "25",
+    "source": "hand: equal split"
+  },
+  {
+    "id": "lang-707",
+    "phase": 6,
+    "family": "lang",
+    "sheet": "maximize x + y\nx is at most 3\ny is at most 4\nx plus y is at most 6",
+    "expect": "optimal",
+    "f": 6,
+    "source": "hand: the sum rule caps the total"
+  },
+  {
+    "id": "lang-708",
+    "phase": 6,
+    "family": "lang",
+    "sheet": "x plus y is 12\nx is 2 times y",
+    "expect": "solved",
+    "values": {
+      "x": 8,
+      "y": 4
+    },
+    "source": "hand: 3y = 12"
+  },
+  {
+    "id": "lang-709",
+    "phase": 6,
+    "family": "lang",
+    "sheet": "x minus y is 5\nx plus y is 15",
+    "expect": "solved",
+    "values": {
+      "x": 10,
+      "y": 5
+    },
+    "source": "hand: add the rules"
+  },
+  {
+    "id": "lang-710",
+    "phase": 6,
+    "family": "lang",
+    "sheet": "price is 50\ntax is 10% of price",
+    "expect": "calc",
+    "values": {
+      "price": 50,
+      "tax": 5
+    },
+    "source": "hand: a tenth of 50"
+  },
+  {
+    "id": "lang-711",
+    "phase": 6,
+    "family": "lang",
+    "sheet": "x squared is 49\nx is at least 0",
+    "expect": "solved",
+    "values": {
+      "x": 7
+    },
+    "source": "hand: the positive root"
+  },
+  {
+    "id": "lang-712",
+    "phase": 6,
+    "family": "lang",
+    "sheet": "x is 4 times y\ny is 2 plus 1",
+    "expect": "calc",
+    "values": {
+      "x": 12,
+      "y": 3
+    },
+    "source": "hand: y is 3, x is 12"
+  },
+  {
+    "id": "lang-713",
+    "phase": 6,
+    "family": "lang",
+    "sheet": "x divided by 4 is y\ny is 5",
+    "expect": "solved",
+    "values": {
+      "x": 20,
+      "y": 5
+    },
+    "source": "hand: x = 4y"
+  },
+  {
+    "id": "lang-714",
+    "phase": 6,
+    "family": "lang",
+    "sheet": "minimize x\nx is at least 7.5",
+    "expect": "optimal",
+    "values": {
+      "x": 7.5
+    },
+    "f": 7.5,
+    "source": "hand: the floor binds"
+  },
+  {
+    "id": "lang-715",
+    "phase": 6,
+    "family": "lang",
+    "sheet": "maximize x\nx is at most 9\nx is less than 12",
+    "expect": "optimal",
+    "values": {
+      "x": 9
+    },
+    "f": 9,
+    "source": "hand: 9 is the tighter ceiling"
+  },
+  {
+    "id": "lang-716",
+    "phase": 6,
+    "family": "lang",
+    "sheet": "minimize x + 2 * y\nx plus y is at least 6\nx is at most 4\ny is at least 0\nx is at least 0",
+    "expect": "optimal",
+    "values": {
+      "x": 4,
+      "y": 2
+    },
+    "f": 8,
+    "source": "hand: x is cheaper, so x = 4 and y = 2"
+  },
+  {
+    "id": "lang-717",
+    "phase": 6,
+    "family": "lang",
+    "sheet": "a is 5\nb is a plus 3\nc is b times 2",
+    "expect": "calc",
+    "values": {
+      "a": 5,
+      "b": 8,
+      "c": 16
+    },
+    "source": "hand: 5, 8, 16"
+  },
+  {
+    "id": "lang-718",
+    "phase": 6,
+    "family": "lang",
+    "sheet": "maximize x\nx is at most 6\nx is at least 8",
+    "expect": "infeasible",
+    "source": "hand: no number is at most 6 and at least 8"
+  },
+  {
+    "id": "lang-719",
+    "phase": 6,
+    "family": "lang",
+    "sheet": "maximize x\nx is at least 1",
+    "expect": "unbounded",
+    "source": "hand: nothing stops x growing"
+  },
+  {
+    "id": "lang-720",
+    "phase": 6,
+    "family": "lang",
+    "sheet": "width is 8\nheight is 5\narea is width times height",
+    "expect": "calc",
+    "values": {
+      "width": 8,
+      "height": 5,
+      "area": 40
+    },
+    "source": "hand: 8 times 5"
+  },
+  {
+    "id": "lang-721",
+    "phase": 6,
+    "family": "lang",
+    "sheet": "cost is 2 x + 3 y\nx plus y is at least 10\nx is at least 0\ny is at least 0\nmake cost as small as possible",
+    "expect": "optimal",
+    "values": {
+      "x": 10,
+      "y": 0
+    },
+    "f": 20,
+    "source": "hand: x is cheaper, 10 of x"
+  },
+  {
+    "id": "unit-701",
+    "phase": 6,
+    "family": "unit",
+    "sheet": "maximize 4 apples + 3 pears\napples + pears <= 10\napples <= 6\napples >= 0\npears >= 0",
+    "expect": "optimal",
+    "values": {
+      "apples": 6,
+      "pears": 4
+    },
+    "f": 36,
+    "source": "hand: apples earn more, 6 of them, 4 pears fill the rest"
+  },
+  {
+    "id": "unit-702",
+    "phase": 6,
+    "family": "unit",
+    "sheet": "boxes = ?\n12 boxes = 60",
+    "expect": "solved",
+    "values": {
+      "boxes": 5
+    },
+    "source": "hand: 60 / 12"
+  },
+  {
+    "id": "unit-703",
+    "phase": 6,
+    "family": "unit",
+    "sheet": "widgets = 4\nseats = 5\ncost = 3 widgets + 2 seats",
+    "expect": "calc",
+    "values": {
+      "cost": 22
+    },
+    "source": "hand: 12 + 10"
+  },
+  {
+    "id": "unit-704",
+    "phase": 6,
+    "family": "unit",
+    "sheet": "pizzas = 3\nslices = 8 pizzas",
+    "expect": "calc",
+    "values": {
+      "slices": 24
+    },
+    "source": "hand: 8 times 3"
+  },
+  {
+    "id": "unit-705",
+    "phase": 6,
+    "family": "unit",
+    "sheet": "g = 5\nm = 3\nw = 4 g * m",
+    "expect": "calc",
+    "values": {
+      "w": 60
+    },
+    "source": "hand: g and m are names here, 4 * 5 * 3"
+  },
+  {
+    "id": "unit-706",
+    "phase": 6,
+    "family": "unit",
+    "sheet": "s = 4\nt = 3 s",
+    "expect": "calc",
+    "values": {
+      "t": 12
+    },
+    "source": "hand: s is a name, 3 * 4"
+  },
+  {
+    "id": "unit-707",
+    "phase": 6,
+    "family": "unit",
+    "sheet": "h = 2\nrate = 15 h",
+    "expect": "calc",
+    "values": {
+      "rate": 30
+    },
+    "source": "hand: h is a name, 15 * 2"
+  },
+  {
+    "id": "unit-708",
+    "phase": 6,
+    "family": "unit",
+    "sheet": "x = 3\ny = 5 x",
+    "expect": "calc",
+    "values": {
+      "y": 15
+    },
+    "source": "hand: 5 * 3"
+  },
+  {
+    "id": "unit-709",
+    "phase": 6,
+    "family": "unit",
+    "sheet": "loaves = ?\n2.5 loaves = 10",
+    "expect": "solved",
+    "values": {
+      "loaves": 4
+    },
+    "source": "hand: 10 / 2.5"
+  },
+  {
+    "id": "unit-710",
+    "phase": 6,
+    "family": "unit",
+    "sheet": "mph = 60\nd = 2 mph",
+    "expect": "calc",
+    "values": {
+      "d": 120
+    },
+    "source": "hand: mph is a name, 2 * 60"
+  },
+  {
+    "id": "paste-701",
+    "phase": 7,
+    "family": "paste",
+    "sheet": "maximize x + y\r\nx <= 4\r\ny <= 5",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 4,
+      "y": 5
+    },
+    "f": 9,
+    "source": "hand: the same sheet with Windows line ends"
+  },
+  {
+    "id": "paste-702",
+    "phase": 7,
+    "family": "paste",
+    "sheet": "maximize\tx + y\nx\t<=\t4\ny <= 5",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 4,
+      "y": 5
+    },
+    "f": 9,
+    "source": "hand: tabs between the words"
+  },
+  {
+    "id": "paste-703",
+    "phase": 7,
+    "family": "paste",
+    "sheet": "maximize x + y   \nx <= 4  \ny <= 5   ",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 4,
+      "y": 5
+    },
+    "f": 9,
+    "source": "hand: spaces at the end of each line"
+  },
+  {
+    "id": "paste-704",
+    "phase": 7,
+    "family": "paste",
+    "sheet": "\n\nmaximize x + y\n\nx <= 4\n\n\ny <= 5\n\n",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 4,
+      "y": 5
+    },
+    "f": 9,
+    "source": "hand: blank lines between and around"
+  },
+  {
+    "id": "paste-705",
+    "phase": 7,
+    "family": "paste",
+    "sheet": "  maximize x + y\n    x <= 4\n  y <= 5",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 4,
+      "y": 5
+    },
+    "f": 9,
+    "source": "hand: indented lines"
+  },
+  {
+    "id": "paste-706",
+    "phase": 7,
+    "family": "paste",
+    "sheet": "maximize x + y # goal\nx <= 4 # first\ny <= 5 # second",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 4,
+      "y": 5
+    },
+    "f": 9,
+    "source": "hand: a comment after each line"
+  },
+  {
+    "id": "paste-707",
+    "phase": 7,
+    "family": "paste",
+    "sheet": "x<=4\ny<=5\nmaximize x+y",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 4,
+      "y": 5
+    },
+    "f": 9,
+    "source": "hand: no spaces, goal last"
+  },
+  {
+    "id": "paste-708",
+    "phase": 7,
+    "family": "paste",
+    "sheet": "maximize x + y\nx <= 4\ny <= 5\n",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 4,
+      "y": 5
+    },
+    "f": 9,
+    "source": "hand: a final newline"
+  },
+  {
+    "id": "paste-709",
+    "phase": 7,
+    "family": "paste",
+    "sheet": "# the plan\nmaximize x + y\nx <= 4\ny <= 5",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 4,
+      "y": 5
+    },
+    "f": 9,
+    "source": "hand: a comment line first"
+  },
+  {
+    "id": "paste-710",
+    "phase": 7,
+    "family": "paste",
+    "sheet": "maximize x + y\r\nx <= 4\r\n\r\ny <= 5\r\n",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 4,
+      "y": 5
+    },
+    "f": 9,
+    "source": "hand: Windows line ends with a blank line"
+  },
+  {
+    "id": "final-701",
+    "phase": 8,
+    "family": "final",
+    "sheet": "minimize 3 * a + 2 * b\n2 * a + b >= 8\na + 3 * b >= 9\na >= 0\nb >= 0",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 3,
+      "b": 2
+    },
+    "f": 13,
+    "source": "ref:vertex, diet: two foods meet two needs"
+  },
+  {
+    "id": "final-702",
+    "phase": 8,
+    "family": "final",
+    "sheet": "maximize 5 * x + 4 * y\n6 * x + 4 * y <= 24\nx + 2 * y <= 6\nx >= 0\ny >= 0",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 3,
+      "y": 1.5
+    },
+    "f": 21,
+    "source": "ref:vertex, production: two products share two machines"
+  },
+  {
+    "id": "final-703",
+    "phase": 8,
+    "family": "final",
+    "sheet": "minimize 0.6 * x + 0.35 * y\nx + y = 100\n0.8 * x + 0.3 * y >= 45\nx >= 0\ny >= 0",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 30,
+      "y": 70
+    },
+    "f": 42.5,
+    "source": "ref:vertex, blend: two ingredients reach a strength"
+  },
+  {
+    "id": "final-704",
+    "phase": 8,
+    "family": "final",
+    "sheet": "minimize 4 * a + 6 * b + 5 * c + 3 * d\na + b = 30\nc + d = 40\na + c = 35\nb + d = 35\na >= 0\nb >= 0\nc >= 0\nd >= 0",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 30,
+      "b": 0,
+      "c": 5,
+      "d": 35
+    },
+    "f": 250,
+    "source": "ref:vertex, transport: two sources, two shops"
+  },
+  {
+    "id": "final-705",
+    "phase": 8,
+    "family": "final",
+    "sheet": "a, b, c are whole\na between 0 and 1\nb between 0 and 1\nc between 0 and 1\n\n5 * a + 4 * b + 3 * c <= 14\nmaximize 10 * a + 7 * b + 4 * c",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 1,
+      "b": 1,
+      "c": 1
+    },
+    "f": 21,
+    "source": "ref:brute, knapsack: three items, weight 14"
+  },
+  {
+    "id": "final-706",
+    "phase": 8,
+    "family": "final",
+    "sheet": "a, b, c, d are whole\na between 0 and 1\nb between 0 and 1\nc between 0 and 1\nd between 0 and 1\n\na + b = 1\nc + d = 1\na + c = 1\nb + d = 1\nminimize 9 * a + 4 * b + 7 * c + 5 * d",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "a": 0,
+      "b": 1,
+      "c": 1,
+      "d": 0
+    },
+    "f": 11,
+    "source": "ref:brute, assignment of two workers to two jobs"
+  },
+  {
+    "id": "final-707",
+    "phase": 8,
+    "family": "final",
+    "sheet": "pmt = ?\n200000 = pmt * (1 - (1 + 0.004) ^ (0 - 240)) / 0.004",
+    "expect": "solved",
+    "trust": "verified",
+    "valuesExpr": {
+      "pmt": "200000 * 0.004 / (1 - 1.004 ^ (0 - 240))"
+    },
+    "source": "ref:hp: the annuity formula solved for the payment"
+  },
+  {
+    "id": "final-708",
+    "phase": 8,
+    "family": "final",
+    "sheet": "price = 12\ncost = 7\nfixed = 500\nunits = ?\nprice * units - cost * units - fixed = 0",
+    "expect": "solved",
+    "trust": "exact",
+    "values": {
+      "units": 100
+    },
+    "source": "hand: 500 / (12 - 7)"
+  },
+  {
+    "id": "final-709",
+    "phase": 8,
+    "family": "final",
+    "sheet": "x + y = 100\n0.2 * x + 0.5 * y = 32",
+    "expect": "solved",
+    "trust": "exact",
+    "values": {
+      "x": 60,
+      "y": 40
+    },
+    "source": "hand: 50 - 0.3x = 32 gives x = 60"
+  },
+  {
+    "id": "final-710",
+    "phase": 8,
+    "family": "final",
+    "sheet": "balance = 1000 * 1.05 ^ 10",
+    "expect": "calc",
+    "valuesExpr": {
+      "balance": "1000 * 1.05 ^ 10"
+    },
+    "source": "ref:hp: ten years at five percent"
+  }
+]

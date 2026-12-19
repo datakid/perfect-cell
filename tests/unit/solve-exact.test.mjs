@@ -99,8 +99,9 @@ test('solve: dense linear sheets with 2500 cells are proven exact, and a work li
   eq(codes(heavy).includes('N_EXACT_BITS'), false);
 });
 
-test('solve: sheets larger than 2500 cells are not given to the exact check', () => {
-  eq(run(dense(26, 75, 6)).trust, 'verified');
+test('solve: sheets larger than 2500 cells are proven from the float basis, not skipped', () => {
+  eq(run(dense(26, 75, 6)).trust, 'exact');
+  eq(run(dense(40, 75, 6)).trust, 'exact');
   eq(run(dense(25, 75, 5)).trust, 'exact');
 });
 
