@@ -466,7 +466,7 @@ const OPERATOR = { '<': '<=', '>': '>=', '=': '=' };
 
 const WHOLE_LEAVES = 400;
 
-export function proveWhole(problem, ints, point, budget) {
+export function proveWhole(problem, ints, point, budget, leaf = null, why = {}) {
   const split = v => {
     const [p, q = '1'] = Q.toString(v).split('/');
     const n = BigInt(p);
@@ -489,10 +489,10 @@ export function proveWhole(problem, ints, point, budget) {
   const leaves = [];
   const stack = [{ lo: problem.lo.slice(), hi: problem.hi.slice() }];
   while (stack.length) {
-    if (leaves.length + stack.length > WHOLE_LEAVES) return null;
+    if (leaves.length + stack.length > WHOLE_LEAVES) { why.limit = 'leaves'; return null; }
     const { lo, hi } = stack.pop();
     const node = { ...problem, lo, hi };
-    const result = solveExact(node, budget);
+    const result = (leaf && leaf(node)) || solveExact(node, budget);
     if (result.status !== 'optimal' && result.status !== 'infeasible') return null;
     if (result.status === 'infeasible' || (best !== null && !lt(dot(problem.c, result.x), best))) {
       const cert = certificateOf(node, result);

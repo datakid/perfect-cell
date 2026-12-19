@@ -93,6 +93,7 @@ export function simplex(A, ops, b, c, feas = 1e-7, W = { work: 0 }) {
     const f = z[e]; if (f) for (let j = 0; j <= w; j++) z[j] -= f * r[j];
     B[l] = e; W.work += m * w;
   };
+  let entering = -1;
   const run = cost => {
     const z = new Float64Array(w + 1);
     for (let j = 0; j <= w; j++) { let s = j < w ? cost[j] : 0; for (let i = 0; i < m; i++) s -= cost[B[i]] * T[i][j]; z[j] = s; }
@@ -102,14 +103,14 @@ export function simplex(A, ops, b, c, feas = 1e-7, W = { work: 0 }) {
       for (let j = 0; j < a0; j++) if (z[j] < -EPS) { e = j; break; }
       if (e < 0) return -z[w];
       for (let i = 0; i < m; i++) if (T[i][e] > EPS) { const q = T[i][w] / T[i][e]; if (q < best - 1e-12 || (Math.abs(q - best) <= 1e-12 && B[i] < B[l])) { best = q; l = i; } }
-      if (l < 0) return -Infinity;
+      if (l < 0) { entering = e; return -Infinity; }
       pivot(l, e, z);
     }
     return NaN;
   };
   const p1 = run(new Float64Array(w).fill(1, a0));
   if (!isFinite(p1)) return null;
-  if (p1 > Math.max(feas, 1e-9) * (1 + Math.max(0, ...b.map(Math.abs)))) return { status: 'infeasible' };
+  if (p1 > Math.max(feas, 1e-9) * (1 + Math.max(0, ...b.map(Math.abs)))) return { status: 'infeasible', basis: farkasHint(B, sc, a0, n, m, A.map((_, i) => (b[i] < 0 || (b[i] === 0 && ops[i] === '>') ? -1 : 1))) };
   const z0 = new Float64Array(w + 1);
   for (let i = 0; i < m; i++) if (B[i] >= a0) { let e = -1; for (let j = 0; j < a0; j++) if (Math.abs(T[i][j]) > EPS) { e = j; break; } if (e >= 0) pivot(i, e, z0); }
   const c2 = new Float64Array(w);
@@ -117,6 +118,35 @@ export function simplex(A, ops, b, c, feas = 1e-7, W = { work: 0 }) {
   const f = run(c2), x = Array(n).fill(0);
   if (f !== f) return null;
   for (let i = 0; i < m; i++) { const k = B[i]; if (k < n) x[k] += T[i][w]; else if (k < 2 * n) x[k - n] -= T[i][w]; }
-  return { status: f === -Infinity ? 'unbounded' : 'optimal', x, f };
+  const base = basisHint(B, sc, a0, n);
+  const ray = f === -Infinity && base ? rayHint(entering, sc, n) : null;
+  return { status: f === -Infinity ? 'unbounded' : 'optimal', x, f, basis: f === -Infinity ? (ray ? { ...base, ray } : null) : base };
+}
+
+function rayHint(e, sc, n) {
+  if (e < 2 * n) return { col: e % n, sign: e < n ? 1 : -1 };
+  const row = sc.indexOf(e);
+  return row >= 0 ? { row } : null;
+}
+
+function farkasHint(B, sc, a0, n, m, sg) {
+  const inBasis = new Set(B), tight = [], art = [], cols = new Set();
+  for (let i = 0; i < m; i++) {
+    if (inBasis.has(a0 + i)) art.push({ row: i, sign: sg[i] });
+    else if (!inBasis.has(sc[i])) tight.push(i);
+  }
+  for (const k of B) {
+    if (k < 2 * n) cols.add(k % n);
+  }
+  return tight.length === cols.size ? { tight, cols: [...cols], art } : null;
+}
+
+function basisHint(B, sc, a0, n) {
+  const inBasis = new Set(B), tight = [], cols = new Set();
+  for (let i = 0; i < sc.length; i++) if (!inBasis.has(sc[i])) tight.push(i);
+  for (const k of B) {
+    if (k < 2 * n) cols.add(k % n);
+  }
+  return tight.length === cols.size && !B.some(k => k >= a0) ? { tight, cols: [...cols] } : null;
 }
 
