@@ -1,0 +1,14 @@
+[
+{"id":"w3b-01","sheet":"price = 10\ntotal = prise * 2","click":true,"expect":"Use price -> total 20"},
+{"id":"w3b-02","sheet":"cost = 5\nrevenue = 8\nprofit = revenu - cost","click":true,"expect":"Use revenue -> 3"},
+{"id":"w3b-03","sheet":"between = 2\nz = between * between","click":true,"expect":"z=4 or keyword rename"},
+{"id":"w3b-04","sheet":"y = sqt(4) + sqt(9)","click":true,"expect":"Use sqrt offered"},
+{"id":"w3b-05","sheet":"y = sqt(4) + 1","click":true,"expect":"Use sqrt offered"},
+{"id":"w3b-06","sheet":"a = sqt(4)\nb = sqt(9)","click":true,"expect":"Use sqrt offered"},
+{"id":"w3b-07","sheet":"if = 2\ny = if * 3","click":true,"expect":"keyword message with rename, like above"},
+{"id":"w3b-08","sheet":"then = 2\ny = then + 1","click":true,"expect":"keyword rename or computes"},
+{"id":"w3b-09","sheet":"else = 4\ny = else + 1","click":true,"expect":"keyword rename or computes"},
+{"id":"w3b-10","sheet":"y = sin()","click":true,"expect":"sin needs an argument, not Unmatched )"},
+{"id":"w3b-11","sheet":"y = max()","click":true,"expect":"needs an argument"},
+{"id":"w3b-12","sheet":"total = prise * 2\nprise = 10\nprice = 3","click":true,"expect":"prise is defined: no warning"}
+]

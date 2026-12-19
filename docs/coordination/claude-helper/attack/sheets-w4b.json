@@ -1,0 +1,20 @@
+[
+{"id":"w4b-01","sheet":"2 L to ml","click":true,"expect":"2000 mL via fix mL"},
+{"id":"w4b-02","sheet":"1 ft to in","click":true,"expect":"12 inch via fix"},
+{"id":"w4b-03","sheet":"1 mile to km","click":true,"expect":"fix mi -> 1.609344 km"},
+{"id":"w4b-04","sheet":"1 inch to cm","click":true,"expect":"2.54 cm"},
+{"id":"w4b-05","sheet":"1 mi to km","click":true,"expect":"1.609344 km"},
+{"id":"w4b-06","sheet":"5 Kg to lb","click":true,"expect":"case: fix kg"},
+{"id":"w4b-07","sheet":"5 kgs to lb","click":true,"expect":"fix kg"},
+{"id":"w4b-08","sheet":"3 mm to m","click":true,"expect":"0.003 m"},
+{"id":"w4b-09","sheet":"500 mg to g","click":true,"expect":"0.5 g"},
+{"id":"w4b-10","sheet":"250 ms to s","click":true,"expect":"0.25 s"},
+{"id":"w4b-11","sheet":"3 mL to L","click":true,"expect":"0.003 L"},
+{"id":"w4b-12","sheet":"m = 3\ny = 5 m","click":true,"expect":"15 with W_UNIT_SHADOWED note"},
+{"id":"w4b-13","sheet":"s = 4\ny = 2 s","click":true,"expect":"8 with shadow note"},
+{"id":"w4b-14","sheet":"g = 9\ny = 2 g + 1","click":true,"expect":"19 with shadow note"},
+{"id":"w4b-15","sheet":"2 m * 3","click":true,"expect":"6 m"},
+{"id":"w4b-16","sheet":"5 oz to g","click":true,"expect":"141.7476 g"},
+{"id":"w4b-17","sheet":"1 yd to m","click":true,"expect":"0.9144 m"},
+{"id":"w4b-18","sheet":"3 m + 2","click":true,"expect":"error mismatch; fix 3 m + 2 m? contract: insert * for single letter"}
+]

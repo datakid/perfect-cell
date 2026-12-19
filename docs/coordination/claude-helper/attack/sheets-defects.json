@@ -1,0 +1,13 @@
+[
+{"id":"D01-date-fraction","sheet":"d = 2026-02-03 + 1.5","shot":true},
+{"id":"D02-date-year-below-1000","sheet":"d = 0999-12-31","shot":true},
+{"id":"D03-set-says-whole-numbers","sheet":"x in {1,2,3}\ny in {4,5}\nx + y < 8\nmaximize x + y","shot":true},
+{"id":"D04-twice-sqt-no-fix","sheet":"y = sqt(4) + sqt(9)","shot":true},
+{"id":"D05-if-as-a-name","sheet":"if = 2\ny = if * 3","shot":true},
+{"id":"D06-empty-call-unmatched","sheet":"y = sin()","shot":true},
+{"id":"D07-unit-shadow-note-missing","sheet":"m = 3\ny = 5 m","shot":true},
+{"id":"D08-ml-no-fix","sheet":"2 L to ml","shot":true},
+{"id":"D09-mile-misleading","sheet":"1 mile to km","shot":true},
+{"id":"D10-to-after-division-ignored","sheet":"3 km / 1 h to km/h","shot":true},
+{"id":"D10b-to-parenthesised","sheet":"(3 km / 1 h) to km/h","shot":true}
+]

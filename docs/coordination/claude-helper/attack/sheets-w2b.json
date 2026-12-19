@@ -1,0 +1,19 @@
+[
+{"id":"w2b-01","sheet":"x >= 0\nx <= 3\ny >= 0\ny < 4\nmaximize x","expect":"x=3 Maximum attained; no approached claim"},
+{"id":"w2b-02","sheet":"x >= 0\nx < 5\nminimize x","expect":"x=0 Minimum; no strict claim"},
+{"id":"w2b-03","sheet":"x >= 0\ny >= 0\nx + y < 5\nmaximize x","expect":"Supremum 5 approached"},
+{"id":"w2b-04","sheet":"x >= 0\nx < 5\nx > 2\nminimize x","expect":"Infimum 2 approached"},
+{"id":"w2b-05","sheet":"x >= 1\nx < 5\nminimize x","expect":"x=1 Minimum; strict not tight"},
+{"id":"w2b-06","sheet":"x > 0\nminimize x","expect":"Infimum 0 approached"},
+{"id":"w2b-07","sheet":"x > 0\nx < 1\nmaximize x","expect":"Supremum 1"},
+{"id":"w2b-08","sheet":"x < 5\nmaximize x","expect":"Supremum 5"},
+{"id":"w2b-09","sheet":"x + y = 5\nx > 2\ny > 2\nmaximize x","expect":"Supremum 3 approached (y>2)"},
+{"id":"w2b-10","sheet":"x >= 0\nx^2 < 4\nmaximize x","expect":"Supremum 2 approached"},
+{"id":"w2b-11","sheet":"x >= 0\nx <= 3\ny >= 0\ny <= 3\nx + y < 5\nminimize x + y","expect":"0 attained; Minimum"},
+{"id":"w2b-12","sheet":"x is whole\nx < 5.5\nmaximize x","expect":"x=5; read as x <= 5; true"},
+{"id":"w2b-13","sheet":"x is whole\n2 x < 9\nmaximize x","expect":"x=4 (2x<9 -> x<4.5)"},
+{"id":"w2b-14","sheet":"x is whole\nx > -3\nminimize x","expect":"x=-2"},
+{"id":"w2b-15","sheet":"x is whole\n0.5 x > 1.2\nminimize x","expect":"x=3 (x>2.4)"},
+{"id":"w2b-16","sheet":"x is whole\n0.1 x < 0.3\nmaximize x","expect":"x=2 (x<3)"},
+{"id":"w2b-17","sheet":"x is whole\n0.3 x > 0.9\nminimize x","expect":"x=4 (x>3): float trap 0.3*3=0.8999"}
+]
