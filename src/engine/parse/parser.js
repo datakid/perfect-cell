@@ -13,7 +13,7 @@ export class ParseError extends Error {
   }
 }
 
-export function parse(tokens, line = 0) {
+function parseTokens(tokens, line = 0) {
   let p = 0;
   const end = tokens.length ? tokens[tokens.length - 1].to : 0;
   const op = (k, v) => k && k.t === 'op' && k.v === v;
@@ -32,6 +32,7 @@ export function parse(tokens, line = 0) {
   const primary = () => {
     const k = tokens[p++];
     if (!k) return fail(k);
+    if (k.t === 'num' && k.badDate) throw new ParseError('E_DATE_INVALID', [k.badDate.from, k.badDate.to], { tok: k.badDate.tok, y: k.badDate.y, m: k.badDate.m, d: k.badDate.d });
     if (k.t === 'num') return node('num', [k.from, k.to], line, k.date ? { v: k.v, text: String(k.v), date: true } : { v: k.v, text: k.text });
     if (op(k, '(')) {
       const a = add();
@@ -95,7 +96,7 @@ export function parse(tokens, line = 0) {
         if (prev.t === 'num' && k.t === 'name' && /^e$/i.test(k.text) && prev.to === k.from) throw new ParseError('E_BAD_NUMBER', [prev.from, k.to], { tok: prev.raw + k.raw, why: 'exponent' });
         const callLike = op(k, '(') && prev.t === 'name' && prev.to === k.from && a.t === 'name';
         const b = power();
-        a = node('mul', [a.s[0], b.s[1]], line, callLike ? { a, b, implicit: true, callLike: true } : { a, b, implicit: true });
+        a = node('mul', [a.s[0], b.s[1]], line, callLike ? { a, b, implicit: true, callLike: true } : { a, b, implicit: true, after: prev.t === 'num' ? 'num' : op(prev, ')') ? 'paren' : null });
         continue;
       }
       break;
@@ -126,5 +127,25 @@ export function parse(tokens, line = 0) {
   } catch (e) {
     if (e instanceof ParseError) e.consumed = p;
     throw e;
+  }
+}
+
+export function parse(tokens, line = 0) {
+  try {
+    return parseTokens(tokens, line);
+  } catch (e) {
+    if (!(e instanceof ParseError)) throw e;
+    let t = -1;
+    for (let k = tokens.length - 2; k > 0; k--) if (tokens[k].t === 'name' && tokens[k].text.toLowerCase() === 'to') { t = k; break; }
+    if (t < 0) throw e;
+    const rest = tokens.slice(t + 1);
+    if (rest[0].t !== 'name' || !rest.every(k => k.t === 'name' || k.t === 'num' || (k.t === 'op' && ['*', '/', '^'].includes(k.v)))) throw e;
+    let out;
+    try {
+      out = parseTokens(tokens.slice(0, t), line);
+    } catch {
+      throw e;
+    }
+    return { ...out, display: { unit: rest.map(k => (k.t === 'op' ? k.v : k.raw)).join(''), s: [rest[0].from, rest[rest.length - 1].to] } };
   }
 }

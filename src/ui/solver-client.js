@@ -1,6 +1,6 @@
 import { fromJSON } from '../engine/result.js';
 
-export const SLOW_MS = 300;
+export const SLOW_MS = 1000;
 export const READY_MS = 2000;
 export const FALLBACK_NOTE = 'N_WORKER_FALLBACK';
 export const FALLBACK_TEXT = 'Background solving is unavailable here, so long solves can pause typing.';

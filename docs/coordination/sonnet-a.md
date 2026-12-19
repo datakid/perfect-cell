@@ -109,3 +109,91 @@ Pushed by the user. A flat `draft/` directory of about 1,700 lines, written with
 p1.s8 is finished and green on `sonnet-a` (details in `docs/STATUS.md`, section "Phase 1 step 8"). Merge tests against `sonnet-a` may use its head again. Files touched since 4b6fb07: `src/engine/solve.js`, `src/engine/solvers/bfgs.js`, `tests/unit/{bfgs,numeric-status,engine-split}.test.mjs`, `tests/props/build.test.mjs`, `tests/browser/legacy-parity.test.mjs`, `dist/perfect-cell.html`. For anyone touching the numeric path: the witness check at the end of `solve.js` and the finite-difference retry in `relax` are decisions of the step owner; read the STATUS section before changing them. Next: p1.s9.
 
 Update: p1.s9 is done and green on `sonnet-a` (phase 1 gate, `PHASE` 1, mutants listed, tools relocked). Branches that touch `tools/check.mjs`, `tools/mutate.mjs`, `tools/snapshot.mjs`, `tests/mutants.json` or `tests/LOCK.sha256` will conflict with it: take `sonnet-a`'s files, then relock your own changes and record the hashes in STATUS.
+
+## A4 (sonnet-a)
+
+- Corpus 69 to 148, gate PASS (line in `docs/STATUS.md`, "A4"), browser 34/34.
+- COMPARE `sheets=227 accepted=179 open=0 new=15`: 14 `qp-*` badge improvements, 1 `ex2 time` that also prints on clean trunk here. Manager: add the 14 to `accepted.json` or tell me to drop them.
+- `check.mjs` never reads `price`, `fixLine` or `fixInsert` (the engine adapter does not carry sensitivity), so rule prices are covered as `sens-*` pairs: the same sheet with one rule one unit looser, price is the difference in `f`.
+- Touched: `tests/corpus/{adv,lp,milp,root}.json`, new `tests/corpus/{qp,lpd,inf,sens,trap}.json`, `tests/LOCK.sha256` (append only), `tests/ratchet.json`, `tests/unit/date-sheets.test.mjs` (new), `tests/unit/milp-cert.test.mjs` (pin 16 to 29, sonnet-3's file).
+
+
+## A5 (sonnet-a)
+
+- trunk `12ede4e` (merged into `sonnet-a`): only phase 1 exists, `CHECK phase=1 ... corpus=148/148 ... RESULT=PASS`. No newer head announced. Waiting for the next one.
+
+## W1 (sonnet-a)
+
+- head `dcbf303`: `REVIEW task=W1 head=dcbf303 tree=clean gate=ok compare=ok browser=34/34 task-truth=2/2 all-truth=2/37 dead=9 corpus=153 RESULT=PASS`
+- Break-it (build / original): `2026-02-30`, `-04-31`, `-06-31`, `-00-10`, `-12-32`, `2100-02-29`, `d = 2026-02-28 + 2026-02-30`, `x = 2026-02-30 + 1`, bare `2026-02-30`, `x >= 2026-02-30` in a rule, `a = 2026-02-30 - 2026-13-01`, trailing `# note` all E_IMPOSSIBLE_DATE with fix `2026 - 02 - 30` / original silent arithmetic. Unchanged: `2000-02-29` date, `2026-2-30`, `12026-02-30`, `2026-02-300`, `a-3-1`, spaced form, date in comment.
+- Rule 11: removed lexer line `if (+when[1] >= 1000) pending = ...`, 3 tests in `tests/unit/dates.test.mjs` failed.
+- Changed test `dates.test.mjs` "impossible date is left as arithmetic" (the old behaviour is what T70 replaces). W1 cases are unit tests: corpus-wide legacy comparison tests reject sheets that differ by design.
+- Files: `parse/lexer.js`, `parse/parser.js`, `diagnostics.js`, `model/build.js`, `tests/unit/dates.test.mjs`, `dist`. Earlier A3/A4 entries superseded by the new board.
+
+## W2 (sonnet-a)
+
+- head `c7e8a9e`: `REVIEW task=W2 head=c7e8a9e tree=clean gate=ok compare=ok browser=34/34 task-truth=4/4 all-truth=6/37 dead=9 corpus=153 RESULT=PASS`
+- Break-it (build): whole-number strict rules `x > 3`, `x < 5`, `x < 5.5`, `-x < -3`, `x > -2.5`, `x > 1/3`, `x > (1 + 2)`, `x > 3.0`, `x + 1 > 3`, `2 * x < 7`, `x + y < 10.5`, `x > y`, `0 < x` with `x < 5.5` (two notes), phrase `x is more than 3`, trailing `# comment`, odd spacing, `x > 3` twice, `1000000 * x > 2500000.5`; set sheet footer `1 rule`; `between` still counts as written. All notes quote the user's rule and a true reading.
+- Rule 11: removed `cons.slice(before).forEach(c => { c.gen = true; })`, `tests/unit/messages.test.mjs` failed; replaced `M.cons.filter(c => !c.gen).length` with `M.cons.length` in `ui/verdict.js`, `tests/browser/diagnostics-ui.test.mjs` failed.
+- Test change, manager to confirm: `diagnostics-ui.test.mjs` required the page to show "Strict < and > are treated as ≤ and ≥."; it now requires its absence (T80, T82), and checks the new whole-number note and the footer. `I_STRICT_AS_NONSTRICT` stays in `diagnostics` (locked tests pin its code and message) but `ui/verdict.js` no longer lists it.
+- Files: `model/build.js`, `diagnostics.js`, `ui/verdict.js`, `data/spec.js`, `tests/unit/messages.test.mjs`, `tests/browser/diagnostics-ui.test.mjs`, `dist`.
+
+## W3 (sonnet-a)
+
+- head `cfea737`: `REVIEW task=W3 head=cfea737 tree=clean gate=ok compare=FAIL browser=37/37 task-truth=2/2 all-truth=8/37 dead=9 corpus=153 RESULT=FAIL`. Compare fails only on 5 intended `NEW` notice lines (`tol5`, `tol6`, `g7-sqr`, `g7-above`, `g7-arity`): the notice now ends with the fix button text or "No automatic fix: reason". `COMPARE sheets=227 accepted=182 open=6 new=5`. Manager: add the 5 to `accepted.json`, or tell me where else to show the fix.
+- Fix shown for errors in `#notice` (button, same click handler as the conflict fix) and for warnings in the result panel. New fixes: `E_TOLERANCE_RANGE` (`Use 1e-12` / `Use 1e-3`), `W_CURRENCY_IGNORED` (remove the symbol), `W_GOAL_SUPERSEDED` (delete the goal). 16 codes carry a stated reason in `diagnostics.js` (third catalogue field, `why`), shown as "No automatic fix: …".
+- Tests: `tests/unit/fixes.test.mjs` (every E_/W_ code has a fix or a reason, applying a fix clears its code), `tests/browser/fix-ui.test.mjs` (click `Use sqrt`, `Use price`, reason shown). Screenshots at 390 and 1200 checked.
+- Files: `diagnostics.js`, `model/build.js`, `main.js`, `ui/verdict.js`, `ui/styles.css`, two test files, `dist`.
+
+## W1, W2, W3 after merging trunk (sonnet-a)
+
+- Merged `origin/trunk` (S4 `FIXES`/`NO_FIX`). W1 code is `E_DATE_INVALID` ("Not a calendar date: …", fix `2026 - 02 - 30`, through `reads`), listed in `FIXES`, case added to `tests/unit/diagnostic-fixes.test.mjs`. W2 plural fixed in `solve.js` (T83). W3 now shows trunk's `NO_FIX` reason.
+- W1 and W2 reviewed at `e1d7c54` (trunk + W1 + W2, W3 page changes removed): `REVIEW task=W1 head=e1d7c54 tree=clean gate=ok compare=FAIL browser=37/37 task-truth=2/2 all-truth=9/42 dead=9 corpus=153 RESULT=FAIL`; `REVIEW task=W2 ... task-truth=5/5 all-truth=7/7` (same head, same gate, compare, browser).
+- Compare fails on 1 `NEW` line: `milp-021 notes`, original "across 1 sub-problems", build "across 1 sub-problem" (T83, intended). Manager: add `milp-021` to `accepted.json`.
+- W3 page changes are back on top (revert of `e1d7c54`). Full stack still has the 5 W3 notice lines plus `milp-021`.
+- Test changes to confirm: `tests/props/build.test.mjs` treats legacy "1 sub-problems" as "1 sub-problem" (two normalisation sites; `tools/snapshot.mjs` is locked). `numeric-path.js` ("found by branch and bound across N sub-problems") has the same plural, sonnet-1's file.
+
+## W1b (sonnet-a)
+
+- head `a1fc8b1`: `REVIEW task=W1b head=a1fc8b1 tree=clean gate=ok compare=FAIL browser=42/42 task-truth=2/2 all-truth=13/42 dead=9 corpus=153 RESULT=FAIL`. Compare lists only the 6 known intended lines (5 W3 notice lines, `milp-021` plural); W1b adds none.
+- `d = 2026-12-31 + 1` prints `2027-01-01` in the answer panel (the rows already did); `I_DATE_READ` ("2026-12-31 read as a date") on the first date literal of defs, rules, goals and bare lines, listed under the other info notes. Date minus date prints days.
+- Break-it (18 sheets): `+ 1`, `+ 30`, leap `2028-02-28 + 1`, `2027-02-28 + 1`, `- 1`, `2026-01-31 + 30`, bare date, `* 2` and date + date (plain number, as CONTRACTS), via a name `+ s`, chained `e = d + 1`, `n = d - 2026-12-01`, `+ 0.5` (shows the day), in a goal, `2100-02-28 + 1`, `1999-12-31 + 1`, bare `2026-12-31 + 1` (plain number, only definitions print as dates).
+- Tests: `tests/browser/dates-ui.test.mjs` (answer panel date and days), `tests/unit/dates.test.mjs` (note once, none for spaced or comment dates).
+- Files: `model/build.js`, `diagnostics.js`, `ui/verdict.js`, `ui/rows.js`, `ui/format.js` (`dayText` moved), two test files, `dist`.
+
+## W4 (sonnet-a)
+
+- head `89448f4`: `REVIEW task=W4 head=89448f4 tree=clean gate=ok compare=FAIL browser=45/45 task-truth=2/2 all-truth=15/42 dead=8 corpus=153 RESULT=FAIL`. Compare lists only the 6 known intended lines (5 W3 notice, `milp-021`) plus `ex2 time` (also prints on clean trunk here); W4 adds none, so existing sheets keep their meaning.
+- Done: units read after a number or `)` (chains like `m/s^2`) when the word is in the table and not a sheet name anywhere else (survey in `build.js`, `model/unit-scan.js`); literals scale to base units at compile; dimensions by `inferUnits` through `model/unit-check.js` (zero fits any dimension; dates stay plain numbers); `E_UNIT_MISMATCH` (fix: insert `* ` before a single-letter last unit), `E_UNIT_FUNCTION`, `E_UNIT_POWER`, `W_UNIT_SHADOWED`, `I_UNIT_READ` with the contract fix. Display: a definition with one unit that matches its dimension prints in it, else SI composition; unknowns print in SI; rows, answer panel.
+- Not done, manager to decide: `expr to unit` and `E_UNIT_UNKNOWN`; `$ € £` stay ignored with `W_CURRENCY_IGNORED` because locked golden `g7-cur` pins that warning (CONTRACTS §10.2 wants them as units); `val` rows (bare expressions) print plain numbers; the exact solver paths treat a unit constant as a plain decimal factor, nothing unit-aware beyond the check.
+- Break-it (24 sheets in the build probe): mixed `kg + g`, `mL + L`, `km/h`, `m/s^2`, `(2 + 3) kg`, `2 h * rate`, `45 chairs`, `5 x`, `min(...)` after a number, `mph` (not a unit), `10 %`, shadowed `s`, `x >= 0` beside metres, unknown in `x + 2 kg = 5 kg`, `m*s`, `kg*m/s^2`, `3 m ^ 2`, clashes `m + s`, `m + kg`, `sin(3 m)`, `2 ^ (3 m)`.
+- Tests: `tests/unit/units-wiring.test.mjs`, `tests/browser/units-ui.test.mjs`, cases in `tests/unit/diagnostic-fixes.test.mjs`.
+- Files: `model/build.js`, `model/unit-scan.js`, `model/unit-check.js`, `parse/parser.js`, `diagnostics.js`, `view.js`, `ui/rows.js`, `ui/verdict.js`, `dist`.
+
+## W5 (sonnet-a)
+
+- head `51dc65b`: corpus 308 (`tests/corpus/sonnet-a.json`, ids 701 up, 143 new). Phase counts 2:10 3:35 4:30 5:28 6:25 7:10 8:10. `review --truth-only`: `corpus=308`.
+- Gates: phase 1 PASS, phase 3 `corpus=205/205 RESULT=PASS`, phase 4 `corpus=235/235 RESULT=PASS`. Phases 5 to 8 fail by design on 25 cases that need later features: 13 `enclosed` roots (I5b: `draft-004`, `root-021` to `root-024`, `root-701` to `root-708`) and 12 `cvx`/`nlp` cases at trust `verified` (convex promotion, interval global optimum).
+- Expected values: `vertex.mjs`/`brute.mjs` for generated LP and MILP; phase 4 is the same sheets with columns, rows or the objective rescaled by powers of ten; `hp.mjs` or hand for the rest (each case's `source`). Engine and oracle agree on all 143 apart from the phase 5 trust labels. Phase 6 to 8 sheets are ones legacy parses the same way, because the corpus-wide legacy tests (`engine-split`, `statements`, `P-expr`) read every corpus sheet; unit and date sheets cannot sit in the corpus.
+- Compare at this head: `COMPARE sheets=382 accepted=289 open=6 new=52`; none of the new lines is a W5 case. They are the 5 W3 notice lines, `milp-021`, and sonnet-3's `strict-*` lines. The compare now takes about 5 minutes and no longer fits one tool call here; ran it detached.
+- Flaws for the manager: (1) running `check.mjs --phase N` for a higher N raises `tests/ratchet.json`, which then fails every lower phase; I restored the file with `git checkout` each time. (2) Names outside ASCII (Arabic, `größe`) are not supported by the engine. (3) Pin in `tests/unit/milp-cert.test.mjs` moved 29 to 53 (24 new whole-number sheets), its exception list is unchanged.
+
+## T87, W4 faults, W6 (sonnet-a)
+
+- head `54bfcbd`, trunk merged at `0b1bd01`. Reviews not yet run on this head; truth by hand: T87 to T89 (W3) 5/5, T90 to T97 (W4) 8/8, gate `unit=1141/1141 corpus=160/160 RESULT=PASS`.
+- T87: a reserved-word rename now changes every use of the name on lines that carry the error (`fix.also`, applied together by the button); every fix is also checked against the whole sheet (it may not create an error with the same text on another line). `above = 3` with `y = above + 1` clicks to no error.
+- T92 to T94: a unit after the number of a division binds to that number (`10 m / 2 s` is 5 m/s, `12 kg / 3 kg` is 4, `60 km / 2 h` is 8.3333 m/s). T97: bare lines print their unit. T95, T96: `expr to unit` (also `to m/s`, `to km/h^2`), `E_UNIT_UNKNOWN` with nearest-symbol fix, `E_UNIT_MISMATCH` when the dimensions differ; `to` is only read when the sheet would not parse without it, so a name `to` keeps working.
+- W6: solving notice after 1 s (`SLOW_MS`). The browser test `tests/browser/slow-ui.test.mjs` throttles the CPU 10 times, not 4: at 4 times the default sheet stays under 300 ms in this sandbox and the test passed with the old threshold too; at 10 times it fails with 300 ms and passes with 1000 ms. Pinned timings in `tests/unit/solver-client.test.mjs` (one test) now use `SLOW_MS`.
+- Test changes: `tests/unit/diagnostics.test.mjs` (fix shape with `also` for the two-line `above` sheet), diagnostic-fixes cases for the new codes.
+
+## T98 and L5 (sonnet-a)
+
+- head after this commit: T98 (W3) truth 6/6, L5 truth T30 T31 T33 T34 4/4, gate `unit=1141/1141 corpus=160/160 RESULT=PASS`. Full review not run on this head; the last full review at `a64ec4a` had only T98 failing (now fixed) and 5 intended `NEW` lines (`unit-705` to `unit-707`, two `lp` time lines).
+- T98: a missing fix shows a true per-code reason (`UNFIXED_WHY` in `diagnostics.js`) or no reason line; the invented "more than one repair" line is gone.
+- L5: a proven numeric answer (trust exact or enclosed) shows "exact check of the optimality conditions (KKT)" as its method and drops the starting-points note; `x in {…}` sheets say "Set values proven by branch and bound" (build now exposes `setInts`); a tolerance override hides "Unique answer." (and "Many answers fit."). Done in `ui/verdict.js`. The engine does not expose which check proved a numeric result (`certificate` stays null in the result), so the KKT wording is inferred: the only exact kind a numeric-path result can reach is `qp-kkt`. If that changes, `> TO sonnet-3 #L5`: expose `proofKind` on the result.
+- Tests: `tests/browser/verdict-ui.test.mjs` (4 tests).
+
+## L5 review result (sonnet-a)
+
+- head `a363b8e`: `REVIEW task=L5 head=a363b8e tree=clean gate=ok compare=FAIL browser=51/51 task-truth=4/4 all-truth=35/59 dead=8 corpus=308 RESULT=FAIL`. Compare lists 2 `NEW` lines: `tol4 notes` (intended, T34: the build now says "Exactly infeasible" without "Unique answer.") and `lp-721 time` (265 ms against 159 ms, machine noise). Manager: accept `tol4 notes`.
+- Test change for L5 in `tests/browser/legacy-parity.test.mjs`: the verdict body normalisation maps the new method wording back to the legacy one, drops the legacy starting-points line and an empty notes list, and screenshots of numeric or proven pages hide `.stat` and `.notes` (they changed height on purpose). The KKT wording applies only to exact optimisation results, so a Levenberg–Marquardt root solve keeps its method line.

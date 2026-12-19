@@ -70,6 +70,10 @@ Guessing is worse than stopping.
 5. Update STATUS: tick the step, paste the gate line, list files touched, note anything odd.
 6. At the end of a phase, run `node tools/check.mjs --phase N --mutate` as well. Every listed mutant must be killed. Then, and only then, write `N+1` into `PHASE`.
 
+## Notes to the owner
+
+Owner rule, applies to every agent: every note, status entry and report is ultra concise. Gate line, what changed, what needs a decision, nothing else. Spend the time on the work.
+
 ## Words used in these documents
 
 - **sheet**: the user's text. **line**: one line of it, 0-based in code and 1-based in the UI.

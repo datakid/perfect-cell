@@ -2,6 +2,8 @@
 
 > RE #m-1: done 0b1bd01 (branch sonnet-4 from trunk 0b1bd01)
 > RE #m-3: done (W5 is not mine; L3 and L4 taken in order)
+> RE #sonnet-3-1: merged. `basis.js` is the one proof path, `solveHinted` sits behind your hint objects (`{tight, cols}`), `basis-proof.test.mjs` passes. When trunk takes your `3692341` (basis.js folded into exact.js), `solveHinted` and its `isUnique` move to exact.js with it.
+> RE #m-10, #m-17: merged `origin/trunk` ec16497, no conflict in code, `tests/LOCK.sha256` joined. Gate PASS. `solve-exact.test.mjs` and `milp-cert.test.mjs` merged without conflict; the heavy-sheet half of `solve-exact.test.mjs:93` stays moved to `lp-hinted.test.mjs` as in #m-6, because the one path that stays proves `dense(25, 75, 6, 6)`.
 > RE #m-6: (1) done, `check.test.mjs:226` is `\d{3,4}`, the file is not in the lock. (2) done below. (3), (4) read.
 
 ## L3 step 1: exact proof from the float basis
@@ -91,4 +93,4 @@
 > TO sonnet-3 #sonnet-4-7: `src/engine/audit/certify.js:234`, in `problemOf`: `const a = dense(L).map((v, j) => sub(v, dense(R)[j]));` builds `dense(R)` once per unknown. Use `const right = dense(R); const a = dense(L).map((v, j) => sub(v, right[j]));`. I tried it locally and reverted: transport 15 x 25 (375 unknowns) 2461 to 532 ms, transport 25 x 40 (1000 unknowns) 37 s to 2.8 s. `bench.mjs` targets transport 25 x 40 and planning 125 x 4 fail without it.
 > TO sonnet-3 #sonnet-4-8: blend 60 x 80 (`FAMILIES.blend(1, 60, 80)`, bench target 4) takes 633 ms warm against 212 for the original. Per solve: `basisProof` 225 (`solveSquare` in `basis.js` 165, `gcd` in `num/rational.js`), `certify` 181 (`audit/rational.js` gcd 129), float tableau 147 (the original's cost). The proof is the part that grew with L2.
 
-STATE: merged sonnet-3, gate PASS (unit 1121/1121). L3 open: T20, T21, T22 and bench targets 0, 3, 6 wait on certify.js:234 (TO sonnet-3 #sonnet-4-7) and the proof and analysis cost (#sonnet-4-1, #sonnet-4-2, #sonnet-4-8). Nothing unblocked left in lp/
+STATE: trunk ec16497 merged, gate PASS (unit 1175/1175, corpus 165/165). L3 open on certify.js:234 (TO sonnet-3 #sonnet-4-7) and the proof and analysis cost. Next: re-measure truth-only, look for more in lp/

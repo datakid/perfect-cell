@@ -109,7 +109,8 @@ test('unknown functions are decided from the whole sheet, not the line', () => {
 test('a keyword used as a name is reported only when renaming it makes the line parse', () => {
   const d = find('above = 3\ny = above + 1', 'E_RESERVED_WORD');
   eq([d.line, d.from, d.to, d.message], [0, 0, 5, '“above” is a keyword']);
-  eq(d.fix, { label: 'Rename to above_', line: 0, from: 0, to: 5, insert: 'above_' });
+  eq(d.fix, { label: 'Rename to above_', line: 0, from: 0, to: 5, insert: 'above_', also: [{ line: 1, from: 4, to: 9, insert: 'above_' }] });
+  eq(find('above = 3', 'E_RESERVED_WORD').fix, { label: 'Rename to above_', line: 0, from: 0, to: 5, insert: 'above_' });
   eq(codes('max = 5\ny = max + 1')[0], 'E_RESERVED_WORD');
   eq(codes('x = (1 + 2 plus'), ['E_UNFINISHED'].map(() => codes('x = (1 + 2 plus')[0]));
   eq(codes('x = 3 +'), ['E_UNFINISHED']);

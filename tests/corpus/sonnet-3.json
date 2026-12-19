@@ -139,5 +139,27 @@
     "expect": "infeasible",
     "trust": "exact",
     "source": "hand: every rule on a0 to a7 caps them far below 5000"
+  },
+  {
+    "id": "strictlat-102",
+    "phase": 1,
+    "family": "strictlat",
+    "sheet": "x is whole\nx / 2 > 1.5\nminimize x",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 4
+    },
+    "f": 4,
+    "source": "hand: x above 3, so 4 is the smallest whole number"
+  },
+  {
+    "id": "strictlat-104",
+    "phase": 1,
+    "family": "strictlat",
+    "sheet": "x is whole\nx > 2\nx < 3\nminimize x",
+    "expect": "infeasible",
+    "trust": "exact",
+    "source": "hand: no whole number lies strictly between 2 and 3"
   }
 ]
