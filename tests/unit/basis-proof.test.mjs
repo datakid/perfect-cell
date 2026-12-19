@@ -1,7 +1,6 @@
 import { test, eq, ok } from '../lib/t.mjs';
 import { build, solve } from '../../src/engine/index.js';
-import { exactProblem, solveExact, proveWhole } from '../../src/engine/solvers/lp/exact.js';
-import { solveSquare, verifyBasis, verifyRay, verifyFarkas } from '../../src/engine/solvers/lp/basis.js';
+import { exactProblem, solveExact, proveWhole, solveSquare, verifyBasis, verifyRay, verifyFarkas } from '../../src/engine/solvers/lp/exact.js';
 import { simplex, linear } from '../../src/engine/solvers/lp/tableau.js';
 import { Budget } from '../../src/engine/budget.js';
 import { Q } from '../../src/engine/num/rational.js';
