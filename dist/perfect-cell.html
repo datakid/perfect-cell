@@ -5504,6 +5504,14 @@ function quadraticProof(M, x) {
   }
 }
 
+function basisOf(problem, hint) {
+  const { n, rows } = problem;
+  const tight = new Set(hint.tight);
+  const head = [...hint.cols];
+  rows.forEach((_, i) => { if (!tight.has(i)) head.push(n + i); });
+  return { head, atUpper: Array(n + rows.length).fill(false) };
+}
+
 function basisProof(problem, hint, status) {
   const budget = new Budget(EXACT_WORK);
   const step = () => { if (budget.charge(1) === false) throw new RangeError('exact work'); };
@@ -5522,7 +5530,7 @@ function basisProof(problem, hint, status) {
   const found = verifyBasis(problem, hint, step);
   if (!found) return null;
   const f = problem.c.reduce((sum, v, j) => (Q.isZero(v) ? sum : Q.add(sum, Q.mul(v, found.x[j]))), Q.from(0));
-  const result = { status: 'optimal', x: found.x, y: found.y, f };
+  const result = { status: 'optimal', x: found.x, y: found.y, f, basis: basisOf(problem, hint) };
   return { problem, result, certificate: certificateOf(problem, result) };
 }
 
@@ -5552,10 +5560,13 @@ function exactProof(M, out, nodes, hint) {
   const limit = () => out.notes.push(note('N_EXACT_LIMIT', 'The exact check stopped at its work limit, so this answer is verified, not proven exact.'));
   const bits = () => out.notes.push(note('N_EXACT_BITS', 'Numbers grew too large for the exact check, so this answer is verified, not proven exact.'));
   try {
-    if (!M.ints.length && big) {
+    if (!M.ints.length) {
       const proved = hint ? basisProof(problem, hint, out.status === 'solved' ? 'optimal' : out.status) : null;
-      if (!proved) out.notes.push(note('N_EXACT_BASIS', 'The exact check could not confirm the basis of this sheet, so this answer is verified, not proven exact.'));
-      return proved;
+      if (proved) return proved;
+      if (big) {
+        out.notes.push(note('N_EXACT_BASIS', 'The exact check could not confirm the basis of this sheet, so this answer is verified, not proven exact.'));
+        return null;
+      }
     }
     if (M.ints.length) {
       const budget = new Budget(WHOLE_WORK), why = {};
