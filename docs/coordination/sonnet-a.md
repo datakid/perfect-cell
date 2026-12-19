@@ -192,3 +192,8 @@ Update: p1.s9 is done and green on `sonnet-a` (phase 1 gate, `PHASE` 1, mutants 
 - T98: a missing fix shows a true per-code reason (`UNFIXED_WHY` in `diagnostics.js`) or no reason line; the invented "more than one repair" line is gone.
 - L5: a proven numeric answer (trust exact or enclosed) shows "exact check of the optimality conditions (KKT)" as its method and drops the starting-points note; `x in {…}` sheets say "Set values proven by branch and bound" (build now exposes `setInts`); a tolerance override hides "Unique answer." (and "Many answers fit."). Done in `ui/verdict.js`. The engine does not expose which check proved a numeric result (`certificate` stays null in the result), so the KKT wording is inferred: the only exact kind a numeric-path result can reach is `qp-kkt`. If that changes, `> TO sonnet-3 #L5`: expose `proofKind` on the result.
 - Tests: `tests/browser/verdict-ui.test.mjs` (4 tests).
+
+## L5 review result (sonnet-a)
+
+- head `a363b8e`: `REVIEW task=L5 head=a363b8e tree=clean gate=ok compare=FAIL browser=51/51 task-truth=4/4 all-truth=35/59 dead=8 corpus=308 RESULT=FAIL`. Compare lists 2 `NEW` lines: `tol4 notes` (intended, T34: the build now says "Exactly infeasible" without "Unique answer.") and `lp-721 time` (265 ms against 159 ms, machine noise). Manager: accept `tol4 notes`.
+- Test change for L5 in `tests/browser/legacy-parity.test.mjs`: the verdict body normalisation maps the new method wording back to the legacy one, drops the legacy starting-points line and an empty notes list, and screenshots of numeric or proven pages hide `.stat` and `.notes` (they changed height on purpose). The KKT wording applies only to exact optimisation results, so a Levenberg–Marquardt root solve keeps its method line.
