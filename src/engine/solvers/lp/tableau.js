@@ -1,15 +1,26 @@
 import { rank } from '../../classify/classify.js';
 
-function probe(M) {
+function probe(M, forms) {
   const n = M.unk.length, H = 1024, pts = [3, 5, 8].map(k => M.unk.map((_, i) => ((i + 1) * k * 7919 % 997) / 9.97 - 50));
   const fs = M.cons.map(k => E => k.l(E) - k.r(E));
   if (M.obj) fs.push(E => M.obj.f(E));
+  const users = Array.from({ length: n }, () => []);
+  forms.forEach((sides, k) => {
+    const used = new Set();
+    for (const f of sides) for (const j of f.coef.keys()) used.add(j);
+    for (const j of used) users[j].push(k);
+  });
   const at = x => { const E = M.run(x); return fs.map(f => f(E)); };
-  const z = Array(n).fill(0), c = at(z), a = fs.map(() => []);
+  const z = Array(n).fill(0), c = at(z), a = fs.map(() => Array(n).fill(0));
   if (!c.every(isFinite)) return null;
   for (let j = 0; j < n; j++) {
-    z[j] = H; const u = at(z); z[j] = -H; const d = at(z); z[j] = 0;
-    for (let k = 0; k < fs.length; k++) { if (!isFinite(u[k]) || !isFinite(d[k])) return null; a[k].push((u[k] - d[k]) / (2 * H)); }
+    if (!users[j].length) continue;
+    z[j] = H; const up = M.run(z); z[j] = -H; const down = M.run(z); z[j] = 0;
+    for (const k of users[j]) {
+      const u = fs[k](up), d = fs[k](down);
+      if (!isFinite(u) || !isFinite(d)) return null;
+      a[k][j] = (u - d) / (2 * H);
+    }
   }
   for (const p of pts) {
     const v = at(p);
@@ -25,7 +36,7 @@ function probe(M) {
   return { A, ops, b, c: g };
 }
 
-function exact(M) {
+function exact(M, forms) {
   const n = M.unk.length;
   const dense = f => {
     const a = [];
@@ -33,14 +44,14 @@ function exact(M) {
     return a;
   };
   const A = [], ops = [], b = [];
-  for (const k of M.cons) {
-    const L = M.affine(k.la), R = M.affine(k.ra), l = dense(L), r = dense(R);
+  M.cons.forEach((k, i) => {
+    const [L, R] = forms[i], l = dense(L), r = dense(R);
     const a = l.map((v, j) => v - r[j]), s = Math.max(...a.map(Math.abs)) || 1;
     A.push(a.map(v => v / s)); ops.push(k.op); b.push(-(L.c0 - R.c0) / s);
-  }
+  });
   let c = Array(n).fill(0);
   if (M.obj) {
-    const a = dense(M.affine(M.obj.ast)), s = Math.max(...a.map(Math.abs)) || 1;
+    const a = dense(forms[M.cons.length][0]), s = Math.max(...a.map(Math.abs)) || 1;
     c = a.map(v => M.obj.sign * v / s);
   }
   return { A, ops, b, c };
@@ -48,12 +59,14 @@ function exact(M) {
 
 export function linear(M) {
   if (rank(M.classes.sheet) > rank('affine')) return null;
-  const p = probe(M);
-  const q = p && agrees(M, p.A, p.b, p.c) ? p : exact(M);
+  const forms = M.cons.map(k => [M.affine(k.la), M.affine(k.ra)]);
+  if (M.obj) forms.push([M.affine(M.obj.ast)]);
+  const p = probe(M, forms);
+  const q = p && agrees(M, forms, p.A, p.b, p.c) ? p : exact(M, forms);
   return [...q.A.flat(), ...q.b, ...q.c].every(Number.isFinite) ? q : null;
 }
 
-function agrees(M, A, b, c) {
+function agrees(M, forms, A, b, c) {
   const n = M.unk.length;
   const dense = f => {
     const a = [];
@@ -61,13 +74,13 @@ function agrees(M, A, b, c) {
     return a;
   };
   for (let i = 0; i < M.cons.length; i++) {
-    const L = M.affine(M.cons[i].la), R = M.affine(M.cons[i].ra), l = dense(L), r = dense(R);
+    const [L, R] = forms[i], l = dense(L), r = dense(R);
     const a = l.map((v, j) => v - r[j]), c0 = L.c0 - R.c0, s = Math.max(...a.map(Math.abs)) || 1;
     for (let j = 0; j < n; j++) if (!(Math.abs(A[i][j] - a[j] / s) <= 1e-9)) return false;
     if (!(Math.abs(b[i] + c0 / s) <= 1e-9 * (1 + Math.abs(c0 / s)))) return false;
   }
   if (M.obj) {
-    const q = dense(M.affine(M.obj.ast)), s = Math.max(...q.map(Math.abs)) || 1;
+    const q = dense(forms[M.cons.length][0]), s = Math.max(...q.map(Math.abs)) || 1;
     for (let j = 0; j < n; j++) if (!(Math.abs(c[j] - M.obj.sign * q[j] / s) <= 1e-9)) return false;
   }
   return true;
