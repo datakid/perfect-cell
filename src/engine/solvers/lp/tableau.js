@@ -2,22 +2,29 @@ import { rank } from '../../classify/classify.js';
 
 function probe(M) {
   const n = M.unk.length, H = 1024, pts = [3, 5, 8].map(k => M.unk.map((_, i) => ((i + 1) * k * 7919 % 997) / 9.97 - 50));
-  const form = F => {
+  const form = (F, sides) => {
     const z = Array(n).fill(0), c = F(z), a = [];
     if (!isFinite(c)) return null;
-    for (let j = 0; j < n; j++) { z[j] = H; const u = F(z); z[j] = -H; const d = F(z); z[j] = 0; if (!isFinite(u) || !isFinite(d)) return null; a.push((u - d) / (2 * H)); }
+    const used = new Set();
+    for (const side of sides) for (const j of M.affine(side).coef.keys()) used.add(j);
+    for (let j = 0; j < n; j++) {
+      if (!used.has(j)) { a.push(0); continue; }
+      z[j] = H; const u = F(z); z[j] = -H; const d = F(z); z[j] = 0;
+      if (!isFinite(u) || !isFinite(d)) return null;
+      a.push((u - d) / (2 * H));
+    }
     for (const p of pts) { let s = c, w = Math.abs(c); for (let j = 0; j < n; j++) { s += a[j] * p[j]; w += Math.abs(a[j] * p[j]); } if (!(Math.abs(F(p) - s) <= 1e-9 * (1 + w))) return null; }
     return { a, c };
   };
   const A = [], ops = [], b = [];
   for (const k of M.cons) {
-    const q = form(x => { const E = M.run(x); return k.l(E) - k.r(E); });
+    const q = form(x => { const E = M.run(x); return k.l(E) - k.r(E); }, [k.la, k.ra]);
     if (!q) return null;
     const s = Math.max(...q.a.map(Math.abs)) || 1;
     A.push(q.a.map(v => v / s)); ops.push(k.op); b.push(-q.c / s);
   }
   let c = Array(n).fill(0);
-  if (M.obj) { const q = form(x => M.obj.f(M.run(x))); if (!q) return null; const s = Math.max(...q.a.map(Math.abs)) || 1; c = q.a.map(v => M.obj.sign * v / s); }
+  if (M.obj) { const q = form(x => M.obj.f(M.run(x)), [M.obj.ast]); if (!q) return null; const s = Math.max(...q.a.map(Math.abs)) || 1; c = q.a.map(v => M.obj.sign * v / s); }
   return { A, ops, b, c };
 }
 
