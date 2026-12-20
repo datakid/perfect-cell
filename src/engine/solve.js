@@ -2,14 +2,15 @@ import { makeResult } from './result.js';
 import { certify } from './audit/certify.js';
 import { note } from './notes.js';
 import { EXP } from './constants.js';
-import { linear, simplex } from './solvers/lp/tableau.js';
+import { linear } from './solvers/lp/tableau.js';
+import { simplex } from './solvers/lp/core.js';
 import { milp } from './solvers/milp.js';
 import { meterWork, Budget } from './budget.js';
 import { exactProblem, exactQuadratic, solveExact, certificateOf, proveWhole, verifyOptimal } from './solvers/lp/exact.js';
 import { solveQP } from './solvers/qp.js';
 import { numericPath } from './solvers/numeric-path.js';
 import { settleStrict } from './solvers/strict.js';
-import { verifyBasis, verifyRay, verifyFarkas } from './solvers/lp/basis.js';
+import { verifyBasis, verifyRay, verifyFarkas, solveHinted } from './solvers/lp/basis.js';
 import { simplex as floatSimplex } from './solvers/lp/tableau.js';
 import { Q } from './num/rational.js';
 import { analyse } from './analysis/report.js';
@@ -97,7 +98,7 @@ function exactProof(M, out, nodes, hint) {
       return { problem, certificate };
     }
     const budget = new Budget(EXACT_WORK);
-    const result = solveExact(problem, budget);
+    const result = solveHinted(problem, budget, hint);
     if (result.reason === 'bits') bits();
     return { problem, result, certificate: certificateOf(problem, result) };
   } catch (e) {
