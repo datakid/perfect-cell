@@ -1,4 +1,17 @@
-import { Unsupported, ZERO, ONE, ratio, add, sub, mul, div, neg, sign, compare, parseDecimal, parseRational, fromDouble } from './rational.js';
+import { Unsupported, ZERO, ONE, ratio, add as qadd, sub as qsub, mul as qmul, div as qdiv, neg, sign, compare as qcompare, parseDecimal, parseRational, fromDouble } from './rational.js';
+
+let operations = 0;
+let calls = 0;
+const weigh = r => {
+  operations++;
+  if ((++calls & 15) === 0) operations += 16 * ((r.n.toString(16).length + r.d.toString(16).length) >> 2);
+  return r;
+};
+const add = (a, b) => weigh(qadd(a, b));
+const sub = (a, b) => weigh(qsub(a, b));
+const mul = (a, b) => weigh(qmul(a, b));
+const div = (a, b) => weigh(qdiv(a, b));
+const compare = (a, b) => (weigh(qsub(a, b)), qcompare(a, b));
 
 const MAX_POWER = 64;
 const dot = (u, v) => u.reduce((acc, x, j) => add(acc, mul(x, v[j])), ZERO);
@@ -276,6 +289,18 @@ export function provesGap(M, cert, maxBoxes = MAX_GAP_BOXES) {
     stack.push(right, left);
   }
   return true;
+}
+
+export function gapProbe(M, cert, boxes) {
+  calls = 0;
+  const began = operations;
+  try {
+    const complete = provesGap(M, cert, boxes);
+    return { complete, units: operations - began };
+  } catch (e) {
+    if (e instanceof Unsupported) return { complete: false, units: 0 };
+    throw e;
+  }
 }
 
 export function gapAgrees(M, x, cert, slack) {

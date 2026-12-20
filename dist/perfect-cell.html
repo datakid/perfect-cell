@@ -3214,7 +3214,20 @@ return { Unsupported, ZERO, ONE, ratio, add, sub, mul, div, neg, sign, abs, comp
 })();
 const __m_engine_audit_enclosure = (() => {
 'use strict';
-const { Unsupported, ZERO, ONE, ratio, add, sub, mul, div, neg, sign, compare, parseDecimal, parseRational, fromDouble } = __m_engine_audit_rational;
+const { Unsupported, ZERO, ONE, ratio, add: qadd, sub: qsub, mul: qmul, div: qdiv, neg, sign, compare: qcompare, parseDecimal, parseRational, fromDouble } = __m_engine_audit_rational;
+let operations = 0;
+let calls = 0;
+const weigh = r => {
+  operations++;
+  if ((++calls & 15) === 0) operations += 16 * ((r.n.toString(16).length + r.d.toString(16).length) >> 2);
+  return r;
+};
+const add = (a, b) => weigh(qadd(a, b));
+const sub = (a, b) => weigh(qsub(a, b));
+const mul = (a, b) => weigh(qmul(a, b));
+const div = (a, b) => weigh(qdiv(a, b));
+const compare = (a, b) => (weigh(qsub(a, b)), qcompare(a, b));
+
 const MAX_POWER = 64;
 const dot = (u, v) => u.reduce((acc, x, j) => add(acc, mul(x, v[j])), ZERO);
 
@@ -3493,6 +3506,18 @@ function provesGap(M, cert, maxBoxes = MAX_GAP_BOXES) {
   return true;
 }
 
+function gapProbe(M, cert, boxes) {
+  calls = 0;
+  const began = operations;
+  try {
+    const complete = provesGap(M, cert, boxes);
+    return { complete, units: operations - began };
+  } catch (e) {
+    if (e instanceof Unsupported) return { complete: false, units: 0 };
+    throw e;
+  }
+}
+
 function gapAgrees(M, x, cert, slack) {
   if (x.length !== M.unk.length) return false;
   const side = M.obj.sign > 0 ? ONE : neg(ONE);
@@ -3500,7 +3525,7 @@ function gapAgrees(M, x, cert, slack) {
   const room = mul(slack, add(ONE, sign(v) < 0 ? neg(v) : v));
   return compare(v, sub(boundOf(cert.lower), room)) >= 0 && compare(v, add(boundOf(cert.upper), room)) <= 0;
 }
-return { boxesOf, provesEnclosure, provesGap, gapAgrees };
+return { boxesOf, provesEnclosure, provesGap, gapProbe, gapAgrees };
 })();
 const __m_engine_audit_certify = (() => {
 'use strict';
@@ -6250,8 +6275,9 @@ function findGap(M, budget) {
   const box = problem.lo.map((l, j) => iv(l, problem.hi[j]));
   const first = candidate(box);
   if (!first || !Number.isFinite(first.upper)) return null;
+  let used = 0;
   const search = tolerance => {
-    let used = 0;
+    used = 0;
     return boundMinimum(box, { lowerBound, candidate, spend: units => used++ < MAX_REGIONS && budget.charge(units), tolerance });
   };
   const rough = search(ROUGH_GAP * (1 + Math.abs(first.upper)));
@@ -6264,6 +6290,7 @@ function findGap(M, budget) {
     x: out.best.x,
     inner: problem.inner,
     gap: out.gap,
+    regions: used,
     tolerance,
     settled: out.gap <= tolerance,
     certificate: { kind: 'gap', lower: out.bound, upper: out.best.upper, xUpper: out.best.x, box: { lo: problem.lo, hi: problem.hi } }
@@ -6285,12 +6312,18 @@ const { Budget } = __m_engine_budget;
 const { exactQuadratic, solveExact, certificateOf } = __m_engine_solvers_lp_exact;
 const { findRoots } = __m_engine_solvers_roots_sheet;
 const { findGap, refine } = __m_engine_solvers_gap_sheet;
+const { gapProbe } = __m_engine_audit_enclosure;
 const WORK = 3e7;
+const CHECK_WORK = 215000;
+const CHECK_PROBE = 32;
+const CHECK_NEED = 2;
 
 function gapProof(M, x) {
   if (M.classes.sheet === 'constant' || M.classes.sheet === 'affine') return null;
   const found = findGap(M, new Budget(WORK));
   if (!found || !found.settled) return null;
+  const probe = gapProbe(M, found.certificate, CHECK_PROBE);
+  if (!probe.complete && (probe.units / CHECK_PROBE) * CHECK_NEED * found.regions > CHECK_WORK) return null;
   const goal = z => M.obj.sign * M.obj.f(M.run(z));
   const worse = goal(x) > found.upper + found.tolerance;
   return { certificate: found.certificate, x: worse ? refine(M, found.x, found.inner) : x, adopted: worse, found };

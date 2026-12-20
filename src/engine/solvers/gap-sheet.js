@@ -46,8 +46,9 @@ export function findGap(M, budget) {
   const box = problem.lo.map((l, j) => iv(l, problem.hi[j]));
   const first = candidate(box);
   if (!first || !Number.isFinite(first.upper)) return null;
+  let used = 0;
   const search = tolerance => {
-    let used = 0;
+    used = 0;
     return boundMinimum(box, { lowerBound, candidate, spend: units => used++ < MAX_REGIONS && budget.charge(units), tolerance });
   };
   const rough = search(ROUGH_GAP * (1 + Math.abs(first.upper)));
@@ -60,6 +61,7 @@ export function findGap(M, budget) {
     x: out.best.x,
     inner: problem.inner,
     gap: out.gap,
+    regions: used,
     tolerance,
     settled: out.gap <= tolerance,
     certificate: { kind: 'gap', lower: out.bound, upper: out.best.upper, xUpper: out.best.x, box: { lo: problem.lo, hi: problem.hi } }

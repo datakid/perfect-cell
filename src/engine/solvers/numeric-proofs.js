@@ -3,13 +3,19 @@ import { Budget } from '../budget.js';
 import { exactQuadratic, solveExact, certificateOf } from './lp/exact.js';
 import { findRoots } from './roots-sheet.js';
 import { findGap, refine } from './gap-sheet.js';
+import { gapProbe } from '../audit/enclosure.js';
 
 const WORK = 3e7;
+const CHECK_WORK = 215000;
+const CHECK_PROBE = 32;
+const CHECK_NEED = 2;
 
 function gapProof(M, x) {
   if (M.classes.sheet === 'constant' || M.classes.sheet === 'affine') return null;
   const found = findGap(M, new Budget(WORK));
   if (!found || !found.settled) return null;
+  const probe = gapProbe(M, found.certificate, CHECK_PROBE);
+  if (!probe.complete && (probe.units / CHECK_PROBE) * CHECK_NEED * found.regions > CHECK_WORK) return null;
   const goal = z => M.obj.sign * M.obj.f(M.run(z));
   const worse = goal(x) > found.upper + found.tolerance;
   return { certificate: found.certificate, x: worse ? refine(M, found.x, found.inner) : x, adopted: worse, found };
