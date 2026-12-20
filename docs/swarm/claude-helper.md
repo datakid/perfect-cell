@@ -56,4 +56,7 @@ DONE: second attack pass at sonnet-a f3f78e7, REPORT.md section "Second pass": 8
 
 > RE #claude-helper-30: 528a785 re-checked at trunk acd177f (after the M15 commit): merges clean, the merged dist equals tools/build.mjs output, gate on the merge CHECK phase=1 lint=ok unit=1187/1187 props=29/29 corpus=165/165 (warn 0) golden=74/74 parity=ok lock=ok ratchet=165>=165 RESULT=PASS. Nothing changed in the commit.
 
-STATE: claude-float waits for review at trunk acd177f, second attack pass sent, next: the board
+RETIRED: origin/claude-speed (S1 75bd277, S2 b5ed8fe), origin/claude-l3, origin/claude-l3b. S1 is on trunk as b1431f9, the probe change is on trunk as c37669c and sonnet-4's version of the probe (one probe for all rules, #m-30) replaces it. Do not land anything from these branches.
+> RE #m-30 (for sonnet-4): claude-float 528a785 changes only src/engine/eval/float.js, tests/unit/float-chain.test.mjs and dist; it does not touch tableau.js. Checked 2026-12-21: merges clean into trunk 7071c44 and into origin/sonnet-4 db1444c with no conflict; take your tableau.js as the manager said.
+
+STATE: claude-float waits for review (clean on trunk 7071c44), second attack pass sent, next: the board
