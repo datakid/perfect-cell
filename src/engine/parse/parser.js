@@ -21,7 +21,7 @@ function parseTokens(tokens, line = 0) {
   const shown = k => (k.phrase ? k.raw : k.text);
   const fail = k => {
     if (!k) throw new ParseError('E_UNFINISHED', [end, end]);
-    if (op(k, ')')) throw new ParseError('E_EXTRA_PAREN', [k.from, k.to], { tok: ')' });
+    if (op(k, ')')) throw new ParseError('E_EXTRA_PAREN', [k.from, k.to], { tok: ')', empty: op(tokens[tokens.indexOf(k) - 1], '(') });
     if (k.t === 'op' && !KNOWN.has(k.v)) throw new ParseError('E_UNKNOWN_CHAR', [k.from, k.to], { c: k.v });
     throw new ParseError('E_UNEXPECTED_TOKEN', [k.from, k.to], { tok: shown(k) });
   };
