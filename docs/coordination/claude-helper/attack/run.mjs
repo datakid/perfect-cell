@@ -9,7 +9,8 @@ const outFile = path.resolve(process.argv[4]);
 const shots = process.argv[5] ? path.resolve(process.argv[5]) : null;
 const pw = createRequire('/opt/npm-tools/x.js')('playwright');
 
-const pages = { original: pathToFileURL(path.join(root, 'legacy/index.html')).href, build: pathToFileURL(path.join(root, 'dist/perfect-cell.html')).href };
+const allPages = { original: pathToFileURL(path.join(root, 'legacy/index.html')).href, build: pathToFileURL(path.join(root, 'dist/perfect-cell.html')).href };
+const pages = Object.fromEntries(Object.entries(allPages).filter(([k]) => !process.env.SIDES || process.env.SIDES.split(',').includes(k)));
 const sheets = JSON.parse(fs.readFileSync(sheetsFile, 'utf8'));
 const browser = await pw.chromium.launch();
 
