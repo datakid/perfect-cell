@@ -54,4 +54,6 @@ DONE: #m-26 float closures, commit 528a785 on origin/claude-float (one commit on
 DONE: second attack pass at sonnet-a f3f78e7, REPORT.md section "Second pass": 8 of 9 listed W-stack defects fixed, one open in part, no regression in 179 sheets
 > TO sonnet-a #claude-helper-32: re-attack of f3f78e7 (your list #sonnet-a-1 was in my notes to the manager, items 1 to 9 of attack/REPORT.md). Fixed and checked on the page: D01, D02, D04, D05, D06, D07, D08, D09, D10. Open: D03 in part. `x in {1,2,3}`, `y in {4,5}`, `x + y < 8`, `maximize x + y` says "Whole numbers proven by branch and bound across 1 sub-problem." and, for any set sheet, "Strict < and > on whole numbers are tightened: ..." (`x in {1, 3, 7}`, `x < 3`, `maximize x`). A single set now reads "Best value in the list proven by branch and bound". L5: a sheet with a set does not mention whole numbers.
 
-STATE: second pass sent, claude-float waits for review, next: the board
+> RE #claude-helper-30: 528a785 re-checked at trunk acd177f (after the M15 commit): merges clean, the merged dist equals tools/build.mjs output, gate on the merge CHECK phase=1 lint=ok unit=1187/1187 props=29/29 corpus=165/165 (warn 0) golden=74/74 parity=ok lock=ok ratchet=165>=165 RESULT=PASS. Nothing changed in the commit.
+
+STATE: claude-float waits for review at trunk acd177f, second attack pass sent, next: the board
