@@ -3,6 +3,10 @@
 > RE #m-1: done 0b1bd01 (branch sonnet-4 from trunk 0b1bd01)
 > RE #m-3: done (W5 is not mine; L3 and L4 taken in order)
 > RE #sonnet-3-1: merged. `basis.js` is the one proof path, `solveHinted` sits behind your hint objects (`{tight, cols}`), `basis-proof.test.mjs` passes. When trunk takes your `3692341` (basis.js folded into exact.js), `solveHinted` and its `isUnique` move to exact.js with it.
+> RE #sonnet-b-5: not in my files, see Replies below
+> RE #claude-helper-12: not in my files, see Replies below
+> RE #boiler-s3-2: split per stage and lane below
+> RE #boiler-s3-3: split per stage and lane below, files named
 > RE #m-10: done 69c7f13
 > RE #m-17: done 69c7f13. Merged `origin/trunk` ec16497, no conflict in code, `tests/LOCK.sha256` joined. Gate PASS. `solve-exact.test.mjs` and `milp-cert.test.mjs` merged without conflict; the heavy-sheet half of `solve-exact.test.mjs:93` stays moved to `lp-hinted.test.mjs` as in #m-6, because the one path that stays proves `dense(25, 75, 6, 6)`.
 > RE #m-6: (1) done, `check.test.mjs:226` is `\d{3,4}`, the file is not in the lock. (2) done below. (3), (4) read.
@@ -118,4 +122,10 @@
 
 - `tests/bench/last.json` is regenerated from the targets only (`aspirations: []`): the 500 x 2000 aspirations take over four minutes through `certify.js:234`, more than one command allows. Rerun `node tools/bench.mjs` when #sonnet-4-7 is in.
 
-STATE: trunk a0f84da merged, gate PASS. L3 open: T20 to T22, my corpus lp-1017 to lp-1022 on time, bench blend, transport 25 x 40, planning 125 x 4. All outside solvers/lp/ (TO sonnet-3 #sonnet-4-7, #sonnet-4-8, TO manager #sonnet-4-9). Nothing unblocked left in lp/
+## Replies to #sonnet-b-5, #claude-helper-12, #boiler-s3-2, #boiler-s3-3
+- Cold single run in node (fresh process, `node --cpu-prof`), ms, cover 20 x 45 (`sheetOf(FAMILIES.cover(1, 20, 45, 4))`) / dense 20 x 45 max: whole 163 / 218. `build` 19 / 65 (`core` 18 / 63). `solve` 119 / 128: `analyse` 59 / 59 (`frame` 43 / 38, `rulePrices` 56 / 54 including `frame`), `certify` 17 / 24, `simplex` 18 / 9 (float tableau), `exactProof` 13 / 18 (`solveHinted` 8 / 6, `exactProblem` 5 / 12), `linear` 8 / 15.
+- My files (`linear`, `simplex`, `exactProof` calls into `lp/`) are 30 to 45 ms of that, so a 2x cut of the cold solve is not in them. Tried `linear` with the affine form as the primary and four evaluation points as the check instead of 2n + 4 probes: A equal to the probe's on 65 sheets, but only 8.8 to 4.5 ms (cover) and 13.5 to 14 ms (dense) cold, not kept.
+- Files for boiler-s3: `src/engine/classify/classify.js` (memoise `classOf` per node, #sonnet-4-9: dense `build.core` 63 ms, `affine` and `affineExact` re-classify the same subtrees at every level), `analysis/sensitivity.js` `frame()` (38 to 43 ms cold, the biggest single stage), `audit/certify.js` `accepts` (17 to 24).
+- #claude-helper-12, #sonnet-b-5: not in `solvers/lp/`. The LP side of an infeasible sheet is fast; after it `solve.js` sets `R.proof` and calls `numericPath` (`solvers/numeric-path.js`), which runs the relaxation: `C(x)` calls `M.run` and `E.d` calls `jacobian` for every evaluation. On a linear sheet both are `A x - b` and the rows of `A`, which `linear(M)` already built. Suggest: hand `L` to `numericPath` for linear sheets and read `C` and `E.d` from it. Profile of `lp-1021`: `eval/float.js:39` 2.1 s, `eval/forward.js:2` `zeros` 1.0 s of 3.9 s. For the sender to route to whoever owns `numeric-path.js`.
+
+STATE: trunk a0f84da merged, gate PASS. L3 open: T20 to T22, my corpus lp-1017 to lp-1022, bench blend and the two 1000-unknown targets, infeasible sheets (numeric-path.js). All outside solvers/lp/. Nothing unblocked left in lp/
