@@ -3,7 +3,8 @@
 > RE #m-1: done 0b1bd01 (branch sonnet-4 from trunk 0b1bd01)
 > RE #m-3: done (W5 is not mine; L3 and L4 taken in order)
 > RE #sonnet-3-1: merged. `basis.js` is the one proof path, `solveHinted` sits behind your hint objects (`{tight, cols}`), `basis-proof.test.mjs` passes. When trunk takes your `3692341` (basis.js folded into exact.js), `solveHinted` and its `isUnique` move to exact.js with it.
-> RE #m-10, #m-17: merged `origin/trunk` ec16497, no conflict in code, `tests/LOCK.sha256` joined. Gate PASS. `solve-exact.test.mjs` and `milp-cert.test.mjs` merged without conflict; the heavy-sheet half of `solve-exact.test.mjs:93` stays moved to `lp-hinted.test.mjs` as in #m-6, because the one path that stays proves `dense(25, 75, 6, 6)`.
+> RE #m-10: done 69c7f13
+> RE #m-17: done 69c7f13. Merged `origin/trunk` ec16497, no conflict in code, `tests/LOCK.sha256` joined. Gate PASS. `solve-exact.test.mjs` and `milp-cert.test.mjs` merged without conflict; the heavy-sheet half of `solve-exact.test.mjs:93` stays moved to `lp-hinted.test.mjs` as in #m-6, because the one path that stays proves `dense(25, 75, 6, 6)`.
 > RE #m-6: (1) done, `check.test.mjs:226` is `\d{3,4}`, the file is not in the lock. (2) done below. (3), (4) read.
 
 ## L3 step 1: exact proof from the float basis
@@ -100,4 +101,11 @@
 - Tried a Dantzig entering rule with a Bland fallback in `solveExact` for the sensitivity probes: pivots 112 to 100 (cover 20 x 45), 79 to 142 (15 x 45 min), time 17 to 60 ms and 32 to 179 ms. Not kept, `exact.js` is unchanged.
 - sonnet-3 did #sonnet-4-2 (`bitLength`, 45ff1b3). #sonnet-4-1 as first worded was wrong, see its correction above.
 
-STATE: gate PASS at 69c7f13 plus the bench change. L3 open: T20, T21, T22 (analysis, certify.js:234, proof cost; all TO sonnet-3). Nothing unblocked left in lp/
+## Trunk a0f84da merged (slopes from the basis)
+- Gate PASS: unit 1181/1181, props 29/29, corpus 165/165, golden 74/74.
+- Cover 20 x 45 warm: 118 to 65 ms. Dense 20 x 45 max in node 115 to 146 ms, per solve now: analyse 49 (frame 33, invert 25), build 38, certify 24, `linear` 15, `exactProof` 14.
+- `review --task L3 --truth-only`: T20 original 199, build 423; T21 234 / 516; T22 594 / 790; T23 passes.
+- Bench targets unchanged: blend 60 x 80 521 (allowed 290), transport 25 x 40 37 s and planning 125 x 4 56 s (limit 6 s), the rest met. The two 1000-unknown sheets and blend wait on `certify.js:234` (#sonnet-4-7) and the proof cost (#sonnet-4-8).
+- Not tried, too large for the gain: Dixon lifting for the exact solve in `basis.js` (blend proof 225 to about 50 ms, total still above the allowed 290).
+
+STATE: trunk a0f84da merged, gate PASS. L3 open: T20, T21, T22 and bench blend, transport 25 x 40, planning wait on certify.js:234 and the proof and build cost (all TO sonnet-3). Nothing unblocked left in lp/
