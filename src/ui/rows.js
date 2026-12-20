@@ -1,11 +1,10 @@
 import { esc } from './dom.js';
-import { fmt } from './format.js';
+import { fmt, dayText } from './format.js';
 
 const OPS = { '=': '=', '<': '≤', '>': '≥' };
 
 const val = (v, c) => '<span class="' + c + '" data-c="' + v + '">' + fmt(v) + '</span>';
 
-const dayText = days => (Math.abs(days) < 2.9e6 ? new Date(Math.floor(days) * 86400000).toISOString().slice(0, 10) : fmt(days));
 
 const quiet = text => '<span class="m" style="margin:0">' + text + '</span>';
 
@@ -21,9 +20,10 @@ function unknownHtml(view) {
 function cell(view) {
   switch (view.k) {
     case 'def':
+      if (view.unit) return val(view.shown, 'v') + ' <span class="u">' + esc(view.unit) + '</span>';
       return view.date ? '<span class="v" data-c="' + view.value + '">' + dayText(view.value) + '</span>' : val(view.value, 'v');
     case 'val':
-      return val(view.value, 'v');
+      return view.unit ? val(view.shown, 'v') + ' <span class="u">' + esc(view.unit) + '</span>' : val(view.value, 'v');
     case 'table':
       return quiet('table · ' + view.names.join(', ') + ' · ' + view.rows + (view.rows === 1 ? ' row' : ' rows'));
     case 'list':

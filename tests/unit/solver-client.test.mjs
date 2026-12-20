@@ -192,9 +192,9 @@ test('client: progress is forwarded only after the slow signal, and not for an o
 test('client: a new solve cancels the slow timer of the old one', () => {
   const h = harness();
   h.client.solve(PRICE);
-  h.advance(200);
+  h.advance(SLOW_MS - 100);
   h.client.solve(PRICE);
-  h.advance(150);
+  h.advance(SLOW_MS - 150);
   eq(h.log.slow, []);
   h.advance(150);
   eq(h.log.slow.length, 1);

@@ -233,6 +233,22 @@ Seeded operator mutants, each run against the relevant tests and then the full u
 
 `qp.js` (30 mutants): 4 survived, all equivalent (a zero product added, a tolerance edge, a diagonal that is zero in that branch, a bounded sub-LP that cannot be anything but optimal). `krawczyk.js` (31 mutants): 6 survived the subset, 4 equivalent (K011 the order of disjoint boxes, K017 one more pass after convergence, K027 a group of size 1, K029 an infinite box that cannot be proven either way). `tests/unit/roots-hardening.test.mjs` kills K006 (a centre exactly on either end of the box is valid) and K021 (the merged report of unresolved boxes: group bounds, order, never a dropped box); listed, phase 5. `tests/mutants.json` 149 mutants, relocked: `332a8ec7afdf0dac82a2b3883e5e53fe6ae7948c07d93921b9ff5f65adfc6ac1` to `77ab354f6d49a6304fadbd8053167ab52f600d5d1d2c87fc515323eba4645aaf`.
 
+## A3: mutation coverage, parse/lists.js (new language code)
+
+50 seeded mutants of `src/engine/parse/lists.js`, 20 survived the full suite. `tests/unit/lists-hardening.test.mjs` kills L013 (a set of one value), L015 (a hundred values allowed, a hundred and one refused), L018 (a range of ten thousand allowed, one more refused), L033 (a header and one row make a table); listed, phase 6. **Not separated and not yet shown equivalent** (owner of the language work: either pin each with a sheet or show it cannot change a result): L158 L006, L7 L007, L187 L019, L318 L021, L190 L022, L142 L023, L189 L025, L82 L028, L155 L029, L302 L034, L343 L039, L163 L043, L177 L047, L275 L048, L209 L049, L323 L050. Among them L049 (`hasRelation` counts any operator, not only a relation), L019 and L028 (a name followed by a bracket is taken for an aggregate call), L021 and L050 (statement bookkeeping loops), L039 and L048 (the `ask` statements wrap their guess). `tests/mutants.json` 153 mutants, relocked: `77ab354f6d49a6304fadbd8053167ab52f600d5d1d2c87fc515323eba4645aaf` to `3e7d3fcb93f926b61c9db15fdf46dfb356091510d9022609eb9ed9c66fb90672`.
+
+## A3: mutation coverage, parse/conditions.js
+
+18 seeded mutants, 7 survived the full suite. `tests/unit/conditions-hardening.test.mjs` kills D005 (a condition in the first branch keeps its own `else`), D008, D011 and D016 (brackets and commas inside a branch belong to the branch); listed, phase 6. Equivalent and not listed: D003 and D007 (index 0 cannot hold `else` or `then` after `if`), D017 (one more pass over a missing token reads nothing). `tests/mutants.json` 157 mutants, relocked: `3e7d3fcb93f926b61c9db15fdf46dfb356091510d9022609eb9ed9c66fb90672` to `695dab8c5e4835ee6a304a234f2d5d5671750cda2d1c98d55072cf4cad53ea37`.
+
+## A4: corpus growth
+
+Corpus 69 to 148 (+79 active, +4 for phase 5). New families `qp` 14, `lpd` 5, `inf` 11, `sens` 6, `trap` 4; `lp` +10, `milp` +12, `root` +17 (bounded roots, loan sheets, 4 phase 5 enclosure cases `root-021` to `root-024`), `adv` +4. Expected values come from `tests/reference/vertex.mjs` and `brute.mjs` (generated sheets), `hp.mjs`, or hand derivation in `source`; the oracle agrees on every sheet except where it has no conflict lines or misreads `minimize (`. Date sheets cannot sit in the corpus (the legacy-comparison tests read every corpus sheet and legacy has no dates), so they are in `tests/unit/date-sheets.test.mjs`. The pin in `tests/unit/milp-cert.test.mjs` moved from 16 to 29 whole-number exact sheets; its list of named exceptions is unchanged.
+
+`CHECK phase=1 lint=ok unit=1073/1073 props=29/29 corpus=148/148 (warn 0) golden=74/74 parity=ok lock=ok ratchet=148>=148 RESULT=PASS`
+
+Browser 34/34. Comparison on this head: `COMPARE sheets=227 accepted=179 open=0 new=15`. The 14 `qp-*` lines are badge improvements (baseline `unproven`, build `proven exact`, KKT certificate) on sheets the board has not seen; `ex2 time` (170 to 278 ms) also prints on a clean `origin/trunk` checkout here (167 to 290 ms), so it is this machine.
+
 ## Needs human
 
 1. Resolved: the user confirmed, in the notes of `sonnet-1`, that `plan/BUILD-PLAN.md` does not exist and no more files are coming. The step order derived from `PLAN.md` section 4, `CONTRACTS.md` and `TESTS.md` stands. Decisions that `PLAN.md` lists under "Must decide" are made by the builder who owns that item and written in that builder's notes file.
