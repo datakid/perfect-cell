@@ -79,7 +79,7 @@ export function numericPath(M, R, fin) {
     return { ...sols[0], ok: true, alts, tried: R.runs - r0, agree: sols.filter(q => Math.abs(q.f - sols[0].f) <= 1e-6 * (1 + Math.abs(sols[0].f))).length };
   };
   const inf = v => Array(n).fill(v);
-  const root = relax(inf(-Infinity), inf(Infinity), M.obj ? (n <= 2 ? 8 : 5) : (n <= 3 ? 20 : 10), M.g0, 3);
+  const root = relax(inf(-Infinity), inf(Infinity), M.obj ? (n <= 2 ? 8 : 5) : (n <= 3 ? 20 : 10), M.g0, R.proof ? 0 : 3);
   if (R.proof && !M.ints.length && root.ok) { R.proof = null; R.legacy = null; }
   let res = root;
   if (M.ints.length && root.ok && !root.drift && !R.proof) {
