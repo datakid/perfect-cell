@@ -116,4 +116,6 @@
 
 > TO manager #sonnet-4-9: two things outside `solvers/lp/`. (1) `src/engine/classify/classify.js`: memoise `classOf` per node (`ctx.nodeClass ??= new WeakMap()`, wrap the existing switch as `classOfNode`). 15 to 25 percent of the solve on 40 to 50 unknowns, tests pass. (2) The infeasible linear sheet `lp-1021` (`tests/corpus/sonnet-4.json`) is 2.5 times slower than the original in `numericPath` / `relax`: `bfgs` gradient through `eval/forward.js` allocates (`zeros` 1.0 s) and `eval/float.js:39` is 2.1 s. Whoever owns `solvers/numeric-path.js`, `auglag.js`, `bfgs.js` and `eval/forward.js` needs the profile above.
 
+- `tests/bench/last.json` is regenerated from the targets only (`aspirations: []`): the 500 x 2000 aspirations take over four minutes through `certify.js:234`, more than one command allows. Rerun `node tools/bench.mjs` when #sonnet-4-7 is in.
+
 STATE: trunk a0f84da merged, gate PASS. L3 open: T20 to T22, my corpus lp-1017 to lp-1022 on time, bench blend, transport 25 x 40, planning 125 x 4. All outside solvers/lp/ (TO sonnet-3 #sonnet-4-7, #sonnet-4-8, TO manager #sonnet-4-9). Nothing unblocked left in lp/

@@ -21,17 +21,17 @@
       "status": "optimal",
       "trust": "exact",
       "objective": 70.91501931379223,
-      "ms": 203,
+      "ms": 105,
       "runs": [
-        261,
-        203,
-        123
+        116,
+        105,
+        61
       ],
-      "originalMs": 25,
-      "allowedMs": 125,
+      "originalMs": 26,
+      "allowedMs": 126,
       "agreesWithOriginal": true,
       "limit": 400,
-      "met": false
+      "met": true
     },
     {
       "family": "transport",
@@ -43,16 +43,16 @@
       "n": 48,
       "m": 14,
       "status": "optimal",
-      "trust": "verified",
+      "trust": "exact",
       "objective": 446,
-      "ms": 25,
+      "ms": 39,
       "runs": [
-        50,
-        18,
-        25
+        33,
+        45,
+        39
       ],
-      "originalMs": 31,
-      "allowedMs": 131,
+      "originalMs": 21,
+      "allowedMs": 121,
       "agreesWithOriginal": true,
       "limit": 150,
       "met": true
@@ -67,16 +67,16 @@
       "n": 30,
       "m": 60,
       "status": "optimal",
-      "trust": "verified",
+      "trust": "exact",
       "objective": 0,
-      "ms": 42,
+      "ms": 148,
       "runs": [
-        42,
-        32,
-        49
+        187,
+        148,
+        142
       ],
-      "originalMs": 101,
-      "allowedMs": 201,
+      "originalMs": 88,
+      "allowedMs": 188,
       "agreesWithOriginal": true,
       "limit": 200,
       "met": true
@@ -91,19 +91,19 @@
       "n": 60,
       "m": 80,
       "status": "optimal",
-      "trust": "verified",
-      "objective": -507.3558727456433,
-      "ms": 100,
+      "trust": "exact",
+      "objective": -507.3558727456449,
+      "ms": 520,
       "runs": [
-        106,
-        100,
-        91
+        616,
+        506,
+        520
       ],
-      "originalMs": 213,
-      "allowedMs": 313,
+      "originalMs": 215,
+      "allowedMs": 315,
       "agreesWithOriginal": true,
       "limit": 400,
-      "met": true
+      "met": false
     },
     {
       "family": "cover",
@@ -116,16 +116,16 @@
       "n": 100,
       "m": 300,
       "status": "optimal",
-      "trust": "verified",
+      "trust": "exact",
       "objective": 517.6257692176417,
-      "ms": 137,
+      "ms": 513,
       "runs": [
-        185,
-        108,
-        137
+        556,
+        513,
+        500
       ],
-      "originalMs": 1218,
-      "allowedMs": 1523,
+      "originalMs": 1185,
+      "allowedMs": 1481,
       "agreesWithOriginal": true,
       "limit": 2500,
       "met": true
@@ -141,16 +141,16 @@
       "n": 100,
       "m": 400,
       "status": "optimal",
-      "trust": "verified",
+      "trust": "exact",
       "objective": -594.4604345863896,
-      "ms": 250,
+      "ms": 1828,
       "runs": [
-        311,
-        228,
-        250
+        1874,
+        1828,
+        1778
       ],
-      "originalMs": 5104,
-      "allowedMs": 6380,
+      "originalMs": 4894,
+      "allowedMs": 6117,
       "agreesWithOriginal": true,
       "limit": 6000,
       "met": true
@@ -165,19 +165,17 @@
       "n": 1000,
       "m": 65,
       "status": "optimal",
-      "trust": "verified",
+      "trust": "exact",
       "objective": 744,
-      "ms": 1578,
+      "ms": 36601,
       "runs": [
-        1666,
-        1562,
-        1578
+        36601
       ],
       "originalMs": null,
       "allowedMs": null,
       "agreesWithOriginal": null,
       "limit": 6000,
-      "met": true
+      "met": false
     },
     {
       "family": "planning",
@@ -189,68 +187,19 @@
       "n": 1000,
       "m": 625,
       "status": "optimal",
-      "trust": "verified",
+      "trust": "exact",
       "objective": 13344,
-      "ms": 1995,
+      "ms": 55857,
       "runs": [
-        1964,
-        1995,
-        2028
+        55857
       ],
       "originalMs": null,
       "allowedMs": null,
       "agreesWithOriginal": null,
       "limit": 6000,
-      "met": true
-    }
-  ],
-  "aspirations": [
-    {
-      "family": "cover",
-      "args": [
-        1,
-        500,
-        2000,
-        4
-      ],
-      "n": 500,
-      "m": 2000,
-      "status": "optimal",
-      "trust": "verified",
-      "objective": 2801.122557825251,
-      "ms": 6443,
-      "runs": [
-        6443
-      ],
-      "originalMs": null,
-      "allowedMs": null,
-      "agreesWithOriginal": null,
-      "limit": 200,
-      "met": false
-    },
-    {
-      "family": "randomSparse",
-      "args": [
-        1,
-        500,
-        2000,
-        6
-      ],
-      "n": 500,
-      "m": 2000,
-      "status": "optimal",
-      "trust": "verified",
-      "objective": -568.5780137771903,
-      "ms": 12251,
-      "runs": [
-        12251
-      ],
-      "originalMs": null,
-      "allowedMs": null,
-      "agreesWithOriginal": null,
-      "limit": 200,
       "met": false
     }
   ],
+  "aspirations": [],
   "ok": false
 }
