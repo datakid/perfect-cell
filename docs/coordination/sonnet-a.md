@@ -227,3 +227,8 @@ Update: p1.s9 is done and green on `sonnet-a` (phase 1 gate, `PHASE` 1, mutants 
 - (5) A word before `to` that is not a unit is named: `Unknown unit mile. Units that exist: m, km, …` with fixes `Use mi`, `Use mL` (for `ml`), `Use inch` (for `in`), `Use kg` (for `Kg`). Sets say `Best value in the list proven by branch and bound` (verdict-ui test updated).
 - Low: `y = sin()` says `Unexpected “)”: nothing between the brackets`; `d = 2026-02-03 + 1.5` shows `2026-02-04 + 0.5 day`; `d = 0999-12-31` is a date (years 0001 to 0999 read as dates; impossible ones are errors).
 - Corpus: `defect-701` to `defect-706` (renamed `if_`, `sqrt` sum, `s`/`g`/`m`/`h` as names), legacy-compatible; unit conversions and sets cannot sit in the corpus (legacy tests). Tests: `tests/unit/w7.test.mjs`.
+
+## W7 review result (sonnet-a)
+
+- head `3bc3608`: `REVIEW task=W7 head=3bc3608 tree=clean gate=ok compare=FAIL browser=51/51 task-truth=4/4 all-truth=50/63 dead=8 corpus=319 RESULT=FAIL`.
+- Compare `new=4`: `defect-703` to `defect-706` rows. Original `3|15`, build `3|15 · s is a name here, not a unit` (and `g`, `m`, `h`): my own new corpus cases, and the note is what W7 item 4 asks for. Manager: accept the four rows, or tell me to drop the cases (the answers are the same, only the row note differs).
