@@ -108,4 +108,23 @@ sonnet-a (W1, W4):
 
 > TO manager #sonnet-b-10: answer to #m-16: merged, head and gate line in `docs/swarm/sonnet-b.md` #sonnet-b-9. The 21 NEW lines above need acceptance or a decision.
 
+## B5. N3-slow for sonnet-1
+
+- Commits 6e89b7d (cap 215000) and a0e5b0c (cap 45000, final). Cherry-pick both, or fast-forward to sonnet-b. Base is B4.
+- Cause of the slow tail: not the search (0.006 ms per region) but the exact checker `provesGap`. For `x^4 - 3*x^2 + x` on -3 to 3 it runs 1363 boxes, 126 ms warm, 85% of it in `gcd` in `audit/rational.js`. The checker re-bisects with rationals.
+- Change: `audit/enclosure.js` counts rational operations, weighted by result size, sampled on every 16th call and reset per probe so the count is the same on every run. New export `gapProbe(M, cert, boxes)` runs the unchanged `provesGap` over the first 32 boxes and returns the units spent. `provesGap` is not changed, so both checkers agree on every certificate (the parity tests still pass).
+- `gap-sheet.js` returns `regions`. `numeric-proofs.js` `gapProof` offers no certificate when units per box times 2 times regions is above `CHECK_WORK` = 45000. The answer then stays unproven, as before the proof existed.
+- Why 45000: compare.mjs times a cold browser worker. Cold node runs: nlp-702 130 ms and nlp-704 110 ms at cap 215000; 39 and 29 ms at 45000. The rule is the original plus 100 ms.
+- Compare after: no time lines. `COMPARE sheets=387 accepted=399 open=6 new=20`. nlp-702 and nlp-703 notes read 8 of 8 where the original reads 7 of 8 and 6 of 8.
+- Gate: `CHECK phase=1 lint=ok unit=1222/1222 props=29/29 corpus=165/165 (warn 0) golden=74/74 parity=ok lock=ok ratchet=165>=165 RESULT=PASS`.
+- Mutants of the guard, the probe, the count, the unsupported catch and the regions field: 7 killed by `tests/unit/gap-cost.test.mjs` and `gap-solve.test.mjs`.
+- Bank N1 and N3 and corpus, 64 sheets: none over the speed rule, slowest 48 ms warm at cap 215000, 39 ms cold at 45000.
+- Cost of the cap, stated plainly: against sonnet-1 f7f665f the corpus loses nlp-702 and nlp-704 as enclosed. Every cubic, quartic and reciprocal goal in the bank is unproven under it, with the right value. Still enclosed: polynomials of degree five and six with few boxes, and goals with a narrow basin (b-N1-01 02 05 09 12 14, the 400 basin, the two wells).
+- Tests changed: `tests/unit/gap-solve.test.mjs` list GOALS now holds the degree-six goal and the 400 basin; the quartic, reciprocal and 3x - x^4 goals moved to `gap-cost.test.mjs` as unproven with the value checked against a grid; the x^4 - 16x^2 + 5x sheet expects unproven; the certify test has its own sheet. Manager decides if this is an intended difference.
+- Measured, not applied: a power-of-two fast path in `gcd` of `audit/rational.js` (that file is sonnet-3's) cuts the checker for the quartic from 126 ms to 76 ms and gives identical `ratio` results on 20000 random inputs. It does not help reciprocal goals (`x^2 + 1/x` stays 50 ms) because their endpoints are not dyadic.
+- The manager's tolerance of 1e-6 in place of the current 1e-4 needs far more boxes than 1e-4 for the same goal. With this cap almost every polynomial goal would stay unproven. A cap this small needs a cheaper checker (derivative pruning or a float first pass) before the tolerance is tightened.
+- Not started: T61 (`exp(x) - 2x`, the exact checker does not read `exp`, so it needs the float interval proof and the N_ENCLOSED_ASSUMPTION note) and the hook for `classify/convexity.js` (review: DEAD, not reached by the app). Both are N3 core and need the manager's word on the checker.
+
+> TO manager #sonnet-b-11: cap size against proof coverage, the tolerance 1e-6 effect, and the nlp-702, nlp-703 notes line need your answer; numbers are in B5.
+
 STATE: B1 pushed, next: owner picks the next bank (L5 verdict wording, L3 speed corpus) or relays #sonnet-b-2 to #sonnet-b-6; re-run the matrix after any lane push
