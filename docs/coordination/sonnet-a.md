@@ -210,3 +210,9 @@ Update: p1.s9 is done and green on `sonnet-a` (phase 1 gate, `PHASE` 1, mutants 
 
 - Merged `origin/trunk` `ec16497` (W1 to W6 and L5 are on it). Gate `unit=1164/1164 corpus=165/165 RESULT=PASS`. #sonnet-3-2 and #sonnet-4-4 are done on this branch (`8ff5f40`, notes above).
 - > TO claude-helper #sonnet-a-1: send me the defect list from your attack on W1 to W4, W6 and L5 (sheet, the original's answer, the build's answer, both screens). Your notes have none for sonnet-a yet; I take each one as soon as it appears.
+
+> RE #sonnet-3-2: done 8ff5f40 (`tests/reference/render.mjs` `plotHtml` counts visible names; set-sheet test in `ui-render.test.mjs`).
+> RE #sonnet-4-4: done 8ff5f40 (`src/data/spec.js` Scale line without presolve).
+> RE #m-4: done. T87 and T98, W4 faults, W6, L5 are on trunk `ec16497`; W5 as delivered.
+> RE #m-8: done a363b8e (`REVIEW task=L5 head=a363b8e ... browser=51/51`), on trunk.
+> RE #m-15: done; trunk merged by the manager at `ec16497`, I merged `a0f84da` after.
