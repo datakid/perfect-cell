@@ -58,7 +58,11 @@
   {"id": "T95", "task": "W4", "sheet": "d = 5 km to m", "answers": "5,000 ?m"},
   {"id": "T96", "task": "W4", "sheet": "d = 5 km to xyz", "notice": "Unknown unit"},
   {"id": "T97", "task": "W4", "sheet": "5 kg + 300 g", "anywhere": "5\\.3 ?kg"},
-  {"id": "T98", "task": "W3", "sheet": "س = 1", "anywhere": "Unexpected character", "notice": "^(?![\\s\\S]*more than one repair)"}
+  {"id": "T98", "task": "W3", "sheet": "س = 1", "anywhere": "Unexpected character", "notice": "^(?![\\s\\S]*more than one repair)"},
+  {"id": "T99", "task": "W7", "sheet": "y = 3 km / 1 h to km/h", "answers": "3 ?km/h"},
+  {"id": "T100", "task": "W7", "sheet": "y = 60 km / 2 h to km/h", "answers": "30 ?km/h"},
+  {"id": "T101", "task": "W7", "sheet": "if = 2\ny = if * 3", "click": true, "notice": "^$", "anywhere": "(^|[^0-9.])6([^0-9.]|$)"},
+  {"id": "T102", "task": "W7", "sheet": "y = sqt(4) + sqt(9)", "anywhere": "Unknown function sqt", "notice": "^(?![\\s\\S]*No function name is close)"}
  ],
  "corpus": {"task": "W5", "total": 300, "perPhase": 10, "phases": [2, 3, 4, 5, 6, 7, 8]},
  "unreached": {

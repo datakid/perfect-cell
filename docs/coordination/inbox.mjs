@@ -16,6 +16,7 @@ const show = spec => {
 };
 
 const sources = branches.map(b => [b, show('origin/' + b + ':docs/coordination/' + b + '.md')]);
+for (const h of helpers) for (const f of ['docs/swarm/' + h + '.md', 'docs/coordination/' + h + '.md']) sources.push([h, show('origin/' + h + ':' + f)]);
 sources.push(['manager', show('origin/manager:docs/coordination/manager-msgs.md')]);
 
 const asks = [];
