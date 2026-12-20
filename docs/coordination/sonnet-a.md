@@ -216,3 +216,14 @@ Update: p1.s9 is done and green on `sonnet-a` (phase 1 gate, `PHASE` 1, mutants 
 > RE #m-4: done. T87 and T98, W4 faults, W6, L5 are on trunk `ec16497`; W5 as delivered.
 > RE #m-8: done a363b8e (`REVIEW task=L5 head=a363b8e ... browser=51/51`), on trunk.
 > RE #m-15: done; trunk merged by the manager at `ec16497`, I merged `a0f84da` after.
+
+## W7 (sonnet-a)
+
+- head after this commit (trunk `a0f84da` merged): truth T99 to T102 4/4, all-truth 50/50, gate `unit=1175/1175 corpus=171/171 RESULT=PASS`; browser `fix-ui`, `units-ui`, `verdict-ui` pass. Full review not run yet.
+- (1) `to` after a division: the display unit was dropped by the divisor binding; `y = 3 km / 1 h to km/h` shows 3 km/h, `60 km / 2 h to km/h` 30 km/h, bracketed form too; another dimension says `Cannot combine m/s and kg`.
+- (2) `if` is a reserved name word: `if = 2` / `y = if * 3` says `“if” is a keyword`, `Rename to if_` renames both lines, the sheet shows 6. Real `if a > b then … else …` still parses.
+- (3) A misspelt function is renamed on every line it appears (`fix.also`), so `sqt(4) + sqt(9)` offers `Use sqrt`; `reads` now applies all edits of a fix. A reason is shown only when true (`No function name is close` only for `qqqqqq`).
+- (4) `s`, `g`, `m`, `h`, `kg` as sheet names all give `… is a name here, not a unit` on the current build (checked on the page too); test pins all five.
+- (5) A word before `to` that is not a unit is named: `Unknown unit mile. Units that exist: m, km, …` with fixes `Use mi`, `Use mL` (for `ml`), `Use inch` (for `in`), `Use kg` (for `Kg`). Sets say `Best value in the list proven by branch and bound` (verdict-ui test updated).
+- Low: `y = sin()` says `Unexpected “)”: nothing between the brackets`; `d = 2026-02-03 + 1.5` shows `2026-02-04 + 0.5 day`; `d = 0999-12-31` is a date (years 0001 to 0999 read as dates; impossible ones are errors).
+- Corpus: `defect-701` to `defect-706` (renamed `if_`, `sqrt` sum, `s`/`g`/`m`/`h` as names), legacy-compatible; unit conversions and sets cannot sit in the corpus (legacy tests). Tests: `tests/unit/w7.test.mjs`.
