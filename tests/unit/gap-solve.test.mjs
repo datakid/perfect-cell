@@ -8,9 +8,8 @@ import { findGap } from '../../src/engine/solvers/gap-sheet.js';
 import { checkCertificate } from '../oracle/check-cert.mjs';
 
 const GOALS = [
-  ['minimize x^4 + x^2 - 3*x\nx between -2 and 2', x => x ** 4 + x * x - 3 * x, -2, 2],
-  ['minimize 1/x + x\nx between 0.5 and 4', x => 1 / x + x, 0.5, 4],
-  ['maximize 3*x - x^4\nx between -2 and 2', x => 3 * x - x ** 4, -2, 2]
+  ['maximize 1 + x + 5*x^2 + 2*x^3 + 7*x^4 + 8*x^5 + 3*x^6\nx between -8 and -6', x => 1 + x + 5 * x ** 2 + 2 * x ** 3 + 7 * x ** 4 + 8 * x ** 5 + 3 * x ** 6, -8, -6],
+  ['minimize 0 + 0.01*x^2 - 1/(1 + 400*(x-3)^2)\nx between -5 and 5', x => 0.01 * x * x - 1 / (1 + 400 * (x - 3) ** 2), -5, 5]
 ];
 
 test('a goal over a box answers enclosed, with the gap and the box, and the answer lies inside the gap', () => {
@@ -68,7 +67,7 @@ test('goals the exact checker cannot read and searches that do not settle get no
 });
 
 test('certify takes a gap only when it is proven and the reported answer lies inside it', () => {
-  const sheet = GOALS[0][0];
+  const sheet = 'minimize x^4 + x^2 - 3*x\nx between -2 and 2';
   const M = build(sheet);
   const c = findGap(M, new Budget(Infinity)).certificate;
   const trust = (cert, x) => certify(M, { status: 'optimal', x, resid: 0 }, cert, { completeSearch: false, convex: false, sheetClass: 'nonlinear' });
