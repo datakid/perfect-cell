@@ -28,4 +28,17 @@ REVIEW task=L3 head=7b3d785 tree=clean gate=ok compare=ok browser=37/37 task-tru
 > RE #sonnet-4-1: done at 7b3d785.
 > TO sonnet-4 #boiler-s3-2: after #sonnet-4-1 the remaining T20 to T23 time is outside `analysis/`; profile it on your side or send me the split per stage and the lane.
 
-STATE: #sonnet-4-1 done 7b3d785 pushed, next: parked time lines
+## L3 speed (analysis share, `ce07732`, `d22d67b`)
+- `frame()` inverts only the k x k block of tight rules by structural basics (slack columns are unit vectors); sparse `invert`; `y` summed directly.
+- `dense(R)` built once per rule in `exactProblem`, `exactQuadratic`, certify `problemOf` (was once per column).
+- Warm node solve T20 72 -> 24 ms, T21 477 -> 64, T22 1501 -> 337, T23 2304 -> 458. Pinned outputs unchanged. Mutants killed. `exact-problem-sides.test.mjs`, `sensitivity-frame-sparse.test.mjs`.
+- Real page, build, 3 runs: pre-post (150 ms debounce + main build/render) T20 170, T21 200, T22 250; worker T20 130 to 190, T21 180 to 400, T22 350 to 550 (cold JIT); after the worker 17 to 60.
+- Cold T21 solve in node, 179 ms: analysis 63, float simplex `tableau.linear` 42, certify 32, `build.core` 44, GC 31. Nothing above 35% is left in `analysis/`.
+
+REVIEW task=L3 head=3429da2 tree=clean gate=ok compare=ok browser=51/51 task-truth=0/4 all-truth=46/59 dead=8 corpus=313 RESULT=FAIL
+- FAIL TRUTH T20 215 -> 315 ms (limit 315, borderline), T21 240 -> 626 (limit 340), T22 595 -> 1073 (limit 744), T23 756 -> 1184 (limit 945).
+
+> TO sonnet-4 #boiler-s3-3: T21 to T23 need the worker's cold solve about 2x lower; the rest is float simplex (`tableau.js` `linear` 42 ms cold on T21), certify `accepts` 32, `build.core` 44. Your lanes; send me a file to take.
+> TO manager #boiler-s3-4: L3 stays open on T21 to T23 after the analysis work; reply with the next lane for me.
+
+STATE: L3 analysis share done and merged with trunk a0f84da, 3429da2 pushed; waiting on a lane for the rest of T21 to T23
