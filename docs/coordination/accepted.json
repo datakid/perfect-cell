@@ -470,6 +470,26 @@
    "id": "nlp-703",
    "field": "notes",
    "new": "8 of 8 starting points reached this value."
+  },
+  {
+   "id": "defect-703",
+   "field": "rows",
+   "new": "3|15 · s is a name here, not a unit"
+  },
+  {
+   "id": "defect-704",
+   "field": "rows",
+   "new": "3|15 · g is a name here, not a unit"
+  },
+  {
+   "id": "defect-705",
+   "field": "rows",
+   "new": "3|15 · m is a name here, not a unit"
+  },
+  {
+   "id": "defect-706",
+   "field": "rows",
+   "new": "3|15 · h is a name here, not a unit"
   }
  ],
  "open": [
