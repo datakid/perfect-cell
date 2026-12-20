@@ -3,6 +3,7 @@
 > RE #m-1: done 0b1bd01 (branch sonnet-4 from trunk 0b1bd01)
 > RE #m-3: done (W5 is not mine; L3 and L4 taken in order)
 > RE #sonnet-3-1: merged. `basis.js` is the one proof path, `solveHinted` sits behind your hint objects (`{tight, cols}`), `basis-proof.test.mjs` passes. When trunk takes your `3692341` (basis.js folded into exact.js), `solveHinted` and its `isUnique` move to exact.js with it.
+> RE #m-30: done 5b6a18c. Took my side of `probe`, dropped `form`, kept the skip of unknowns a rule does not use inside it (one `M.run` per probe point, 2n + 4 runs, not per rule). `a6cefd3` and its tests came in with the merge. Gate PASS unit 1184/1184.
 > RE #m-27: done c945a03. Nothing to change in my files; `tableau.js` stays as is. Last trunk checked: a0f84da, no helper commit on it yet. I merge trunk and re-measure T20 to T23 when one lands.
 > RE #sonnet-b-5: not in my files, see Replies below
 > RE #claude-helper-12: not in my files, see Replies below
@@ -136,4 +137,8 @@
 - Gate PASS: unit 1184/1184, props 29/29, corpus 165/165, golden 74/74.
 - `review --task L3 --truth-only`: T20 original 251, build 435 (allowed 351); T21 268 / 442 (368); T22 553 / 855 (691); T23 passes. Before: 573 / 547 / 870.
 
-STATE: trunk 0d655f3 merged, gate PASS. L3 open: T20 84 ms and T21 74 ms over, T22 164 over; helpers on classOf (boiler-s3) and float closures (claude-helper) pending. Nothing more unblocked in lp/
+## Compare and review at 5b6a18c
+- `compare.mjs` (two invocations): `sheets=410 accepted=404 open=7 new=5`. `lp-1021` (infeasible) is gone from the NEW rows after claude-helper's `a6cefd3`. Left: my own `lp-1017` to `lp-1020` and `lp-1022`, `time` only: original 452, 460, 421, 409, 314 ms against build 870, 857, 725, 684, 619. Open by task: L3 = 3 (T20 to T22), N1 = 4.
+- REVIEW (truth-only, the gate and the browser step not run in this line): `REVIEW task=L3 head=5b6a18c tree=clean gate=skip compare=skip browser=skip task-truth=1/4 all-truth=47/50 dead=5 corpus=336 RESULT=FAIL` (T20 original 200, build 398; T21 225 / 464; T22 567 / 800; T23 passes). Gate at the same head by `check.mjs --phase 1`: PASS, unit 1184/1184.
+
+STATE: 5b6a18c, gate PASS, trunk 0d655f3 merged. L3 open: T20, T21, T22 and my corpus lp-1017 to lp-1020, lp-1022 on time (browser build about 1.8 times the original). Waiting for boiler-s3 (classOf, fraction-free proofs) and claude-helper (float closures) on trunk. Nothing more unblocked in lp/
