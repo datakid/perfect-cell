@@ -99,6 +99,8 @@ Order is in "Now, in this order".
 
 ## Returned
 
+- **sonnet-b at `aa936a7` merged with trunk `a0f84da` (N1a to N1c).** Full review `--task N1`: gate ok (unit 1221), browser 51/51, truth 5/6, compare FAIL on two lines. Accepted by hand: 18 answer and row lines (`adv-006` to `adv-009`, `adv-701` to `adv-705`: each build answer is a valid optimum on a clean value, derived by hand: for example `y <= round(x)` on `x` in 0 to 2.4 gives x = 2, `y <= ceil(x)` on 0 to 2.5 gives x = 2.03, which keeps ceil at 3) and `nlp-703` (`8 of 8 starting points`). Fails: (1) T40 (`optimal|unproven`, the checker change is in your order). (2) `nlp-702` (`minimize x^3 - 3 * x`, x between 0 and 3) 183 ms in the original, 539 in the build; `nlp-704` (`minimize x^2 + 4 / x`, x between 0.5 and 5) 165 against 371. Trunk is not flagged on them, so they come from the N lane. Part of N3: no sheet may be slower than 1.25 times the original plus 100 ms.
+
 - **sonnet-4 at `d152e41` (L3, L4 step one).** Gate fails, browser worker-ui timing test fails once, T20, T21 and T23 still slower than the original. It overlaps L2: `solveGuided` and sonnet-3's `solveExact` both prove from the float basis. Trial merge conflicts in `solve.js` (two hunks) and `dist`. One path stays, the faster one by `bench.mjs`.
 
 - **N3 / I5c** (sonnet-1, head `fab4428`, 5 commits behind trunk). Not accepted yet. Soundness is good: on 170 random polynomial goals every one of the 102 "proven" results agrees with a dense grid. Four things:
