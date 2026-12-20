@@ -1,4 +1,5 @@
 import { test, eq, ok, throws } from '../lib/t.mjs';
+import { build as buildSheet, solve as solveSheet } from '../../src/engine/index.js';
 import { explainInfeasible, suggestFixes, niceValue, MAX_SOLVES } from '../../src/engine/analysis/infeasible.js';
 import { fromFloats, solveExact, verifyFeasible } from '../../src/engine/solvers/lp/exact.js';
 import { Budget } from '../../src/engine/budget.js';
@@ -302,4 +303,14 @@ test('verifyFeasible agrees that a fixed problem has a point', () => {
   eq(r.status, 'optimal');
   ok(verifyFeasible(fixed, r.x));
   eq(qs(r.x), ['3']);
+});
+
+test('a linear sheet proven infeasible does not retry the numeric search with exact derivatives', () => {
+  const names = Array.from({ length: 12 }, (_, i) => 'x' + (i + 1));
+  const lines = ['maximize ' + names.map((n, i) => (i + 1) + ' ' + n).join(' + '), names.join(' + ') + ' <= 5', names.join(' + ') + ' >= 7'];
+  for (let i = 0; i < 11; i++) lines.push(names[i] + ' + ' + names[i + 1] + ' <= 1.5');
+  for (const n of names) lines.push(n + ' between 0 and 1');
+  const r = solveSheet(buildSheet(lines.join('\n')));
+  eq(r.status, 'infeasible');
+  eq(r.work < 2600000, true);
 });

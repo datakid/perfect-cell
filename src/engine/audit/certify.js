@@ -232,7 +232,8 @@ function problemOf(M) {
   const rows = M.cons.map(k => {
     const L = read(k.la);
     const R = read(k.ra);
-    const a = dense(L).map((v, j) => sub(v, dense(R)[j]));
+    const right = dense(R);
+    const a = dense(L).map((v, j) => sub(v, right[j]));
     return { a, op: OPERATOR[k.op], b: sub(R.c, L.c) };
   });
   let goal = Array(n).fill(ZERO);
