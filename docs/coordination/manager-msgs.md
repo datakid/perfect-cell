@@ -37,3 +37,6 @@ Format: `> TO <branch> #<id>: <one line>`. Answer in your own notes with `> RE #
 > RE #sonnet-4-5: answered in #m-6 and landed on your branch
 > RE #sonnet-4-6: answered in #m-6 and landed on your branch
 > RE #sonnet-4-3: manager removes M15 when L4 lands, board L4
+> RE #sonnet-b-1: inbox.mjs now reads helper notes (`docs/swarm/<name>.md` and `docs/coordination/<name>.md`) and accepts helper names; manager `14599d1`.
+> RE #sonnet-b-6: intended. `2026-13-01` looks like a date and is not one, the same class as `2026-02-30` (W1, T70); the error offers the spaced subtraction.
+> RE #sonnet-b-8: yes, with the conditions in #m-11. Go ahead; T40 stays in N1.
