@@ -96,3 +96,14 @@ test('each kind of line view paints its own cell', () => {
   eq(row({ k: 'con', cons: [{ l: 1, r: 1, op: '=', ok: true, tight: false }, { l: 4, r: 3, op: '>', ok: false, tight: false }, { l: 3, r: 3, op: '<', ok: true, tight: true }] }, 0, M), '<span class="ok">✓ 1 = 1</span> <span class="bad">✗ 4 ≥ 3</span> <span class="ok">✓ 3 ≤ 3</span><span class="t">tight</span>');
   eq(row({ k: 'none' }, 0, M), '');
 });
+
+test('a set sheet paints the plot of its visible name, never its hidden selector', () => {
+  const M = build('x in {1, 3, 7, 12}\nmaximize x\nx <= 10');
+  const R = solve(M);
+  for (let pv = 0; pv < Math.max(M.unk.length, 1); pv++) {
+    const before = old.plotHtml(M, R, pv);
+    const after = plotHtml(plotData(M, R, pv), M);
+    eq(after, before, 'set sheet / ' + pv);
+    ok(!/x\$/.test(after), 'hidden name shown');
+  }
+});

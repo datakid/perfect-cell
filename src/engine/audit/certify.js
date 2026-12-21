@@ -1,5 +1,15 @@
 import { Unsupported, ZERO, ONE, ratio, add, sub, mul, div, neg, sign, abs, compare, parseDecimal, parseRational, fromDouble } from './rational.js';
-import { provesEnclosure, provesGap, gapAgrees, boxesOf } from './enclosure.js';
+import { provesEnclosure, boxesOf } from './enclosure.js';
+import { provesEnclosureFloat, provesGapFloat, gapAgreesFloat } from './floatproof.js';
+
+function provesBoxes(M, cert) {
+  try {
+    return provesEnclosure(M, cert);
+  } catch (e) {
+    if (!(e instanceof Unsupported)) throw e;
+    return provesEnclosureFloat(M, cert);
+  }
+}
 
 const BLANK = new Set(['empty', 'calc', 'false', 'ask', 'free']);
 const EXACT_KINDS = new Set(['lp-optimal', 'lp-feasible', 'lp-infeasible', 'lp-unbounded', 'milp', 'qp-kkt']);
@@ -431,7 +441,7 @@ function agrees(M, R, cert) {
       return compare(v, sub(l, slack)) >= 0 && compare(v, add(h, slack)) <= 0;
     }));
   }
-  if (cert.kind === 'gap') return (Array.isArray(R.x) || R.x instanceof Float64Array) && gapAgrees(M, R.x, cert, AGREE);
+  if (cert.kind === 'gap') return gapAgreesFloat(M, R.x, cert, Number(AGREE.n) / Number(AGREE.d));
   if (cert.kind === 'milp' && (R.status === 'infeasible') !== (cert.x === null)) return false;
   if (cert.kind === 'lp-infeasible' || R.status === 'infeasible') return true;
   if (!Array.isArray(R.x) && !(R.x instanceof Float64Array)) return false;
@@ -445,7 +455,7 @@ function agrees(M, R, cert) {
 function accepts(certificate, M, R) {
   if (!certificate || !(KINDS_OF[R.status] ?? []).includes(certificate.kind)) return false;
   try {
-    const proof = certificate.kind === 'enclosure' ? provesEnclosure(M, certificate) : certificate.kind === 'gap' ? provesGap(M, certificate) : proves(problemOf(M), certificate);
+    const proof = certificate.kind === 'enclosure' ? provesBoxes(M, certificate) : certificate.kind === 'gap' ? provesGapFloat(M, certificate) : proves(problemOf(M), certificate);
     return proof && agrees(M, R, certificate);
   } catch (e) {
     if (e instanceof Unsupported || e instanceof SyntaxError || e instanceof RangeError) return false;

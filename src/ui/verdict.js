@@ -47,7 +47,7 @@ function honest(M, S, notes) {
   if (PROVEN.has(S.trust)) out = out.filter(t => t.code !== 'N_STARTS_AGREE');
   if (out.some(t => t.code === 'N_TOL_OVERRIDES_EXACT')) out = out.filter(t => t.code !== 'N_UNIQUE' && t.code !== 'N_MANY');
   const fromSets = M.setInts && M.setInts.length && M.ints.every(s => M.setInts.includes(s));
-  if (fromSets) out = out.map(t => (t.code === 'N_WHOLE_PROVEN' ? { ...t, text: t.text.replace('Whole numbers proven', 'Set values proven') } : t.code === 'N_WHOLE_CUT' ? { ...t, text: t.text.replace('A better whole-number answer', 'A better set value') } : t));
+  if (fromSets) out = out.map(t => (t.code === 'N_WHOLE_PROVEN' ? { ...t, text: t.text.replace('Whole numbers proven', 'Best value in the list proven') } : t.code === 'N_WHOLE_CUT' ? { ...t, text: t.text.replace('A better whole-number answer', 'A better value in the list') } : t));
   return out;
 }
 

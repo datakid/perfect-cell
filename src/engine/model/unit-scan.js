@@ -40,7 +40,7 @@ function decimalText(factor) {
 export function applyUnits(n, accepted) {
   if (n.t === 'mul' && n.implicit && n.after === 'num' && n.a.t === 'div' && n.a.b.t === 'num' && !n.a.b.date && accepted.has(unitKey(baseName(n.b)))) {
     const num = applyUnits(n.a.b, accepted);
-    return { ...n.a, a: applyUnits(n.a.a, accepted), b: { t: 'mul', s: [n.a.b.s[0], n.b.s[1]], line: n.line, implicit: true, after: 'num', a: num, b: applyUnits(n.b, accepted) } };
+    return { ...n.a, ...(n.display ? { display: n.display } : {}), a: applyUnits(n.a.a, accepted), b: { t: 'mul', s: [n.a.b.s[0], n.b.s[1]], line: n.line, implicit: true, after: 'num', a: num, b: applyUnits(n.b, accepted) } };
   }
   if (n.t === 'name') return accepted.has(unitKey(n)) ? unitConstant(n) : n;
   if (n.t === 'call') return { ...n, args: n.args.map(a => applyUnits(a, accepted)) };

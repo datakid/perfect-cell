@@ -1,5 +1,5 @@
 import { Q } from '../../num/rational.js';
-import { verifyOptimal, verifyUnbounded, verifyInfeasible, BIT_CAP } from './exact.js';
+import { verifyOptimal, verifyUnbounded, verifyInfeasible, solveExact, slackBounds, BIT_CAP } from './exact.js';
 
 const ZERO = Q.from(0);
 const LIMIT = 1n << BigInt(BIT_CAP);
@@ -132,4 +132,58 @@ export function verifyFarkas(problem, hint, step) {
   const y = known.slice();
   tight.forEach((i, t) => { y[i] = w[t]; });
   return verifyInfeasible(problem, y) ? y : null;
+}
+
+function isUnique(problem, tight, x, y) {
+  if (tight.length !== problem.n) return false;
+  const live = new Set(tight);
+  return problem.rows.every((row, i) => {
+    if (row.op === '=') return live.has(i);
+    if (live.has(i)) return !Q.isZero(y[i]);
+    let s = ZERO;
+    row.a.forEach((v, j) => { if (!Q.isZero(v) && !Q.isZero(x[j])) s = Q.add(s, Q.mul(v, x[j])); });
+    const gap = Q.sub(row.b, s);
+    return row.op === '<=' ? Q.sign(gap) > 0 : Q.sign(gap) < 0;
+  });
+}
+
+function reducedCosts(problem, tight, y) {
+  return Array.from({ length: problem.n }, (_, j) => {
+    let d = problem.c[j];
+    for (const i of tight) if (!Q.isZero(y[i]) && !Q.isZero(problem.rows[i].a[j])) d = Q.sub(d, Q.mul(y[i], problem.rows[i].a[j]));
+    return d;
+  });
+}
+
+function basisOf(problem, cols, tight) {
+  const n = problem.n;
+  const live = new Set(tight);
+  const head = problem.rows.map((_, i) => n + i);
+  tight.forEach((row, t) => { head[row] = cols[t]; });
+  const atUpper = Array.from({ length: n + problem.rows.length }, (_, k) => {
+    if (k < n) return false;
+    const { lo, hi } = slackBounds(problem.rows[k - n].op);
+    return live.has(k - n) && lo === null && hi !== null;
+  });
+  return { head, atUpper };
+}
+
+const bounded = problem => problem.lo.some(v => v !== null) || problem.hi.some(v => v !== null);
+
+export function solveHinted(problem, budget, hint) {
+  if (!hint || !Array.isArray(hint.tight) || !Array.isArray(hint.cols) || bounded(problem)) return solveExact(problem, budget);
+  const step = () => { if (budget.charge(1) === false) throw new RangeError('exact work'); };
+  let found;
+  try {
+    found = verifyBasis(problem, hint, step);
+  } catch (e) {
+    if (!(e instanceof RangeError)) throw e;
+    return { status: 'limit', reason: e.message === 'bits' ? 'bits' : 'budget' };
+  }
+  if (!found || !isUnique(problem, hint.tight, found.x, found.y)) return solveExact(problem, budget);
+  const f = problem.c.reduce((sum, v, j) => (Q.isZero(v) ? sum : Q.add(sum, Q.mul(v, found.x[j]))), ZERO);
+  return {
+    status: 'optimal', reason: null, x: found.x, f, y: found.y, d: reducedCosts(problem, hint.tight, found.y),
+    basis: basisOf(problem, hint.cols, hint.tight), ray: null, farkas: null
+  };
 }

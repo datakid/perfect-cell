@@ -1,49 +1,49 @@
 import { test, eq, ok } from '../lib/t.mjs';
 import { build, solve } from '../../src/engine/index.js';
-import { cleanAnswer } from '../../src/engine/solvers/clean-answer.js';
+import { cleanPoint } from '../../src/engine/solvers/clean.js';
 
-const at = (sheet, name) => { const M = build(sheet), r = solve(M); return r.E[M.names.indexOf(name)]; };
-const meter = limit => ({ work: 0, limit, next: Infinity, beat() {}, notes: [] });
+const answer = sheet => solve(build(sheet)).x;
 
-test('a goal minimum that is a clean number shows the clean number', () => {
-  const r = solve(build('minimize (x-3)^4 + (y+1)^2'));
-  eq([r.x[0], r.x[1]], [3, -1]);
-  const h = solve(build('maximize 10 - (x - 7.5)^4'));
-  eq(h.x[0], 7.5);
+test('a value that no rule or goal needs moves to zero, the start value or a short round number', () => {
+  eq(answer('y <= abs(x - 3000)\ny <= 10\nmaximize y\nx between 0 and 6000'), [10, 0]);
+  eq(answer('y <= min(x, 5000)\nmaximize y'), [5000, 5000]);
+  const capped = answer('y <= min(x, 5000)\nx <= 100000\nmaximize y');
+  eq(capped[0], 5000);
+  ok(capped[1] === 5000 || capped[1] === 100000);
+  eq(answer('minimize (x-3)^4 + (y+1)^2'), [3, -1]);
+  eq(answer('minimize sqrt(x^2 + 1) + y^2'), [0, 0]);
+  eq(answer('x*y = 6\nx + y = 5').slice().sort(), [2, 3]);
 });
 
-test('an unknown that the goal does not constrain moves to a clean value that keeps every rule', () => {
-  const a = 'y <= min(x, 5000)\nx <= 100000\nmaximize y';
-  eq([at(a, 'x'), at(a, 'y')], [5000, 5000]);
-  const b = 'y <= abs(x - 3000)\ny <= 10\nmaximize y\nx between 0 and 6000';
-  eq([at(b, 'x'), at(b, 'y')], [0, 10]);
-  const c = 'maximize y\ny <= min(x, 40)\nx <= 1000';
-  ok(at(c, 'x') >= 40, String(at(c, 'x')));
+test('the cleanest value that keeps every rule and the goal is the one chosen, with as few digits as it needs', () => {
+  eq(answer('y <= min(x, 4.75)\nx <= 4.8\nmaximize y'), [4.75, 4.8]);
+  eq(cleanPoint(build('minimize (y-2)^2 + 0*x\nx >= 0.5'), [2, 0.73]), [2, 1.137]);
+  eq(cleanPoint(build('x + y = 3'), [1.0000004, 1.9999996]), [1.0000004, 1.9999996]);
+  eq(cleanPoint(build('minimize 0*x + (y-2)^2\nx >= 0.5\nx <= 0.9'), [0.7134, 2]), [0.7, 2]);
 });
 
-test('a real optimum that is not a short number is not rounded', () => {
-  ok(Math.abs(at('minimize exp(x) - 2 * x', 'x') - Math.log(2)) < 1e-8, String(at('minimize exp(x) - 2 * x', 'x')));
-  ok(Math.abs(at('minimize x^4 - 3 * x', 'x') - Math.cbrt(0.75)) < 1e-8, String(at('minimize x^4 - 3 * x', 'x')));
+test('a smooth optimum is left where the solver found it', () => {
+  const r = solve(build('minimize x^4 + x^2 - 3*x\nx between -2 and 2'));
+  ok(Math.abs(r.x[0] - 0.7280821229551695) < 1e-8, String(r.x[0]));
+  ok(Math.abs(solve(build('minimize 0 + (x-1.2345678)^4 + (y+2.5)^2')).x[0] - 1.2345678) < 2e-3);
 });
 
-test('a goal that turns infinite at a clean value does not take it', () => {
-  const r = solve(build('minimize ln(x)\nx between 0 and 5'));
-  ok(Number.isFinite(r.f) && r.x[0] > 0, r.f + ' ' + r.x[0]);
+test('a clean value is refused when it breaks a rule or makes the goal worse', () => {
+  const M = build('maximize x\nx <= 4.7');
+  eq(cleanPoint(M, [4.7]), [4.7]);
+  const strict = build('maximize x\nx < 5');
+  eq(cleanPoint(strict, [4.9999999999]).length, 1);
+  ok(cleanPoint(strict, [4.9999999999])[0] < 5);
+  const wall = build('minimize 0 + (x - 0.31)^2 + 0*y\nx >= 0.3\ny >= 0.2');
+  const z = cleanPoint(wall, [0.31, 0.2000000001]);
+  ok(z[0] >= 0.3 && z[1] >= 0.2, String(z));
+  eq(cleanPoint(build('minimize x^2 + y^2\nx + y >= 3'), [1.5, 1.5]), [1.5, 1.5]);
+  eq(cleanPoint(build('x + y = 3\nx - y = 1'), [2.0000000000004, 0.9999999999996]), [2, 1]);
+  ok(cleanPoint(build('minimize (x - 0.30000007)^2'), [0.30000007])[0] === 0.30000007);
 });
 
-test('a spent budget leaves the answer as it is', () => {
-  const M = build('minimize (x-3)^4 + (y+1)^2');
-  const x = [3.00024, -1.0001];
-  eq(cleanAnswer(M, meter(-1), x), x);
-  ok(cleanAnswer(M, meter(Infinity), x)[0] === 3);
-});
-
-test('the box route gives a clean value too', () => {
-  eq(at('minimize (x - 3)^4\nx between 0 and 10', 'x'), 3);
-});
-
-test('a sheet with no answer keeps the point the search ended on', () => {
-  const r = solve(build('x >= 1\nx <= 0.99999\nminimize (x - 3)^4'));
-  eq(r.status, 'infeasible');
-  ok(r.x[0] !== 1, String(r.x[0]));
+test('no answer is ever a negative zero', () => {
+  for (const s of ['minimize sqrt(x^2 + 1) + y^2', 'minimize (x - 0)^2 + (y + 0)^4', 'minimize x^2 + y^2\nx >= -1']) ok(answer(s).every(v => !Object.is(v, -0)), s);
+  ok(cleanPoint(build('minimize x^2'), [-1e-13]).every(v => !Object.is(v, -0)));
+  eq(cleanPoint(build('minimize x^2'), [-0]), [0]);
 });

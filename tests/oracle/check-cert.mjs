@@ -203,13 +203,12 @@ function parseSheet(text, powers) {
       }
     }
     const asts = parts.filter((_, j) => j % 2 === 0).map(x => parseExpression(x, slot, powers));
-    const ops = [], stricts = [];
+    const ops = [];
     for (let j = 1; j < parts.length; j += 2) {
       const o = parts[j].replace(/=/g, '');
       ops.push(o === '<' ? '<=' : o === '>' ? '>=' : '=');
-      stricts.push(parts[j] === '<' || parts[j] === '>');
     }
-    items.push({ k: 'rel', asts, ops, stricts });
+    items.push({ k: 'rel', asts, ops });
   }
   const unknown = names.map((_, s) => s).filter(s => !defs.has(s));
   if (!unknown.length) throw new Unsupported('no unknowns (auto-free is not checked)');
@@ -614,76 +613,11 @@ function analyseSystem(text) {
   });
 }
 
-function soloRows(parsed, goal) {
-  const { index, defs, items } = parsed;
-  if (goal.ast.t !== 'name' || defs.has(index.get(goal.ast.v))) return null;
-  const target = index.get(goal.ast.v);
-  const uses = (ast, seen = new Set()) => {
-    if (!ast) return false;
-    if (ast.t === 'name') {
-      const s = index.get(ast.v);
-      if (s === target) return true;
-      if (!defs.has(s) || seen.has(s)) return false;
-      seen.add(s);
-      return uses(defs.get(s), seen);
-    }
-    return uses(ast.a, seen) || uses(ast.b, seen);
-  };
-  const form = new Map();
-  const resolve = name => {
-    const s = index.get(name);
-    if (!defs.has(s)) return { terms: new Map([[s, ONE]]), c: ZERO };
-    if (!form.has(s)) form.set(s, affineOf(defs.get(s), resolve));
-    return form.get(s);
-  };
-  const lower = new Map(), upper = new Map(), rules = [];
-  for (const item of items) {
-    if (item.k !== 'rel') continue;
-    item.ops.forEach((op, i) => rules.push({ left: item.asts[i], right: item.asts[i + 1], op, strict: item.stricts[i] }));
-  }
-  for (const r of rules) {
-    let diff = null;
-    if (r.op !== '=') {
-      try {
-        const a = affineOf(r.left, resolve), b = affineOf(r.right, resolve);
-        const terms = new Map(a.terms);
-        for (const [k, v] of b.terms) terms.set(k, sub(terms.get(k) || ZERO, v));
-        diff = { terms: [...terms].filter(([, v]) => sign(v) !== 0), c: sub(a.c, b.c) };
-      } catch (error) {
-        if (!(error instanceof Unsupported)) throw error;
-      }
-    }
-    if (diff && diff.terms.length === 0) continue;
-    if (diff && diff.terms.length === 1) {
-      const [slotId, a] = diff.terms[0];
-      const limit = neg(div(diff.c, a));
-      const isUpper = (sign(a) > 0) === (r.op === '<=');
-      const map = isUpper ? upper : lower;
-      const held = map.get(slotId);
-      map.set(slotId, held === undefined ? limit : isUpper ? (cmp(limit, held) < 0 ? limit : held) : (cmp(limit, held) > 0 ? limit : held));
-      continue;
-    }
-    const bareLeft = r.left.t === 'name' && index.get(r.left.v) === target && !uses(r.right);
-    const bareRight = r.right.t === 'name' && index.get(r.right.v) === target && !uses(r.left);
-    if ((uses(r.left) || uses(r.right)) && !bareLeft && !bareRight) return null;
-  }
-  const openSide = goal.dir === 1 ? 'hi' : 'lo';
-  if (openSide === 'hi') upper.delete(target);
-  else lower.delete(target);
-  for (const s of parsed.unknown) {
-    const needLower = !(s === target && openSide === 'lo'), needUpper = !(s === target && openSide === 'hi');
-    if ((needLower && !lower.has(s)) || (needUpper && !upper.has(s))) return null;
-  }
-  return { lower, upper, rules, target };
-}
-
 function analyseMinimum(text) {
   return guard(text, parsed => {
     const goal = singleGoal(parsed, 'a gap certificate');
-    const withRules = parsed.items.some(i => i.k === 'rel');
-    const solo = withRules ? soloRows(parsed, goal) : null;
-    if (withRules && !solo) throw new Unsupported('a gap certificate is checked for a goal over a box, without other rows');
-    return { ok: true, parsed, n: parsed.unknown.length, goal, solo, names: parsed.unknown.map(s => parsed.names[s]) };
+    if (parsed.items.some(i => i.k === 'rel')) throw new Unsupported('a gap certificate is checked for a goal over a box, without other rows');
+    return { ok: true, parsed, n: parsed.unknown.length, goal, names: parsed.unknown.map(s => parsed.names[s]) };
   });
 }
 
@@ -783,7 +717,7 @@ function checkEnclosure(model, cert) {
 
 function checkGap(model, cert, options) {
   const { parsed, n, goal } = model;
-  for (const key of ['lower', 'upper']) if (!((typeof cert[key] === 'number' && Number.isFinite(cert[key])) || (typeof cert[key] === 'string' && /^-?\d+(\.\d+)?(\/\d+)?$/.test(cert[key])))) return fail(key + ' must be a finite number');
+  for (const key of ['lower', 'upper']) if (typeof cert[key] !== 'number' || !Number.isFinite(cert[key])) return fail(key + ' must be a finite number');
   const lower = parseQ(cert.lower), upper = parseQ(cert.upper);
   if (cmp(lower, upper) > 0) return fail('lower is above upper');
   const box = cert.box;
@@ -795,19 +729,6 @@ function checkGap(model, cert, options) {
   const exact = evaluator(parsed, exactAlgebra);
   const valueAt = x => mul(exact(goal.ast, x), sgn);
   if (cmp(valueAt(xu), upper) > 0) return fail('the value at xUpper is above upper');
-  if (model.solo) {
-    const { lower: floorOf, upper: ceilOf, rules } = model.solo;
-    for (let j = 0; j < n; j++) {
-      const s = parsed.unknown[j];
-      if (floorOf.has(s) && cmp(lo[j], floorOf.get(s)) > 0) return fail('the box starts above a stated lower bound of unknown ' + j);
-      if (ceilOf.has(s) && cmp(hi[j], ceilOf.get(s)) < 0) return fail('the box ends below a stated upper bound of unknown ' + j);
-    }
-    for (const r of rules) {
-      const d = sub(exact(r.left, xu), exact(r.right, xu));
-      const held = r.op === '=' ? sign(d) === 0 : r.op === '<=' ? (r.strict ? sign(d) < 0 : sign(d) <= 0) : (r.strict ? sign(d) > 0 : sign(d) >= 0);
-      if (!held) return fail('xUpper breaks a rule of the sheet');
-    }
-  }
   const interval = evaluator(parsed, dualAlgebra(0));
   const limit = options.maxBoxes || 20000;
   const stack = [lo.map((l, j) => [l, hi[j]])];

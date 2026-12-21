@@ -63,7 +63,7 @@ test('an unproven numeric answer still reports its starting points', async () =>
 test('a set sheet does not talk about whole numbers, a whole-number sheet still does', async () => {
   await withPages(async (page, name) => {
     await fill(page, 'x in {1, 3, 7, 12}\nmaximize x\nx <= 10');
-    await until(page, async () => /Set values proven by branch and bound/.test(await verdict(page)), name + ' set note');
+    await until(page, async () => /Best value in the list proven by branch and bound/.test(await verdict(page)), name + ' set note');
     eq(/Whole numbers/.test(await verdict(page)), false, name);
     await fill(page, 'x is whole\nx <= 3.5\nmaximize x');
     await until(page, async () => /Whole numbers proven by branch and bound/.test(await verdict(page)), name + ' whole note');

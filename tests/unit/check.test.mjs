@@ -223,7 +223,7 @@ test('the real corpus loads, has unique ids and sorted families', () => {
   eq(new Set(cases.map(c => c.id)).size, cases.length);
   for (const c of cases) {
     ok(typeof c.sheet === 'string' && c.expect !== undefined && typeof c.source === 'string' && c.source.length > 0, c.id);
-    ok(/^[a-z]+-\d{3}$/.test(c.id), c.id);
+    ok(/^[a-z]+-\d{3,4}$/.test(c.id), c.id);
     eq(c.id.split('-')[0], c.family, c.id);
   }
 });
