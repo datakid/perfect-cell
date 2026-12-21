@@ -490,6 +490,76 @@
    "id": "defect-706",
    "field": "rows",
    "new": "3|15 · h is a name here, not a unit"
+  },
+  {
+   "id": "root-008",
+   "field": "notes",
+   "new": "The proof assumes the interval versions of sin are accurate to a few units in the last digit."
+  },
+  {
+   "id": "root-013",
+   "field": "notes",
+   "new": "The proof assumes the interval versions of exp are accurate to a few units in the last digit."
+  },
+  {
+   "id": "root-014",
+   "field": "notes",
+   "new": "The proof assumes the interval versions of sin are accurate to a few units in the last digit."
+  },
+  {
+   "id": "root-018",
+   "field": "notes",
+   "new": "The proof assumes the interval versions of sqrt are accurate to a few units in the last digit."
+  },
+  {
+   "id": "root-023",
+   "field": "notes",
+   "new": "The proof assumes the interval versions of exp are accurate to a few units in the last digit."
+  },
+  {
+   "id": "adv-704",
+   "field": "answers",
+   "new": "y 4|x 1.137"
+  },
+  {
+   "id": "adv-704",
+   "field": "rows",
+   "new": "✓ 4 ≤ 4tight|✓ 0 ≤ 1.137 ✓ 1.137 ≤ 3|▲ 4"
+  },
+  {
+   "id": "root-703",
+   "field": "notes",
+   "new": "The proof assumes the interval versions of exp are accurate to a few units in the last digit."
+  },
+  {
+   "id": "root-704",
+   "field": "notes",
+   "new": "The proof assumes the interval versions of cos are accurate to a few units in the last digit."
+  },
+  {
+   "id": "root-705",
+   "field": "notes",
+   "new": "The proof assumes the interval versions of ln are accurate to a few units in the last digit."
+  },
+  {
+   "id": "nlp-701",
+   "field": "notes",
+   "new": "The proof assumes the interval versions of cos, sin are accurate to a few units in the last digit."
+  },
+  {
+   "id": "nlp-702",
+   "field": "notes",
+   "new": "The proof assumes the interval versions of pow are accurate to a few units in the last digit."
+  },
+  {
+   "id": "nlp-703",
+   "field": "notes",
+   "new": "The proof assumes the interval versions of exp are accurate to a few units in the last digit."
+  },
+  {
+   "id": "trap-002",
+   "field": "notes",
+   "new": "The proof assumes the interval versions of sin are accurate to a few units in the last digit."
   }
  ],
  "open": [
