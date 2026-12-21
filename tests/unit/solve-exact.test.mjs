@@ -90,17 +90,15 @@ const dense = (n, m, seed, digits = 0) => {
   return v.map(x => x + ' >= 0').join('\n') + '\n' + rows.join('\n') + '\nmaximize ' + v.map(x => coefficient() + '*' + x).join(' + ');
 };
 
-test('solve: dense linear sheets with 2500 cells are proven exact, and a work limit that is hit says nothing and keeps verified', () => {
+test('solve: dense linear sheets with 2500 cells are proven exact, also with six decimals in every coefficient', () => {
   eq(run(dense(25, 75, 6)).trust, 'exact');
   eq(run(dense(30, 50, 6)).trust, 'exact');
-  const heavy = run(dense(25, 75, 6, 6));
-  eq(heavy.status, 'optimal');
-  eq(heavy.trust, 'verified');
-  eq(codes(heavy).includes('N_EXACT_BITS'), false);
+  eq(run(dense(25, 75, 6, 6)).trust, 'exact');
 });
 
-test('solve: sheets larger than 2500 cells are not given to the exact check', () => {
-  eq(run(dense(26, 75, 6)).trust, 'verified');
+test('solve: sheets larger than 2500 cells are proven from the float basis, not skipped', () => {
+  eq(run(dense(26, 75, 6)).trust, 'exact');
+  eq(run(dense(40, 75, 6)).trust, 'exact');
   eq(run(dense(25, 75, 5)).trust, 'exact');
 });
 

@@ -1,5 +1,11 @@
 export const fmt = v => !isFinite(v) ? (v !== v ? 'undefined' : v > 0 ? '∞' : '−∞') : Math.abs(v) < 1e-9 ? '0' : Math.abs(v) >= 1e12 || Math.abs(v) < 1e-5 ? v.toExponential(4).replace('e+', 'e').replace(/-/g, '−') : (+v.toPrecision(7)).toLocaleString('en-US', { maximumFractionDigits: 7 }).replace('-', '−');
 
+export const dayText = days => {
+  if (!(Math.abs(days) < 2.9e6)) return fmt(days);
+  const whole = Math.floor(days), part = days - whole;
+  return new Date(whole * 86400000).toISOString().slice(0, 10) + (part > 1e-9 ? ' + ' + fmt(part) + ' day' : '');
+};
+
 export function markHtml(html, marks) {
   if (!marks.length) return html;
   let out = '', col = 0, open = null, i = 0;

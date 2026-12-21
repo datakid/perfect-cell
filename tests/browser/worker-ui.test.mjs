@@ -239,7 +239,7 @@ test('Copy puts the shown answer on the clipboard', async () => {
   });
 });
 
-test('the slow notice appears when a solve has been out for 300 ms, before any work is reported, and leaves with the result', async () => {
+test('the slow notice appears when a solve has been out for a second, before any work is reported, and leaves with the result', async () => {
   await withTargets(async (browser, name, url) => {
     const { ctx, page } = await open(browser, url, HOLD);
     await until(page, async () => (await answers(page)) !== '', name + ' first answer');

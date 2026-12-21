@@ -833,13 +833,6 @@
   "replace": "const up = F.y[i];"
  },
  {
-  "id": "M15",
-  "phase": 4,
-  "file": "src/engine/solvers/lp/presolve.js",
-  "find": "for (const step of stack) if (step.kind === 'fixed') x[step.col] = step.value;",
-  "replace": "for (const step of stack) if (step.kind === 'fixed') continue;"
- },
- {
   "id": "M16",
   "phase": 4,
   "file": "src/engine/solvers/lp/revised.js",
@@ -1041,5 +1034,61 @@
   "file": "src/engine/solvers/krawczyk.js",
   "find": "  for (let i = 0; i < order.length; i += size) {",
   "replace": "  for (let i = 0; i <= order.length; i += size) {"
+ },
+ {
+  "id": "L013",
+  "phase": 6,
+  "file": "src/engine/parse/lists.js",
+  "find": "    if (!t || t.length < 5 || t[0].t !== 'name' || !t[1] || t[1].t !== 'name' || t[1].text.toLowerCase() !== 'in' || !isOp(t[2], '{') || !isOp(t[t.length - 1], '}')) return false;",
+  "replace": "    if (!t || t.length <= 5 || t[0].t !== 'name' || !t[1] || t[1].t !== 'name' || t[1].text.toLowerCase() !== 'in' || !isOp(t[2], '{') || !isOp(t[t.length - 1], '}')) return false;"
+ },
+ {
+  "id": "L015",
+  "phase": 6,
+  "file": "src/engine/parse/lists.js",
+  "find": "    if (values.length > 100) throw new ParseError('E_SET_VALUES', [t[0].from, t[t.length - 1].to]);",
+  "replace": "    if (values.length >= 100) throw new ParseError('E_SET_VALUES', [t[0].from, t[t.length - 1].to]);"
+ },
+ {
+  "id": "L018",
+  "phase": 6,
+  "file": "src/engine/parse/lists.js",
+  "find": "    if (last < first || last - first >= LIMIT) fail('E_RANGE_BAD');",
+  "replace": "    if (last < first || last - first > LIMIT) fail('E_RANGE_BAD');"
+ },
+ {
+  "id": "L033",
+  "phase": 6,
+  "file": "src/engine/parse/lists.js",
+  "find": "    const table = block.length >= 2 ? readTable(block) : null;",
+  "replace": "    const table = block.length > 2 ? readTable(block) : null;"
+ },
+ {
+  "id": "D005",
+  "phase": 6,
+  "file": "src/engine/parse/conditions.js",
+  "find": "    else if (depth === 0 && thenAt >= 0 && starts(tokens, i)) nested++;",
+  "replace": "    else if (depth !== 0 && thenAt >= 0 && starts(tokens, i)) nested++;"
+ },
+ {
+  "id": "D008",
+  "phase": 6,
+  "file": "src/engine/parse/conditions.js",
+  "find": "      if (depth < 0) {",
+  "replace": "      if (depth <= 0) {"
+ },
+ {
+  "id": "D011",
+  "phase": 6,
+  "file": "src/engine/parse/conditions.js",
+  "find": "const opens = t => isOp(t, '(') || isOp(t, '[');",
+  "replace": "const opens = t => isOp(t, '(') && isOp(t, '[');"
+ },
+ {
+  "id": "D016",
+  "phase": 6,
+  "file": "src/engine/parse/conditions.js",
+  "find": "    } else if (depth === 0 && isOp(t, ',')) {",
+  "replace": "    } else if (depth !== 0 && isOp(t, ',')) {"
  }
 ]

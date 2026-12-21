@@ -2,21 +2,23 @@ import { makeResult } from './result.js';
 import { certify } from './audit/certify.js';
 import { note } from './notes.js';
 import { EXP } from './constants.js';
-import { linear, simplex } from './solvers/lp/tableau.js';
+import { linear } from './solvers/lp/tableau.js';
+import { simplex } from './solvers/lp/core.js';
 import { milp } from './solvers/milp.js';
 import { meterWork, Budget } from './budget.js';
-import { exactProblem, exactQuadratic, solveExact, certificateOf, proveWhole } from './solvers/lp/exact.js';
+import { exactProblem, exactQuadratic, solveExact, certificateOf, proveWhole, verifyOptimal } from './solvers/lp/exact.js';
 import { solveQP } from './solvers/qp.js';
 import { numericPath } from './solvers/numeric-path.js';
 import { settleStrict } from './solvers/strict.js';
+import { verifyBasis, verifyRay, verifyFarkas, solveHinted } from './solvers/lp/basis.js';
+import { simplex as floatSimplex } from './solvers/lp/tableau.js';
 import { Q } from './num/rational.js';
 import { analyse } from './analysis/report.js';
 
 const EXACT_WORK = 3e7;
 const ANSWER_NOTES = new Set(['N_UNIQUE', 'N_MANY', 'N_UNDERDETERMINED', 'N_STARTS_AGREE', 'N_WHOLE_PROVEN', 'N_WHOLE_FOUND', 'N_WHOLE_CUT']);
 
-const WHOLE_WORK = 2.5e6;
-const WHOLE_NODES = 1000;
+const WHOLE_WORK = 2.5e7;
 
 function quadraticProof(M, x) {
   const problem = exactQuadratic(M);
@@ -36,19 +38,73 @@ function quadraticProof(M, x) {
   }
 }
 
-function exactProof(M, out, nodes) {
-  if (M.ints.length && nodes > WHOLE_NODES) return null;
+function basisProof(problem, hint, status) {
+  const budget = new Budget(EXACT_WORK);
+  const step = () => { if (budget.charge(1) === false) throw new RangeError('exact work'); };
+  if (status === 'unbounded') {
+    const found = verifyRay(problem, hint, step);
+    if (!found) return null;
+    const result = { status: 'unbounded', x: found.x, ray: found.ray };
+    return { problem, result, certificate: certificateOf(problem, result) };
+  }
+  if (status === 'infeasible') {
+    const farkas = verifyFarkas(problem, hint, step);
+    if (!farkas) return null;
+    const result = { status: 'infeasible', farkas };
+    return { problem, result, certificate: certificateOf(problem, result) };
+  }
+  const found = verifyBasis(problem, hint, step);
+  if (!found) return null;
+  const f = problem.c.reduce((sum, v, j) => (Q.isZero(v) ? sum : Q.add(sum, Q.mul(v, found.x[j]))), Q.from(0));
+  const result = { status: 'optimal', x: found.x, y: found.y, f };
+  return { problem, result, certificate: certificateOf(problem, result) };
+}
+
+function leafHinter(problem, form, budget) {
+  const n = problem.n, m = problem.rows.length;
+  const unit = j => Array.from({ length: n }, (_, k) => (k === j ? 1 : 0));
+  const unitQ = j => Array.from({ length: n }, (_, k) => (k === j ? Q.from(1) : Q.from(0)));
+  return node => {
+    const extra = [];
+    node.lo.forEach((v, j) => { if (v !== null) extra.push({ j, op: '>=', v }); });
+    node.hi.forEach((v, j) => { if (v !== null) extra.push({ j, op: '<=', v }); });
+    const found = floatSimplex(form.A.concat(extra.map(e => unit(e.j))), form.ops.concat(extra.map(e => (e.op === '>=' ? '>' : '<'))), form.b.concat(extra.map(e => Q.toNumber(e.v))), form.c);
+    if (!found || found.status !== 'optimal' || !found.basis) return null;
+    const lifted = { ...problem, rows: problem.rows.concat(extra.map(e => ({ a: unitQ(e.j), op: e.op, b: e.v }))), lo: problem.lo.map(() => null), hi: problem.hi.map(() => null) };
+    const exact = verifyBasis(lifted, found.basis, () => { if (budget.charge(1) === false) throw new RangeError('exact work'); });
+    if (!exact) return null;
+    const y = exact.y.slice(0, m);
+    if (!verifyOptimal(node, exact.x, y)) return null;
+    return { status: 'optimal', x: exact.x, y, f: problem.c.reduce((sum, v, j) => (Q.isZero(v) ? sum : Q.add(sum, Q.mul(v, exact.x[j]))), Q.from(0)) };
+  };
+}
+
+function exactProof(M, out, nodes, hint) {
   const problem = exactProblem(M);
-  if (!problem || problem.inexact || problem.n * problem.rows.length > 2500) return null;
+  if (!problem || problem.inexact) return null;
+  const big = problem.n * problem.rows.length > 2500;
+  const limit = () => out.notes.push(note('N_EXACT_LIMIT', 'The exact check stopped at its work limit, so this answer is verified, not proven exact.'));
+  const bits = () => out.notes.push(note('N_EXACT_BITS', 'Numbers grew too large for the exact check, so this answer is verified, not proven exact.'));
   try {
-    if (M.ints.length) return { problem, certificate: proveWhole(problem, M.ints, out.status === 'infeasible' ? null : out.x, new Budget(WHOLE_WORK)) };
+    if (!M.ints.length && big) {
+      const proved = hint ? basisProof(problem, hint, out.status === 'solved' ? 'optimal' : out.status) : null;
+      if (!proved) out.notes.push(note('N_EXACT_BASIS', 'The exact check could not confirm the basis of this sheet, so this answer is verified, not proven exact.'));
+      return proved;
+    }
+    if (M.ints.length) {
+      const budget = new Budget(WHOLE_WORK), why = {};
+      const certificate = proveWhole(problem, M.ints, out.status === 'infeasible' ? null : out.x, budget, hint && hint.form ? leafHinter(problem, hint.form, budget) : null, why);
+      if (!certificate && (why.limit || budget.exhausted)) limit();
+      return { problem, certificate };
+    }
     const budget = new Budget(EXACT_WORK);
-    const result = solveExact(problem, budget);
-    if (result.reason === 'bits') out.notes.push(note('N_EXACT_BITS', 'Numbers grew too large for the exact check, so this answer is verified, not proven exact.'));
+    const result = solveHinted(problem, budget, hint);
+    if (result.reason === 'bits') bits();
     return { problem, result, certificate: certificateOf(problem, result) };
   } catch (e) {
-    if (e instanceof RangeError) return null;
-    throw e;
+    if (!(e instanceof RangeError)) throw e;
+    if (e.message === 'exact work') limit(); else bits();
+    return null;
   }
 }
 
@@ -75,9 +131,10 @@ export function solve(M, options = {}) {
       R.notes.push(...settled.notes);
     }
     const quad = status === 'optimal' ? quadraticProof(M, x) : null;
-    const answer = quad ? quad.x : x;
+    const found = !quad && !settled && R.found ? R.found() : null;
+    const answer = quad ? quad.x : found ? found.x : x;
     const out = makeResult(M, R, status, answer, M.run(answer), performance.now() - t0);
-    const proof = quad || (R.legacy === 'proven' ? exactProof(M, out, R.nodes) : null);
+    const proof = quad || (R.legacy === 'proven' && !(settled && settled.status === 'infeasible') ? exactProof(M, out, R.nodes, R.hint) : null) || (found ? found.proof : null);
     const certificate = proof ? proof.certificate : null;
     if (certificate && certificate.kind === 'lp-unbounded' && settled && settled.status === 'unbounded') certificate.x = Array.from(x, v => Q.toString(Q.fromDouble(v)));
     const overrides = T.set > 0 && certificate !== null && certificate.kind === 'lp-infeasible' && out.status !== 'infeasible';
@@ -86,7 +143,8 @@ export function solve(M, options = {}) {
       out.notes.push(note('N_STRICT_APPROACHED', 'A strict rule is tight at this answer: approached, not reached.'));
     }
     if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
-    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: false, sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides });
+    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: Boolean(found && found.convex), sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides });
+    if (found) found.after(out);
     if (proof) analyse(M, out, proof);
     return out;
   };
@@ -97,8 +155,9 @@ export function solve(M, options = {}) {
   if (L) {
     const r = M.ints.length ? milp(L, M.ints, R, T) : simplex(L.A, L.ops, L.b, L.c, T.feas, R);
     if (r && r.status !== 'infeasible' && (r.status === 'unbounded' || audit(r.x) <= T.audit)) {
+      R.hint = M.ints.length ? { form: L } : r.basis ?? null;
       R.method = 'exact simplex' + (M.ints.length ? ' + branch & bound' : ''); R.legacy = r.cut || (M.ints.length && r.status === 'unbounded') ? 'local' : 'proven'; R.cut = !!r.cut; R.runs = 1;
-      if (M.ints.length && r.status === 'optimal') R.notes.push(r.cut ? note('N_WHOLE_CUT', 'Search stopped early after ' + R.nodes + ' sub-problems. A better whole-number answer may exist.') : note('N_WHOLE_PROVEN', 'Whole numbers proven by branch and bound across ' + R.nodes + ' sub-problems.'));
+      if (M.ints.length && r.status === 'optimal') R.notes.push(r.cut ? note('N_WHOLE_CUT', 'Search stopped early after ' + R.nodes + (R.nodes === 1 ? ' sub-problem' : ' sub-problems') + '. A better whole-number answer may exist.') : note('N_WHOLE_PROVEN', 'Whole numbers proven by branch and bound across ' + R.nodes + (R.nodes === 1 ? ' sub-problem.' : ' sub-problems.')));
       if (r.status === 'optimal' && !M.obj && !M.ints.length && n <= 8) {
         R.limit = Infinity;
         R.ranges = M.unk.map((_, j) => [1, -1].map(d => { const c = Array(n).fill(0); c[j] = d; const q = simplex(L.A, L.ops, L.b, c, T.feas, R); return q && q.status === 'optimal' ? q.x[j] : -d * Infinity; }));
@@ -107,7 +166,7 @@ export function solve(M, options = {}) {
       }
       return fin(r.status === 'unbounded' ? 'unbounded' : M.obj ? 'optimal' : 'solved', r.x);
     }
-    if (r && r.status === 'infeasible') { R.legacy = 'proven'; R.proof = r.frac ? 'Feasible with fractions. No whole-number answer exists.' : 'These linear rules contradict each other.'; }
+    if (r && r.status === 'infeasible') { R.hint = M.ints.length ? { form: L } : r.basis ?? null; R.legacy = 'proven'; R.proof = r.frac ? 'Feasible with fractions. No whole-number answer exists.' : 'These linear rules contradict each other.'; }
     if (R.stopped) return fin('infeasible', M.g0);
     R.nodes = 0;
   }

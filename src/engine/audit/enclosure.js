@@ -197,3 +197,34 @@ function inverse(M) {
 
 const MAX_BOXES = 64;
 const MAX_UNKNOWNS = 8;
+
+export function rowBox(M, n) {
+  const degree = walker(M, degreeAlgebra);
+  const exact = walker(M, exactAlgebra);
+  const zero = Array(n).fill(ZERO);
+  const lo = Array(n).fill(null);
+  const hi = Array(n).fill(null);
+  const rest = [];
+  const bound = k => {
+    if (k.op === '=' || degree(k.la, Array(n).fill(1)) > 1 || degree(k.ra, Array(n).fill(1)) > 1) return null;
+    const g = x => sub(exact(k.la, x), exact(k.ra, x));
+    const g0 = g(zero);
+    const slope = zero.map((_, j) => sub(g(zero.map((v, i) => (i === j ? ONE : v))), g0));
+    const used = slope.map((a, j) => (sign(a) === 0 ? -1 : j)).filter(j => j >= 0);
+    if (used.length !== 1) return null;
+    const j = used[0];
+    return { j, limit: neg(div(g0, slope[j])), upper: (sign(slope[j]) > 0) === (k.op === '<') };
+  };
+  for (const k of M.cons) {
+    let found = null;
+    try {
+      found = bound(k);
+    } catch (e) {
+      if (!(e instanceof Unsupported)) throw e;
+    }
+    if (!found) rest.push(k);
+    else if (found.upper) hi[found.j] = hi[found.j] === null ? found.limit : lesser(hi[found.j], found.limit);
+    else lo[found.j] = lo[found.j] === null ? found.limit : greater(lo[found.j], found.limit);
+  }
+  return { lo, hi, rest };
+}

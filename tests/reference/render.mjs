@@ -23,7 +23,7 @@ export function rowsHtml(rowsH) {
 }
 
 export function plotHtml(M, SOL, pv) {
-  const S = SOL, n = M.unk.length;
+  const S = SOL, n = M.vis ?? M.unk.length;
   if (!n || !['solved', 'optimal', 'infeasible'].includes(S.status)) return '';
   const vi = Math.min(pv, n - 1), x0 = S.x[vi], xs = [x0, ...S.alts.map(a => a.x[vi])], lo = Math.min(...xs), hi = Math.max(...xs), pad = Math.max((hi - lo) * .6, Math.abs(x0) * .9, 1), a = lo - pad, b = hi + pad, N = 96, P = [];
   const eq = M.cons.filter(c => c.op === '=');

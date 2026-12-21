@@ -344,7 +344,7 @@ const OPERATOR = { '<': '<=', '>': '>=', '=': '=' };
 
 const WHOLE_LEAVES = 400;
 
-export function proveWhole(problem, ints, point, budget) {
+export function proveWhole(problem, ints, point, budget, leaf = null, why = {}) {
   const split = v => {
     const [p, q = '1'] = Q.toString(v).split('/');
     const n = BigInt(p);
@@ -367,10 +367,10 @@ export function proveWhole(problem, ints, point, budget) {
   const leaves = [];
   const stack = [{ lo: problem.lo.slice(), hi: problem.hi.slice() }];
   while (stack.length) {
-    if (leaves.length + stack.length > WHOLE_LEAVES) return null;
+    if (leaves.length + stack.length > WHOLE_LEAVES) { why.limit = 'leaves'; return null; }
     const { lo, hi } = stack.pop();
     const node = { ...problem, lo, hi };
-    const result = solveExact(node, budget);
+    const result = (leaf && leaf(node)) || solveExact(node, budget);
     if (result.status !== 'optimal' && result.status !== 'infeasible') return null;
     if (result.status === 'infeasible' || (best !== null && !lt(dot(problem.c, result.x), best))) {
       const cert = certificateOf(node, result);
@@ -399,7 +399,8 @@ export function exactQuadratic(M) {
     const rows = M.cons.map(k => {
       const L = M.affineExact(k.la);
       const R = M.affineExact(k.ra);
-      return { a: dense(L).map((v, j) => Q.sub(v, dense(R)[j])), op: OPERATOR[k.op], b: Q.sub(R.c0, L.c0) };
+      const right = dense(R);
+      return { a: dense(L).map((v, j) => Q.sub(v, right[j])), op: OPERATOR[k.op], b: Q.sub(R.c0, L.c0) };
     });
     const f = M.quadExact(M.obj.ast);
     const s = Q.from(M.obj.sign > 0 ? 1 : -1);
@@ -426,7 +427,8 @@ export function exactProblem(M) {
     const rows = M.cons.map(k => {
       const L = M.affineExact(k.la);
       const R = M.affineExact(k.ra);
-      return { a: dense(L).map((v, j) => Q.sub(v, dense(R)[j])), op: OPERATOR[k.op], b: Q.sub(R.c0, L.c0) };
+      const right = dense(R);
+      return { a: dense(L).map((v, j) => Q.sub(v, right[j])), op: OPERATOR[k.op], b: Q.sub(R.c0, L.c0) };
     });
     const goal = M.obj ? dense(M.affineExact(M.obj.ast)).map(v => (M.obj.sign > 0 ? v : Q.neg(v))) : Array(n).fill(ZERO);
     return { n, rows, lo: Array(n).fill(null), hi: Array(n).fill(null), c: goal, inexact: M.inexactInput() };

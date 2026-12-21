@@ -8,7 +8,7 @@ function dayNumber(y, m, d) {
   d = +d;
   const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
   const length = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
-  if (y < 1000 || m < 1 || m > 12 || d < 1 || d > length) return null;
+  if (y < 1 || m < 1 || m > 12 || d < 1 || d > length) return null;
   const shifted = m <= 2 ? y - 1 : y;
   const era = Math.floor(shifted / 400);
   const yoe = shifted - era * 400;
@@ -24,6 +24,7 @@ export function lex(src, a = 0, b = src.text.length) {
   const out = [];
   const push = (t, v, i, end) => out.push({ t, v, text: text.slice(i, end), raw: line.slice(from[i], to[end - 1]), from: from[i], to: to[end - 1] });
   let i = a;
+  let pending = null;
   while (i < b) {
     if (/\s/.test(text[i])) { i++; continue; }
     const g = group[i];
@@ -45,6 +46,7 @@ export function lex(src, a = 0, b = src.text.length) {
         i += 10;
         continue;
       }
+      if (+when[1] >= 1) pending = { at: i, from: from[i], to: to[i + 9], tok: text.slice(i, i + 10), y: when[1], m: when[2], d: when[3] };
     }
     let end = i;
     NUM.lastIndex = i;
@@ -59,6 +61,7 @@ export function lex(src, a = 0, b = src.text.length) {
       end = i + m[0].length;
       if (type === 'num' && text[end - 1] === '.' && text[end] === '.') end--;
       push(type, type === 'num' ? +text.slice(i, end) : text.slice(i, end), i, end);
+      if (pending && pending.at === i) out[out.length - 1].badDate = pending;
     } else {
       end = i + 1;
       if (i + 1 < b && group[i + 1] === 0 && PAIRS.has(text.slice(i, i + 2))) end = i + 2;
