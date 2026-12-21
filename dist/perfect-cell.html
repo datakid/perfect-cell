@@ -9185,6 +9185,7 @@ function icon(t) {
   try { ico.href = cv.toDataURL(); } catch (e) {}
 }
 function tint() { tc.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); raf || icon(1); }
+function rest() { $('logo').classList.remove('run'); $('vbody').classList.remove('tick'); if (!raf) return; cancelAnimationFrame(raf); raf = 0; icon(1); }
 function play() {
   const g = $('logo');
   g.classList.remove('run'); void g.getBoundingClientRect(); g.classList.add('run');
@@ -9194,7 +9195,7 @@ function play() {
   const step = now => { const t = Math.min(1, Math.max(0, now - t0) / 800); if (t === 1 || now - last > 32) { icon(t); last = now; } raf = t < 1 ? requestAnimationFrame(step) : 0; };
   raf = requestAnimationFrame(step);
 }
-return { tint, play };
+return { tint, rest, play };
 })();
 const __m_ui_format = (() => {
 'use strict';
@@ -10494,7 +10495,7 @@ const __m_main = (() => {
 const { build, solve, toJSON, fromJSON, version, examples: EX, spec: SPEC } = __m_engine_index;
 const { handle } = __m_engine_protocol;
 const { $, store, esc, toast, copy } = __m_ui_dom;
-const { tint, play } = __m_ui_icon;
+const { tint, play, rest } = __m_ui_icon;
 const { ed, highlightHtml, numbersHtml, chipsHtml, caret } = __m_ui_editor;
 const { row, rowsHtml } = __m_ui_rows;
 const { verdict, fixHtml } = __m_ui_verdict;
@@ -10552,6 +10553,7 @@ function run() {
     banner('Line ' + (M.err + 1) + ': ' + M.out[M.err].err + '.' + (SOL ? ' Last good answer shown.' : ''), bad ? fixHtml(bad, M) : '');
     $('verdict').classList.add('stale'); p7.updated(M, SOL); return;
   }
+  rest();
   pending = M;
   client.solve(sheet, pv);
 }

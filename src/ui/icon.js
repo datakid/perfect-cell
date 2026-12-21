@@ -18,6 +18,7 @@ function icon(t) {
   try { ico.href = cv.toDataURL(); } catch (e) {}
 }
 export function tint() { tc.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); raf || icon(1); }
+export function rest() { $('logo').classList.remove('run'); $('vbody').classList.remove('tick'); if (!raf) return; cancelAnimationFrame(raf); raf = 0; icon(1); }
 export function play() {
   const g = $('logo');
   g.classList.remove('run'); void g.getBoundingClientRect(); g.classList.add('run');
