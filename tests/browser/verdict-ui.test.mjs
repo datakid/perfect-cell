@@ -77,3 +77,14 @@ test('a tolerance override never sits beside Unique answer', async () => {
     eq(/Unique answer/.test(await verdict(page)), false, name);
   });
 });
+
+test('two sets and a strict rule never mention whole numbers', async () => {
+  await withPages(async (page, name) => {
+    await fill(page, 'x in {1, 2, 3}\ny in {4, 5}\nx + y < 8\nmaximize x + y');
+    await until(page, async () => /Best value in the list proven by branch and bound/.test(await verdict(page)), name + ' two sets');
+    eq(/whole numbers/i.test(await verdict(page)), false, name);
+    await fill(page, 'x in {1, 3, 7}\nx < 3\nmaximize x');
+    await until(page, async () => /values from a list are tightened/.test(await verdict(page)), name + ' strict note');
+    eq(/whole numbers/i.test(await verdict(page)), false, name);
+  });
+});

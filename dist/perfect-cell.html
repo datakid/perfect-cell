@@ -4563,7 +4563,7 @@ function problemOf(M) {
     const L = read(k.la);
     const R = read(k.ra);
     const right = dense(R);
-    const a = dense(L).map((v, j) => sub(v, right[j]));
+    const a = dense(L).map((v, j) => (right[j] === ZERO ? v : sub(v, right[j])));
     return { a, op: OPERATOR[k.op], b: sub(R.c, L.c) };
   });
   let goal = Array(n).fill(ZERO);
@@ -6158,7 +6158,7 @@ function exactQuadratic(M) {
       const L = M.affineExact(k.la);
       const R = M.affineExact(k.ra);
       const right = dense(R);
-      return { a: dense(L).map((v, j) => Q.sub(v, right[j])), op: OPERATOR[k.op], b: Q.sub(R.c0, L.c0) };
+      return { a: dense(L).map((v, j) => (right[j] === ZERO ? v : Q.sub(v, right[j]))), op: OPERATOR[k.op], b: Q.sub(R.c0, L.c0) };
     });
     const f = M.quadExact(M.obj.ast);
     const s = Q.from(M.obj.sign > 0 ? 1 : -1);
@@ -6186,7 +6186,7 @@ function exactProblem(M) {
       const L = M.affineExact(k.la);
       const R = M.affineExact(k.ra);
       const right = dense(R);
-      return { a: dense(L).map((v, j) => Q.sub(v, right[j])), op: OPERATOR[k.op], b: Q.sub(R.c0, L.c0) };
+      return { a: dense(L).map((v, j) => (right[j] === ZERO ? v : Q.sub(v, right[j]))), op: OPERATOR[k.op], b: Q.sub(R.c0, L.c0) };
     });
     const goal = M.obj ? dense(M.affineExact(M.obj.ast)).map(v => (M.obj.sign > 0 ? v : Q.neg(v))) : Array(n).fill(ZERO);
     return { n, rows, lo: Array(n).fill(null), hi: Array(n).fill(null), c: goal, inexact: M.inexactInput() };
@@ -9428,11 +9428,13 @@ const withUnit = (M, slot, value) => {
 
 const PROVEN = new Set(['exact', 'enclosed']);
 
+const onlySets = M => !!(M.setInts && M.setInts.length && M.ints.every(i => M.setInts.includes(M.unk[i])));
+
 function honest(M, S, notes) {
   let out = notes;
   if (PROVEN.has(S.trust)) out = out.filter(t => t.code !== 'N_STARTS_AGREE');
   if (out.some(t => t.code === 'N_TOL_OVERRIDES_EXACT')) out = out.filter(t => t.code !== 'N_UNIQUE' && t.code !== 'N_MANY');
-  const fromSets = M.setInts && M.setInts.length && M.ints.every(s => M.setInts.includes(s));
+  const fromSets = onlySets(M);
   if (fromSets) out = out.map(t => (t.code === 'N_WHOLE_PROVEN' ? { ...t, text: t.text.replace('Whole numbers proven', 'Best value in the list proven') } : t.code === 'N_WHOLE_CUT' ? { ...t, text: t.text.replace('A better whole-number answer', 'A better value in the list') } : t));
   return out;
 }
@@ -9442,12 +9444,13 @@ const methodLine = S => (S.trust === 'exact' && /^augmented Lagrangian/.test(S.m
 const INFO_ORDER = ['I_STRICT_INTEGER', 'I_DATE_READ', 'I_AUTO_FREE', 'I_CYCLE_AS_EQUATION'];
 
 function infoNotes(M) {
-  const seen = new Set(), out = [];
+  const seen = new Set(), out = [], sets = onlySets(M);
   for (const code of INFO_ORDER) {
     for (const d of M.diagnostics) {
-      if (d.code === code && !seen.has(d.message)) {
-        seen.add(d.message);
-        out.push(d.message);
+      const text = sets && d.code === 'I_STRICT_INTEGER' ? d.message.replace('on whole numbers', 'on values from a list') : d.message;
+      if (d.code === code && !seen.has(text)) {
+        seen.add(text);
+        out.push(text);
       }
     }
   }

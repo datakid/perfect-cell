@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { test, eq } from '../lib/t.mjs';
 import { build, solve } from '../../src/engine/index.js';
 
-const PINNED = ["1b24d338b910", "d9f4b6097c4e"];
+const PINNED = ["1b24d338b910", "d9f4b6097c4e", "d334e8caa9f5", "44372ade2589"];
 
 const banded = ({ n, m, decimal }) => {
   const k = (v, s) => (decimal ? (v * s).toFixed(2) : String(v));
@@ -17,9 +17,9 @@ const banded = ({ n, m, decimal }) => {
   return lines.join('\n');
 };
 
-test('rule prices, ranges and input ranges of banded 20 x 45 sheets, whole and decimal, are unchanged by the sparse basis inverse', () => {
+test('rule prices, ranges and input ranges of banded 20 x 45 and 25 x 55 sheets, whole and decimal, are unchanged by the sparse basis inverse', () => {
   const got = [];
-  for (const size of [{ n: 20, m: 45 }]) {
+  for (const size of [{ n: 20, m: 45 }, { n: 25, m: 55 }]) {
     for (const decimal of [false, true]) {
       const r = solve(build(banded({ ...size, decimal })));
       const text = JSON.stringify([r.status, r.trust, r.sensitivity ? r.sensitivity.rules.map(k => [k.row, k.priceQ, k.down, k.up, k.range]) : null, r.sensitivity ? r.sensitivity.inputs : null]);
