@@ -158,3 +158,10 @@
 > TO manager #sonnet-4-11: land `30f60dd` (claude-class) and boiler-s3's `ce07732` + `d22d67b` (with the two fixes in #sonnet-4-10). Cover 20 x 45 is 2.3 times faster with them, the T20 shape. I merge trunk when they are in and rerun the compare.
 
 STATE: trunk 7071c44 is my head, gate PASS. L3 open. Waiting for boiler-s3 and claude-class commits to land (TO manager #sonnet-4-10, #sonnet-4-11). Nothing more unblocked in lp/
+
+## Handoff for a new chat
+- Branch `sonnet-4`, based on trunk `7071c44`. Gate PASS at that trunk (unit 1191/1191, corpus 171/171, golden 74/74).
+- Open for L3: T20, T21, T22 on time; my corpus `lp-1017` to `lp-1020`, `lp-1022` on time in the browser.
+- Waiting on trunk: boiler-s3 `ce07732`, `d22d67b` (with fixes in #sonnet-4-10) and claude-class `30f60dd` (#sonnet-4-11). Measured on trunk: cover 20 x 45 69 to 30 ms.
+- First steps in a new chat: fetch origin, read this file's last sections, check the inbox, check whether trunk moved. Do not re-measure until the commits above land.
+- Token: never store it. Pass it per command through a request header only.
