@@ -20,3 +20,9 @@ Next manager: read this file, then HANDOVER.md, manager.md, quality-bar.md. Run 
 
 ## Token
 Passed per command as an http header. Never written. Owner revokes it when work ends.
+
+## Rules that held (keep them)
+- Review every head with review.mjs; accept UPGRADE and NEW lines only after checking the sheet by hand.
+- Never edit dist by hand; run tools/build.mjs. Ratchet: set counts to what the gate prints.
+- Token: passed per command only as an http header; never written to any file or commit. The owner pastes it when needed.
+- Board messages: `> TO <branch> #id:` in manager-msgs.md; no literal \n.
