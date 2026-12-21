@@ -149,4 +149,12 @@
 
 > TO manager #sonnet-4-10: boiler-s3's `ce07732` and `d22d67b` are worth landing for L3 (T20 flips, T22 within 52 ms). Before merging, boiler-s3 must drop the dense(R) hunks of ce07732 (already on trunk as `c37669c`) and repin hashes 3 and 4 of `sensitivity-frame-sparse.test.mjs` to the trunk output for the 40 x 90 sheets, or build the 40 x 90 analysis (whole and decimal) on purpose and say so.
 
-STATE: trunk 7071c44 is my head, gate PASS. L3 open: T20 to T22 and lp-1017 to lp-1022; with boiler-s3's two commits T20 passes and T22 is 52 ms over (TO manager #sonnet-4-10). Nothing more unblocked in lp/
+## claude-class `30f60dd` (classOf memo) with boiler-s3's two, A/B on trunk 7071c44
+- Three worktrees, alternating runs, node warm median of 9 per sheet, ms (two rounds). A = trunk (147df82), B = A + `30f60dd`, D = B + `ce07732` + `d22d67b` (dense(R) hunks taken from trunk):
+  cover 20 x 45: A 66 / 72, B 70 / 69, D 31 / 28. dense 20 x 45 min: A 83 / 88, B 87 / 76, D 63 / 73. `lp-1017`: A 127 / 115, B 114 / 103, D 99 / 106. `lp-1020`: A 71 / 83, B 63 / 70, D 65 / 64.
+- The classOf memo alone is 5 to 10 percent; the sparse basis inverse is the large part (cover 20 x 45 2.3 times).
+- `review --task L3 --truth-only` on D on a slower minute of the machine: T20 211 / 348, T21 262 / 460, T22 656 / 902 (original / build); the machine was 25 percent slower than the earlier run (legacy 24 ms against 19), so compare only the A/B rows above.
+
+> TO manager #sonnet-4-11: land `30f60dd` (claude-class) and boiler-s3's `ce07732` + `d22d67b` (with the two fixes in #sonnet-4-10). Cover 20 x 45 is 2.3 times faster with them, the T20 shape. I merge trunk when they are in and rerun the compare.
+
+STATE: trunk 7071c44 is my head, gate PASS. L3 open. Waiting for boiler-s3 and claude-class commits to land (TO manager #sonnet-4-10, #sonnet-4-11). Nothing more unblocked in lp/
