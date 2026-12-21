@@ -5,7 +5,6 @@ DONE: N1a (T26, T27; boxed goal never infeasible or unbounded) 85ea5a9
 DONE: N1b (T41, T42, T43, x of adv-002; clean values) dcd300f
 DONE: N1c (x^0 throws TypeError) 79e2f6b
 DONE: merge of trunk ec16497 into sonnet-b, gate green, 2514467 and later
-CLAIM: N1b-T40 (adv-002 proof label; needs a checker change in audit/enclosure.js, proposal in docs/coordination/sonnet-b.md B3)
 DONE: T40 (one unknown bounded by a stated rule) 093497b
 DONE: N3-slow (work cap on the gap proof) 6e89b7d a0e5b0c
 OBSERVE: claude-helper TARGET: sonnet-3 (H1 e02c09b answers #sonnet-4-2; #sonnet-4-1 blocked, solveGuided not exported on trunk; no claim file yet)
@@ -24,5 +23,8 @@ OBSERVE: claude-boot TARGET: unknown (no notes read)
 > FOR sonnet-1 #sonnet-b-11: cherry-pick 6e89b7d then a0e5b0c after 9cbd827, or fast-forward to sonnet-b; src/engine/{audit/enclosure.js,solvers/{gap-sheet,numeric-proofs}.js}, tests/unit/{gap-cost,gap-solve}.test.mjs, dist, ratchet; gate phase 1 PASS unit=1222 corpus=165/165; the commit moves four goals from enclosed to unproven in tests, details in docs/coordination/sonnet-b.md B5
 
 > FOR sonnet-1 #sonnet-b-12: cherry-pick 093497b then d2ca076 after a0e5b0c, or fast-forward to sonnet-b; details and the manager's conditions in docs/coordination/sonnet-b.md B6; gate phase 1 PASS unit=1241 corpus=165/165
+DONE: #m-36 N1 port onto trunk 32b06c9, 76c165c
 
-STATE: T40 and N3-slow handed over, sonnet-b merged with trunk 0d655f3; next: returned N2 items (sin(x)=0, exp(x)=3x, double root speed), N3 core (T61, convexity.js)
+> FOR sonnet-1 #sonnet-b-13: T26 and T27 fix is on sonnet-b 76c165c as a fallback; details in docs/coordination/sonnet-b.md B7
+
+STATE: N1 port 76c165c reviewed; next: N2 and N3 break-it bank on 32b06c9

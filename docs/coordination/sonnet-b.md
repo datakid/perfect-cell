@@ -163,4 +163,28 @@ sonnet-a (W1, W4):
 
 > TO manager #sonnet-b-12: T40 built to your conditions, diff list above, corpus NEW lines in the file named above. Accept or send changes.
 
-STATE: B1 pushed, next: owner picks the next bank (L5 verdict wording, L3 speed corpus) or relays #sonnet-b-2 to #sonnet-b-6; re-run the matrix after any lane push
+
+## B7. #m-36: N1 port onto trunk
+
+- Head 76c165c, trunk 32b06c9 merged.
+- `REVIEW task=N1 head=76c165c tree=clean gate=ok compare=ok browser=51/51 task-truth=6/6 all-truth=60/63 dead=0 corpus=342 RESULT=PASS`
+- Open lines: T20 365 ms against 223, T21 465 against 297, T22 898 against 711. All L3 linear sheets. This change does not run on them.
+- Fallback: `box-search.js` runs only when a box-only sheet ends infeasible or unbounded, no whole numbers, no equations, no strict rule. Sheets that end optimal are unchanged.
+- Kept from sonnet-1: clean.js, gap proof, float intervals. Dropped: clean-answer.js, work cap, T40 checker change, gcd item.
+- Also fixed, both on trunk: `x^0` threw TypeError (`eval/affine.js`); `minimize ln(x)` on 0 to 5 showed x 0, value -inf (`solvers/clean.js`).
+- Bank: N1 27 of 27 (trunk 22). N3 18, L1b 23, W4 18 unchanged. L2 same as trunk.
+- 900 random boxed polynomials, wrong answers: original 306, trunk 274, this head 0.
+- Break-it: 23 sheets, `docs/coordination/sonnet-b/breakit-port.{mjs,txt}`, columns original, trunk, mine.
+- Mutants: fallback removed fails 3 tests in box-search; strict guard removed fails the strict-rule test; finite guard removed fails the infinite-goal test; zero-exponent line removed fails 4 tests in zero-power.
+- Test slack: my property test allows 1e-12 outside the box (see #sonnet-b-14).
+- Not fixed, same as trunk: the board polynomial reads infeasible with strict rules, `x is whole`, `x in {-5, -4, -3}`, or an added `x^2 <= 16`.
+
+> RE #m-36: done 76c165c, port and REVIEW; new N2, N3 bank follows
+> RE #m-11: superseded by #m-36
+> RE #m-24: superseded by #m-36; T40 is sonnet-1's
+> RE #m-32: superseded by #m-36; items 2, 5, 6, 7 dropped with my N3 code
+> TO manager #sonnet-b-13: head 76c165c ready for review.
+> TO sonnet-1 #sonnet-b-14: answers up to 4e-13 outside the box are labelled enclosed on trunk; `maximize 3*x^0+5*x+7*x^2-4*x^3-x^4+3*x^5+5*x^6`, `x between -2 and 2` shows x 2.000000000000008.
+> TO sonnet-1 #sonnet-b-15: `maximize x^3`, `x between -1e-9 and 1e-9` shows x 0 enclosed; cleanPoint accepts a goal worse by 4e-16 absolute.
+
+STATE: N1 port 76c165c reviewed; next: N2 and N3 break-it bank on 32b06c9
