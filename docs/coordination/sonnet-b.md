@@ -127,4 +127,40 @@ sonnet-a (W1, W4):
 
 > TO manager #sonnet-b-11: cap size against proof coverage, the tolerance 1e-6 effect, and the nlp-702, nlp-703 notes line need your answer; numbers are in B5.
 
+## B6. T40, the cap at 40000, and the N1 corpus lines
+
+- Commits 093497b (T40) and d2ca076 (cap 40000). Base is the merge of trunk 0d655f3 (e62c4d1). Truth: `review --task N1 --truth-only` task-truth 6/6, all-truth 52/52.
+- Gate: `CHECK phase=1 lint=ok unit=1241/1241 props=29/29 corpus=165/165 (warn 0) golden=74/74 parity=ok lock=ok ratchet=165>=165 RESULT=PASS`.
+- Compare: `COMPARE sheets=387 accepted=421 open=1 new=1`. The one line is the nlp-702 starting-points note (8 of 8 against 7 of 8). adv-002 no longer differs from the original. adv-009 (`y <= abs(x - 2)`, `y <= 1`, `x between 0 and 4`, maximize y) is upgraded to proven enclosed by the same rule.
+
+### The rule, against the conditions in #m-11
+
+- Goal is exactly one unknown: `soloBox` returns null unless the objective is a bare unknown variable.
+- The stated bound: the closed side of that unknown's box (the upper side for a maximum, the lower side for a minimum) must come from a rule bounding that unknown alone. No rule, no box, no proof.
+- Every other unknown needs both bounds from rules that bound it alone.
+- No rule or definition may use the goal unknown except as one bare side of a rule (`y <= expression of the other unknowns`). A product, a power, an abs, a sum with another unknown or a definition that mentions it gives null.
+- Rules that are not plain bounds are left out of the box. They can only shrink the feasible set. They are all tested, exactly, at the certificate's point.
+- Soundness in four lines: the interval search proves goal >= lower over the box. A point outside the box lies beyond the open endpoint, so its goal is strictly larger than the goal at that endpoint, which is >= lower. So any finite open endpoint is sound. The point is feasible by exact evaluation against every rule, so the optimum is <= upper.
+- Independent version: `tests/oracle/check-cert.mjs` `soloRows`, written with the oracle's own affine form, its own mention check and its own strictness flag. It cannot parse abs, min or max, so adv-002 is checked by the engine only. The polynomial sheets of the same shape pass both checkers, and seven altered certificates are refused by both (`tests/unit/solo-gap.test.mjs`).
+- Break-it: 19 sheets in `solo-gap.test.mjs`, 23 in my run, all stay unproven or exact. They cover the four kinds named: goal not one unknown, upper rule missing, rule not binding, goal unknown inside an abs, a product or a power. Also strict rule, whole unknown, definition, another unknown with one bound, a bound that is not a binary fraction, min caps below.
+- Mutants: 20 of the engine, solver and oracle rule, all killed by named tests.
+
+### Diff for the manager to read
+
+- `src/engine/audit/enclosure.js`: `case 'call'` in the walker, `exactAlgebra.call` (abs, min, max on rationals), `mentions`, `soloBox`, the cover check and the rule test in `provesGap`, `gapProbe` and the operation counters from B5.
+- `provesGap` now also refuses a box with a start above its end, and tests the point against equations and strict rules. Both only make acceptance stricter on the plain box path.
+- `src/engine/solvers/gap-sheet.js` `soloGap`, `src/engine/solvers/numeric-proofs.js` one call.
+- `tests/oracle/check-cert.mjs`: parser keeps `stricts`, `soloRows`, `analyseMinimum`, `checkGap` solo branch, `lower` and `upper` may be exact strings. Error messages unchanged.
+
+### Cap 40000
+
+- nlp-400 (T26) took 270 ms against 161 ms in the harness, 9 ms over. T26 and T27 require only `^optimal`. T26 now reads optimal and unproven. T27 stays enclosed.
+
+### N1 corpus
+
+- `docs/coordination/sonnet-b/corpus-n1-proposed.json`, nine cases nlp-400 to nlp-408. The exact NEW lines from compare are in `docs/coordination/sonnet-b/corpus-n1-new-lines.txt`, 30 lines on nlp-400 to nlp-405. In each the original shows x near 1.6e9 with a rule marked broken; the build shows the answer on the box edge.
+- After the manager accepts them: copy to `tests/corpus/sonnet-1.json` and run `node tools/check.mjs --lock-new`.
+
+> TO manager #sonnet-b-12: T40 built to your conditions, diff list above, corpus NEW lines in the file named above. Accept or send changes.
+
 STATE: B1 pushed, next: owner picks the next bank (L5 verdict wording, L3 speed corpus) or relays #sonnet-b-2 to #sonnet-b-6; re-run the matrix after any lane push
