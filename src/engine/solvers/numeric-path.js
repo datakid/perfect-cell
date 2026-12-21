@@ -6,6 +6,7 @@ import { BUDGET } from '../constants.js';
 import { auglag, viol } from './auglag.js';
 import { lm } from './lm.js';
 import { polish } from './numeric.js';
+import { numericProofs } from './numeric-proofs.js';
 
 export function numericPath(M, R, fin) {
   const n = M.unk.length, T = M.tol, sz = M.names.length + M.cons.length + 1;
@@ -131,5 +132,7 @@ export function numericPath(M, R, fin) {
   if (res.ok && M.obj && !M.ints.length) R.notes.push(note('N_STARTS_AGREE', res.agree + ' of ' + res.tried + ' starting points reached this value.'));
   if (R.proof) R.notes.push(note(R.proof.startsWith('Feasible') ? 'N_PROOF_FRACTIONS' : 'N_PROOF_CONTRADICT', R.proof));
   if (res.ok && !M.obj && nh < n && !M.ints.length && !R.proof) R.notes.push(note('N_UNDERDETERMINED', n + ' unknowns, ' + nh + ' equation' + (nh === 1 ? '' : 's') + ': many answers fit. Showing the one nearest the start.'));
-  return fin(R.proof || !res.ok ? 'infeasible' : res.drift ? 'unbounded' : M.obj ? 'optimal' : 'solved', res.x);
+  const status = R.proof || !res.ok ? 'infeasible' : res.drift ? 'unbounded' : M.obj ? 'optimal' : 'solved';
+  R.found = () => numericProofs(M, status, res.x);
+  return fin(status, res.x);
 }
