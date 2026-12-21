@@ -8,6 +8,16 @@ export const rank = c => CLASSES.indexOf(c);
 export const worst = (...cs) => cs.reduce((a, b) => (rank(b) > rank(a) ? b : a), 'constant');
 
 export function classOf(n, ctx) {
+  const seen = ctx.nodeClass ??= new WeakMap();
+  let c = seen.get(n);
+  if (c === undefined) {
+    c = classOfNode(n, ctx);
+    seen.set(n, c);
+  }
+  return c;
+}
+
+function classOfNode(n, ctx) {
   switch (n.t) {
     case 'num':
     case 'konst':
