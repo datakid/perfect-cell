@@ -165,3 +165,10 @@ STATE: trunk 7071c44 is my head, gate PASS. L3 open. Waiting for boiler-s3 and c
 - Waiting on trunk: boiler-s3 `ce07732`, `d22d67b` (with fixes in #sonnet-4-10) and claude-class `30f60dd` (#sonnet-4-11). Measured on trunk: cover 20 x 45 69 to 30 ms.
 - First steps in a new chat: fetch origin, read this file's last sections, check the inbox, check whether trunk moved. Do not re-measure until the commits above land.
 - Token: never store it. Pass it per command through a request header only.
+
+## Trunk 0a1a1f2 merged
+- No conflicts. Gate PASS: unit 1231/1231, props 29/29, corpus 171/171, golden 74/74.
+- `ce07732`, `d22d67b` and `30f60dd` are not on trunk. No re-measure.
+- Inbox: open=0.
+
+STATE: trunk 0a1a1f2 merged, gate PASS. L3 open, waiting on the three commits above (#m-34).
