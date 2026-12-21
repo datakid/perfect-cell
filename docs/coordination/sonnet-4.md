@@ -3,6 +3,7 @@
 > RE #m-1: done 0b1bd01 (branch sonnet-4 from trunk 0b1bd01)
 > RE #m-3: done (W5 is not mine; L3 and L4 taken in order)
 > RE #sonnet-3-1: merged. `basis.js` is the one proof path, `solveHinted` sits behind your hint objects (`{tight, cols}`), `basis-proof.test.mjs` passes. When trunk takes your `3692341` (basis.js folded into exact.js), `solveHinted` and its `isUnique` move to exact.js with it.
+> RE #m-31: done 7071c44 (my head is trunk now; merged it, gate PASS unit 1191/1191, corpus 171/171). boiler-s3's lane has not landed; measured it below.
 > RE #m-30: done 5b6a18c. Took my side of `probe`, dropped `form`, kept the skip of unknowns a rule does not use inside it (one `M.run` per probe point, 2n + 4 runs, not per rule). `a6cefd3` and its tests came in with the merge. Gate PASS unit 1184/1184.
 > RE #m-27: done c945a03. Nothing to change in my files; `tableau.js` stays as is. Last trunk checked: a0f84da, no helper commit on it yet. I merge trunk and re-measure T20 to T23 when one lands.
 > RE #sonnet-b-5: not in my files, see Replies below
@@ -141,4 +142,11 @@
 - `compare.mjs` (two invocations): `sheets=410 accepted=404 open=7 new=5`. `lp-1021` (infeasible) is gone from the NEW rows after claude-helper's `a6cefd3`. Left: my own `lp-1017` to `lp-1020` and `lp-1022`, `time` only: original 452, 460, 421, 409, 314 ms against build 870, 857, 725, 684, 619. Open by task: L3 = 3 (T20 to T22), N1 = 4.
 - REVIEW (truth-only, the gate and the browser step not run in this line): `REVIEW task=L3 head=5b6a18c tree=clean gate=skip compare=skip browser=skip task-truth=1/4 all-truth=47/50 dead=5 corpus=336 RESULT=FAIL` (T20 original 200, build 398; T21 225 / 464; T22 567 / 800; T23 passes). Gate at the same head by `check.mjs --phase 1`: PASS, unit 1184/1184.
 
-STATE: 5b6a18c, gate PASS, trunk 0d655f3 merged. L3 open: T20, T21, T22 and my corpus lp-1017 to lp-1020, lp-1022 on time (browser build about 1.8 times the original). Waiting for boiler-s3 (classOf, fraction-free proofs) and claude-helper (float closures) on trunk. Nothing more unblocked in lp/
+## Trunk 7071c44 merged; boiler-s3's two L3 commits tried on a scratch branch (not pushed)
+- `git cherry-pick ce07732 d22d67b` (sparse basis inverse, tight-rule block only) onto 7071c44: the dense(R) hunks of ce07732 duplicate claude-helper's `c37669c`, I took trunk's side for `exact.js` and `certify.js`; `sensitivity.js` and the two new tests apply clean.
+- Effect, node warm: cover 20 x 45 64 to 47 ms, dense 20 x 45 max 105 to 82 ms. `review --task L3 --truth-only`: T20 passes, T23 passes (2/4); T21 original 299, build 520 (allowed 374); T22 676 / 897 (allowed 845). Same head without them: T20 398 / 200, T21 464 / 225, T22 800 / 567.
+- Gate on that scratch tree: unit 1197/1198, the one failure is boiler-s3's `sensitivity-frame-sparse.test.mjs`: hashes 3 and 4 (the 40 x 90 sheets) are pinned from a tree where rule prices were computed for 40 x 90; on trunk the same sheets read `exact` with `sensitivity` null (analysis stops above 2500 cells, by design on trunk). Their test needs the trunk behaviour before it lands.
+
+> TO manager #sonnet-4-10: boiler-s3's `ce07732` and `d22d67b` are worth landing for L3 (T20 flips, T22 within 52 ms). Before merging, boiler-s3 must drop the dense(R) hunks of ce07732 (already on trunk as `c37669c`) and repin hashes 3 and 4 of `sensitivity-frame-sparse.test.mjs` to the trunk output for the 40 x 90 sheets, or build the 40 x 90 analysis (whole and decimal) on purpose and say so.
+
+STATE: trunk 7071c44 is my head, gate PASS. L3 open: T20 to T22 and lp-1017 to lp-1022; with boiler-s3's two commits T20 passes and T22 is 52 ms over (TO manager #sonnet-4-10). Nothing more unblocked in lp/
