@@ -344,7 +344,7 @@ const OPERATOR = { '<': '<=', '>': '>=', '=': '=' };
 
 const WHOLE_LEAVES = 400;
 
-export function proveWhole(problem, ints, point, budget, leaf = null, why = {}) {
+export function proveWhole(problem, ints, point, budget, leaf = null, why = {}, step = null) {
   const split = v => {
     const [p, q = '1'] = Q.toString(v).split('/');
     const n = BigInt(p);
@@ -372,7 +372,7 @@ export function proveWhole(problem, ints, point, budget, leaf = null, why = {}) 
     const node = { ...problem, lo, hi };
     const result = (leaf && leaf(node)) || solveExact(node, budget);
     if (result.status !== 'optimal' && result.status !== 'infeasible') return null;
-    if (result.status === 'infeasible' || (best !== null && !lt(dot(problem.c, result.x), best))) {
+    if (result.status === 'infeasible' || (best !== null && (step ? lt(Q.sub(best, step), dot(problem.c, result.x)) : !lt(dot(problem.c, result.x), best)))) {
       const cert = certificateOf(node, result);
       if (!cert) return null;
       leaves.push({ lo: edges(lo), hi: edges(hi), cert });
@@ -387,7 +387,7 @@ export function proveWhole(problem, ints, point, budget, leaf = null, why = {}) 
     lower[j] = Q.from(at + 1);
     stack.push({ lo, hi: upper }, { lo: lower, hi });
   }
-  return { kind: 'milp', x: x && x.map(v => Q.toString(v)), leaves };
+  return { kind: 'milp', x: x && x.map(v => Q.toString(v)), leaves, ...(step && x ? { step: Q.toString(step) } : {}) };
 }
 
 export function exactQuadratic(M) {
@@ -564,4 +564,22 @@ export function verifyFarkas(problem, hint, step) {
   const y = known.slice();
   tight.forEach((i, t) => { y[i] = w[t]; });
   return verifyInfeasible(problem, y) ? y : null;
+}
+
+function gcdQ(a, b) {
+  let x = a.n * b.d, y = b.n * a.d;
+  while (y) [x, y] = [y, x % y];
+  return Q.ratio(x < 0n ? -x : x, a.d * b.d);
+}
+
+export function objectiveStep(problem, ints) {
+  let top = null;
+  for (let j = 0; j < problem.n; j++) {
+    const v = problem.c[j];
+    if (Q.isZero(v)) continue;
+    if (!ints.includes(j)) return null;
+    const m = Q.sign(v) < 0 ? Q.neg(v) : v;
+    top = top === null ? m : gcdQ(top, m);
+  }
+  return top;
 }

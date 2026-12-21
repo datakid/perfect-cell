@@ -312,7 +312,18 @@ function contradiction(problem, box, proof) {
   return works(u, total) || works(u.map(neg), neg(total));
 }
 
-function noBetter(problem, box, proof, best) {
+function stepOf(problem, cert) {
+  if (cert.step === undefined) return null;
+  const step = parseRational(cert.step);
+  if (sign(step) <= 0) throw new Unsupported('step');
+  problem.c.forEach((v, j) => {
+    if (sign(v) === 0) return;
+    if (!problem.ints.includes(j) || div(v, step).d !== 1n) throw new Unsupported('step');
+  });
+  return step;
+}
+
+function noBetter(problem, box, proof, best, step) {
   const y = vector(proof.y, problem.rows.length);
   if (!sensible(problem.rows, y)) return false;
   const used = combination(problem, y);
@@ -324,7 +335,7 @@ function noBetter(problem, box, proof, best) {
     if (edge === null) return false;
     value = add(value, mul(reduced, ratio(edge)));
   }
-  return compare(value, best) >= 0;
+  return step ? compare(value, sub(best, step)) > 0 : compare(value, best) >= 0;
 }
 
 function covers(boxes, ints) {
@@ -360,6 +371,7 @@ function covers(boxes, ints) {
 function provesWhole(problem, cert) {
   if (!problem.ints.length || !Array.isArray(cert.leaves) || !cert.leaves.length || cert.leaves.length > MAX_LEAVES) return false;
   let best = null;
+  const step = stepOf(problem, cert);
   if (cert.x !== null) {
     const x = vector(cert.x, problem.n);
     if (!problem.rows.every(r => holds(r, x)) || !problem.ints.every(j => x[j].d === 1n)) return false;
@@ -370,7 +382,7 @@ function provesWhole(problem, cert) {
     if (!leaf || typeof leaf !== 'object') return false;
     const box = boxOf(leaf, problem);
     const proof = leaf.cert;
-    const sound = proof?.kind === 'lp-infeasible' ? contradiction(problem, box, proof) : proof?.kind === 'lp-optimal' && best !== null && noBetter(problem, box, proof, best);
+    const sound = proof?.kind === 'lp-infeasible' ? contradiction(problem, box, proof) : proof?.kind === 'lp-optimal' && best !== null && noBetter(problem, box, proof, best, step);
     if (!sound) return false;
     boxes.push(box);
   }

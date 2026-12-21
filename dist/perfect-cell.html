@@ -3728,7 +3728,18 @@ function contradiction(problem, box, proof) {
   return works(u, total) || works(u.map(neg), neg(total));
 }
 
-function noBetter(problem, box, proof, best) {
+function stepOf(problem, cert) {
+  if (cert.step === undefined) return null;
+  const step = parseRational(cert.step);
+  if (sign(step) <= 0) throw new Unsupported('step');
+  problem.c.forEach((v, j) => {
+    if (sign(v) === 0) return;
+    if (!problem.ints.includes(j) || div(v, step).d !== 1n) throw new Unsupported('step');
+  });
+  return step;
+}
+
+function noBetter(problem, box, proof, best, step) {
   const y = vector(proof.y, problem.rows.length);
   if (!sensible(problem.rows, y)) return false;
   const used = combination(problem, y);
@@ -3740,7 +3751,7 @@ function noBetter(problem, box, proof, best) {
     if (edge === null) return false;
     value = add(value, mul(reduced, ratio(edge)));
   }
-  return compare(value, best) >= 0;
+  return step ? compare(value, sub(best, step)) > 0 : compare(value, best) >= 0;
 }
 
 function covers(boxes, ints) {
@@ -3776,6 +3787,7 @@ function covers(boxes, ints) {
 function provesWhole(problem, cert) {
   if (!problem.ints.length || !Array.isArray(cert.leaves) || !cert.leaves.length || cert.leaves.length > MAX_LEAVES) return false;
   let best = null;
+  const step = stepOf(problem, cert);
   if (cert.x !== null) {
     const x = vector(cert.x, problem.n);
     if (!problem.rows.every(r => holds(r, x)) || !problem.ints.every(j => x[j].d === 1n)) return false;
@@ -3786,7 +3798,7 @@ function provesWhole(problem, cert) {
     if (!leaf || typeof leaf !== 'object') return false;
     const box = boxOf(leaf, problem);
     const proof = leaf.cert;
-    const sound = proof?.kind === 'lp-infeasible' ? contradiction(problem, box, proof) : proof?.kind === 'lp-optimal' && best !== null && noBetter(problem, box, proof, best);
+    const sound = proof?.kind === 'lp-infeasible' ? contradiction(problem, box, proof) : proof?.kind === 'lp-optimal' && best !== null && noBetter(problem, box, proof, best, step);
     if (!sound) return false;
     boxes.push(box);
   }
@@ -4053,38 +4065,83 @@ const __m_engine_solvers_milp = (() => {
 const { BUDGET } = __m_engine_constants;
 const { simplex } = __m_engine_solvers_lp_tableau;
 const DIVE = 16;
+const RETRY = 4e8;
 
-function milp(L, ints, R, tol = { feas: 1e-7, whole: 1e-6 }) {
-  const n = L.c.length; let best = null, cut = false, frac = false, unb = null;
+function milp(L, ints, R, tol = { feas: 1e-7, whole: 1e-6 }, step = 0, near = false) {
+  const first = branch(L, ints, R, tol, step, near, false, BUDGET.exact);
+  if (!step || R.stopped || !(first === null || first.cut)) return first;
+  R.nodes = 0;
+  return branch(L, ints, R, tol, step, near, true, R.work + RETRY) ?? first;
+}
+
+function branch(L, ints, R, tol, step, near, pruned, cap) {
+  const n = L.c.length; let best = null, cut = false, frac = false, unb = null, deep = false;
   R.work = R.work || 0;
   const go = ex => {
-    if (R.nodes++ > 3000 || R.work > BUDGET.exact || R.stopped) { cut = true; return; }
+    if (R.nodes++ > 3000 || R.work > cap || R.stopped) { cut = true; return; }
     const r = simplex(L.A.concat(ex.map(e => e[0])), L.ops.concat(ex.map(e => e[1])), L.b.concat(ex.map(e => e[2])), L.c, tol.feas, R);
     if (!r) { cut = true; return; }
     if (r.status === 'unbounded') { unb = r; return; }
     if (r.status !== 'optimal') return;
     frac = true;
-    if (best && r.f >= best.f - 1e-9) return;
+    if (best && r.f >= best.f - ((deep || pruned) && step ? step * 0.999 : 1e-9)) return;
     const i = ints.find(j => Math.abs(r.x[j] - Math.round(r.x[j])) > tol.whole);
     if (i === undefined) { ints.forEach(j => r.x[j] = Math.round(r.x[j])); best = r; return; }
     const fl = Math.floor(r.x[i]), u = Array(n).fill(0); u[i] = 1;
     const dn = ex.concat([[u, '<', fl]]), up = ex.concat([[u, '>', fl + 1]]);
     const order = r.x[i] - fl < .5 ? [dn, up] : [up, dn];
-    if (!best && ex.length >= DIVE) {
-      const bound = e => {
-        const q = simplex(L.A.concat(e.map(k => k[0])), L.ops.concat(e.map(k => k[1])), L.b.concat(e.map(k => k[2])), L.c, tol.feas, R);
-        return q && q.status === 'optimal' ? q.f : q ? Infinity : -Infinity;
-      };
-      const [a, b] = order.map(bound);
-      if (b < a) order.reverse();
-      else if (a === b) order.splice(0, 2, dn, up);
-    }
+    if (!best && ex.length >= DIVE) deep = true;
+    if (!best && ex.length >= DIVE) order.sort((p, q) => (r.x[i] > 0 ? p === dn : p === up) ? -1 : 1);
     for (const e of order) go(e);
   };
   go([]);
   if (unb) return unb;
+  if (best && near && (deep || pruned) && !cut && loose(L, ints, R, tol)) {
+    const closer = nearest(L, ints, R, tol, best, step);
+    if (closer) best = { ...best, x: closer };
+  }
   if (best) return { ...best, cut };
   return cut ? null : { status: 'infeasible', frac };
+}
+
+function loose(L, ints, R, tol) {
+  const n = L.c.length;
+  for (const j of ints.slice(0, 12)) {
+    for (const sign of [1, -1]) {
+      const c = Array(n).fill(0);
+      c[j] = sign;
+      const q = simplex(L.A, L.ops, L.b, c, tol.feas, R);
+      if (q && q.status === 'unbounded') return true;
+    }
+  }
+  return false;
+}
+
+function nearest(L, ints, R, tol, best, step) {
+  const n = L.c.length, k = ints.length;
+  const pad = row => row.concat(Array(k).fill(0));
+  const A = L.A.map(pad), ops = L.ops.slice(), b = L.b.slice();
+  ints.forEach((j, m) => {
+    for (const sign of [-1, 1]) {
+      const row = Array(n + k).fill(0);
+      row[n + m] = 1;
+      row[j] = sign;
+      A.push(row);
+      ops.push('>');
+      b.push(0);
+    }
+  });
+  A.push(pad(L.c));
+  ops.push('<');
+  b.push(best.f + (step ? step * 0.001 : 1e-7));
+  const M2 = { A, ops, b, c: Array(n).fill(0).concat(Array(k).fill(1)) };
+  const R2 = { work: 0, nodes: 0, limit: R.limit, notes: [], stopped: null };
+  const found = milp(M2, ints, R2, tol);
+  R.work += R2.work;
+  if (!found || found.status !== 'optimal' || found.cut) return null;
+  const x = Array.from(found.x).slice(0, n);
+  ints.forEach(j => { x[j] = Math.round(x[j]); });
+  return x;
 }
 return { milp };
 })();
@@ -4435,7 +4492,7 @@ const OPERATOR = { '<': '<=', '>': '>=', '=': '=' };
 
 const WHOLE_LEAVES = 400;
 
-function proveWhole(problem, ints, point, budget, leaf = null, why = {}) {
+function proveWhole(problem, ints, point, budget, leaf = null, why = {}, step = null) {
   const split = v => {
     const [p, q = '1'] = Q.toString(v).split('/');
     const n = BigInt(p);
@@ -4463,7 +4520,7 @@ function proveWhole(problem, ints, point, budget, leaf = null, why = {}) {
     const node = { ...problem, lo, hi };
     const result = (leaf && leaf(node)) || solveExact(node, budget);
     if (result.status !== 'optimal' && result.status !== 'infeasible') return null;
-    if (result.status === 'infeasible' || (best !== null && !lt(dot(problem.c, result.x), best))) {
+    if (result.status === 'infeasible' || (best !== null && (step ? lt(Q.sub(best, step), dot(problem.c, result.x)) : !lt(dot(problem.c, result.x), best)))) {
       const cert = certificateOf(node, result);
       if (!cert) return null;
       leaves.push({ lo: edges(lo), hi: edges(hi), cert });
@@ -4478,7 +4535,7 @@ function proveWhole(problem, ints, point, budget, leaf = null, why = {}) {
     lower[j] = Q.from(at + 1);
     stack.push({ lo, hi: upper }, { lo: lower, hi });
   }
-  return { kind: 'milp', x: x && x.map(v => Q.toString(v)), leaves };
+  return { kind: 'milp', x: x && x.map(v => Q.toString(v)), leaves, ...(step && x ? { step: Q.toString(step) } : {}) };
 }
 
 function exactQuadratic(M) {
@@ -4656,7 +4713,25 @@ function verifyFarkas(problem, hint, step) {
   tight.forEach((i, t) => { y[i] = w[t]; });
   return verifyInfeasible(problem, y) ? y : null;
 }
-return { BIT_CAP, slackBounds, fromFloats, verifyFeasible, verifyOptimal, verifyInfeasible, verifyUnbounded, solveExact, certificateOf, proveWhole, exactQuadratic, exactProblem, solveSquare, verifyBasis, verifyRay, verifyFarkas };
+
+function gcdQ(a, b) {
+  let x = a.n * b.d, y = b.n * a.d;
+  while (y) [x, y] = [y, x % y];
+  return Q.ratio(x < 0n ? -x : x, a.d * b.d);
+}
+
+function objectiveStep(problem, ints) {
+  let top = null;
+  for (let j = 0; j < problem.n; j++) {
+    const v = problem.c[j];
+    if (Q.isZero(v)) continue;
+    if (!ints.includes(j)) return null;
+    const m = Q.sign(v) < 0 ? Q.neg(v) : v;
+    top = top === null ? m : gcdQ(top, m);
+  }
+  return top;
+}
+return { BIT_CAP, slackBounds, fromFloats, verifyFeasible, verifyOptimal, verifyInfeasible, verifyUnbounded, solveExact, certificateOf, proveWhole, exactQuadratic, exactProblem, solveSquare, verifyBasis, verifyRay, verifyFarkas, objectiveStep };
 })();
 const __m_engine_solvers_qp = (() => {
 'use strict';
@@ -6146,7 +6221,7 @@ const { EXP } = __m_engine_constants;
 const { linear, simplex } = __m_engine_solvers_lp_tableau;
 const { milp } = __m_engine_solvers_milp;
 const { meterWork, Budget } = __m_engine_budget;
-const { exactProblem, exactQuadratic, solveExact, certificateOf, proveWhole, verifyOptimal, verifyBasis, verifyRay, verifyFarkas } = __m_engine_solvers_lp_exact;
+const { exactProblem, exactQuadratic, solveExact, certificateOf, proveWhole, verifyOptimal, verifyBasis, verifyRay, verifyFarkas, objectiveStep } = __m_engine_solvers_lp_exact;
 const { solveQP } = __m_engine_solvers_qp;
 const { numericPath } = __m_engine_solvers_numeric_path;
 const { settleStrict } = __m_engine_solvers_strict;
@@ -6217,6 +6292,15 @@ function leafHinter(problem, form, budget) {
   };
 }
 
+function floatStep(M, L) {
+  const problem = exactProblem(M);
+  if (!problem || problem.inexact) return 0;
+  const step = objectiveStep(problem, M.ints);
+  const at = problem.c.findIndex(v => !Q.isZero(v));
+  if (!step || at < 0 || !L.c[at]) return 0;
+  return Math.abs(Q.toNumber(step) * L.c[at] / Q.toNumber(problem.c[at]));
+}
+
 function exactProof(M, out, nodes, hint) {
   const problem = exactProblem(M);
   if (!problem || problem.inexact) return null;
@@ -6231,7 +6315,7 @@ function exactProof(M, out, nodes, hint) {
     }
     if (M.ints.length) {
       const budget = new Budget(WHOLE_WORK), why = {};
-      const certificate = proveWhole(problem, M.ints, out.status === 'infeasible' ? null : out.x, budget, hint && hint.form ? leafHinter(problem, hint.form, budget) : null, why);
+      const certificate = proveWhole(problem, M.ints, out.status === 'infeasible' ? null : out.x, budget, hint && hint.form ? leafHinter(problem, hint.form, budget) : null, why, objectiveStep(problem, M.ints));
       if (!certificate && (why.limit || budget.exhausted)) limit();
       return { problem, certificate };
     }
@@ -6289,7 +6373,7 @@ function solve(M, options = {}) {
   if (!M.obj && !M.cons.length) return fin('free', M.g0);
   const L = linear(M);
   if (L) {
-    const r = M.ints.length ? milp(L, M.ints, R, T) : simplex(L.A, L.ops, L.b, L.c, T.feas, R);
+    const r = M.ints.length ? milp(L, M.ints, R, T, floatStep(M, L), true) : simplex(L.A, L.ops, L.b, L.c, T.feas, R);
     if (r && r.status !== 'infeasible' && (r.status === 'unbounded' || audit(r.x) <= T.audit)) {
       R.hint = M.ints.length ? { form: L } : r.basis ?? null;
       R.method = 'exact simplex' + (M.ints.length ? ' + branch & bound' : ''); R.legacy = r.cut || (M.ints.length && r.status === 'unbounded') ? 'local' : 'proven'; R.cut = !!r.cut; R.runs = 1;
