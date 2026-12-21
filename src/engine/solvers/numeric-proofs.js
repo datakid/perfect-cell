@@ -6,7 +6,7 @@ import { findGap, refine, soloGap } from './gap-sheet.js';
 import { gapProbe } from '../audit/enclosure.js';
 
 const WORK = 3e7;
-const CHECK_WORK = 45000;
+const CHECK_WORK = 40000;
 const CHECK_PROBE = 32;
 const CHECK_NEED = 2;
 
