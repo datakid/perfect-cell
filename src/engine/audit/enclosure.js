@@ -51,7 +51,12 @@ const exactAlgebra = {
   neg,
   mul,
   div,
-  pow: (a, k) => (k >= 0 ? raise(a, k) : div(ONE, raise(a, -k)))
+  pow: (a, k) => (k >= 0 ? raise(a, k) : div(ONE, raise(a, -k))),
+  call: (fn, args) => {
+    if (fn === 'abs' && args.length === 1) return sign(args[0]) < 0 ? neg(args[0]) : args[0];
+    if ((fn === 'min' || fn === 'max') && args.length === 2) return (fn === 'min') === (compare(args[0], args[1]) <= 0) ? args[0] : args[1];
+    throw new Unsupported(fn);
+  }
 };
 
 const degreeAlgebra = {
@@ -122,6 +127,9 @@ function walker(M, algebra) {
         case 'mul': return algebra.mul(go(node.a), go(node.b));
         case 'div': return algebra.div(go(node.a), go(node.b));
         case 'pow': return algebra.pow(go(node.a), wholePower(M, node.b));
+        case 'call':
+          if (!algebra.call) throw new Unsupported(node.t);
+          return algebra.call(node.fn, node.args.map(go));
         default: throw new Unsupported(node.t);
       }
     };
@@ -235,6 +243,66 @@ function boundRows(M, n) {
   return lo.every(v => v !== null) && hi.every(v => v !== null) ? { lo, hi } : null;
 }
 
+function mentions(M, node, slot, seen = new Set()) {
+  if (!node || typeof node !== 'object') return false;
+  if (node.t === 'var' || node.t === 'ref') {
+    if (node.slot === slot) return true;
+    const d = M.defs.find(e => e.slot === node.slot);
+    if (!d || seen.has(node.slot)) return false;
+    seen.add(node.slot);
+    return mentions(M, d.ast, slot, seen);
+  }
+  return ['a', 'b'].some(key => mentions(M, node[key], slot, seen)) || (Array.isArray(node.args) && node.args.some(a => mentions(M, a, slot, seen)));
+}
+
+export function soloBox(M) {
+  const n = M.unk.length;
+  const node = M.obj && M.obj.ast;
+  if (!n || !node || node.t !== 'var' || !M.unk.includes(node.slot)) return null;
+  const slot = node.slot;
+  const j = M.unk.indexOf(slot);
+  const degree = walker(M, degreeAlgebra);
+  const exact = walker(M, exactAlgebra);
+  const zero = Array(n).fill(ZERO);
+  const ones = Array(n).fill(1);
+  const lo = Array(n).fill(null);
+  const hi = Array(n).fill(null);
+  for (const k of M.cons) {
+    let slope = null;
+    let g0 = null;
+    if (k.op !== '=') {
+      try {
+        if (degree(k.la, ones) <= 1 && degree(k.ra, ones) <= 1) {
+          const g = x => sub(exact(k.la, x), exact(k.ra, x));
+          g0 = g(zero);
+          slope = zero.map((_, i) => sub(g(zero.map((v, m) => (m === i ? ONE : v))), g0));
+        }
+      } catch (e) {
+        if (!(e instanceof Unsupported)) throw e;
+      }
+    }
+    const used = slope ? slope.map((a, i) => (sign(a) === 0 ? -1 : i)).filter(i => i >= 0) : null;
+    if (used && used.length === 0) continue;
+    if (used && used.length === 1) {
+      const i = used[0];
+      const limit = neg(div(g0, slope[i]));
+      const upper = (sign(slope[i]) > 0) === (k.op === '<');
+      if (upper) hi[i] = hi[i] === null ? limit : lesser(hi[i], limit);
+      else lo[i] = lo[i] === null ? limit : greater(lo[i], limit);
+      continue;
+    }
+    const bare = (k.la.t === 'var' && k.la.slot === slot && !mentions(M, k.ra, slot)) || (k.ra.t === 'var' && k.ra.slot === slot && !mentions(M, k.la, slot));
+    if ((mentions(M, k.la, slot) || mentions(M, k.ra, slot)) && !bare) return null;
+  }
+  const open = M.obj.sign > 0 ? 'hi' : 'lo';
+  if (open === 'lo') lo[j] = null;
+  else hi[j] = null;
+  for (let i = 0; i < n; i++) {
+    if ((lo[i] === null && !(i === j && open === 'lo')) || (hi[i] === null && !(i === j && open === 'hi'))) return null;
+  }
+  return { j, open, lo, hi };
+}
+
 export function provesGap(M, cert, maxBoxes = MAX_GAP_BOXES) {
   const n = M.unk.length;
   if (!n || n > MAX_GAP_UNKNOWNS || !M.obj || M.ints.length) return false;
@@ -249,15 +317,24 @@ export function provesGap(M, cert, maxBoxes = MAX_GAP_BOXES) {
   const lo = vector(cert.box.lo);
   const hi = vector(cert.box.hi);
   const at = vector(cert.xUpper);
-  const rows = boundRows(M, n);
-  if (!rows || rows.lo.some((l, j) => compare(lo[j], l) > 0 || compare(hi[j], rows.hi[j]) < 0)) return false;
+  let plain = null;
+  try {
+    plain = boundRows(M, n);
+  } catch (e) {
+    if (!(e instanceof Unsupported)) throw e;
+  }
+  const rows = plain || soloBox(M);
+  if (!rows || lo.some((l, j) => compare(l, hi[j]) > 0)) return false;
+  if (rows.lo.some((l, j) => l !== null && compare(lo[j], l) > 0) || rows.hi.some((h, j) => h !== null && compare(hi[j], h) < 0)) return false;
   const exact = walker(M, exactAlgebra);
   const side = M.obj.sign > 0 ? ONE : neg(ONE);
   const goal = x => mul(exact(M.obj.ast, x), side);
   if (compare(goal(at), upper) > 0) return false;
   const feasible = M.cons.every(k => {
     const g = sub(exact(k.la, at), exact(k.ra, at));
-    return k.op === '>' ? sign(g) >= 0 : sign(g) <= 0;
+    if (k.op === '=') return sign(g) === 0;
+    if (k.op === '>') return k.strict ? sign(g) > 0 : sign(g) >= 0;
+    return k.strict ? sign(g) < 0 : sign(g) <= 0;
   });
   if (!feasible) return false;
   const dual = dualAlgebra(0);

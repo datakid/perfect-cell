@@ -1,3 +1,5 @@
+import { soloBox } from '../audit/enclosure.js';
+import { neg } from '../audit/rational.js';
 import { iv, mid, point } from '../num/interval.js';
 import { compileInterval } from '../eval/interval.js';
 import { boundMinimum } from './ibb.js';
@@ -73,4 +75,34 @@ export function refine(M, x, inner) {
   const slope = z => gradient(M, z, M.obj.ast).g.map(v => v * M.obj.sign);
   const better = bfgs(goal, x, 80, 1e9, slope).map((v, j) => Math.min(Math.max(v, inner.lo[j]), inner.hi[j]));
   return goal(better) <= goal(x) ? better : x;
+}
+
+const textOf = q => (q.d === 1n ? String(q.n) : q.n + '/' + q.d);
+
+export function soloGap(M, x) {
+  const box = soloBox(M);
+  const v = Array.from(x ?? []);
+  if (!box || v.length !== M.unk.length || !v.every(Number.isFinite)) return null;
+  const minimize = M.obj.sign > 0;
+  const closed = minimize ? box.lo[box.j] : box.hi[box.j];
+  const lowerGoal = minimize ? closed : neg(closed);
+  const lo = box.lo.map(q => (q === null ? null : textOf(q)));
+  const hi = box.hi.map(q => (q === null ? null : textOf(q)));
+  if (minimize) hi[box.j] = v[box.j];
+  else lo[box.j] = v[box.j];
+  const upper = minimize ? v[box.j] : -v[box.j];
+  const lower = Number(lowerGoal.n) / Number(lowerGoal.d);
+  const gap = upper - lower;
+  const tolerance = RELATIVE_GAP * (1 + Math.abs(upper));
+  return {
+    lower,
+    upper,
+    x: v,
+    inner: null,
+    gap,
+    regions: 1,
+    tolerance,
+    settled: gap <= tolerance,
+    certificate: { kind: 'gap', lower: textOf(lowerGoal), upper, xUpper: v, box: { lo, hi } }
+  };
 }

@@ -3266,7 +3266,12 @@ const exactAlgebra = {
   neg,
   mul,
   div,
-  pow: (a, k) => (k >= 0 ? raise(a, k) : div(ONE, raise(a, -k)))
+  pow: (a, k) => (k >= 0 ? raise(a, k) : div(ONE, raise(a, -k))),
+  call: (fn, args) => {
+    if (fn === 'abs' && args.length === 1) return sign(args[0]) < 0 ? neg(args[0]) : args[0];
+    if ((fn === 'min' || fn === 'max') && args.length === 2) return (fn === 'min') === (compare(args[0], args[1]) <= 0) ? args[0] : args[1];
+    throw new Unsupported(fn);
+  }
 };
 
 const degreeAlgebra = {
@@ -3337,6 +3342,9 @@ function walker(M, algebra) {
         case 'mul': return algebra.mul(go(node.a), go(node.b));
         case 'div': return algebra.div(go(node.a), go(node.b));
         case 'pow': return algebra.pow(go(node.a), wholePower(M, node.b));
+        case 'call':
+          if (!algebra.call) throw new Unsupported(node.t);
+          return algebra.call(node.fn, node.args.map(go));
         default: throw new Unsupported(node.t);
       }
     };
@@ -3450,6 +3458,66 @@ function boundRows(M, n) {
   return lo.every(v => v !== null) && hi.every(v => v !== null) ? { lo, hi } : null;
 }
 
+function mentions(M, node, slot, seen = new Set()) {
+  if (!node || typeof node !== 'object') return false;
+  if (node.t === 'var' || node.t === 'ref') {
+    if (node.slot === slot) return true;
+    const d = M.defs.find(e => e.slot === node.slot);
+    if (!d || seen.has(node.slot)) return false;
+    seen.add(node.slot);
+    return mentions(M, d.ast, slot, seen);
+  }
+  return ['a', 'b'].some(key => mentions(M, node[key], slot, seen)) || (Array.isArray(node.args) && node.args.some(a => mentions(M, a, slot, seen)));
+}
+
+function soloBox(M) {
+  const n = M.unk.length;
+  const node = M.obj && M.obj.ast;
+  if (!n || !node || node.t !== 'var' || !M.unk.includes(node.slot)) return null;
+  const slot = node.slot;
+  const j = M.unk.indexOf(slot);
+  const degree = walker(M, degreeAlgebra);
+  const exact = walker(M, exactAlgebra);
+  const zero = Array(n).fill(ZERO);
+  const ones = Array(n).fill(1);
+  const lo = Array(n).fill(null);
+  const hi = Array(n).fill(null);
+  for (const k of M.cons) {
+    let slope = null;
+    let g0 = null;
+    if (k.op !== '=') {
+      try {
+        if (degree(k.la, ones) <= 1 && degree(k.ra, ones) <= 1) {
+          const g = x => sub(exact(k.la, x), exact(k.ra, x));
+          g0 = g(zero);
+          slope = zero.map((_, i) => sub(g(zero.map((v, m) => (m === i ? ONE : v))), g0));
+        }
+      } catch (e) {
+        if (!(e instanceof Unsupported)) throw e;
+      }
+    }
+    const used = slope ? slope.map((a, i) => (sign(a) === 0 ? -1 : i)).filter(i => i >= 0) : null;
+    if (used && used.length === 0) continue;
+    if (used && used.length === 1) {
+      const i = used[0];
+      const limit = neg(div(g0, slope[i]));
+      const upper = (sign(slope[i]) > 0) === (k.op === '<');
+      if (upper) hi[i] = hi[i] === null ? limit : lesser(hi[i], limit);
+      else lo[i] = lo[i] === null ? limit : greater(lo[i], limit);
+      continue;
+    }
+    const bare = (k.la.t === 'var' && k.la.slot === slot && !mentions(M, k.ra, slot)) || (k.ra.t === 'var' && k.ra.slot === slot && !mentions(M, k.la, slot));
+    if ((mentions(M, k.la, slot) || mentions(M, k.ra, slot)) && !bare) return null;
+  }
+  const open = M.obj.sign > 0 ? 'hi' : 'lo';
+  if (open === 'lo') lo[j] = null;
+  else hi[j] = null;
+  for (let i = 0; i < n; i++) {
+    if ((lo[i] === null && !(i === j && open === 'lo')) || (hi[i] === null && !(i === j && open === 'hi'))) return null;
+  }
+  return { j, open, lo, hi };
+}
+
 function provesGap(M, cert, maxBoxes = MAX_GAP_BOXES) {
   const n = M.unk.length;
   if (!n || n > MAX_GAP_UNKNOWNS || !M.obj || M.ints.length) return false;
@@ -3464,15 +3532,24 @@ function provesGap(M, cert, maxBoxes = MAX_GAP_BOXES) {
   const lo = vector(cert.box.lo);
   const hi = vector(cert.box.hi);
   const at = vector(cert.xUpper);
-  const rows = boundRows(M, n);
-  if (!rows || rows.lo.some((l, j) => compare(lo[j], l) > 0 || compare(hi[j], rows.hi[j]) < 0)) return false;
+  let plain = null;
+  try {
+    plain = boundRows(M, n);
+  } catch (e) {
+    if (!(e instanceof Unsupported)) throw e;
+  }
+  const rows = plain || soloBox(M);
+  if (!rows || lo.some((l, j) => compare(l, hi[j]) > 0)) return false;
+  if (rows.lo.some((l, j) => l !== null && compare(lo[j], l) > 0) || rows.hi.some((h, j) => h !== null && compare(hi[j], h) < 0)) return false;
   const exact = walker(M, exactAlgebra);
   const side = M.obj.sign > 0 ? ONE : neg(ONE);
   const goal = x => mul(exact(M.obj.ast, x), side);
   if (compare(goal(at), upper) > 0) return false;
   const feasible = M.cons.every(k => {
     const g = sub(exact(k.la, at), exact(k.ra, at));
-    return k.op === '>' ? sign(g) >= 0 : sign(g) <= 0;
+    if (k.op === '=') return sign(g) === 0;
+    if (k.op === '>') return k.strict ? sign(g) > 0 : sign(g) >= 0;
+    return k.strict ? sign(g) < 0 : sign(g) <= 0;
   });
   if (!feasible) return false;
   const dual = dualAlgebra(0);
@@ -3525,7 +3602,7 @@ function gapAgrees(M, x, cert, slack) {
   const room = mul(slack, add(ONE, sign(v) < 0 ? neg(v) : v));
   return compare(v, sub(boundOf(cert.lower), room)) >= 0 && compare(v, add(boundOf(cert.upper), room)) <= 0;
 }
-return { boxesOf, provesEnclosure, provesGap, gapProbe, gapAgrees };
+return { boxesOf, provesEnclosure, soloBox, provesGap, gapProbe, gapAgrees };
 })();
 const __m_engine_audit_certify = (() => {
 'use strict';
@@ -6238,6 +6315,8 @@ return { rootProblem, findRoots };
 })();
 const __m_engine_solvers_gap_sheet = (() => {
 'use strict';
+const { soloBox } = __m_engine_audit_enclosure;
+const { neg } = __m_engine_audit_rational;
 const { iv, mid, point } = __m_engine_num_interval;
 const { compileInterval } = __m_engine_eval_interval;
 const { boundMinimum } = __m_engine_solvers_ibb;
@@ -6313,7 +6392,37 @@ function refine(M, x, inner) {
   const better = bfgs(goal, x, 80, 1e9, slope).map((v, j) => Math.min(Math.max(v, inner.lo[j]), inner.hi[j]));
   return goal(better) <= goal(x) ? better : x;
 }
-return { gapProblem, findGap, refine };
+
+const textOf = q => (q.d === 1n ? String(q.n) : q.n + '/' + q.d);
+
+function soloGap(M, x) {
+  const box = soloBox(M);
+  const v = Array.from(x ?? []);
+  if (!box || v.length !== M.unk.length || !v.every(Number.isFinite)) return null;
+  const minimize = M.obj.sign > 0;
+  const closed = minimize ? box.lo[box.j] : box.hi[box.j];
+  const lowerGoal = minimize ? closed : neg(closed);
+  const lo = box.lo.map(q => (q === null ? null : textOf(q)));
+  const hi = box.hi.map(q => (q === null ? null : textOf(q)));
+  if (minimize) hi[box.j] = v[box.j];
+  else lo[box.j] = v[box.j];
+  const upper = minimize ? v[box.j] : -v[box.j];
+  const lower = Number(lowerGoal.n) / Number(lowerGoal.d);
+  const gap = upper - lower;
+  const tolerance = RELATIVE_GAP * (1 + Math.abs(upper));
+  return {
+    lower,
+    upper,
+    x: v,
+    inner: null,
+    gap,
+    regions: 1,
+    tolerance,
+    settled: gap <= tolerance,
+    certificate: { kind: 'gap', lower: textOf(lowerGoal), upper, xUpper: v, box: { lo, hi } }
+  };
+}
+return { gapProblem, findGap, refine, soloGap };
 })();
 const __m_engine_solvers_numeric_proofs = (() => {
 'use strict';
@@ -6321,7 +6430,7 @@ const { Q } = __m_engine_num_rational;
 const { Budget } = __m_engine_budget;
 const { exactQuadratic, solveExact, certificateOf } = __m_engine_solvers_lp_exact;
 const { findRoots } = __m_engine_solvers_roots_sheet;
-const { findGap, refine } = __m_engine_solvers_gap_sheet;
+const { findGap, refine, soloGap } = __m_engine_solvers_gap_sheet;
 const { gapProbe } = __m_engine_audit_enclosure;
 const WORK = 3e7;
 const CHECK_WORK = 45000;
@@ -6330,7 +6439,7 @@ const CHECK_NEED = 2;
 
 function gapProof(M, x) {
   if (M.classes.sheet === 'constant' || M.classes.sheet === 'affine') return null;
-  const found = findGap(M, new Budget(WORK));
+  const found = findGap(M, new Budget(WORK)) || soloGap(M, x);
   if (!found || !found.settled) return null;
   const probe = gapProbe(M, found.certificate, CHECK_PROBE);
   if (!probe.complete && (probe.units / CHECK_PROBE) * CHECK_NEED * found.regions > CHECK_WORK) return null;
