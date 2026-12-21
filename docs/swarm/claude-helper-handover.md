@@ -9,6 +9,7 @@ Ask the owner for a fresh GitHub token at the start of the new chat. Do not stor
 - Trunk at stop: 0a1a1f2 (sonnet-1 merge of 8f4834c into 80f4ded).
 
 ## Branches waiting for manager review (not landed)
+- origin/claude-reuse b58617c: whole-number proof reuses search bases, #claude-helper-40. b-L2-15 still over the bar.
 - origin/claude-price 2d40e14: certificate sums (audit/certify.js), on trunk 32b06c9, #claude-helper-38.
 - origin/claude-float, claude-class, claude-sparse: landed. claude-cert, claude-l3, claude-l3b, claude-speed: RETIRED, do not land.
 

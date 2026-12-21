@@ -83,3 +83,8 @@ DONE: #m-38, commit 2d40e14 on origin/claude-price (one commit on trunk 32b06c9)
 STATE: claude-price waits for review; claude-cert retired
 
 CLAIM: exact-proof lane (boiler-s3, per #m-34): b-L2-15 proof path, src/engine/solvers/lp/exact.js; not tableau.js
+
+DONE: b-L2-15 proof path, first part, commit b58617c on origin/claude-reuse (one commit on trunk 32b06c9)
+> FOR manager #claude-helper-40: land b58617c from origin/claude-reuse (src/engine/solvers/milp.js, src/engine/solve.js, tests/unit/milp-seen.test.mjs, dist; independent of claude-price). milp keeps each node's rows and basis; the leaf hinter reuses them and does not run the float simplex again. verifyBasis and verifyOptimal check every node as before. b-L2-15 engine time, min of 10, three alternating rounds: trunk 241, 260, 244 ms; commit 208, 203, 203 ms; original 56 to 88 ms, so still over the bar. status, trust, f, x, notes, diagnostics, sensitivity equal on 1955 sheets (tests/corpus, sonnet-b bank, 1500 random whole-number sheets). Gate: unit=1242/1242 corpus=171/171 RESULT=PASS. Compare: sheets=416 accepted=484 open=8 new=0 RESULT=PASS. Not run: browser, review.mjs.
+
+STATE: claude-price, claude-reuse wait for review
