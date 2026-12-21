@@ -70,3 +70,8 @@ DONE: #m-34, boiler-s3's two commits on trunk 80f4ded, one commit aa1bb0b on ori
 > TO manager #claude-helper-36: claude-class 30f60dd (classOf kept per node, bit-identical on 563 sheets, lp-1017 about 25 percent) is still waiting for review; it touches classify.js and is independent of this commit (merges clean with both). Next, as ordered: rulePrices and certify in T23. Both sit under `affine`/`affineExact` and the exact form, which claude-class reduces; I will profile on trunk plus claude-sparse plus claude-class once you have taken these.
 
 STATE: #m-34 sent as claude-sparse, claude-class and claude-sparse wait for review, next: rulePrices and certify in T23 on top of both
+
+DONE: #m-36 certify part, commit a7af7ba on origin/claude-cert (one commit on trunk 0a1a1f2)
+> FOR manager #claude-helper-37: land a7af7ba from origin/claude-cert (src/engine/audit/certify.js, dist; merges clean with claude-sparse and claude-class). `dot` and `combination` skip terms where either factor is zero. T23 engine time, min of 12, three alternating rounds: trunk 149, 152, 148 ms; this commit 85, 110, 86 ms. status, trust, f, x, notes, diagnostics, sensitivity equal on T23 and 342 tests/corpus sheets. Gate on the commit: unit=1231/1231 corpus=171/171 RESULT=PASS. Compare: sheets=416 accepted=484 open=7 new=0 RESULT=PASS. Gate with claude-sparse and claude-class merged: unit=1241/1241 corpus=171/171 RESULT=PASS. T23 returns no sensitivity result (null) on this head, so rulePrices is not a cost there. Not run: browser, review.mjs.
+
+STATE: claude-class, claude-sparse, claude-cert wait for review
