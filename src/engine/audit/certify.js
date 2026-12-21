@@ -233,7 +233,7 @@ function problemOf(M) {
     const L = read(k.la);
     const R = read(k.ra);
     const right = dense(R);
-    const a = dense(L).map((v, j) => sub(v, right[j]));
+    const a = dense(L).map((v, j) => (right[j] === ZERO ? v : sub(v, right[j])));
     return { a, op: OPERATOR[k.op], b: sub(R.c, L.c) };
   });
   let goal = Array(n).fill(ZERO);
