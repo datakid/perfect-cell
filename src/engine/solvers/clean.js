@@ -30,7 +30,7 @@ export function cleanPoint(M, x) {
   const goal = z => (M.obj ? M.obj.sign * M.obj.f(M.run(z)) : 0);
   const base = goal(x);
   const limit = base + GOAL * (1 + Math.abs(base)) + REPAIR * breach(M, x);
-  const acceptable = z => rulesHold(M, z) && goal(z) <= limit;
+  const acceptable = z => rulesHold(M, z) && Number.isFinite(goal(z)) && goal(z) <= limit;
   let z = Array.from(x, v => (v === 0 ? 0 : v));
   for (let j = 0; j < z.length; j++) {
     const options = [0, M.g0[j], ...Array.from({ length: DIGITS }, (_, d) => Number(z[j].toPrecision(d + 1)))];
