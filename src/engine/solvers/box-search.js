@@ -48,7 +48,7 @@ function continuousOver(M, box) {
 
 export function boxedAnswer(M, R) {
   const box = boxOf(M);
-  if (!box || box.lo.some((l, i) => l > box.hi[i]) || !continuousOver(M, box)) return null;
+  if (!box || M.cons.some(c => c.strict) || !continuousOver(M, box)) return null;
   const { lo, hi } = box, n = lo.length, sz = M.names.length + M.cons.length + 1;
   const over = () => R.work > R.limit;
   const clamp = z => z.map((v, i) => Math.min(hi[i], Math.max(lo[i], v)));

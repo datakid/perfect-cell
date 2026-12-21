@@ -132,3 +132,10 @@ test('equally good peaks give the first one along the unknown', () => {
   const r = direct('maximize sin(x)\nx between 0 and 10');
   ok(Math.abs(r.x[0] - Math.PI / 2) < 1e-6, String(r.x[0]));
 });
+
+test('a sheet with a strict rule is not searched, so no edge it excludes is shown', () => {
+  const sheet = 'maximize -2 - 2 * x - 3 * x^2 - 2 * x^3 - 3 * x^4 + 8 * x^5 + 1 * x^6\nx > -5\nx < -3';
+  eq(direct(sheet), null);
+  const r = solve(build(sheet));
+  ok(r.trust !== 'enclosed' || r.x[0] < -3, r.trust + ' ' + r.x[0]);
+});
