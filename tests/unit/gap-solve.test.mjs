@@ -35,7 +35,7 @@ test('the answer of a goal with several local minima is the global one', () => {
 test('a narrow basin that the local search misses is found, enclosed, and the point is polished', () => {
   const one = solve(build('minimize 0 + 0.01*x^2 - 1/(1 + 400*(x-3)^2)\nx between -5 and 5'));
   eq(one.trust, 'enclosed');
-  ok(Math.abs(one.x[0] - 2.999925) < 1e-5, String(one.x[0]));
+  ok(Math.abs(one.x[0] - 2.99992500135383) < 1e-9, String(one.x[0]));
   eq(one.notes.some(n => n.code === 'N_STARTS_AGREE'), false);
   eq(solve(build('minimize x^4 + x^2 - 3*x\nx between -2 and 2')).notes.some(n => n.code === 'N_STARTS_AGREE'), true);
   const two = solve(build('minimize 0 + 0.01*x^2 - 1/(1 + 100*(x-3.7)^2) - 1/(1 + 100*(x+2.3)^2)\nx between -5 and 5'));
@@ -57,15 +57,21 @@ test('a basin whose minimum lies on the bound answers on the bound, and a maximu
   const top = solve(build('maximize 0 - 0.01*x^2 + 1/(1 + 400*(x-3)^2)\nx between -5 and 5'));
   eq(top.trust, 'enclosed');
   ok(Math.abs(top.x[0] - 2.999925) < 1e-5, String(top.x[0]));
-  ok(top.gap.lower <= 0.9100014 && top.gap.upper >= 0.9100013 && top.gap.lower < top.gap.upper);
+  ok(top.gap.lower <= 0.9100023 && top.gap.upper >= 0.9100022 && top.gap.lower < top.gap.upper);
 });
 
-test('goals the exact checker cannot read and searches that do not settle get no gap and no stronger label', () => {
+test('goals with exp are enclosed with the assumption note, and a search that cannot close gets the gap, a note and no stronger label', () => {
   const exp = solve(build('minimize exp(x) + x^2\nx between -2 and 2'));
-  eq([exp.status, exp.trust === 'enclosed', exp.gap], ['optimal', false, null]);
+  eq([exp.status, exp.trust], ['optimal', 'enclosed']);
   ok(Math.abs(exp.x[0] + 0.3517) < 1e-3);
-  const plane = solve(build('minimize x^4 + y^4 - x - y\nx between -2 and 2\ny between -2 and 2'));
-  eq([plane.trust === 'enclosed', plane.gap], [false, null]);
+  eq(exp.notes.some(n => n.code === 'N_ENCLOSED_ASSUMPTION'), true);
+  const plain = solve(build('minimize 0 + x^2 + 1/(1 + x^2)\nx between -2 and 2'));
+  eq([plain.trust, plain.notes.some(n => n.code === 'N_ENCLOSED_ASSUMPTION')], ['enclosed', false]);
+  const ring = solve(build('minimize x + y\nx^2 + y^2 <= 1\nx between -2 and 2\ny between -2 and 2'));
+  eq(ring.trust === 'enclosed', false);
+  ok(ring.gap.lower <= -Math.SQRT2 && -Math.SQRT2 <= ring.gap.upper && ring.gap.upper - ring.gap.lower > 1e-6);
+  eq(ring.notes.some(n => n.code === 'N_GAP_OPEN'), true);
+  ok(ring.x[0] + ring.x[1] < -1.41);
   eq(solve(build('minimize x^4 + x^2 - 3*x\nx >= -2')).gap, null);
 });
 
@@ -116,4 +122,18 @@ test('the infeasibility certificate of a quadratic sheet is checked exactly and 
   const oracle = checkCertificate(sheet.split('\n').slice(1).join('\n'), cert);
   ok(oracle.ok, JSON.stringify(oracle));
   eq(checkCertificate('x >= 5\nx <= 3', { ...cert, u: ['1', '1'] }).ok, false);
+});
+
+test('a convex goal over any region is verified because a local optimum is global, and a goal that is not convex is not', () => {
+  for (const sheet of ['minimize exp(x) + x^2', 'minimize x^4 + x^2 - 3*x\nx >= -2', 'minimize (x-3)^4 + (y+1)^2', 'maximize 0 - exp(x) - x^2', 'minimize sqrt(x^2 + 1) + y^2\nx + y >= -1']) {
+    const r = solve(build(sheet));
+    eq([r.status, r.trust === 'verified' || r.trust === 'enclosed' || r.trust === 'exact'], ['optimal', true], sheet);
+  }
+  eq(solve(build('minimize exp(x) + x^2')).trust, 'verified');
+  eq(solve(build('minimize x^4 + x^2 - 3*x\nx >= -2')).trust, 'verified');
+  const wavy = solve(build('minimize sin(x) + x^2/20'));
+  eq(wavy.trust === 'verified' || wavy.trust === 'exact', false);
+  eq(solve(build('minimize x^3 - 3*x\nx >= -1')).trust === 'verified', false);
+  eq(solve(build('y <= min(x, 5000)\nmaximize y')).trust, 'unproven');
+  eq(solve(build('minimize abs(x - 2) + x^2')).trust === 'verified', false);
 });

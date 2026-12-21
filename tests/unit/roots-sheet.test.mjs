@@ -1,5 +1,6 @@
 import { test, eq, ok } from '../lib/t.mjs';
 import { build, solve } from '../../src/engine/index.js';
+import { provesEnclosureFloat } from '../../src/engine/audit/floatproof.js';
 import { certify } from '../../src/engine/audit/certify.js';
 import { Budget } from '../../src/engine/budget.js';
 import { Q } from '../../src/engine/num/rational.js';
@@ -70,10 +71,10 @@ test('the boxes are accepted by certify as an enclosure and by the oracle, and w
   eq(trustOf('x^2 = 3\nx between 0.1 and 2', other) === 'enclosed', false);
 });
 
-test('a function that certify cannot read is found but stays verified, and a budget that runs out reports an incomplete search', () => {
+test('a function the exact checker cannot read is proven with float intervals, and a budget that runs out reports an incomplete search', () => {
   const found = roots('exp(x) = 3\nx between 0 and 3');
   eq(rounded(found.roots), [[1.098612]]);
-  eq(trustOf('exp(x) = 3\nx between 0 and 3', found), 'verified');
+  eq(trustOf('exp(x) = 3\nx between 0 and 3', found), 'enclosed');
   const poor = findRoots(build('x^3 - 6*x^2 + 11*x - 6 = 0\nx between 0 and 4'), new Budget(60));
   eq([poor.coverage, poor.limit], ['incomplete', true]);
 });
@@ -88,7 +89,7 @@ test('solve reports a bounded root system as enclosed, keeps its numeric answer 
   check('x^3 - 6*x^2 + 11*x - 6 = 0\nx between 0 and 4', 'enclosed');
   check('x^2 + y^2 = 4\nx*y = 1\nx between -3 and 3\ny between -3 and 3', 'enclosed');
   check('x^2 = 2', 'verified', [Math.SQRT2]);
-  check('exp(x) = 3\nx between 0 and 3', 'verified');
+  check('exp(x) = 3\nx between 0 and 3', 'enclosed');
   check('x + y = 3\nx - y = 1', 'exact', [2, 1]);
   check('x + y = 3\nx - y = 1\nx between 0 and 4\ny between 0 and 4', 'exact', [2, 1]);
 });
@@ -106,4 +107,94 @@ test('random cubics with three whole roots: all three are found, enclosed and th
     eq(trustOf(sheet, found, found.roots[1]), 'enclosed', sheet);
     for (const v of found.roots) ok(Math.abs(v[0] - Math.round(v[0])) < 1e-6, sheet);
   }
+});
+
+test('equations with sin, cos and exp are enclosed with float intervals, with the assumption note, and wrong boxes are refused', () => {
+  for (const [sheet, x] of [['x = cos(x)\nx between 0 and 1', 0.739085], ['cos(x) = x\nx between 0 and 1', 0.739085], ['sin(x) = 0\nx between 1 and 4', Math.PI], ['exp(x) = 3*x\nx between 0 and 3', 0.619061]]) {
+    const r = solve(build(sheet));
+    eq([r.status, r.trust], ['solved', 'enclosed'], sheet);
+    ok(Math.abs(r.x[0] - x) < 1e-5, sheet);
+    eq(r.notes.some(n => n.code === 'N_ENCLOSED_ASSUMPTION'), true, sheet);
+  }
+  eq(solve(build('x^3 - 6*x^2 + 11*x - 6 = 0\nx between 0 and 4')).notes.some(n => n.code === 'N_ENCLOSED_ASSUMPTION'), false);
+  const both = solve(build('exp(x) = 3*x\nx between 0 and 3'));
+  const M = build('exp(x) = 3*x\nx between 0 and 3');
+  const found = findRoots(M, new Budget(Infinity));
+  eq(found.roots.length, 2);
+  const c = found.certificate;
+  const trust = cert => certify(M, { status: 'solved', x: found.roots[0], resid: 0 }, cert, { sheetClass: 'nonlinear' });
+  eq(trust(c), 'enclosed');
+  const [a, b] = c.boxes;
+  eq(trust({ ...c, boxes: [{ lo: [0.3], hi: [1.6] }, b] }) === 'enclosed', false);
+  eq(trust({ ...c, boxes: [{ lo: [0.3], hi: [0.9] }, b] }), 'enclosed');
+  eq(trust({ ...c, boxes: [a] }), 'enclosed');
+  eq(trust({ ...c, boxes: [a, a] }) === 'enclosed', false);
+  eq(trust({ ...c, boxes: [{ lo: [a.lo[0] + 0.01], hi: [a.hi[0] + 0.01] }] }) === 'enclosed', false);
+  eq(trust({ ...c, boxes: [{ lo: [a.lo[0], 0], hi: [a.hi[0], 1] }] }) === 'enclosed', false);
+  eq(trust({ ...c, boxes: [] }) === 'enclosed', false);
+  eq(trust({ ...c, boxes: [{ lo: ['0.6'], hi: ['0.7'] }] }) === 'enclosed', false);
+  eq(both.gap, null);
+  const flat = findRoots(build('x^2 - 2*x + 1 = 0\nx between 0 and 3'), new Budget(Infinity));
+  eq(flat.certificate, null);
+});
+
+test('the float enclosure check refuses what is not one simple root per box, with the same sheet shapes', () => {
+  const proves = (sheet, boxes) => provesEnclosureFloat(build(sheet), { kind: 'enclosure', boxes });
+  const around = (c, w) => ({ lo: [c - w], hi: [c + w] });
+  const cosine = 'x = cos(x)\nx between 0 and 1';
+  eq(proves(cosine, [around(0.7390851332, 1e-6)]), true);
+  eq(proves(cosine, [around(0.7390851332, 0.2)]), true);
+  eq(proves(cosine, [around(0.4, 0.05)]), false);
+  eq(proves(cosine, [{ lo: [0.1], hi: [0.2] }]), false);
+  eq(proves(cosine, []), false);
+  eq(proves(cosine + '\nx = 0.7390851332', [around(0.7390851332, 1e-6)]), false);
+  eq(proves('x + y = 3', [{ lo: [1.9, 0.9], hi: [2.1, 1.1] }]), false);
+  eq(proves(cosine, [around(0.7390851332, 1e-6), around(0.9, 0.01)]), false);
+  eq(proves(cosine, [{ lo: [0.7], hi: [0.7] }]), false);
+  eq(proves(cosine, [{ lo: [0.7], hi: ['0.8'] }]), false);
+  eq(proves(cosine, [{ lo: [0.7, 0], hi: [0.8, 1] }]), false);
+  eq(proves(cosine + '\nx <= 0.7', [around(0.7390851332, 1e-6)]), false);
+  eq(proves(cosine + '\nx <= 0.8', [around(0.7390851332, 1e-6)]), true);
+  eq(proves(cosine + '\nx = 0.7', [around(0.7390851332, 1e-6)]), false);
+  eq(proves('x*y = 1', [{ lo: [0.9, 0.9], hi: [1.1, 1.1] }]), false);
+  eq(proves('minimize x\nx = cos(x)', [around(0.7390851332, 1e-6)]), false);
+  eq(proves('x^2 = 0\nx between -1 and 1', [{ lo: [-1], hi: [1] }]), false);
+  eq(proves('sin(x) = 0\nx between 1 and 4', [{ lo: [3], hi: [3.3] }]), true);
+  eq(proves('sin(x) = 0\nx between 1 and 210', Array.from({ length: 66 }, (_, k) => around((k + 1) * Math.PI, 1e-3))), false);
+  eq(proves('sin(x) = 0\nx between 1 and 210', Array.from({ length: 60 }, (_, k) => around((k + 1) * Math.PI, 1e-3))), true);
+  eq(proves('sin(x) = 0\nx between 1 and 8', [{ lo: [Math.PI - 0.1], hi: [Math.PI + 0.1] }, { lo: [Math.PI], hi: [2 * Math.PI + 0.1] }]), false);
+  eq(proves('x + y = 3\nx - y = 1', [{ lo: [1.9, 0.9], hi: [2.1, 1.1] }]), true);
+  eq(proves('x + y = 3\n2*x + 2*y = 6', [{ lo: [1.9, 0.9], hi: [2.1, 1.1] }]), false);
+  eq(proves('x*y = 1\nx + y = 2.5', [{ lo: [1.5, 0.2], hi: [2.5, 0.8] }, { lo: [0.2, 1.5], hi: [0.8, 2.5] }]), true);
+  eq(proves('x*y = 1\nx + y = 2.5', [{ lo: [1.5, 0.2], hi: [2.5, 0.8] }, { lo: [1.0, 0.2], hi: [2.0, 0.8] }]), false);
+});
+
+test('a box the float check accepts holds exactly one simple root, on random cubics and sines', () => {
+  const r = rng(808);
+  const int = (a, b) => a + Math.floor(r() * (b - a + 1));
+  const count = (f, lo, hi) => {
+    let changes = 0, prev = Math.sign(f(lo));
+    for (let i = 1; i <= 4000; i++) {
+      const cur = Math.sign(f(lo + (hi - lo) * i / 4000));
+      if (cur !== 0 && prev !== 0 && cur !== prev) changes++;
+      if (cur !== 0) prev = cur;
+    }
+    return changes;
+  };
+  let accepted = 0, refused = 0;
+  for (let t = 0; t < 40; t++) {
+    const [a, b, c] = [int(-4, 4), int(-6, 6), int(-6, 6)];
+    const kind = t % 2;
+    const sheet = kind ? 'sin(' + (1 + int(0, 3)) + '*x) = ' + (int(-8, 8) / 10) + '\nx between -3 and 3' : 'x^3 + (' + a + ')*x^2 + (' + b + ')*x + (' + c + ') = 0\nx between -4 and 4';
+    const M = build(sheet);
+    const f = kind ? x => Math.sin(Number(sheet.match(/sin\((\d)/)[1]) * x) - Number(sheet.match(/= (-?[\d.]+)/)[1]) : x => x ** 3 + a * x * x + b * x + c;
+    for (let k = 0; k < 12; k++) {
+      const lo = (int(-30, 30)) / 10;
+      const hi = lo + int(1, 20) / 10;
+      const ok2 = provesEnclosureFloat(M, { kind: 'enclosure', boxes: [{ lo: [lo], hi: [hi] }] });
+      const roots = count(f, lo, hi);
+      if (ok2) { eq(roots, 1, sheet + ' [' + lo + ',' + hi + ']'); accepted++; } else refused++;
+    }
+  }
+  ok(accepted >= 12 && refused >= 12, accepted + ' ' + refused);
 });
