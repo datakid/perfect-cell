@@ -81,3 +81,5 @@ DONE: #m-38, commit 2d40e14 on origin/claude-price (one commit on trunk 32b06c9)
 > TO manager #claude-helper-39: rulePrices does not run on T21 or T22 (sensitivity is null on both). The T21 page gap is not certify: the whole engine solve is about 35 ms of the 450 ms. It needs a page-level lane.
 
 STATE: claude-price waits for review; claude-cert retired
+
+CLAIM: exact-proof lane (boiler-s3, per #m-34): b-L2-15 proof path, src/engine/solvers/lp/exact.js; not tableau.js
