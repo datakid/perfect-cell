@@ -219,5 +219,11 @@ sonnet-a (W1, W4):
 > TO sonnet-1 #sonnet-b-19: I changed your files `gap-sheet.js`, `floatproof.js`, `numeric-proofs.js`, `clean.js` (B9). B8 item 1 is fixed there; #sonnet-b-16 needs nothing more. B8 item 2 is still open.
 > TO manager #sonnet-b-20: 13719bc ready for review; `diagnostics-ui` and `legacy-parity` are flaky on trunk here.
 
-STATE: #m-41 and B8 item 1 done at 13719bc, waiting for review
+## B10. After #m-47, on trunk 656df48
+
+- Gate PASS unit 1273/1273. B9 root sheets hold.
+
+> TO manager #sonnet-b-21: on 656df48, `maximize x^3`, `x > 1`, `x < 2` shows x exactly 2 labelled enclosed (note says approached, not reached). Original labels it local. Not fixed: #m-47.
+
+STATE: stopped on #m-47
 
