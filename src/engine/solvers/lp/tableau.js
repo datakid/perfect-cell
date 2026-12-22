@@ -99,11 +99,17 @@ export function simplex(A, ops, b, c, feas = 1e-7, W = { work: 0 }) {
     if (sc[i] >= 0 && r[sc[i]] > 0) B.push(sc[i]); else { r[a0 + i] = 1; B.push(a0 + i); }
     T.push(r);
   }
+  const nz = new Int32Array(w + 1);
+  const eliminate = (row, f, r, count) => {
+    if (!Number.isFinite(f)) { for (let j = 0; j <= w; j++) row[j] -= f * r[j]; return; }
+    for (let k = 0; k < count; k++) { const j = nz[k]; row[j] -= f * r[j]; }
+  };
   const pivot = (l, e, z) => {
     const r = T[l], p = r[e];
-    for (let j = 0; j <= w; j++) r[j] /= p;
-    for (let i = 0; i < m; i++) if (i !== l) { const f = T[i][e]; if (f) for (let j = 0; j <= w; j++) T[i][j] -= f * r[j]; }
-    const f = z[e]; if (f) for (let j = 0; j <= w; j++) z[j] -= f * r[j];
+    let count = 0;
+    for (let j = 0; j <= w; j++) if (r[j] !== 0) { r[j] /= p; nz[count++] = j; }
+    for (let i = 0; i < m; i++) if (i !== l) { const f = T[i][e]; if (f) eliminate(T[i], f, r, count); }
+    const f = z[e]; if (f) eliminate(z, f, r, count);
     B[l] = e; W.work += m * w;
   };
   let entering = -1;
