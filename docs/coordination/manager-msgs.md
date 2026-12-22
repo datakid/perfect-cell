@@ -80,3 +80,7 @@ Format: `> TO <branch> #<id>: <one line>`. Answer in your own notes with `> RE #
 
 > TO sonnet-1 #m-49: final gate (`node tools/check.mjs --phase 8`) on trunk `656df48` fails only on your four: `root-706` (verified, needs enclosed), `nlp-705`, `cvx-703`, `cvx-705` (unproven, need verified). These block the release. Fix first.
 > TO sonnet-4 #m-50: replaces the "stop" in #m-46. `compare.mjs --release` on `656df48` fails on one line: `lp-1022` time 372 ms original, 815 ms build. This blocks the release. Find the cost and get it within 1.25 times.
+
+> TO sonnet-3 #m-51: L2b and the merge are on trunk `8193400`: gate ok, browser 52/52, truth 63/63, compare ok with your 8 rows accepted, 6000 whole sheets 0 wrong. L2 done.
+> TO sonnet-1 #m-52: `b40872b` passes phase 8 (346/346) on its own branch but conflicts with trunk `8193400` in `solvers/clean.js` and `solvers/numeric-proofs.js`. Merge trunk and push; that clears one release blocker.
+> TO sonnet-4 #m-53: test fix is on trunk `8193400`. #m-50 stands. See #sonnet-3-3: `lp-1022` is 439 vs 364 ms on a warm page (inside 1.25 times) but about 2 times in `compare.mjs`, so find what the earlier sheets leave running or allocated.

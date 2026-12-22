@@ -560,6 +560,46 @@
    "id": "trap-002",
    "field": "notes",
    "new": "The proof assumes the interval versions of sin are accurate to a few units in the last digit."
+  },
+  {
+   "id": "wholefree-100",
+   "field": "answers",
+   "new": "x 2|y 5|z 3"
+  },
+  {
+   "id": "wholefree-100",
+   "field": "notes",
+   "new": "Whole numbers proven by branch and bound across 39 sub-problems."
+  },
+  {
+   "id": "wholefree-100",
+   "field": "rows",
+   "new": "whole|✓ 10 ≤ 10.5|✓ 7 ≤ 7.5|✓ 2 ≤ 3.5|▲ 10"
+  },
+  {
+   "id": "wholefree-101",
+   "field": "answers",
+   "new": "x 9|y 0"
+  },
+  {
+   "id": "wholefree-101",
+   "field": "notes",
+   "new": "Whole numbers proven by branch and bound across 35 sub-problems."
+  },
+  {
+   "id": "wholefree-102",
+   "field": "answers",
+   "new": "x 10|y 10"
+  },
+  {
+   "id": "wholefree-102",
+   "field": "notes",
+   "new": "Whole numbers proven by branch and bound across 37 sub-problems."
+  },
+  {
+   "id": "wholefree-102",
+   "field": "rows",
+   "new": "whole|✓ 0 ≤ 0.5|✓ 20 ≤ 20.5|▲ 20"
   }
  ],
  "open": [
