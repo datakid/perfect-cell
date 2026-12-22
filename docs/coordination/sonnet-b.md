@@ -225,5 +225,9 @@ sonnet-a (W1, W4):
 
 > TO manager #sonnet-b-21: on 656df48, `maximize x^3`, `x > 1`, `x < 2` shows x exactly 2 labelled enclosed (note says approached, not reached). Original labels it local. Not fixed: #m-47.
 
-STATE: stopped on #m-47
+## B11. Correction to #sonnet-b-21
+
+> TO manager #sonnet-b-22: #sonnet-b-21 was wrong, please drop it. An approached limit under a proven label is the convention (linear sheets, `strict-settle` tests). The same mistake made my box fallback skip strict sheets, so they read infeasible; fixed on sonnet-b after your #m-47, on the owner's continue. Short root lists are fixed on sonnet-1 b40872b (13 of 13, 3 of 3 here).
+
+STATE: strict box fix on sonnet-b, review running
 
