@@ -7,7 +7,7 @@ import { linear } from './solvers/lp/tableau.js';
 import { simplex } from './solvers/lp/core.js';
 import { milp, nodeKey } from './solvers/milp.js';
 import { meterWork, Budget } from './budget.js';
-import { exactProblem, exactQuadratic, solveExact, certificateOf, proveWhole, verifyOptimal } from './solvers/lp/exact.js';
+import { exactProblem, exactQuadratic, solveExact, certificateOf, proveWhole, verifyOptimal, objectiveStep } from './solvers/lp/exact.js';
 import { solveQP } from './solvers/qp.js';
 import { numericPath } from './solvers/numeric-path.js';
 import { settleStrict } from './solvers/strict.js';
@@ -87,6 +87,15 @@ function leafHinter(problem, { form, seen }, budget) {
   };
 }
 
+function floatStep(M, L) {
+  const problem = exactProblem(M);
+  if (!problem || problem.inexact) return 0;
+  const step = objectiveStep(problem, M.ints);
+  const at = problem.c.findIndex(v => !Q.isZero(v));
+  if (!step || at < 0 || !L.c[at]) return 0;
+  return Math.abs(Q.toNumber(step) * L.c[at] / Q.toNumber(problem.c[at]));
+}
+
 function exactProof(M, out, nodes, hint) {
   const problem = exactProblem(M);
   if (!problem || problem.inexact) return null;
@@ -101,7 +110,7 @@ function exactProof(M, out, nodes, hint) {
     }
     if (M.ints.length) {
       const budget = new Budget(WHOLE_WORK), why = {};
-      const certificate = proveWhole(problem, M.ints, out.status === 'infeasible' ? null : out.x, budget, hint && hint.form ? leafHinter(problem, hint, budget) : null, why);
+      const certificate = proveWhole(problem, M.ints, out.status === 'infeasible' ? null : out.x, budget, hint && hint.form ? leafHinter(problem, hint, budget) : null, why, objectiveStep(problem, M.ints));
       if (!certificate && (why.limit || budget.exhausted)) limit();
       return { problem, certificate };
     }
@@ -161,7 +170,7 @@ export function solve(M, options = {}) {
   if (!M.obj && !M.cons.length) return fin('free', M.g0);
   const L = linear(M);
   if (L) {
-    const r = M.ints.length ? milp(L, M.ints, R, T) : simplex(L.A, L.ops, L.b, L.c, T.feas, R);
+    const r = M.ints.length ? milp(L, M.ints, R, T, floatStep(M, L), true) : simplex(L.A, L.ops, L.b, L.c, T.feas, R);
     if (r && r.status !== 'infeasible' && (r.status === 'unbounded' || audit(r.x) <= T.audit)) {
       R.hint = M.ints.length ? { form: L, seen: R.seen } : r.basis ?? null;
       R.method = 'exact simplex' + (M.ints.length ? ' + branch & bound' : ''); R.legacy = r.cut || (M.ints.length && r.status === 'unbounded') ? 'local' : 'proven'; R.cut = !!r.cut; R.runs = 1;

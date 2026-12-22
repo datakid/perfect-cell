@@ -27,6 +27,10 @@ async function drive(browser, url, text) {
   await page.goto(url);
   await page.fill('#ed', text);
   await page.waitForTimeout(350);
+  await page.waitForFunction(() => {
+    const n = document.getElementById('notice');
+    return n.hidden ? !document.getElementById('res').classList.contains('stale') : !n.textContent.startsWith('Still');
+  });
   const state = await page.evaluate(read);
   const box = await page.evaluate(() => ['ed', 'hl', 'nums', 'res'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
   await ctx.close();

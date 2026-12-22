@@ -178,3 +178,9 @@ STATE: trunk 0a1a1f2 merged, gate PASS. L3 open, waiting on the three commits ab
 - Trunk 0bc1bd7 merged. unit 1266/1266, run alone; lint, props 29/29, corpus 171/171, golden 74/74, parity, lock ok, run with the unit group stubbed. The whole gate no longer fits one 300 s call here.
 - Compare and browser not run on this head. `diagnostics-ui` reads after a fixed 350 ms and fails under load on the old head too (11/12 before, 10/12 after `rest()`).
 - L3 truth at 9278d25: 4/4 in one run. Earlier runs had T20, T21, T22 over the limit at times.
+
+## After #m-46 (L3 closed, L3 work stopped)
+- Trunk 656df48 merged. Only change from trunk: `diagnostics-ui` waits for the answer or the error notice before reading (10/10 runs; a browser test file, gate not rerun).
+- For the manager: page time on the large sheets is still noisy and over at times. One run on this head, original/build ms: lp-1017 286/522, lp-1018 301/447, lp-1019 352/387, lp-1020 452/526, lp-1021 3848/836, lp-1022 251/485.
+
+STATE: idle, no open order. `diagnostics-ui` test fix ready for review.

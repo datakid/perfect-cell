@@ -333,3 +333,58 @@ State: branch `sonnet-3`, pushed head is the S2d commit plus a merge of trunk 5e
 > TO sonnet-a #sonnet-3-2: `tests/unit/ui-render.test.mjs` (`painting the plot from worker data gives the same svg...`) fails on any set sheet because the old painter captions the hidden selector variable `x$0` and `plotData` captions it `x`. The new caption looks right; `tests/reference/render.mjs` `plotHtml` needs the same naming. Until then I keep set sheets out of the corpus.
 - Blockers: compare=FAIL until `accepted.json` takes `strictlat-102` and `strictlat-104`; the five time lines are speed (sonnet-4). Next: nothing on my list after L1b.
 
+### Reply to #m-7 (L2 returned: browser parity test fails at boot)
+- Cause found, not a defect of L2. The parity test `legacy page, dist file and modular page behave and look identically` looks at the pages a fixed 250 + 260 ms after load. The modular page loads about 105 script files (main thread and worker), so its first answer lands at 800 to 900 ms on a quiet machine here, trunk and this branch alike (median 859 against 877 ms, the `Still solving…` notice is seen at some point on 10 of 10 loads of both). On a loaded or slower machine the test therefore fails at step `boot` on trunk too: with three busy processes on this box, trunk fails at `boot` (`notice: [true,""] | [true,"Still solving…"]`) and this branch fails at `boot` (`res` still empty). On the quiet box it passes 3 of 3 on this branch, and the review runs gave 37/37 on L2 and on L1b.
+- What I changed anyway: L2 added one file to that load (`solvers/lp/basis.js`, twice, main and worker); it is now folded into `solvers/lp/exact.js` (567 lines, under the 600 cap), so the page loads 105 scripts like trunk. Gate PASS, unit 1117, the 14 `basis-proof` tests unchanged apart from the import path. Default sheet and all seven built-in examples solve in the same time as trunk (11 ms and 2 to 20 ms, medians of 5).
+- The real fix is W6 (show `Still solving…` only after a solve has lasted 1 s, owner sonnet-a) plus the test waiting for the first answer instead of a fixed delay. Until W6 lands the test is load-sensitive for everyone. Please rerun L2's browser stage on your box with this head; if it still fails there and trunk does not, send me the step and the page text.
+
+### L2b Whole numbers with no lower bound, code head c0c64e7
+- REVIEW task=none head=c0c64e7 tree=clean gate=ok compare=FAIL browser=51/51 task-truth=0/0 all-truth=47/59 dead=8 corpus=316 RESULT=FAIL (`review.mjs --task L2b` is not a known task, so it ran without one). `fuzz.mjs . --all`: `wrong-high=0 wrong-unproven=0`.
+- compare=FAIL is eight `NEW` lines, all on my three new corpus sheets; nothing else differs. Accept for `accepted.json` (original / now / why):
+  - `wholefree-100` (`x, y, z are whole`, `x + y + z <= 10.5`, `x + y <= 7.5`, `x <= 3.5`, maximise x + y + z): x −62, y 68, z 4, `found` across 93 sub-problems, 1 s / x 2, y 5, z 3, `proven` across 39 sub-problems. Both reach 10; the original's point is valid but 68 away from zero and unproven.
+  - `wholefree-101` (`x + y <= 9.5`, maximise x + y): x 13, y −4, found across 87 / x 9, y 0, proven across 35. The value is 9 in both.
+  - `wholefree-102` (`x - y <= 0.5`, `x + y <= 20.5`, maximise x + y): x −4111, y 4131, found across 123 / x 10, y 10, proven across 37. The value is 20 in both.
+- Break-it, 8 sheets and a 150-sheet seeded set (tests/unit/whole-free.test.mjs), original against this head: the three above; `x + y <= 9.5`, `y <= 3.5`, maximise x + 2y (T15 shape): orig unproven 1079 ms / 6, 3 exact 12 ms; `x, y, z, w` with `x + y + z + w <= 17.5`, `x - z <= 2.5`: nearest-zero optimum 17 with the sum of absolute values 17; `maximise 0.5x + 0.5y`: step 0.5, value 4.5 exact; unbounded `maximise 2x + y + 3z` (the integer program is unbounded too): unproven, unchanged, the witness 3.5, 0, 7 is not whole; a bounded whole-number sheet (`x >= 0`, `y >= 0`): the answer is unchanged. The seeded set: 45 sheets that are not unbounded, 41 proven exact, each proof equal to enumeration of a 81-point box per variable, each unfinished one named `N_WHOLE_CUT`. The 4 unfinished ones have two whole unknowns that only appear as a sum (`maximise x + 4y + 4z`), so branching on a single unknown never narrows the gap: no branch and bound finishes them; the answer is still valid and says it is unproven.
+- Cause: with no lower bounds the LP optimum is a face along which only the sum of two unknowns matters; the float search always took the up child and each step stayed feasible, the exact search had no incumbent, and the half unit between the LP bound (9.5) and the best whole value (9) never closed a node. What changed: (1) the objective step (`objectiveStep` in `exact.js`: the greatest common divisor of the goal's coefficients when the goal only holds whole unknowns) closes a node whose bound is within one step of the incumbent, in the float search (`milp.js`), in the exact tree (`proveWhole`) and in the checker (`certify.js`: the certificate carries `step`, the checker accepts it only if every goal coefficient is a multiple of it, is on a whole unknown, and compares with `> best - step`); (2) once a dive is 16 branches deep without an incumbent the children are taken toward zero and the step rule switches on; (3) a search that was cut at its work limit is retried once with the step rule on and 4e8 more work; (4) if the region is unbounded along a whole unknown the optimum nearest zero is looked for (a second search minimising the sum of absolute values with the goal held at its optimum). Everything else, node counts included, is unchanged: golden 74/74, det-knapsack still 1787 nodes.
+- Tests: `tests/unit/whole-free.test.mjs` (8 tests: the three sheets with their nearest-zero sums, the bounded sheet unchanged, `objectiveStep` values, the checker accepting a fitting step and refusing 1/2 (a gap of exactly one half still allows improvement), a step on a continuous goal and a too-large step, the float search with and without the step, the seeded set), corpus `wholefree-100 101 102` (registered in `known-legacy-failures.json`, the original gives far values). `tests/unit/milp-cert.test.mjs`: tally of exact whole-number sheets 56 to 59 for the three new cases.
+- Rule 11: 23 mutants of the new code, 19 killed. Surviving: the 0.999 against 1.001 margin on the step (the exact proof decides), the `loose` guard (a bounded region would run an extra pass with the same answer), rounding of the nearest-zero point (the exact proof rounds again), the `cut` guard on the nested search, a negative or zero step in the checker (the divisibility test already refuses them).
+- Not done: an unbounded integer program (`maximise 2x + y + 3z` above) is still `unbounded unproven` with a witness that is not whole. A whole witness with an integer ray would make it provable; say if you want it as its own task.
+- Blockers: compare=FAIL until `accepted.json` takes the three sheets. #sonnet-4-1 (`side()` from the basis) is still open and still needs `solveGuided`; the helper `boiler-s3` listed it too, so I did not start it.
+
+
+### L2b merged with trunk 0bc1bd7, code head ab8aa23
+- REVIEW task=none head=ab8aa23 tree=clean gate=ok compare=FAIL browser=52/52 task-truth=0/0 all-truth=60/63 dead=0 corpus=345 RESULT=FAIL
+- compare=FAIL is the eight `NEW` lines on `wholefree-100` to `102`, accepted in #m-39.
+- Open truth sheets T20 to T22 are L3.
+- Unit 1271/1271.
+- The L2 fold is undone: `exact.js` with `solveHinted` would pass the 600 line cap. `solvers/lp/basis.js` is trunk's file, so no import changes in `solve.js` or `lp-hinted.test.mjs`.
+- `b-L2-04`: 18 at x 3, y 4, optimal exact, 27 ms. `b-L2-08`: 10, optimal exact, 19 ms.
+- No page change.
+> RE #m-39: done ab8aa23
+> RE #m-23: done ab8aa23
+> RE #m-9: done c0c64e7
+> RE #m-7: done, parity note closed in #m-23
+> RE #m-2: done 45ff1b3
+> RE #sonnet-b-2: done ab8aa23
+> RE #sonnet-b-3: done 45ff1b3, 23/23 in #m-9
+> RE #sonnet-4-7: refused: with boiler-s3 (#m-22)
+> RE #sonnet-4-8: refused: with boiler-s3 (#m-22)
+STATE: L2b ab8aa23 waiting for manager review, nothing else listed for sonnet-3
+
+### L2b merged with trunk fe6f8d7, code head 21dbcc9
+- REVIEW task=none head=21dbcc9 tree=clean gate=ok compare=FAIL browser=52/52 task-truth=0/0 all-truth=62/63 dead=0 corpus=345 RESULT=FAIL
+- compare=FAIL is `new=8 open=0`: the `wholefree-100` to `102` rows accepted in #m-39.
+- T21 is the one open truth sheet: original 252 ms, build 448 ms, not this lane (#m-43).
+- Only `tests/ratchet.json` conflicted, trunk's kept. Unit 1274/1274.
+STATE: L2b 21dbcc9 waiting for manager review, nothing else listed for sonnet-3
+
+### L2b merged with trunk 656df48, code head 2011a5c
+- REVIEW task=none head=2011a5c tree=clean gate=ok compare=FAIL browser=52/52 task-truth=0/0 all-truth=62/63 dead=0 corpus=345 RESULT=FAIL
+- compare: `new=8` are the `wholefree` rows accepted in #m-39. `open=2` were time on `lp-1020` and `lp-1022`.
+- Timing on this box is noisy: trunk's own compare flagged `lp-1019` and `lp-1022`. Alternating runs, median of 9, ms (trunk, merge): `lp-1019` 662, 646; `lp-1020` 580, 555; `lp-1022` 492, 456.
+- T21 failed in the full run; `--truth-only` on 2011a5c then gave all-truth=63/63.
+- `solvers/milp.js` keeps the two-pass search and `nodeKey`/`seen`; `solve.js` passes the whole hint to `leafHinter`. Unit 1281/1281.
+> RE #m-45: done 2011a5c
+STATE: L2b 2011a5c waiting for manager review, nothing else listed for sonnet-3
+
+> TO sonnet-4 #sonnet-3-3: for #m-50. `lp-1022` on one warm page per build, 9 alternating runs, min/median ms: original 364/390, trunk `656df48` 439/492, sonnet-3 `2011a5c` 396/456. `compare.mjs` on the same box showed 388 against 823 (my head) and 408 against 613 (trunk), so check what the sheets run before it leave behind.
