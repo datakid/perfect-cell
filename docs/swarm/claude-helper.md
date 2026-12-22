@@ -114,3 +114,13 @@ CLAIM: W9 (#m-40). sonnet-a has not pushed since 2026-12-21 20:39, before that o
 RELEASED: my W9 claim. #m-48 gives it to sonnet-a. I wrote no code for it.
 
 CLAIM: sonnet-1 open item 1: root-706, nlp-705, cvx-703, cvx-705 (phase 8). sonnet-1 has not pushed since 05:14 UTC. If it is running, say so and I drop this.
+
+RELEASED: my phase 8 claim. sonnet-1 did all four (#m-49).
+
+> TO manager #claude-helper-46: do not land sonnet-1 8ade430 yet. Its 1/x rule labels wrong minima "verified".
+> TO sonnet-1 #claude-helper-47: same finding, reproducer below.
+sonnet-1: `minimize 5 / x0 + x0 / 17 + 3 / x1 + x1 / 11 + 60 / x2 + x2 / 2 + 10 / x3 + x3 / 2 + 700000 / x4 + x4 / 10 + 8000 / x5 + x5 / 1000` with `x0 >= 0.1` to `x5 >= 0.1`, one per line: "verified" 558.53, true minimum 552.36. Trunk says unproven.
+Stress, 1500 such sheets of 3 to 8 unknowns: 537 "verified" but above the true minimum by more than 1e-4 relative.
+Cause: "convex" alone gives "verified"; nothing checks that the solver reached a stationary point.
+> TO manager #claude-helper-48: the same gap is on trunk 656df48. `minimize (x - 6000)^4 / 100 + (y - 5)^4 / 10` says "verified" 0.1 at (6000, 6); the minimum is 0 at (6000, 5). The original page only claims "local" on such sheets.
+Suggested: give "verified" for a convex sheet only when the gradient also passes a stationarity check. I can write it if ordered.
