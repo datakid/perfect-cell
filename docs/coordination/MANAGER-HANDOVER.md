@@ -6,6 +6,11 @@ Next manager: read this file, then HANDOVER.md, manager.md, quality-bar.md. Run 
 - trunk: 656df48. Full review PASS: gate, compare, browser 52/52, truth 63/63. L3 closed. Two browser tests failed once on 37f2a55 and not on 4 reruns (diagnostics gutter; legacy parity error wording): likely timing.
 - PHASE file: 1. Phase 8 corpus not re-run on 32b06c9.
 
+## Release blockers on 656df48
+- phase 8 corpus 338/342: root-706, nlp-705, cvx-703, cvx-705 (sonnet-1, #m-49).
+- compare --release: lp-1022 time 372 vs 815 ms (sonnet-4, #m-50).
+- review.mjs --release browser stage hit the 300 s limit twice; run it alone before "ship it".
+
 ## Review queue, in order
 1. sonnet-3 after merging trunk (#m-45).
 2. sonnet-a W9.
