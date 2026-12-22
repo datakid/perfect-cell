@@ -123,12 +123,15 @@ export function compileInterval(node, model) {
 export function assumedFunctions(node, model) {
   const seen = new Set();
   const used = new Set();
-  const walk = n => {
+  const index = unknownIndex(model);
+  const defs = definitionsOf(model);
+  const walk = given => {
+    const n = expanded(given, index, defs);
     switch (n.t) {
       case 'ref': {
         if (seen.has(n.slot)) return;
         seen.add(n.slot);
-        const def = model.defs.get(n.slot);
+        const def = defs && defs.get(n.slot);
         if (def) walk(def.node);
         return;
       }
@@ -186,9 +189,17 @@ const gMul = (s, x) => (isZero(x) ? ZERO : ivMul(s, x));
 const gAdd = (x, y) => (isZero(x) ? y : isZero(y) ? x : ivAdd(x, y));
 const gSub = (x, y) => (isZero(y) ? x : isZero(x) ? ivNeg(y) : ivSub(x, y));
 
+function definitionsOf(model) {
+  if (!Array.isArray(model.defs)) return model.defs;
+  return new Map(model.defs.map(d => [d.slot, { node: d.ast }]));
+}
+
+const expanded = (node, index, defs) => (node.t === 'var' && !index.has(node.slot) && defs && defs.get(node.slot) ? { ...node, t: 'ref' } : node);
+
 export function compileIntervalSystem(nodes, model) {
   const n = model.unk.length;
   const index = unknownIndex(model);
+  const defs = definitionsOf(model);
   const zeros = Array.from({ length: n }, () => ZERO);
   const constant = v => ({ v, g: zeros, c: true });
   const done = new Map();
@@ -198,7 +209,7 @@ export function compileIntervalSystem(nodes, model) {
   const definition = slot => {
     if (done.has(slot)) return done.get(slot);
     if (building.has(slot)) throw new Error('Cyclic definition');
-    const def = model.defs.get(slot);
+    const def = defs && defs.get(slot);
     if (!def) throw new Error('Unknown definition slot ' + slot);
     building.add(slot);
     const fn = build(def.node);
@@ -259,7 +270,8 @@ export function compileIntervalSystem(nodes, model) {
     return { v, g: a.g.map(x => gMul(factor, x)), c: false };
   };
 
-  const build = node => {
+  const build = given => {
+    const node = expanded(given, index, defs);
     cost++;
     switch (node.t) {
       case 'num': {

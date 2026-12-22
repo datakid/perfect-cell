@@ -7,13 +7,15 @@ import { cleanPoint } from './clean.js';
 import { boundsOf } from './box-sheet.js';
 import { convexSheet } from '../classify/convexity.js';
 import { iv } from '../num/interval.js';
-import { assumedFunctions } from '../eval/interval.js';
+import { assumedFunctions, compileInterval } from '../eval/interval.js';
 import { provesEnclosure } from '../audit/enclosure.js';
 import { Unsupported } from '../audit/rational.js';
 import { note } from '../notes.js';
 
 const WORK = 3e7;
 const ROOTS_WORK = 3e4;
+const REACH = [1, 1e-3, 1e3];
+const RIM_WORK = 2e4;
 export const BOXED_WORK = 1000;
 
 function gapProof(M, x, work) {
@@ -70,17 +72,52 @@ function finishRoots(M, proof, out) {
   }
 }
 
-function isConvex(M) {
+function isConvex(M, x) {
   if (M.classes.sheet === 'nonsmooth') return false;
   const bounds = guardedBounds(M);
+  const open = Boolean(bounds) && bounds.rest.length === 0;
   const box = M.unk.map((_, j) => (bounds ? iv(bounds.lo[j], bounds.hi[j]) : iv(-Infinity, Infinity)));
   const model = { ints: M.ints, unk: M.unk, defs: M.defs, obj: M.obj && { sign: M.obj.sign, node: M.obj.ast }, cons: M.cons.map(k => ({ op: k.op, l: k.la, r: k.ra })) };
   try {
-    return convexSheet(model, box).convex;
+    return convexSheet(model, box, { wide: open }).convex && (!open || attained(M, x, bounds));
   } catch (e) {
     if (e instanceof Error) return false;
     throw e;
   }
+}
+
+function attained(M, x, bounds) {
+  const goal = compileInterval(M.obj.ast, M);
+  const value = box => {
+    const v = goal(box);
+    return v.d ? null : M.obj.sign > 0 ? v : { lo: -v.hi, hi: -v.lo };
+  };
+  const at = value(x.map(v => iv(v, v)));
+  if (!at) return false;
+  let work = RIM_WORK;
+  const above = box => {
+    const face = value(box);
+    if (face !== null && face.lo > at.hi) return true;
+    let wide = -1;
+    box.forEach((b, k) => {
+      if (b.hi > b.lo && (wide < 0 || b.hi - b.lo > box[wide].hi - box[wide].lo)) wide = k;
+    });
+    if (wide < 0 || --work < 0) return false;
+    const { lo, hi } = box[wide];
+    const mid = lo + (hi - lo) / 2;
+    if (!(mid > lo && mid < hi)) return false;
+    const middle = value(box.map(b => iv(b.lo + (b.hi - b.lo) / 2, b.lo + (b.hi - b.lo) / 2)));
+    if (middle !== null && middle.hi <= at.lo) return false;
+    return [iv(lo, mid), iv(mid, hi)].every(half => above(box.map((b, k) => (k === wide ? half : b))));
+  };
+  return REACH.some(reach => {
+    const span = x.map(v => reach * Math.max(1, Math.abs(v)));
+    const near = x.map((v, j) => iv(Math.max(bounds.lo[j], v - span[j]), Math.min(bounds.hi[j], v + span[j])));
+    return x.every((v, j) => [v - span[j], v + span[j]].every(end => {
+      if (!(end > bounds.lo[j] && end < bounds.hi[j])) return true;
+      return above(near.map((b, k) => (k === j ? iv(end, end) : b)));
+    }));
+  });
 }
 
 function guardedBounds(M) {
@@ -97,7 +134,7 @@ export function numericProofs(M, status, raw, work = WORK) {
   const moved = x.some((v, j) => v !== raw[j]);
   if (status === 'optimal') {
     const gap = gapProof(M, x, work);
-    const convex = isConvex(M);
+    const convex = isConvex(M, x);
     if (!gap && !convex && !moved) return null;
     if (!gap) return { x, proof: null, convex, after: () => {} };
     return { x: gap.x, convex, proof: gap.found.settled ? { problem: null, certificate: gap.found.certificate } : null, after: out => finishGap(gap, M, out) };

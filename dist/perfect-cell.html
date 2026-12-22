@@ -3915,12 +3915,15 @@ function compileInterval(node, model) {
 function assumedFunctions(node, model) {
   const seen = new Set();
   const used = new Set();
-  const walk = n => {
+  const index = unknownIndex(model);
+  const defs = definitionsOf(model);
+  const walk = given => {
+    const n = expanded(given, index, defs);
     switch (n.t) {
       case 'ref': {
         if (seen.has(n.slot)) return;
         seen.add(n.slot);
-        const def = model.defs.get(n.slot);
+        const def = defs && defs.get(n.slot);
         if (def) walk(def.node);
         return;
       }
@@ -3978,9 +3981,17 @@ const gMul = (s, x) => (isZero(x) ? ZERO : ivMul(s, x));
 const gAdd = (x, y) => (isZero(x) ? y : isZero(y) ? x : ivAdd(x, y));
 const gSub = (x, y) => (isZero(y) ? x : isZero(x) ? ivNeg(y) : ivSub(x, y));
 
+function definitionsOf(model) {
+  if (!Array.isArray(model.defs)) return model.defs;
+  return new Map(model.defs.map(d => [d.slot, { node: d.ast }]));
+}
+
+const expanded = (node, index, defs) => (node.t === 'var' && !index.has(node.slot) && defs && defs.get(node.slot) ? { ...node, t: 'ref' } : node);
+
 function compileIntervalSystem(nodes, model) {
   const n = model.unk.length;
   const index = unknownIndex(model);
+  const defs = definitionsOf(model);
   const zeros = Array.from({ length: n }, () => ZERO);
   const constant = v => ({ v, g: zeros, c: true });
   const done = new Map();
@@ -3990,7 +4001,7 @@ function compileIntervalSystem(nodes, model) {
   const definition = slot => {
     if (done.has(slot)) return done.get(slot);
     if (building.has(slot)) throw new Error('Cyclic definition');
-    const def = model.defs.get(slot);
+    const def = defs && defs.get(slot);
     if (!def) throw new Error('Unknown definition slot ' + slot);
     building.add(slot);
     const fn = build(def.node);
@@ -4051,7 +4062,8 @@ function compileIntervalSystem(nodes, model) {
     return { v, g: a.g.map(x => gMul(factor, x)), c: false };
   };
 
-  const build = node => {
+  const build = given => {
+    const node = expanded(given, index, defs);
     cost++;
     switch (node.t) {
       case 'num': {
@@ -7486,7 +7498,7 @@ const { compileInterval } = __m_engine_eval_interval;
 const flip = c => (c === 'convex' ? 'concave' : c === 'concave' ? 'convex' : c);
 const signOf = r => (r.d ? 'any' : r.lo >= 0 ? 'pos' : r.hi <= 0 ? 'neg' : 'any');
 
-function analyse(node, model, box) {
+function analyse(node, model, box, { wide = false } = {}) {
   const memo = new Map();
   const constant = new Map();
 
@@ -7530,6 +7542,31 @@ function analyse(node, model, box) {
     return a === b ? a : 'unknown';
   };
 
+  const squares = n => {
+    if (isConstant(n)) {
+      const r = range(n);
+      return !r.d && r.lo >= 0;
+    }
+    switch (n.t) {
+      case 'ref':
+        return squares(model.defs.get(n.slot).node);
+      case 'add':
+        return squares(n.a) && squares(n.b);
+      case 'mul': {
+        if (isConstant(n.a)) return squares(n.a) && squares(n.b);
+        if (isConstant(n.b)) return squares(n.b) && squares(n.a);
+        return n.a.t === 'var' && n.b.t === 'var' && n.a.slot === n.b.slot && visit(n.a) === 'affine';
+      }
+      case 'pow': {
+        if (!isConstant(n.b)) return false;
+        const p = range(n.b);
+        return !p.d && p.lo === 2 && p.hi === 2 && visit(n.a) === 'affine';
+      }
+      default:
+        return false;
+    }
+  };
+
   const visit = n => {
     if (n.t === 'ref') {
       if (!memo.has(n.slot)) memo.set(n.slot, visit(model.defs.get(n.slot).node));
@@ -7552,7 +7589,7 @@ function analyse(node, model, box) {
         if (isConstant(n.b)) return scale(n.b, visit(n.a));
         return 'unknown';
       case 'div': {
-        if (!isConstant(n.b)) return 'unknown';
+        if (!isConstant(n.b)) return wide ? reciprocal(n) : 'unknown';
         const d = range(n.b);
         if (d.lo <= 0 && d.hi >= 0) return 'unknown';
         return scale(n.b, visit(n.a));
@@ -7564,6 +7601,16 @@ function analyse(node, model, box) {
       default:
         return 'unknown';
     }
+  };
+
+  const reciprocal = n => {
+    if (!isConstant(n.a) || visit(n.b) !== 'affine') return 'unknown';
+    const top = range(n.a);
+    const bottom = range(n.b);
+    if (top.d || bottom.d || (bottom.lo <= 0 && bottom.hi >= 0)) return 'unknown';
+    const curve = bottom.lo > 0 ? 'convex' : 'concave';
+    if (top.lo >= 0) return curve;
+    return top.hi <= 0 ? flip(curve) : 'unknown';
   };
 
   const power = n => {
@@ -7580,6 +7627,7 @@ function analyse(node, model, box) {
     const nonneg = !base.d && base.lo >= 0;
     if (p.lo >= 1 && nonneg) return 'convex';
     if (p.lo > 0 && p.hi < 1 && nonneg) return 'concave';
+    if (wide && p.hi < 0 && !base.d && base.lo > 0) return 'convex';
     return 'unknown';
   };
 
@@ -7594,6 +7642,7 @@ function analyse(node, model, box) {
         return kinds[0] === 'affine' && !r.d && r.lo > 0 ? 'concave' : 'unknown';
       }
       case 'sqrt': {
+        if (wide && squares(arg)) return 'convex';
         const r = range(arg);
         return kinds[0] === 'affine' && !r.d && r.lo >= 0 ? 'concave' : 'unknown';
       }
@@ -7612,16 +7661,16 @@ function analyse(node, model, box) {
   return { curv, sign: signOf(range(node)) };
 }
 
-function convexSheet(model, box) {
+function convexSheet(model, box, options) {
   const reasons = [];
   if (model.ints.length) reasons.push('whole numbers');
   if (model.obj) {
     const want = model.obj.sign === 1 ? 'convex' : 'concave';
-    const got = analyse(model.obj.node, model, box).curv;
+    const got = analyse(model.obj.node, model, box, options).curv;
     if (got !== want && got !== 'affine') reasons.push('goal is not ' + want);
   }
   model.cons.forEach((con, i) => {
-    const l = analyse(con.l, model, box).curv, r = analyse(con.r, model, box).curv;
+    const l = analyse(con.l, model, box, options).curv, r = analyse(con.r, model, box, options).curv;
     const fine = (a, b) => (a === 'convex' || a === 'affine') && (b === 'concave' || b === 'affine');
     const ok = con.op === '=' ? l === 'affine' && r === 'affine' : con.op === '<' ? fine(l, r) : fine(r, l);
     if (!ok) reasons.push('rule ' + (i + 1) + ' is not convex');
@@ -7641,12 +7690,14 @@ const { cleanPoint } = __m_engine_solvers_clean;
 const { boundsOf } = __m_engine_solvers_box_sheet;
 const { convexSheet } = __m_engine_classify_convexity;
 const { iv } = __m_engine_num_interval;
-const { assumedFunctions } = __m_engine_eval_interval;
+const { assumedFunctions, compileInterval } = __m_engine_eval_interval;
 const { provesEnclosure } = __m_engine_audit_enclosure;
 const { Unsupported } = __m_engine_audit_rational;
 const { note } = __m_engine_notes;
 const WORK = 3e7;
 const ROOTS_WORK = 3e4;
+const REACH = [1, 1e-3, 1e3];
+const RIM_WORK = 2e4;
 const BOXED_WORK = 1000;
 
 function gapProof(M, x, work) {
@@ -7703,17 +7754,52 @@ function finishRoots(M, proof, out) {
   }
 }
 
-function isConvex(M) {
+function isConvex(M, x) {
   if (M.classes.sheet === 'nonsmooth') return false;
   const bounds = guardedBounds(M);
+  const open = Boolean(bounds) && bounds.rest.length === 0;
   const box = M.unk.map((_, j) => (bounds ? iv(bounds.lo[j], bounds.hi[j]) : iv(-Infinity, Infinity)));
   const model = { ints: M.ints, unk: M.unk, defs: M.defs, obj: M.obj && { sign: M.obj.sign, node: M.obj.ast }, cons: M.cons.map(k => ({ op: k.op, l: k.la, r: k.ra })) };
   try {
-    return convexSheet(model, box).convex;
+    return convexSheet(model, box, { wide: open }).convex && (!open || attained(M, x, bounds));
   } catch (e) {
     if (e instanceof Error) return false;
     throw e;
   }
+}
+
+function attained(M, x, bounds) {
+  const goal = compileInterval(M.obj.ast, M);
+  const value = box => {
+    const v = goal(box);
+    return v.d ? null : M.obj.sign > 0 ? v : { lo: -v.hi, hi: -v.lo };
+  };
+  const at = value(x.map(v => iv(v, v)));
+  if (!at) return false;
+  let work = RIM_WORK;
+  const above = box => {
+    const face = value(box);
+    if (face !== null && face.lo > at.hi) return true;
+    let wide = -1;
+    box.forEach((b, k) => {
+      if (b.hi > b.lo && (wide < 0 || b.hi - b.lo > box[wide].hi - box[wide].lo)) wide = k;
+    });
+    if (wide < 0 || --work < 0) return false;
+    const { lo, hi } = box[wide];
+    const mid = lo + (hi - lo) / 2;
+    if (!(mid > lo && mid < hi)) return false;
+    const middle = value(box.map(b => iv(b.lo + (b.hi - b.lo) / 2, b.lo + (b.hi - b.lo) / 2)));
+    if (middle !== null && middle.hi <= at.lo) return false;
+    return [iv(lo, mid), iv(mid, hi)].every(half => above(box.map((b, k) => (k === wide ? half : b))));
+  };
+  return REACH.some(reach => {
+    const span = x.map(v => reach * Math.max(1, Math.abs(v)));
+    const near = x.map((v, j) => iv(Math.max(bounds.lo[j], v - span[j]), Math.min(bounds.hi[j], v + span[j])));
+    return x.every((v, j) => [v - span[j], v + span[j]].every(end => {
+      if (!(end > bounds.lo[j] && end < bounds.hi[j])) return true;
+      return above(near.map((b, k) => (k === j ? iv(end, end) : b)));
+    }));
+  });
 }
 
 function guardedBounds(M) {
@@ -7730,7 +7816,7 @@ function numericProofs(M, status, raw, work = WORK) {
   const moved = x.some((v, j) => v !== raw[j]);
   if (status === 'optimal') {
     const gap = gapProof(M, x, work);
-    const convex = isConvex(M);
+    const convex = isConvex(M, x);
     if (!gap && !convex && !moved) return null;
     if (!gap) return { x, proof: null, convex, after: () => {} };
     return { x: gap.x, convex, proof: gap.found.settled ? { problem: null, certificate: gap.found.certificate } : null, after: out => finishGap(gap, M, out) };
@@ -9151,7 +9237,7 @@ function solve(M, options = {}) {
       out.notes.push(note('N_STRICT_APPROACHED', 'A strict rule is tight at this answer: approached, not reached.'));
     }
     if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
-    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: Boolean(found && found.convex), sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides });
+    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: Boolean(quad || (found && found.convex)), sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides });
     if (found) found.after(out);
     if (proof) analyse(M, out, proof);
     return out;
