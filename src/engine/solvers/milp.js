@@ -4,6 +4,21 @@ import { simplex } from './lp/tableau.js';
 const DIVE = 16;
 const RETRY = 4e8;
 
+export function nodeKey(lo, hi) {
+  return lo.join() + '|' + hi.join();
+}
+
+function keyOf(n, ex) {
+  const lo = Array(n).fill(null);
+  const hi = Array(n).fill(null);
+  for (const [u, op, v] of ex) {
+    const j = u.indexOf(1);
+    if (op === '>') lo[j] = lo[j] === null ? v : Math.max(lo[j], v);
+    else hi[j] = hi[j] === null ? v : Math.min(hi[j], v);
+  }
+  return nodeKey(lo, hi);
+}
+
 export function milp(L, ints, R, tol = { feas: 1e-7, whole: 1e-6 }, step = 0, near = false) {
   const first = branch(L, ints, R, tol, step, near, false, BUDGET.exact);
   if (!step || R.stopped || !(first === null || first.cut)) return first;
@@ -14,10 +29,12 @@ export function milp(L, ints, R, tol = { feas: 1e-7, whole: 1e-6 }, step = 0, ne
 function branch(L, ints, R, tol, step, near, pruned, cap) {
   const n = L.c.length; let best = null, cut = false, frac = false, unb = null, deep = false;
   R.work = R.work || 0;
+  R.seen = new Map();
   const go = ex => {
     if (R.nodes++ > 3000 || R.work > cap || R.stopped) { cut = true; return; }
     const r = simplex(L.A.concat(ex.map(e => e[0])), L.ops.concat(ex.map(e => e[1])), L.b.concat(ex.map(e => e[2])), L.c, tol.feas, R);
     if (!r) { cut = true; return; }
+    R.seen.set(keyOf(n, ex), { ex, status: r.status, basis: r.basis });
     if (r.status === 'unbounded') { unb = r; return; }
     if (r.status !== 'optimal') return;
     frac = true;
