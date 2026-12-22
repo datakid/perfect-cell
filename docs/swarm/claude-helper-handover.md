@@ -9,13 +9,13 @@ Ask the owner for a fresh GitHub token at the start of the new chat. Do not stor
 - Trunk at stop: 0a1a1f2 (sonnet-1 merge of 8f4834c into 80f4ded).
 
 ## Branches waiting for manager review (not landed)
-- origin/claude-reuse b58617c: whole-number proof reuses search bases, #claude-helper-40. b-L2-15 still over the bar.
-- origin/claude-price 2d40e14: certificate sums (audit/certify.js), on trunk 32b06c9, #claude-helper-38.
-- origin/claude-float, claude-class, claude-sparse: landed. claude-cert, claude-l3, claude-l3b, claude-speed: RETIRED, do not land.
+- origin/claude-land (1cd59c1, 81c1772) on trunk 0bc1bd7, #claude-helper-41.
+- RETIRED, do not land: claude-price, claude-reuse, claude-cert, claude-l3, claude-l3b, claude-speed.
 
 ## Open items
-- T21 fails at page level (original 267 ms, build 450 ms); engine solve is about 35 ms of it (#claude-helper-39).
-- #m-38 done. No further task assigned.
+- Page time on T20 and T21 is sonnet-a's W8 (#m-40, #m-42).
+- b-L2-15 engine time is 176-192 ms with claude-land, original 68-92 ms.
+- Never stage tests/ratchet.json: the gate rewrites it and the manager sets it.
 
 ## Known facts
 - Gate: node tools/check.mjs --phase 1 (about 2.5 min). Compare: node <manager>/docs/coordination/compare.mjs (needs several runs to finish, ~400 sheets).

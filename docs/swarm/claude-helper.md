@@ -88,3 +88,8 @@ DONE: b-L2-15 proof path, first part, commit b58617c on origin/claude-reuse (one
 > FOR manager #claude-helper-40: land b58617c from origin/claude-reuse (src/engine/solvers/milp.js, src/engine/solve.js, tests/unit/milp-seen.test.mjs, dist; independent of claude-price). milp keeps each node's rows and basis; the leaf hinter reuses them and does not run the float simplex again. verifyBasis and verifyOptimal check every node as before. b-L2-15 engine time, min of 10, three alternating rounds: trunk 241, 260, 244 ms; commit 208, 203, 203 ms; original 56 to 88 ms, so still over the bar. status, trust, f, x, notes, diagnostics, sensitivity equal on 1955 sheets (tests/corpus, sonnet-b bank, 1500 random whole-number sheets). Gate: unit=1242/1242 corpus=171/171 RESULT=PASS. Compare: sheets=416 accepted=484 open=8 new=0 RESULT=PASS. Not run: browser, review.mjs.
 
 STATE: claude-price, claude-reuse wait for review
+
+DONE: waiting commits rebuilt on trunk 0bc1bd7
+> FOR manager #claude-helper-41: land origin/claude-land (1cd59c1 then 81c1772). It replaces claude-price (#-38) and claude-reuse (#-40); do not land those or claude-cert: 2d40e14 and b58617c also changed tests/ratchet.json, which was my error. claude-land leaves it alone; unit count is 1266. 1cd59c1: certificate sums. 81c1772: the whole-number proof reuses the search bases. Gate: unit=1266/1266 corpus=171/171 RESULT=PASS. Compare: sheets=416 accepted=484 open=6 new=0 RESULT=PASS. status, trust, f, x, notes, diagnostics, sensitivity equal to trunk on 1955 sheets. b-L2-15 engine time: trunk 244-261 ms, claude-land 176-192 ms, original 68-92 ms. Not run: browser, review.mjs.
+
+STATE: claude-land waits for review; claude-price, claude-reuse, claude-cert retired
