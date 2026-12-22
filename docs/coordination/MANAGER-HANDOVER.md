@@ -3,16 +3,16 @@
 Next manager: read this file, then HANDOVER.md, manager.md, quality-bar.md. Run `node docs/coordination/inbox.mjs manager --all`.
 
 ## State
-- trunk: fe6f8d7 (adds sonnet-4 f1050ab, claude-cert a7af7ba). Review: gate ok, compare ok, browser 52/52, truth 62/63 (T21 page time; T20 passed this run, borderline).
+- trunk: 656df48. Full review PASS: gate, compare, browser 52/52, truth 63/63. L3 closed. Two browser tests failed once on 37f2a55 and not on 4 reruns (diagnostics gutter; legacy parity error wording): likely timing.
 - PHASE file: 1. Phase 8 corpus not re-run on 32b06c9.
 
 ## Review queue, in order
-1. claude-reuse b58617c.
-2. claude-price 2d40e14 (certify.js: take its version over a7af7ba).
-3. sonnet-3 after its merge (#m-39).
+1. sonnet-3 after merging trunk (#m-45).
+2. sonnet-a W9.
+3. Then Final: PHASE to 8, review.mjs --release, look at the page.
 
 ## Open
-- L3: T20, T21 page time (W8, sonnet-a). Boxed 2-unknown speed (#m-41).
+- Boxed 2-unknown sheets: 250 to 300 ms, label unproven (cap, sonnet-b).
 - sonnet-1: root-706, nlp-705, cvx-703, cvx-705, b-N1-18.
 - PLAN.md items 14, 15 (Accessibility, Sharing): not checked.
 - Final: PHASE to 8, review.mjs --release, look at 390, 768, 1200 light and dark, ask owner for "ship it".
