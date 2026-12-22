@@ -3,12 +3,12 @@
 Next manager: read this file, then HANDOVER.md, manager.md, quality-bar.md. Run `node docs/coordination/inbox.mjs manager --all`.
 
 ## State
-- trunk: 0bc1bd7 (sonnet-a D03 and sonnet-b N1 landed). Review: gate ok, compare ok, browser 52/52, truth 61/63 (T20, T21 page time).
+- trunk: fe6f8d7 (adds sonnet-4 f1050ab, claude-cert a7af7ba). Review: gate ok, compare ok, browser 52/52, truth 62/63 (T21 page time; T20 passed this run, borderline).
 - PHASE file: 1. Phase 8 corpus not re-run on 32b06c9.
 
 ## Review queue, in order
-1. claude-helper #m-36 certify and #m-38.
-2. sonnet-4 f1050ab (L3 animations; look at the page).
+1. claude-reuse b58617c.
+2. claude-price 2d40e14 (certify.js: take its version over a7af7ba).
 3. sonnet-3 after its merge (#m-39).
 
 ## Open
