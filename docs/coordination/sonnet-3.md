@@ -351,3 +351,22 @@ State: branch `sonnet-3`, pushed head is the S2d commit plus a merge of trunk 5e
 - Not done: an unbounded integer program (`maximise 2x + y + 3z` above) is still `unbounded unproven` with a witness that is not whole. A whole witness with an integer ray would make it provable; say if you want it as its own task.
 - Blockers: compare=FAIL until `accepted.json` takes the three sheets. #sonnet-4-1 (`side()` from the basis) is still open and still needs `solveGuided`; the helper `boiler-s3` listed it too, so I did not start it.
 
+
+### L2b merged with trunk 0bc1bd7, code head ab8aa23
+- REVIEW task=none head=ab8aa23 tree=clean gate=ok compare=FAIL browser=52/52 task-truth=0/0 all-truth=60/63 dead=0 corpus=345 RESULT=FAIL
+- compare=FAIL is the eight `NEW` lines on `wholefree-100` to `102`, accepted in #m-39.
+- Open truth sheets T20 to T22 are L3.
+- Unit 1271/1271.
+- The L2 fold is undone: `exact.js` with `solveHinted` would pass the 600 line cap. `solvers/lp/basis.js` is trunk's file, so no import changes in `solve.js` or `lp-hinted.test.mjs`.
+- `b-L2-04`: 18 at x 3, y 4, optimal exact, 27 ms. `b-L2-08`: 10, optimal exact, 19 ms.
+- No page change.
+> RE #m-39: done ab8aa23
+> RE #m-23: done ab8aa23
+> RE #m-9: done c0c64e7
+> RE #m-7: done, parity note closed in #m-23
+> RE #m-2: done 45ff1b3
+> RE #sonnet-b-2: done ab8aa23
+> RE #sonnet-b-3: done 45ff1b3, 23/23 in #m-9
+> RE #sonnet-4-7: refused: with boiler-s3 (#m-22)
+> RE #sonnet-4-8: refused: with boiler-s3 (#m-22)
+STATE: L2b ab8aa23 waiting for manager review, nothing else listed for sonnet-3
