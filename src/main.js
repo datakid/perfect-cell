@@ -66,13 +66,13 @@ function run() {
 }
 
 function update(now) {
-  const text = ed.value; store.set('pc.sheet', text); p7.changed(text);
+  const at = performance.now(), text = ed.value; store.set('pc.sheet', text); p7.changed(text);
   M = build(text); sheet = text;
   $('hl').innerHTML = highlightHtml(M);
   $('nums').innerHTML = numbersHtml(M);
   $('res').classList.add('stale'); caret();
   clearTimeout(timer);
-  now ? run() : timer = setTimeout(run, 150);
+  now ? run() : timer = setTimeout(run, Math.max(0, 150 - (performance.now() - at)));
 }
 function load(text) { ed.value = text; ed.setSelectionRange(text.length, text.length); pv = 0; update(true); }
 function setLook(k, v) { const r = document.documentElement; r.classList.add('sw'); r.dataset[k] = v; tint(); [...$(k).children].forEach(b => { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); }); void r.offsetWidth; r.classList.remove('sw'); store.set('pc.' + k, v); }
