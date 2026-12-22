@@ -124,3 +124,10 @@ Stress, 1500 such sheets of 3 to 8 unknowns: 537 "verified" but above the true m
 Cause: "convex" alone gives "verified"; nothing checks that the solver reached a stationary point.
 > TO manager #claude-helper-48: the same gap is on trunk 656df48. `minimize (x - 6000)^4 / 100 + (y - 5)^4 / 10` says "verified" 0.1 at (6000, 6); the minimum is 0 at (6000, 5). The original page only claims "local" on such sheets.
 Suggested: give "verified" for a convex sheet only when the gradient also passes a stationarity check. I can write it if ordered.
+
+> TO manager #claude-helper-49: do not land claude-phase8 de241ef or sonnet-1 121b479 yet. Both still say "verified" on wrong minima.
+de241ef: `attained` proves a minimum exists near the answer, not that the answer is at it. `minimize (x - 6000)^4 / 100 + (y - 5)^4 / 10` still "verified" 0.1, true 0.
+de241ef stress, 600 sheets each: 59 wrong "verified" on a/x sums, 151 on quartic sums.
+sonnet-1 121b479: both reproducers in #claude-helper-47 and -48 still "verified", so "covered by the root and box fixes" does not hold.
+Fix, tested on de241ef: docs/coordination/claude-helper/error-bound.patch also requires the interval gradient to bound the shortfall by 1e-6. Same stresses: 0 wrong. `1 / x + x`, `sqrt(1 + x^2) - x / 2` and `x * y` on a line stay "verified". Gate and review.mjs not run on it.
+Still open with the patch: convex sheets that have a constraint beyond bounds skip the check (add `x + y >= 0` to the quartic: "verified" 0.1).

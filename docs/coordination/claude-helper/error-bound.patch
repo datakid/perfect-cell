@@ -1,0 +1,38 @@
+diff --git a/src/engine/solvers/numeric-proofs.js b/src/engine/solvers/numeric-proofs.js
+index 40cfba7..16dea39 100644
+--- a/src/engine/solvers/numeric-proofs.js
++++ b/src/engine/solvers/numeric-proofs.js
+@@ -7,14 +7,15 @@ import { cleanPoint } from './clean.js';
+ import { boundsOf } from './box-sheet.js';
+ import { convexSheet } from '../classify/convexity.js';
+ import { iv } from '../num/interval.js';
+-import { assumedFunctions, compileInterval } from '../eval/interval.js';
++import { assumedFunctions, compileInterval, compileIntervalSystem } from '../eval/interval.js';
+ import { provesEnclosure } from '../audit/enclosure.js';
+ import { Unsupported } from '../audit/rational.js';
+ import { note } from '../notes.js';
+ 
+ const WORK = 3e7;
+ const ROOTS_WORK = 3e4;
+-const REACH = [1, 1e-3, 1e3];
++const REACH = [1e-3, 1, 1e-6, 1e3];
++const SLACK = 1e-6;
+ const RIM_WORK = 2e4;
+ export const BOXED_WORK = 1000;
+ 
+@@ -113,7 +114,14 @@ function attained(M, x, bounds) {
+   return REACH.some(reach => {
+     const span = x.map(v => reach * Math.max(1, Math.abs(v)));
+     const near = x.map((v, j) => iv(Math.max(bounds.lo[j], v - span[j]), Math.min(bounds.hi[j], v + span[j])));
+-    return x.every((v, j) => [v - span[j], v + span[j]].every(end => {
++    const here = compileIntervalSystem([M.obj.ast], M).evaluate(x.map(v => iv(v, v)));
++    if (!here) return false;
++    const slope = here.jacobian[0];
++    const short = x.reduce((sum, v, j) => {
++      const g = M.obj.sign > 0 ? slope[j] : { lo: -slope[j].hi, hi: -slope[j].lo };
++      return sum + Math.max(0, g.hi * (v - near[j].lo), -g.lo * (near[j].hi - v));
++    }, 0);
++    return short <= SLACK * (1 + Math.abs(at.hi)) && x.every((v, j) => [v - span[j], v + span[j]].every(end => {
+       if (!(end > bounds.lo[j] && end < bounds.hi[j])) return true;
+       return above(near.map((b, k) => (k === j ? iv(end, end) : b)));
+     }));
