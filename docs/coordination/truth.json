@@ -1,5 +1,8 @@
 {
  "cases": [
+  {"id":"T201","task":"V1","sheet":"minimize 5 / x0 + x0 / 17 + 3 / x1 + x1 / 11 + 60 / x2 + x2 / 2 + 10 / x3 + x3 / 2 + 700000 / x4 + x4 / 10 + 8000 / x5 + x5 / 1000\nx0 >= 0.1\nx1 >= 0.1\nx2 >= 0.1\nx3 >= 0.1\nx4 >= 0.1\nx5 >= 0.1","badge":"^(?!.*verified)"},
+  {"id":"T202","task":"V1","sheet":"minimize (x - 6000)^4 / 100 + (y - 5)^4 / 10","badge":"^(?!.*verified)"},
+  {"id":"T203","task":"V1","sheet":"minimize (x - 6000)^4 / 100 + (y - 5)^4 / 10\nx + y >= 0","badge":"^(?!.*verified)"},
   {"id": "T01", "task": "L1", "sheet": "x > 3\nx <= 3", "badge": "infeasible"},
   {"id": "T02", "task": "L1", "sheet": "a + b > 10\na <= 5\nb <= 5", "badge": "infeasible"},
   {"id": "T03", "task": "L1", "sheet": "maximize x\nx > 5\nx < 5", "badge": "infeasible"},
