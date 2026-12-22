@@ -14,9 +14,10 @@ import { note } from '../notes.js';
 
 const WORK = 3e7;
 const ROOTS_WORK = 3e4;
+export const BOXED_WORK = 1000;
 
-function gapProof(M, x) {
-  const found = findGap(M, new Budget(WORK));
+function gapProof(M, x, work) {
+  const found = findGap(M, new Budget(work));
   if (!found) return null;
   const goal = z => M.obj.sign * M.obj.f(M.run(z));
   const worse = goal(x) > found.upper + found.tolerance;
@@ -91,11 +92,11 @@ function guardedBounds(M) {
   }
 }
 
-export function numericProofs(M, status, raw) {
+export function numericProofs(M, status, raw, work = WORK) {
   const x = status === 'optimal' || status === 'solved' ? cleanPoint(M, raw) : raw;
   const moved = x.some((v, j) => v !== raw[j]);
   if (status === 'optimal') {
-    const gap = gapProof(M, x);
+    const gap = gapProof(M, x, work);
     const convex = isConvex(M);
     if (!gap && !convex && !moved) return null;
     if (!gap) return { x, proof: null, convex, after: () => {} };
