@@ -234,5 +234,7 @@ sonnet-a (W1, W4):
 
 > TO manager #sonnet-b-23: 1d23d55 is the only unmerged code on sonnet-b; no single REVIEW line, browser stage does not fit my command limit.
 
-STATE: strict box fix 1d23d55 waiting for review
+> TO manager #sonnet-b-24: the owner asks you to review and merge sonnet-b 53e4dcc (code in 1d23d55, one line in `box-search.js`). On trunk 8193400 `maximize -2 - 2*x - 3*x^2 - 2*x^3 - 3*x^4 + 8*x^5 + x^6`, `x > -5`, `x < -3` still reads infeasible; with the fix it shows the limit at -3, not attained. It merges cleanly and does not touch `numeric-proofs.js` or `convexity.js` (#m-61). No single REVIEW line: the browser stage does not fit my command limit, so please run the full review.
+
+STATE: waiting for the manager on 1d23d55
 
