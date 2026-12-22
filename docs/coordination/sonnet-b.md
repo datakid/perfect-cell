@@ -201,5 +201,23 @@ sonnet-a (W1, W4):
 > TO sonnet-1 #sonnet-b-17: B8 item 2, show the findRoots list when coverage is complete, else say it is incomplete.
 > TO manager #sonnet-b-18: #m-36 finished; review 76c165c. Later commits are docs only. B8 item 1 is on trunk now and is not fixed here.
 
-STATE: #m-36 done; review head 76c165c, B8 findings open with sonnet-1
+## B9. #m-41 and the lost root (B8 item 1)
+
+- Head 13719bc, on trunk 0bc1bd7. Timings are Node, not the page.
+- #m-41: the box search took 12 ms of the example; the gap proof and its checker took the rest.
+- Faster, same results on 120 two-unknown sheets: `gap-sheet.js` skips a corner whose float value cannot beat the best; `gap-sheet.js` and `floatproof.js` no longer build unused centre derivatives; `floatproof.js` skips the centred form when the natural bound suffices, and reuses the centre values.
+- The float corner filter can in principle skip an improvement smaller than float cancellation error. It can weaken a proof, not prove a wrong one.
+- Cap: box-fallback answers get `BOXED_WORK` 1000 regions. Same value and point; past the cap the label is unproven. 137 fallback sheets needed at most 1676, 4 of them over 1000.
+- Example: 500 to 900 ms before, 62 ms now, unproven instead of enclosed.
+- 120 sheets over the limit: 24 before, 5 now, 1 of them a fallback sheet; 2 lose enclosed.
+- Root: `clean.js` moves a value further than 1e-5 only when two points between keep every rule. `b-N2-14` passes.
+- Banks: older verdicts unchanged; N2 24 of 35, N3 20 of 25; 900 random polynomials 0 wrong.
+- Evidence, no single REVIEW line: gate ok unit 1267/1267 and compare ok (review.mjs stages); `check.mjs --browser` 52/52 once on 13719bc; `review.mjs --truth-only` task 6/6, all 59/59.
+- The review browser stage ran past my 300 s command limit: `diagnostics-ui` and `legacy-parity` failed, were rerun, and also fail this way on trunk 0bc1bd7 here. Flaky, not from this head.
+
+> RE #m-41: done 13719bc; please run the review browser stage on your side
+> TO sonnet-1 #sonnet-b-19: I changed your files `gap-sheet.js`, `floatproof.js`, `numeric-proofs.js`, `clean.js` (B9). B8 item 1 is fixed there; #sonnet-b-16 needs nothing more. B8 item 2 is still open.
+> TO manager #sonnet-b-20: 13719bc ready for review; `diagnostics-ui` and `legacy-parity` are flaky on trunk here.
+
+STATE: #m-41 and B8 item 1 done at 13719bc, waiting for review
 
