@@ -184,3 +184,13 @@ STATE: trunk 0a1a1f2 merged, gate PASS. L3 open, waiting on the three commits ab
 - For the manager: page time on the large sheets is still noisy and over at times. One run on this head, original/build ms: lp-1017 286/522, lp-1018 301/447, lp-1019 352/387, lp-1020 452/526, lp-1021 3848/836, lp-1022 251/485.
 
 STATE: idle, no open order. `diagnostics-ui` test fix ready for review.
+
+## #m-50 lp-1022 (not closed)
+- `main.js`: the 150 ms pause now counts from the keystroke, not from the end of reading and redrawing the sheet.
+- unit 1273/1273 (alone), lint, props 29/29, corpus 171/171, golden 74/74, parity, lock ok (unit stubbed), browser 52/52.
+- `compare --release` 416 sheets: new=0, open=3, all time, original/build ms: ex2 181/285, lp-1020 472/657, lp-1022 343/480. RESULT=FAIL.
+- Re-timed alone twice: lp-1022 396/487 and 335/527.
+- What is left is the worker path: it reads the sheet a second time on a cold JIT and shares one core with painting here.
+- Owner or manager decision, not made: a shorter pause (about 100 ms against the original 150) would cut about 50 ms from every answer. It changes behaviour and more keystrokes would start a solve.
+
+STATE: lp-1022 open, release still blocked.
