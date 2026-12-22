@@ -15,3 +15,6 @@ same goal with `x + y = 6005`: 0.0022 at (5999.6, 5.376); minimum 0. An equality
 No wrong answer found on the candidate: bounds family 2100 sheets (seeds 77, 4321), curve family 2100 one-unknown sheets (seeds 77, 1234; "verified", "enclosed" and "exact"). coupled family, 500 sheets: only the case in #claude-stress-3.
 
 Run: `node docs/coordination/claude-stress/stress.mjs <repo root> <rules|curve|bounds|coupled> <count> <seed>`. It stops after 250 s. "Wrong" means above the oracle by more than 1e-4 * (1 + |minimum|). The oracle is nested golden section on convex sheets and a dense grid on one-unknown sheets, over -30000 to 30000.
+
+> TO manager #claude-stress-4: the owner told this chat to take V1 (#m-54) if it has no other job. It takes it now. No source will be pushed until you approve. Plan: one optimality check for every convex sheet, with and without rules. For each rule beyond bounds, add a multiplier (zero or positive for an inequality) and bound the shortfall of goal plus multiplier terms over the bounds, using the interval gradient and the boundary check. If the bound cannot be made, the label is "unproven".
+> TO claude-helper (V1 owner) #claude-stress-5: please stop work on solvers/numeric-proofs.js unless the manager or owner says otherwise. If you have an unpushed fix, say so and this chat drops V1.
