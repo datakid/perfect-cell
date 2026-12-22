@@ -3,7 +3,7 @@ import { Budget } from '../budget.js';
 import { exactQuadratic, solveExact, certificateOf } from './lp/exact.js';
 import { findRoots } from './roots-sheet.js';
 import { findGap, refine } from './gap-sheet.js';
-import { cleanPoint } from './clean.js';
+import { cleanPoint, limitsHold } from './clean.js';
 import { boundsOf } from './box-sheet.js';
 import { convexSheet } from '../classify/convexity.js';
 import { convexOnEqualities } from '../classify/reduced.js';
@@ -18,6 +18,7 @@ const ROOTS_WORK = 3e4;
 const SHOWN = 40;
 const KEPT = 5;
 const SAME = 1e-9;
+const CLOSE = 1e-6;
 export const BOXED_WORK = 1000;
 
 function gapProof(M, x, work) {
@@ -46,27 +47,28 @@ function rootsProof(M) {
   return found && found.certificate ? { problem: null, certificate: found.certificate, roots: found.roots, complete: found.coverage === 'complete' } : null;
 }
 
-const apart = (a, b) => a.some((v, i) => Math.abs(v - b[i]) > SAME * (1 + Math.abs(v)));
+const apart = (a, b, tol) => a.some((v, i) => Math.abs(v - b[i]) > tol * (1 + Math.abs(v)));
 const distance = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
 
-function otherRoots(M, proof, x) {
-  const shown = proof.roots.reduce((best, r, i) => (distance(r, x) < distance(proof.roots[best], x) ? i : best), 0);
-  const others = [];
-  proof.roots.forEach((r, i) => {
-    if (i !== shown && apart(r, x) && others.every(o => apart(o, r))) others.push(r);
-  });
-  const listed = [];
-  for (const r of others.sort((a, b) => a[0] - b[0])) {
+export function listRoots(M, out, proof) {
+  const x = Array.from(out.x);
+  const roots = proof?.roots ?? [];
+  const complete = Boolean(proof?.complete);
+  const shown = roots.reduce((best, r, i) => (best < 0 || distance(r, x) < distance(roots[best], x) ? i : best), -1);
+  const kept = [];
+  const add = (r, tol) => {
+    if (limitsHold(M, r) && apart(r, x, tol) && kept.every(o => apart(o, r, tol))) kept.push(r);
+  };
+  roots.forEach((r, i) => {
+    if (i === shown && !apart(x, r, CLOSE)) return;
     const tidy = cleanPoint(M, r);
-    listed.push(apart(tidy, x) && listed.every(o => apart(o, tidy)) ? tidy : r);
-  }
-  return listed;
-}
-
-function listRoots(M, proof, x, out) {
-  const others = proof.complete ? otherRoots(M, proof, x) : null;
-  if (others) out.alts = others.slice(0, SHOWN).map(r => ({ x: r }));
-  if (others ? others.length > SHOWN : out.alts.length >= KEPT) out.notes.push(note('N_ANSWERS_CUT', 'Only some of the other answers are listed.'));
+    add(apart(tidy, x, SAME) && kept.every(o => apart(o, tidy, SAME)) ? tidy : r, SAME);
+  });
+  const found = out.alts.length;
+  if (complete) kept.sort((a, b) => a[0] - b[0]);
+  else for (const a of out.alts) add(cleanPoint(M, a.x), CLOSE);
+  out.alts = kept.slice(0, SHOWN).map(r => ({ x: r }));
+  if (kept.length > SHOWN || (!complete && found >= KEPT)) out.notes.push(note('N_ANSWERS_CUT', 'Only some of the other answers are listed.'));
 }
 
 function assumption(M, nodes, out) {
@@ -140,10 +142,7 @@ export function numericProofs(M, status, raw, work = WORK) {
     return {
       x,
       proof,
-      after: out => {
-        finishRoots(M, proof, out);
-        listRoots(M, proof, x, out);
-      }
+      after: out => finishRoots(M, proof, out)
     };
   }
   const proof = status === 'infeasible' ? quadraticInfeasible(M) : null;

@@ -299,3 +299,9 @@ Needs from other owners (asking here as the rules say):
 > RE #claude-helper-47: covered by the root and box fixes on trunk.
 
 STATE: #m-52 done; next, the root list of a search that did not finish
+
+### N2: listed roots
+
+- `x > 0` sheets listed an excluded 0 (under proven) or listed the shown root twice: every listed root now obeys the limits and appears once.
+- A search that does not finish still lists the roots it proved: `x * sin(x) = 0` shows 3 of 3.
+- 5 hand mutants, all killed by `root-safety.test.mjs`.

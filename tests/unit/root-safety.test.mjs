@@ -65,3 +65,15 @@ test('the wider convex forms need a positive part and refuse everything else', (
 test('an edge where the goal is infinite is never taken', () => {
   ok(run('minimize ln(x)\nx between 0 and 5').f > -100);
 });
+
+const others = sheet => run(sheet).alts.map(a => a.x[0]);
+
+test('an unfinished search still lists the roots it proved', () => {
+  ok(near(shown(run('x * sin(x) = 0\nx between -4 and 4')), [-Math.PI, 0, Math.PI]));
+});
+
+test('a listed root obeys the limits and is listed once', () => {
+  ok(near(others('x * (x - 1) = 0\nx > 0\nx < 2'), []));
+  ok(near(others('x * (x - 3)^2 = 0\nx > 0\nx < 5'), []));
+  for (const s of ['sin(x) = 0\nx > 0\nx < 10', 'sin(x) = 0\nx > 0\nx <= 9.42477796076938']) ok(near(shown(run(s)), [Math.PI, 2 * Math.PI, 3 * Math.PI]), s + ' ' + shown(run(s)));
+});

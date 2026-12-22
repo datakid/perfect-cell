@@ -12,15 +12,22 @@ function slackOf(c, E) {
   return RESIDUAL * (1 + Math.abs(c.l(E)) + Math.abs(c.r(E)));
 }
 
+function holds(M, c, E) {
+  const d = (c.l(E) - c.r(E)) * c.s;
+  if (!Number.isFinite(d)) return false;
+  if (c.op === '=') return Math.abs(d) <= slackOf(c, E);
+  const v = c.op === '<' ? d : -d;
+  return c.strict && !c.tightened ? v < -Math.min(M.tol.audit, 1e-9) : v <= 0;
+}
+
 function rulesHold(M, z) {
   const E = M.run(z);
-  return M.cons.every(c => {
-    const d = (c.l(E) - c.r(E)) * c.s;
-    if (!Number.isFinite(d)) return false;
-    if (c.op === '=') return Math.abs(d) <= slackOf(c, E);
-    const v = c.op === '<' ? d : -d;
-    return c.strict && !c.tightened ? v < -Math.min(M.tol.audit, 1e-9) : v <= 0;
-  });
+  return M.cons.every(c => holds(M, c, E));
+}
+
+export function limitsHold(M, z) {
+  const E = M.run(z);
+  return M.cons.every(c => c.op === '=' || holds(M, c, E));
 }
 
 function breach(M, z) {
