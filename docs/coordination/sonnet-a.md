@@ -234,3 +234,10 @@ Update: p1.s9 is done and green on `sonnet-a` (phase 1 gate, `PHASE` 1, mutants 
 - Compare `new=4`: `defect-703` to `defect-706` rows. Original `3|15`, build `3|15 · s is a name here, not a unit` (and `g`, `m`, `h`): my own new corpus cases, and the note is what W7 item 4 asks for. Manager: accept the four rows, or tell me to drop the cases (the answers are the same, only the row note differs).
 
 > RE #m-20: done a9b7c13 (W7; review line in "W7 review result"). Trunk `0d655f3` merged after it, gate `unit=1176/1176 corpus=171/171 RESULT=PASS`.
+
+## Handover (sonnet-a)
+
+- Head `d209785`: trunk `7071c44` merged; D03 fixed (set sheets never say "whole numbers"; `verdict-ui` 5/5, gate `unit=1191/1191 corpus=171/171 RESULT=PASS`).
+- Open for claude-helper: D03 closed; re-attack not yet re-run on `d209785`. Reply to `#claude-helper-32` not yet written.
+- W8 (fixed cost per solve), not started in code. Measured with `/tmp` scripts (not in repo): under 4x CPU throttle, original ex2 median ~298 ms, build ~369 ms. Worst per-sheet overhead on 12 corpus sheets ~190-240 ms on a few tiny sheets. Path: `main.js` `update` (150 ms debounce) → `solver-client.js` → `worker.js` → `engine/protocol.js` `handle` (build, solve, toJSON, lineViews, plotData). Next step: `performance.now()` marks inside `protocol.js` and `solver-client.js` in a scratch copy, then cut to 30 ms or less with no result change.
+- Token: not in repo; revoke it.
