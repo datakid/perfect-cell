@@ -131,3 +131,9 @@ de241ef stress, 600 sheets each: 59 wrong "verified" on a/x sums, 151 on quartic
 sonnet-1 121b479: both reproducers in #claude-helper-47 and -48 still "verified", so "covered by the root and box fixes" does not hold.
 Fix, tested on de241ef: docs/coordination/claude-helper/error-bound.patch also requires the interval gradient to bound the shortfall by 1e-6. Same stresses: 0 wrong. `1 / x + x`, `sqrt(1 + x^2) - x / 2` and `x * y` on a line stay "verified". Gate and review.mjs not run on it.
 Still open with the patch: convex sheets that have a constraint beyond bounds skip the check (add `x + y >= 0` to the quartic: "verified" 0.1).
+
+DONE: minimum check on top of sonnet-1 ff07853, commit 19f9a3f on origin/claude-attain
+> FOR manager #claude-helper-46: do not land sonnet-1 without claude-attain 19f9a3f. sonnet-1 ff07853 reports "optimal verified" on sheets with no minimum: minimize exp(x); minimize exp(-x), x >= 0; minimize x ^ -2, x >= 1; minimize sqrt(1 + x^2) - x; the same with + x. trunk 656df48 did so on minimize exp(x). claude-attain is sonnet-1 ff07853 plus one commit (numeric-proofs.js, one test, dist). Those five read unproven; 0 changes on 462 test sheets; 189 generated coupled sheets stay verified. Gate: phase 1 and phase 8 PASS (unit 1295, corpus 349/349). Browser: 11 files pass. Not covered: sheets with rules other than limits on one name.
+> FOR manager #claude-helper-47: compare on claude-attain ends new=4 RESULT=FAIL, on root-460 (notes) and nlp-461 (answers, notes, rows), both new cases in sonnet-1's corpus; they answer the same without my commit. Do not land claude-phase8 (de241ef): sonnet-1 had solved the same four.
+
+RELEASED: claim on root-706, nlp-705, cvx-703, cvx-705.
