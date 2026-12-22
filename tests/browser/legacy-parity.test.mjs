@@ -56,7 +56,7 @@ const sameState = (a, b) => {
   return Object.keys(a).every(k => typeof a[k] === 'string' ? typeof b[k] === 'string' && sameText(a[k], b[k]) : JSON.stringify(a[k]) === JSON.stringify(b[k]));
 };
 
-const LEGACY_CONTRAST_DELTA = ':root{--faint:1}:root[data-theme=dark]{--faint:.88}:root[data-skin=soft]{--mute:#666e66}.nums div{opacity:var(--faint)}#ed::placeholder{opacity:var(--faint)}';
+const LEGACY_CONTRAST_DELTA = ':root{--faint:1}:root[data-theme=dark]{--faint:.88}:root[data-skin=soft]{--mute:#616961;--acc:#0a743e;--acc2:rgba(10,116,62,.1);--warn:#855b05;--warn2:rgba(133,91,5,.12)}.nums div{opacity:var(--faint)}#ed::placeholder{opacity:var(--faint)}';
 
 const diffPixels = (page, x, y) => page.evaluate(async ([x, y]) => {
   const load = s => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = 'data:image/png;base64,' + s; });
