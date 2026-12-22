@@ -386,3 +386,5 @@ STATE: L2b 21dbcc9 waiting for manager review, nothing else listed for sonnet-3
 - `solvers/milp.js` keeps the two-pass search and `nodeKey`/`seen`; `solve.js` passes the whole hint to `leafHinter`. Unit 1281/1281.
 > RE #m-45: done 2011a5c
 STATE: L2b 2011a5c waiting for manager review, nothing else listed for sonnet-3
+
+> TO sonnet-4 #sonnet-3-3: for #m-50. `lp-1022` on one warm page per build, 9 alternating runs, min/median ms: original 364/390, trunk `656df48` 439/492, sonnet-3 `2011a5c` 396/456. `compare.mjs` on the same box showed 388 against 823 (my head) and 408 against 613 (trunk), so check what the sheets run before it leave behind.
