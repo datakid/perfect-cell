@@ -22,6 +22,14 @@ function unknownIndex(model) {
   return new Map(model.unk.map((slot, i) => [slot, i]));
 }
 
+export function definitionOf(model, slot) {
+  if (!model.defs) return null;
+  if (!Array.isArray(model.defs)) return model.defs.get(slot)?.node ?? null;
+  return model.defs.find(d => d.slot === slot)?.ast ?? null;
+}
+
+const inlined = (node, index, model) => (node.t === 'var' && !index.has(node.slot) && definitionOf(model, node.slot) ? { t: 'ref', slot: node.slot } : node);
+
 function decided(code, a, b) {
   const c = code.lo;
   if (c === 1) return a.hi < b.lo ? true : a.lo >= b.hi ? false : null;
@@ -40,16 +48,17 @@ export function compileInterval(node, model) {
   const definition = slot => {
     if (done.has(slot)) return done.get(slot);
     if (building.has(slot)) throw new Error('Cyclic definition');
-    const def = model.defs.get(slot);
+    const def = definitionOf(model, slot);
     if (!def) throw new Error('Unknown definition slot ' + slot);
     building.add(slot);
-    const fn = build(def.node);
+    const fn = build(def);
     building.delete(slot);
     done.set(slot, fn);
     return fn;
   };
 
-  const build = n => {
+  const build = raw => {
+    const n = inlined(raw, index, model);
     switch (n.t) {
       case 'num': {
         const r = literal(n.v);
@@ -123,13 +132,15 @@ export function compileInterval(node, model) {
 export function assumedFunctions(node, model) {
   const seen = new Set();
   const used = new Set();
-  const walk = n => {
+  const index = unknownIndex(model);
+  const walk = raw => {
+    const n = inlined(raw, index, model);
     switch (n.t) {
       case 'ref': {
         if (seen.has(n.slot)) return;
         seen.add(n.slot);
-        const def = model.defs.get(n.slot);
-        if (def) walk(def.node);
+        const def = definitionOf(model, n.slot);
+        if (def) walk(def);
         return;
       }
       case 'neg':
@@ -198,10 +209,10 @@ export function compileIntervalSystem(nodes, model) {
   const definition = slot => {
     if (done.has(slot)) return done.get(slot);
     if (building.has(slot)) throw new Error('Cyclic definition');
-    const def = model.defs.get(slot);
+    const def = definitionOf(model, slot);
     if (!def) throw new Error('Unknown definition slot ' + slot);
     building.add(slot);
-    const fn = build(def.node);
+    const fn = build(def);
     building.delete(slot);
     done.set(slot, fn);
     return fn;
@@ -259,7 +270,8 @@ export function compileIntervalSystem(nodes, model) {
     return { v, g: a.g.map(x => gMul(factor, x)), c: false };
   };
 
-  const build = node => {
+  const build = raw => {
+    const node = inlined(raw, index, model);
     cost++;
     switch (node.t) {
       case 'num': {

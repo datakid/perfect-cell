@@ -6,6 +6,7 @@ import { findGap, refine } from './gap-sheet.js';
 import { cleanPoint } from './clean.js';
 import { boundsOf } from './box-sheet.js';
 import { convexSheet } from '../classify/convexity.js';
+import { convexOnEqualities } from '../classify/reduced.js';
 import { iv } from '../num/interval.js';
 import { assumedFunctions } from '../eval/interval.js';
 import { provesEnclosure } from '../audit/enclosure.js';
@@ -14,9 +15,12 @@ import { note } from '../notes.js';
 
 const WORK = 3e7;
 const ROOTS_WORK = 3e4;
+const SHOWN = 40;
+const KEPT = 5;
+const SAME = 1e-9;
 
 function gapProof(M, x) {
-  const found = findGap(M, new Budget(WORK));
+  const found = findGap(M, new Budget(WORK), x);
   if (!found) return null;
   const goal = z => M.obj.sign * M.obj.f(M.run(z));
   const worse = goal(x) > found.upper + found.tolerance;
@@ -38,7 +42,25 @@ function quadraticInfeasible(M) {
 
 function rootsProof(M) {
   const found = findRoots(M, new Budget(ROOTS_WORK));
-  return found && found.certificate ? { problem: null, certificate: found.certificate } : null;
+  return found && found.certificate ? { problem: null, certificate: found.certificate, roots: found.roots, complete: found.coverage === 'complete' } : null;
+}
+
+const apart = (a, b) => a.some((v, i) => Math.abs(v - b[i]) > SAME * (1 + Math.abs(v)));
+const distance = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+
+function otherRoots(M, proof, x) {
+  const shown = proof.roots.reduce((best, r, i) => (distance(r, x) < distance(proof.roots[best], x) ? i : best), 0);
+  const others = [];
+  proof.roots.forEach((r, i) => {
+    if (i !== shown && apart(r, x) && others.every(o => apart(o, r))) others.push(r);
+  });
+  return others.sort((a, b) => a[0] - b[0]).map(r => cleanPoint(M, r));
+}
+
+function listRoots(M, proof, x, out) {
+  const others = proof.complete ? otherRoots(M, proof, x) : null;
+  if (others) out.alts = others.slice(0, SHOWN).map(r => ({ x: r }));
+  if (others ? others.length > SHOWN : out.alts.length >= KEPT) out.notes.push(note('N_ANSWERS_CUT', 'Only some of the other answers are listed.'));
 }
 
 function assumption(M, nodes, out) {
@@ -69,13 +91,18 @@ function finishRoots(M, proof, out) {
   }
 }
 
+function reducedConvex(M) {
+  const quad = exactQuadratic(M);
+  return Boolean(quad && !quad.inexact && convexOnEqualities(quad));
+}
+
 function isConvex(M) {
   if (M.classes.sheet === 'nonsmooth') return false;
   const bounds = guardedBounds(M);
   const box = M.unk.map((_, j) => (bounds ? iv(bounds.lo[j], bounds.hi[j]) : iv(-Infinity, Infinity)));
   const model = { ints: M.ints, unk: M.unk, defs: M.defs, obj: M.obj && { sign: M.obj.sign, node: M.obj.ast }, cons: M.cons.map(k => ({ op: k.op, l: k.la, r: k.ra })) };
   try {
-    return convexSheet(model, box).convex;
+    return convexSheet(model, box).convex || reducedConvex(M);
   } catch (e) {
     if (e instanceof Error) return false;
     throw e;
@@ -104,7 +131,14 @@ export function numericProofs(M, status, raw) {
   if (status === 'solved') {
     const proof = rootsProof(M);
     if (!proof) return moved ? { x, proof: null, after: () => {} } : null;
-    return { x, proof, after: out => finishRoots(M, proof, out) };
+    return {
+      x,
+      proof,
+      after: out => {
+        finishRoots(M, proof, out);
+        listRoots(M, proof, x, out);
+      }
+    };
   }
   const proof = status === 'infeasible' ? quadraticInfeasible(M) : null;
   return proof && { x: raw, proof, after: () => {} };

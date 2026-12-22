@@ -1,4 +1,8 @@
+import { boundsOf } from './box-sheet.js';
+
 const DIGITS = 8;
+const NEAR = 1e-6;
+const EDGE = 1e-9;
 const RESIDUAL = 1e-12;
 const GOAL = 4e-16;
 const REPAIR = 16;
@@ -26,16 +30,49 @@ function breach(M, z) {
   }, 0);
 }
 
+function edgesOf(M) {
+  try {
+    return boundsOf(M);
+  } catch (e) {
+    if (e instanceof RangeError) return null;
+    throw e;
+  }
+}
+
+function toEdges(M, x, goal) {
+  const edges = edgesOf(M);
+  let z = Array.from(x);
+  if (!edges) return z;
+  const moved = (j, v) => z.map((w, k) => (k === j ? v : w));
+  const inside = z.map((v, j) => {
+    const w = Math.min(edges.hi[j], Math.max(edges.lo[j], v));
+    return Math.abs(w - v) <= EDGE * (1 + Math.abs(w)) ? w : v;
+  });
+  if (inside.some((v, j) => v !== z[j]) && rulesHold(M, inside)) z = inside;
+  if (!M.obj) return z;
+  for (let j = 0; j < z.length; j++) {
+    for (const v of [edges.lo[j], edges.hi[j]]) {
+      if (!Number.isFinite(v) || Math.abs(v - z[j]) > NEAR * (1 + Math.abs(z[j]))) continue;
+      const next = moved(j, v);
+      const g = goal(next);
+      if (Number.isFinite(g) && g < goal(z) && rulesHold(M, next)) z = next;
+    }
+  }
+  return z;
+}
+
 export function cleanPoint(M, x) {
   const goal = z => (M.obj ? M.obj.sign * M.obj.f(M.run(z)) : 0);
-  const base = goal(x);
-  const limit = base + GOAL * (1 + Math.abs(base)) + REPAIR * breach(M, x);
+  const start = toEdges(M, x, goal);
+  const base = goal(start);
+  const limit = base + GOAL * Math.abs(base) + REPAIR * breach(M, start);
   const acceptable = z => rulesHold(M, z) && Number.isFinite(goal(z)) && goal(z) <= limit;
-  let z = Array.from(x, v => (v === 0 ? 0 : v));
+  let z = start.map(v => (v === 0 ? 0 : v));
   for (let j = 0; j < z.length; j++) {
     const options = [0, M.g0[j], ...Array.from({ length: DIGITS }, (_, d) => Number(z[j].toPrecision(d + 1)))];
     for (const v of options) {
       if (v === z[j] || !Number.isFinite(v)) continue;
+      if (!M.obj && Math.abs(v - z[j]) > NEAR * (1 + Math.abs(z[j]))) continue;
       const next = z.slice();
       next[j] = v;
       if (acceptable(next)) {
