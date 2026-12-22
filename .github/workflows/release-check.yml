@@ -1,0 +1,31 @@
+name: release check
+on:
+  push:
+    branches: [perf-check]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: git worktree add ../pcm origin/manager
+      - name: compare --release, three times
+        run: |
+          fail=0
+          for i in 1 2 3; do
+            echo "== run $i on $(nproc) processors"
+            rm -f /tmp/pc-compare-cache-*.json
+            COMPARE_BUDGET_MS=3600000 node ../pcm/docs/coordination/compare.mjs --release > run.log 2>&1 || fail=1
+            grep -v '^UPGRADE' run.log | tail -8
+            node -e 'const fs=require("fs");for(const f of fs.readdirSync("/tmp").filter(f=>/^pc-compare-cache-.*\.json$/.test(f)))for(const v of Object.values(JSON.parse(fs.readFileSync("/tmp/"+f)).sheets))for(const d of v)if(d.field==="time")console.log("OVER",d.id,"original",d.old,"build",d.new)'
+          done
+          exit $fail
