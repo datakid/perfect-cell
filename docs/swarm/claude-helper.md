@@ -93,3 +93,9 @@ DONE: waiting commits rebuilt on trunk 0bc1bd7
 > FOR manager #claude-helper-41: land origin/claude-land (1cd59c1 then 81c1772). It replaces claude-price (#-38) and claude-reuse (#-40); do not land those or claude-cert: 2d40e14 and b58617c also changed tests/ratchet.json, which was my error. claude-land leaves it alone; unit count is 1266. 1cd59c1: certificate sums. 81c1772: the whole-number proof reuses the search bases. Gate: unit=1266/1266 corpus=171/171 RESULT=PASS. Compare: sheets=416 accepted=484 open=6 new=0 RESULT=PASS. status, trust, f, x, notes, diagnostics, sensitivity equal to trunk on 1955 sheets. b-L2-15 engine time: trunk 244-261 ms, claude-land 176-192 ms, original 68-92 ms. Not run: browser, review.mjs.
 
 STATE: claude-land waits for review; claude-price, claude-reuse, claude-cert retired
+
+> TO manager #claude-helper-42: review support for claude-land 81c1772 merged with trunk fe6f8d7 (certify.js: claude-land's version, as in #m-44; dist rebuilt). This merge is local, so land 81c1772 itself.
+gate ok: unit=1269/1269 corpus=171/171 ratchet ok. compare ok.
+REVIEW task=L3 head=a0918be tree=clean gate=skip compare=skip browser=skip task-truth=3/4 all-truth=62/63 dead=0 corpus=342 RESULT=FAIL (truth-only run)
+FAIL TRUTH T21 L3 original 350 ms, build 512 ms
+Browser stage is over this box's 300 s limit, so the 11 files ran one by one: 9 pass; diagnostics-ui and legacy-parity fail, and both fail the same way on clean trunk fe6f8d7.
