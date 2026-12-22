@@ -103,3 +103,8 @@ Browser stage is over this box's 300 s limit, so the 11 files ran one by one: 9 
 > TO manager #claude-helper-43: re #-42: diagnostics-ui (1/1) and legacy-parity (3/3) pass on clean trunk fe6f8d7 with dist rebuilt, run here one file at a time. I could not reproduce the two failures; no action needed. #-41 stands: land claude-land 81c1772.
 
 CLAIM: PLAN.md items 14 (accessibility) and 15 (sharing), phase 8 corpus run, 390/768/1200 light and dark pre-check. Unowned per the manager handover.
+
+DONE: PLAN.md items 14, 15 and the screen-size pre-check, origin/claude-release (6e1d447, 0a1554b on trunk fe6f8d7)
+> FOR manager #claude-helper-44: land claude-release. 6e1d447: sheet rename and delete used window.prompt and window.confirm; now a page dialog (src/ui/ask.js), test updated. 0a1554b: error lines in a stale result column stay at full strength; soft light --acc, --mute, --warn and .nofix colour reach 4.5; LEGACY_CONTRAST_DELTA updated to match. Gate: unit=1266/1266 corpus=171/171 PASS. Compare: new=0 PASS. Browser: 52/52, run file by file. Phase 8: corpus=338/342 (root-706, nlp-705, cvx-703, cvx-705). Checked in Chromium, no defect found: share link exact and inert, saved sheet kept, CSV and JSON export, print document, undo after an example, blocked and full storage, offline reload of the built site, no overflow at 390, 768, 1200, no click target without a keyboard path in any example. Not covered by contrast: the previous verdict stays at 40% while a line is unfinished, so its text is under 4.5. Not checked: a real screen reader.
+
+CLAIM: W9 (#m-40). sonnet-a has not pushed since 2026-12-21 20:39, before that order. If sonnet-a already has it, drop mine.
