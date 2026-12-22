@@ -6,6 +6,8 @@ import { BUDGET } from '../constants.js';
 import { auglag, viol } from './auglag.js';
 import { lm } from './lm.js';
 import { polish } from './numeric.js';
+import { numericProofs } from './numeric-proofs.js';
+import { boxedAnswer } from './box-search.js';
 
 export function numericPath(M, R, fin) {
   const n = M.unk.length, T = M.tol, sz = M.names.length + M.cons.length + 1;
@@ -79,7 +81,7 @@ export function numericPath(M, R, fin) {
     return { ...sols[0], ok: true, alts, tried: R.runs - r0, agree: sols.filter(q => Math.abs(q.f - sols[0].f) <= 1e-6 * (1 + Math.abs(sols[0].f))).length };
   };
   const inf = v => Array(n).fill(v);
-  const root = relax(inf(-Infinity), inf(Infinity), M.obj ? (n <= 2 ? 8 : 5) : (n <= 3 ? 20 : 10), M.g0, 3);
+  const root = relax(inf(-Infinity), inf(Infinity), M.obj ? (n <= 2 ? 8 : 5) : (n <= 3 ? 20 : 10), M.g0, R.proof ? 0 : 3);
   if (R.proof && !M.ints.length && root.ok) { R.proof = null; R.legacy = null; }
   let res = root;
   if (M.ints.length && root.ok && !root.drift && !R.proof) {
@@ -131,5 +133,17 @@ export function numericPath(M, R, fin) {
   if (res.ok && M.obj && !M.ints.length) R.notes.push(note('N_STARTS_AGREE', res.agree + ' of ' + res.tried + ' starting points reached this value.'));
   if (R.proof) R.notes.push(note(R.proof.startsWith('Feasible') ? 'N_PROOF_FRACTIONS' : 'N_PROOF_CONTRADICT', R.proof));
   if (res.ok && !M.obj && nh < n && !M.ints.length && !R.proof) R.notes.push(note('N_UNDERDETERMINED', n + ' unknowns, ' + nh + ' equation' + (nh === 1 ? '' : 's') + ': many answers fit. Showing the one nearest the start.'));
-  return fin(R.proof || !res.ok ? 'infeasible' : res.drift ? 'unbounded' : M.obj ? 'optimal' : 'solved', res.x);
+  const status = R.proof || !res.ok ? 'infeasible' : res.drift ? 'unbounded' : M.obj ? 'optimal' : 'solved';
+  const boxed = M.obj && status !== 'optimal' && !R.proof && !M.ints.length && nh === 0 ? boxedAnswer(M, R) : null;
+  if (boxed) {
+    R.alts = [];
+    R.runs += boxed.tried;
+    R.method = 'projected gradient inside the box';
+    R.notes = R.notes.filter(n => n.code !== 'N_STARTS_AGREE');
+    R.notes.push(note('N_STARTS_AGREE', boxed.agree + ' of ' + boxed.tried + ' starting points reached this value.'));
+    R.found = () => numericProofs(M, 'optimal', boxed.x);
+    return fin('optimal', boxed.x);
+  }
+  R.found = () => numericProofs(M, status, res.x);
+  return fin(status, res.x);
 }

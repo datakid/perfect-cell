@@ -1,4 +1,4 @@
-import { test, eq } from '../lib/t.mjs';
+import { test, eq, ok } from '../lib/t.mjs';
 import { build, solve } from '../../src/engine/index.js';
 import { lineViews } from '../../src/engine/view.js';
 
@@ -98,7 +98,7 @@ test('to converts the display, plain and compound units', () => {
 });
 
 test('to with an unknown unit or another dimension is an error on its line', () => {
-  eq(first('d = 5 km to xyz', 'E_UNIT_UNKNOWN').message, 'Unknown unit xyz');
+  ok(first('d = 5 km to xyz', 'E_UNIT_UNKNOWN').message.startsWith('Unknown unit xyz. Units that exist: m, km'));
   eq(first('d = 5 km to xyz', 'E_UNIT_UNKNOWN').fix, null);
   eq(first('d = 5 km to inchs', 'E_UNIT_UNKNOWN').fix.insert, 'inch');
   eq(first('d = 5 kg to m', 'E_UNIT_MISMATCH').message, 'Cannot combine kg and m');

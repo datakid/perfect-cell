@@ -42,12 +42,14 @@ const withUnit = (M, slot, value) => {
 
 const PROVEN = new Set(['exact', 'enclosed']);
 
+const onlySets = M => !!(M.setInts && M.setInts.length && M.ints.every(i => M.setInts.includes(M.unk[i])));
+
 function honest(M, S, notes) {
   let out = notes;
   if (PROVEN.has(S.trust)) out = out.filter(t => t.code !== 'N_STARTS_AGREE');
   if (out.some(t => t.code === 'N_TOL_OVERRIDES_EXACT')) out = out.filter(t => t.code !== 'N_UNIQUE' && t.code !== 'N_MANY');
-  const fromSets = M.setInts && M.setInts.length && M.ints.every(s => M.setInts.includes(s));
-  if (fromSets) out = out.map(t => (t.code === 'N_WHOLE_PROVEN' ? { ...t, text: t.text.replace('Whole numbers proven', 'Set values proven') } : t.code === 'N_WHOLE_CUT' ? { ...t, text: t.text.replace('A better whole-number answer', 'A better set value') } : t));
+  const fromSets = onlySets(M);
+  if (fromSets) out = out.map(t => (t.code === 'N_WHOLE_PROVEN' ? { ...t, text: t.text.replace('Whole numbers proven', 'Best value in the list proven') } : t.code === 'N_WHOLE_CUT' ? { ...t, text: t.text.replace('A better whole-number answer', 'A better value in the list') } : t));
   return out;
 }
 
@@ -56,12 +58,13 @@ const methodLine = S => (S.trust === 'exact' && /^augmented Lagrangian/.test(S.m
 const INFO_ORDER = ['I_STRICT_INTEGER', 'I_DATE_READ', 'I_AUTO_FREE', 'I_CYCLE_AS_EQUATION'];
 
 function infoNotes(M) {
-  const seen = new Set(), out = [];
+  const seen = new Set(), out = [], sets = onlySets(M);
   for (const code of INFO_ORDER) {
     for (const d of M.diagnostics) {
-      if (d.code === code && !seen.has(d.message)) {
-        seen.add(d.message);
-        out.push(d.message);
+      const text = sets && d.code === 'I_STRICT_INTEGER' ? d.message.replace('on whole numbers', 'on values from a list') : d.message;
+      if (d.code === code && !seen.has(text)) {
+        seen.add(text);
+        out.push(text);
       }
     }
   }

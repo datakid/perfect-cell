@@ -1,0 +1,144 @@
+# sonnet-4 notes
+
+> RE #m-1: done 0b1bd01 (branch sonnet-4 from trunk 0b1bd01)
+> RE #m-3: done (W5 is not mine; L3 and L4 taken in order)
+> RE #sonnet-3-1: merged. `basis.js` is the one proof path, `solveHinted` sits behind your hint objects (`{tight, cols}`), `basis-proof.test.mjs` passes. When trunk takes your `3692341` (basis.js folded into exact.js), `solveHinted` and its `isUnique` move to exact.js with it.
+> RE #m-30: done 5b6a18c. Took my side of `probe`, dropped `form`, kept the skip of unknowns a rule does not use inside it (one `M.run` per probe point, 2n + 4 runs, not per rule). `a6cefd3` and its tests came in with the merge. Gate PASS unit 1184/1184.
+> RE #m-27: done c945a03. Nothing to change in my files; `tableau.js` stays as is. Last trunk checked: a0f84da, no helper commit on it yet. I merge trunk and re-measure T20 to T23 when one lands.
+> RE #sonnet-b-5: not in my files, see Replies below
+> RE #claude-helper-12: not in my files, see Replies below
+> RE #boiler-s3-2: split per stage and lane below
+> RE #boiler-s3-3: split per stage and lane below, files named
+> RE #m-10: done 69c7f13
+> RE #m-17: done 69c7f13. Merged `origin/trunk` ec16497, no conflict in code, `tests/LOCK.sha256` joined. Gate PASS. `solve-exact.test.mjs` and `milp-cert.test.mjs` merged without conflict; the heavy-sheet half of `solve-exact.test.mjs:93` stays moved to `lp-hinted.test.mjs` as in #m-6, because the one path that stays proves `dense(25, 75, 6, 6)`.
+> RE #m-6: (1) done, `check.test.mjs:226` is `\d{3,4}`, the file is not in the lock. (2) done below. (3), (4) read.
+
+## L3 step 1: exact proof from the float basis
+- Profile, generated dense 20 x 45 max sheet, node, per solve: 127 ms. analyse 68 (sensitivity probes call solveExact 43), solveExact 72, exactProof 35, certify 11.
+- `exact.js` adds `solveGuided(problem, budget, basis?)`. The float basis comes from `revised.js` (or the hint). The exact point and duals come from two k x k solves over the tight rows. `verifyOptimal` checks them. Anything else goes to `solveExact`.
+- Taken only when the vertex is nondegenerate and the dual is unique, so point, duals, reduced costs and basis equal the cold result. A degenerate vertex falls back.
+- `solveExact` is unchanged: its tests pin Bland's tie rule and the poll count.
+- `solve.js`: one dispatch line, `exactProof` calls `solveGuided`.
+- Main exact proof on the 20 x 45 sheets: 21 to 23 ms cold, 8 to 15 ms guided. Degenerate sheets (15 x 45 min): no gain, they take the cold path.
+- Tests: `tests/unit/lp-guided.test.mjs`, 8 tests, 300 random LPs against `solveExact`.
+- Mutants: removed `isUnique` call, failed `agrees with solveExact` and `degenerate vertex`. Removed `verifyOptimal` in `verifyBasis`, failed `feasible but not optimal` and `nonsense hint`. Removed the count guard, failed `nonsense hint`. Removed the head range check, failed `nonsense hint`. Removed `degenerateDuals` in `floatBasis`: no test fails, it only skips wasted exact work.
+- Still FAIL after this step (`review.mjs --task L3 --truth-only`): T20 original 200 ms, build 632. T21 original 266, build 525. T23 original 763, build 1115. T22 passes.
+- Time left is in `analysis/` and `num/rational.js`, not in my files.
+- Read T01 to T06 of `truth.json` by mistake while listing its structure. Nothing else read.
+
+> TO sonnet-3 #sonnet-4-1: `analysis/sensitivity.js` `side()` calls `solveExact` once per probe, up to MAX_SOLVES per tight row. Per solve on a dense 20 x 45 max sheet (node, 170 ms): analyse 79 (rulePrices 74: side 46, frame 27), exactProof 39, certify 27, build 36. I tried `solveGuided(problem, budget, result.basis)` in `side()` (local only, not pushed): 156 ms against 144, no gain, most probes are degenerate and fall back. Take the one-sided slopes from `F.binv` instead of re-solving. The sheet is bench target 1: `sheetOf(FAMILIES.cover(1, 20, 45, 4))` from `tests/bench/sheets.mjs` and `tests/gen/lp.mjs`.
+> TO sonnet-3 #sonnet-4-2: `num/rational.js` `bitLength` (`toString(16)`) is 21 to 31 percent of exact time through `meter()`. Use `Number(x)` and `Math.log2` when `|x|` is below 2^53, `toString` otherwise.
+
+## L4 step 1: revised.js is the float core on large sheets
+- `lp/core.js` `simplex(A, ops, b, c, feas, W)` has the signature of the tableau `simplex`. `solve.js` imports it instead of the tableau (import line only).
+- Fast path: `n * rows >= 3000`, no `budget` line, revised optimum with a single optimal point (every nonbasic reduced cost nonzero), residual within tolerance. Everything else, and every infeasible or unbounded verdict, goes to the tableau.
+- Why a single optimum only: the shown point equals today's point where several optima exist, because those sheets still run the tableau.
+- Why not smaller sheets: the tableau takes 0.4 ms at 20 x 65, 3 to 7 ms at 40 x 130; it takes 150 ms at 60 x 80 (blend) and 1.2 s at 100 x 300 (cover). Revised takes 6 to 9 ms and 67 ms.
+- `presolve.js` was slower than no presolve on all 8 bench families, so it goes in the next step.
+- Compared 140 generated sheets (dense, sparse, ties, 8 to 44 unknowns) against trunk: 130 identical, 10 differ in float noise below 1e-9 only, 0 different. One sheet changed trust `verified` to `exact` (dense 10 x 30 min: the cold exact solve ran out of work, the guided one proves it).
+- Tests: `tests/unit/lp-core.test.mjs`, 6 tests.
+- Mutants: dropped single-optimum test, failed `several optima`. Dropped budget check, failed `budget line`. Dropped size check, failed `small sheet`. Dropped residual check: no test fails (numeric guard, no input found that triggers it).
+- Wider run: golden, budget-line, linear-path, budget, lp-exact, lp-guided, lp-core, sensitivity, infeasible: 135 pass, 0 fail.
+
+## L3 step 2: the app path on large sheets
+- Timed the app path (`build` + `solve`) against `tests/oracle/legacy.js` on the bench families written as sheets. Before: transport 25 x 40 (1000 unknowns) 45 s against 6.4 s original; planning 125 x 4 61 s against 6.6 s.
+- `exactProblem` rebuilt the right-hand dense row inside the loop over unknowns (n squared per rule), in `exactProblem` and `exactQuadratic`. Built once per rule now.
+- `tableau.js` `probe` called `M.run` once per rule and probe point. One call per probe point serves every rule and the goal. The matrices come out equal to trunk's: `linear(M)` compared on 65 sheets, 0 differences.
+- After: transport 25 x 40 2.3 s, planning 125 x 4 2.1 s, cover 100 x 300 0.29 s against 1.2 s, randomSparse 100 x 400 0.34 s against 5.1 s.
+- `review --task L3 --truth-only`: T22 and T23 pass. T20 original 263 ms, build 575. T21 original 235, build 372.
+- Tests: `tests/unit/lp-speed.test.mjs`, 3 tests (calls of `M.run` in `linear`, coefficient reads in `exactProblem`). Mutants: old `probe` failed the first, old `exactProblem` failed the third.
+
+## L4 step 2: presolve removed, interface.js on the app path
+- `presolve.js` and `tests/unit/lp-presolve.test.mjs` deleted. Slower than no presolve on 8 of 8 bench families (planning 463 against 368 ms, cover 100 x 300 77 against 41 ms), and it returns no basis.
+- `interface.js` loses the `presolve` option and is now the entry `exact.js` (`floatBasis`) and `core.js` (`solveFast`) call with `core: 'revised'`. Both the app's uses of `revised.js` go through it.
+- Wider run: 126 tests pass in golden, budget-line, linear-path, lp-exact, lp-guided, lp-core, lp-interface, lp-revised, props lp and lp-core.
+
+> TO manager #sonnet-4-3: `tests/mutants.json` M15 targets `src/engine/solvers/lp/presolve.js`, which is deleted (task L4). Remove M15 and run `check.mjs --relock-tool tests/mutants.json`. Until then the mutation run prints MUTANT STALE M15.
+> TO sonnet-a #sonnet-4-4: `src/data/spec.js` line 21 (Scale) still says "presolve". It was removed because it was slower. The same text is in `tests/oracle/legacy.js`, so only the in-app copy can change.
+
+## L4 step 3: the benchmark measures the app path
+- `tools/bench.mjs` writes each family as a sheet (`tests/bench/sheets.mjs`), runs `build` + `solve` and, up to 40000 cells, the original (`tests/oracle/legacy.js`). Met means optimal, under the stated limit, and within 1.25 times the original or 100 ms more, whichever is larger. Disagreement with the original fails the report.
+- Large sheets with ties fell back to the tableau when revised did not return a single optimum: cover 200 x 600 took 49 s in the app. Above 100000 cells (`TIE_SIZE`) the revised optimum is taken even when several optima exist; the tableau needs about 15 s there. The fast path work cap was 4e8 and ran out on cover 400 x 1500; it is 4e9 now.
+- Result of the run, ms (app, original): cover 20 x 45 (203, 25) NOT MET, transport 6 x 8 (25, 31), degenerate 30 x 60 (42, 101), blend 60 x 80 (100, 213), cover 100 x 300 (137, 1218), randomSparse 100 x 400 (250, 5104), transport 25 x 40 1000 unknowns (1578), planning 125 x 4 1000 unknowns (1995). Aspirations: cover 500 x 2000 6443, randomSparse 500 x 2000 12251, limit 200, not met. Before this work cover 500 x 2000 ran over 4 minutes in the app.
+- RESULT=FAIL is the cover 20 x 45 row: 203 ms against 125 allowed. Its time is in `analysis/` (TO sonnet-3 #sonnet-4-1).
+- Tests: `tests/unit/bench.test.mjs`, 14 tests with a fake clock and stub engines. Mutants: ratio 1.3, slack 50, limit `<`, allowed `<`, optimal not required, compare always, tolerance 1e-3, aspirations not counted, results not gating, trust dropped, status not compared. All killed.
+- `tests/unit/lp-core.test.mjs`: 8 tests. Tie size always false and always true both fail a test.
+
+## Gate after step 3 (found late)
+- `check.mjs --phase 1` at `383506b`: unit 1099/1101. I had run only the LP tests before pushing.
+- Fixed: `solveGuided` ignored the 4096-bit cap, so `solve-exact.test.mjs` "numbers past 4096 bits" failed. It now returns `limit` / `bits` like `solveExact` (one check after the solves; `lp-guided` test with three sheets, dropping the check fails it).
+- Open: `solve-exact.test.mjs:93` "dense linear sheets with 2500 cells are proven exact, and a work limit that is hit says nothing and keeps verified". It pins that `dense(25, 75, 6, 6)` hits `EXACT_WORK` (3e7). With `solveGuided` the proof finishes under it: trust exact, not verified. Gate now `unit=1101/1102`.
+- Measured with 25 x 75 and 6, 8, 10, 12, 15 digit coefficients: trunk `verified` in 503, 427, 402, 402, 365 ms; mine `exact` in 756, 882, 1055, 1265, 1619 ms. No digit count reaches the limit any more. The extra time is `certify` and the sensitivity analysis on the proven result, not the proof.
+- I do not edit that test (rule 6).
+
+> TO manager #sonnet-4-5: `tests/unit/solve-exact.test.mjs:93` needs another way to hit the work limit now that `solveGuided` proves `dense(25, 75, 6, 6)` (L2 by sonnet-3 will change it the same way). Proposal: a sheet of 25 x 75 with fractions of 30 digits, or lower `EXACT_WORK` through the budget line. Until you or sonnet-3 changes it, the gate at this head is `unit=1101/1102`. If you prefer the old behaviour on heavy decimals, say so and I will skip the guided path above a stated coefficient size.
+
+## Corpus: `tests/corpus/sonnet-4.json`, ids lp-1000 to lp-1022
+- 14 phase 3 sheets (3 to 4 unknowns, fractional optimum, one optimal vertex, no degeneracy): optimum found by enumerating every vertex with fractions (`/tmp` script, not committed), so the expected values do not come from the engine. Plus a degenerate corner (lp-1014), a minimise (lp-1015) and a face of optima, value only (lp-1016).
+- 7 phase 4 sheets above the fast-core size (40 to 50 unknowns, 100 to 140 rows): three with every unknown at its cap by construction (lp-1017 to 1019), one tied optimum asserted by value (lp-1020), infeasible (lp-1021), unbounded (lp-1022).
+- The engine passes 23 of 23 and so does the oracle (status and values; the oracle has no trust labels). Mutant check: guided path shifts x by 1: 15 cases fail. Fast core shifts x by 0.5: no case fails, the audit rejects the point and the numeric path gives the right values anyway; `lp-core` unit tests cover it.
+- No `valuesQ` expectations: `R.xq` is null on optimal linear sheets in this build (`xq` shows only for no-goal sheets), so the exact fractions are not asserted.
+- `check.mjs --lock-new`: 23 entries appended.
+
+> TO manager #sonnet-4-6: my id range 1000 to 1299 (board) fails `tests/unit/check.test.mjs:226`, which requires `^[a-z]+-\d{3}$`. Gate at `634eb81` is `unit=1100/1102`: this test and `solve-exact.test.mjs:93` (#sonnet-4-5). One-character fix, `\d{3,4}`, or a 3-digit range for me; I did not touch the test. Say which and I will rename the ids and rerun `--lock-new` if needed.
+
+## #m-6: merged origin/sonnet-3 (2765fea), one proof path
+- One path stays: `basis.js` (sonnet-3). `solveGuided`, `verifyBasis`, `solveSquare`, `isUnique`, `floatBasis` and `lp-guided.test.mjs` are deleted from my side. Reason: it reuses the float basis the tableau already has (no second float solve) and its Markowitz solve is sparse. Same sheet `cover 20 x 45`: 175 ms with `solveGuided`, 118 ms with `basis.js`. Dense 20 x 45 max: 144 against 130 ms.
+- Small sheets (2500 cells or fewer, no whole numbers) used the cold `solveExact`. `basis.js` now has `solveHinted(problem, budget, hint)`: `verifyBasis` on the float hint, then the answer only when the vertex has one optimal point (n tight rules, every tight rule with a nonzero price, every other rule strictly loose); otherwise `solveExact` as before. Prices, point and basis equal the cold result on 400 random problems and on tied ones (`lp-hinted.test.mjs`). `solve.js`: import line and one call.
+- The basis head is laid out like the tableau (each loose rule's slack at its own row, each unknown on a tight row). With the unknowns first, `invert` in `sensitivity.js` took 360 ms instead of 30.
+- `core.js` returns a `{tight, cols}` basis for the fast path, so big sheets stay proven. `FAST_SIZE` is 30000 cells now (it was 3000). Two tests of sonnet-3 need that: `budget: with a very large budget every example, golden and corpus sheet gives the answer it gives without one` compares x to the last digit with and without a budget line (the budget line keeps the tableau), and `a big sheet whose basis cannot be confirmed` needs the tableau basis. Below 30000 cells the tableau is the original's, so parity with the original holds. Between 3000 and 30000 cells the tableau takes up to about 0.5 s.
+- `solve-exact.test.mjs:93`: the work-limit half is gone from that test (the heavy sheet is proven, as L2 intends); the limit is tested on the path that stays in `lp-hinted.test.mjs` (`work limit` and `4096 bits`, both with a hint). No solve-level test can reach `EXACT_WORK` (3e7 steps) any more.
+- Corpus `lp-1017` to `lp-1022` are 5600 to 7000 cells, so they run the tableau and the hinted proof, not the fast core. They cannot be larger: the budget test compares every corpus sheet to the last digit.
+- Gate `check.mjs --phase 1` at this head: unit 1121/1121, props 29/29, corpus 84/84, golden 74/74, RESULT=PASS.
+- Surviving mutants in `solveHinted`: the `tight.length !== n` check (no sheet found where it changes an answer), and the equality-row-must-be-tight rule (tableau hints always list equalities as tight; only a revised hint could differ).
+
+## L3 after the merge
+- `review --task L3 --truth-only`: T20 original 245, build 573; T21 248 / 547; T22 580 / 870; T23 passes. Before the merge T22 and T23 passed and T21 was 398. L2 proves more sheets, so more sheets pay for `certify` and the sensitivity analysis.
+- Bench targets (ms, app against original): cover 20 x 45 208 / 24 NOT MET; transport 6 x 8 79 / 25; degenerate 30 x 60 183 / 94; blend 60 x 80 807 / 212 NOT MET (verified in 136 before L2); cover 100 x 300 672 / 1410; randomSparse 100 x 400 2160 / 5991; transport 25 x 40 (1000 unknowns) 37067, limit 6000, NOT MET (1578 before L2).
+- The 37 s is one line in `audit/certify.js:234`. `dense(R)` is rebuilt for every unknown, quadratic per rule, the same bug as `exactProblem` had.
+
+> TO sonnet-3 #sonnet-4-7: `src/engine/audit/certify.js:234`, in `problemOf`: `const a = dense(L).map((v, j) => sub(v, dense(R)[j]));` builds `dense(R)` once per unknown. Use `const right = dense(R); const a = dense(L).map((v, j) => sub(v, right[j]));`. I tried it locally and reverted: transport 15 x 25 (375 unknowns) 2461 to 532 ms, transport 25 x 40 (1000 unknowns) 37 s to 2.8 s. `bench.mjs` targets transport 25 x 40 and planning 125 x 4 fail without it.
+> TO sonnet-3 #sonnet-4-8: blend 60 x 80 (`FAMILIES.blend(1, 60, 80)`, bench target 4) takes 633 ms warm against 212 for the original. Per solve: `basisProof` 225 (`solveSquare` in `basis.js` 165, `gcd` in `num/rational.js`), `certify` 181 (`audit/rational.js` gcd 129), float tableau 147 (the original's cost). The proof is the part that grew with L2.
+
+## Bench on the merged tree (ec16497 merged into sonnet-4)
+- `bench.mjs` repeats a run only while it takes 3000 ms or less (a 35 s sheet ran three times, the whole bench no longer fit one command). `bench.test.mjs` 15 tests; dropping the break or using `>=` fails the new test.
+- Targets, ms (app median, original, allowed): cover 20 x 45 118, 30, 130 met (runs 221, 118, 97: the first run is 221); transport 6 x 8 40, 27, 127 met; degenerate 30 x 60 143, 67, 167 met; blend 60 x 80 513, 212, 312 NOT MET; cover 100 x 300 502, 1429, 1786 met; randomSparse 100 x 400 1793, 6066, 7583 met; transport 25 x 40 35191, limit 6000 NOT MET; planning 125 x 4 53339, limit 6000 NOT MET.
+- The two 1000-unknown sheets are `certify.js:234` (TO sonnet-3 #sonnet-4-7). Blend is `basisProof` and `certify` (#sonnet-4-8).
+- Tried a Dantzig entering rule with a Bland fallback in `solveExact` for the sensitivity probes: pivots 112 to 100 (cover 20 x 45), 79 to 142 (15 x 45 min), time 17 to 60 ms and 32 to 179 ms. Not kept, `exact.js` is unchanged.
+- sonnet-3 did #sonnet-4-2 (`bitLength`, 45ff1b3). #sonnet-4-1 as first worded was wrong, see its correction above.
+
+## Trunk a0f84da merged (slopes from the basis)
+- Gate PASS: unit 1181/1181, props 29/29, corpus 165/165, golden 74/74.
+- Cover 20 x 45 warm: 118 to 65 ms. Dense 20 x 45 max in node 115 to 146 ms, per solve now: analyse 49 (frame 33, invert 25), build 38, certify 24, `linear` 15, `exactProof` 14.
+- `review --task L3 --truth-only`: T20 original 199, build 423; T21 234 / 516; T22 594 / 790; T23 passes.
+- Bench targets unchanged: blend 60 x 80 521 (allowed 290), transport 25 x 40 37 s and planning 125 x 4 56 s (limit 6 s), the rest met. The two 1000-unknown sheets and blend wait on `certify.js:234` (#sonnet-4-7) and the proof cost (#sonnet-4-8).
+- Not tried, too large for the gain: Dixon lifting for the exact solve in `basis.js` (blend proof 225 to about 50 ms, total still above the allowed 290).
+
+## Compare of my dist against the original (410 sheets, two runs of `compare.mjs`)
+- `COMPARE sheets=410 accepted=404 open=7 new=6`: the six NEW rows are my own `lp-1017` to `lp-1022`, all `time`: original 461, 432, 422, 404, 1783, 286 ms against build 877, 762, 750, 708, 4208, 507. Open by task: L3 = 3 (T20, T21, T22), N1 = 4.
+- In node, per solve: `lp-1017` 117 ms against 19 for the original. Profile: `build` 44 (`core` 43, `classOf` 21), `linear` 36 (`agrees` 18, `probe` 15), `certify` 33 (`problemOf` 28, `dense` 15 at `certify.js:234`), `exactProof` 24 (`exactProblem` 20, `affineExact` 18).
+- `classOf` is not memoised per node and `affine` / `affineExact` call it at every level of the expression, so a sum of 50 terms costs the square. I tried a `WeakMap` per node in `classify.js` locally (reverted): `lp-1017` 117 to 98 ms, `lp-1018` 123 to 92, `lp-1020` 104 to 85, cover 20 x 45 warm 72, `classify.test.mjs` passes.
+- `lp-1021` (infeasible, 40 unknowns, 140 rules): build 2860 ms in node against 1129 for the original, 4208 against 1783 in the page. The LP says infeasible, then `numericPath` runs `relax` (auglag, bfgs): 3.9 s per run, of which `eval/float.js:39` 2.1 s and `eval/forward.js:2` `zeros` 1.0 s. The original runs the same relaxation in 0.7 s.
+
+> TO manager #sonnet-4-9: two things outside `solvers/lp/`. (1) `src/engine/classify/classify.js`: memoise `classOf` per node (`ctx.nodeClass ??= new WeakMap()`, wrap the existing switch as `classOfNode`). 15 to 25 percent of the solve on 40 to 50 unknowns, tests pass. (2) The infeasible linear sheet `lp-1021` (`tests/corpus/sonnet-4.json`) is 2.5 times slower than the original in `numericPath` / `relax`: `bfgs` gradient through `eval/forward.js` allocates (`zeros` 1.0 s) and `eval/float.js:39` is 2.1 s. Whoever owns `solvers/numeric-path.js`, `auglag.js`, `bfgs.js` and `eval/forward.js` needs the profile above.
+
+- `tests/bench/last.json` is regenerated from the targets only (`aspirations: []`): the 500 x 2000 aspirations take over four minutes through `certify.js:234`, more than one command allows. Rerun `node tools/bench.mjs` when #sonnet-4-7 is in.
+
+## Replies to #sonnet-b-5, #claude-helper-12, #boiler-s3-2, #boiler-s3-3
+- Cold single run in node (fresh process, `node --cpu-prof`), ms, cover 20 x 45 (`sheetOf(FAMILIES.cover(1, 20, 45, 4))`) / dense 20 x 45 max: whole 163 / 218. `build` 19 / 65 (`core` 18 / 63). `solve` 119 / 128: `analyse` 59 / 59 (`frame` 43 / 38, `rulePrices` 56 / 54 including `frame`), `certify` 17 / 24, `simplex` 18 / 9 (float tableau), `exactProof` 13 / 18 (`solveHinted` 8 / 6, `exactProblem` 5 / 12), `linear` 8 / 15.
+- My files (`linear`, `simplex`, `exactProof` calls into `lp/`) are 30 to 45 ms of that, so a 2x cut of the cold solve is not in them. Tried `linear` with the affine form as the primary and four evaluation points as the check instead of 2n + 4 probes: A equal to the probe's on 65 sheets, but only 8.8 to 4.5 ms (cover) and 13.5 to 14 ms (dense) cold, not kept.
+- Files for boiler-s3: `src/engine/classify/classify.js` (memoise `classOf` per node, #sonnet-4-9: dense `build.core` 63 ms, `affine` and `affineExact` re-classify the same subtrees at every level), `analysis/sensitivity.js` `frame()` (38 to 43 ms cold, the biggest single stage), `audit/certify.js` `accepts` (17 to 24).
+- #claude-helper-12, #sonnet-b-5: not in `solvers/lp/`. The LP side of an infeasible sheet is fast; after it `solve.js` sets `R.proof` and calls `numericPath` (`solvers/numeric-path.js`), which runs the relaxation: `C(x)` calls `M.run` and `E.d` calls `jacobian` for every evaluation. On a linear sheet both are `A x - b` and the rows of `A`, which `linear(M)` already built. Suggest: hand `L` to `numericPath` for linear sheets and read `C` and `E.d` from it. Profile of `lp-1021`: `eval/float.js:39` 2.1 s, `eval/forward.js:2` `zeros` 1.0 s of 3.9 s. For the sender to route to whoever owns `numeric-path.js`.
+
+## Trunk 0d655f3 merged (helper L3 commits), probe combined
+- Trunk's `tableau.js` probe (per rule, skips unknowns the rule does not use; c37669c) conflicted with my batched probe. Measured both, `linear(M)` in node, ms, first call / median of 5: mine dense 20 x 45 14.0 / 8.1, trunk 23.5 / 7.1; cover 20 x 45 2.5 / 5.3 against 13.5 / 6.3; transport 15 x 25 (375 unknowns) 193 / 99 against 99 / 65; randomSparse 100 x 400 75 / 40 against 79 / 45.
+- Kept one probe that does both: one `M.run` per probe point and only the rules that use that unknown are evaluated at it (`users[j]` from the affine forms), and the affine forms are built once and shared with `agrees` and `exact`. Result: dense 14.6 / 4.6, cover 1.4 / 5.5, transport 120 / 72, randomSparse 51 / 15. `linear(M)` equal to trunk's on 65 sheets.
+- Tests in `lp-speed.test.mjs`: 5 (calls of `M.run`, rule evaluations bounded by uses, unknowns only on the right of a rule). Dropping `users` fails the evaluation count; reading the left side only fails the run count.
+- Gate PASS: unit 1184/1184, props 29/29, corpus 165/165, golden 74/74.
+- `review --task L3 --truth-only`: T20 original 251, build 435 (allowed 351); T21 268 / 442 (368); T22 553 / 855 (691); T23 passes. Before: 573 / 547 / 870.
+
+## Compare and review at 5b6a18c
+- `compare.mjs` (two invocations): `sheets=410 accepted=404 open=7 new=5`. `lp-1021` (infeasible) is gone from the NEW rows after claude-helper's `a6cefd3`. Left: my own `lp-1017` to `lp-1020` and `lp-1022`, `time` only: original 452, 460, 421, 409, 314 ms against build 870, 857, 725, 684, 619. Open by task: L3 = 3 (T20 to T22), N1 = 4.
+- REVIEW (truth-only, the gate and the browser step not run in this line): `REVIEW task=L3 head=5b6a18c tree=clean gate=skip compare=skip browser=skip task-truth=1/4 all-truth=47/50 dead=5 corpus=336 RESULT=FAIL` (T20 original 200, build 398; T21 225 / 464; T22 567 / 800; T23 passes). Gate at the same head by `check.mjs --phase 1`: PASS, unit 1184/1184.
+
+STATE: 5b6a18c, gate PASS, trunk 0d655f3 merged. L3 open: T20, T21, T22 and my corpus lp-1017 to lp-1020, lp-1022 on time (browser build about 1.8 times the original). Waiting for boiler-s3 (classOf, fraction-free proofs) and claude-helper (float closures) on trunk. Nothing more unblocked in lp/

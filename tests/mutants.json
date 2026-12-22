@@ -833,13 +833,6 @@
   "replace": "const up = F.y[i];"
  },
  {
-  "id": "M15",
-  "phase": 4,
-  "file": "src/engine/solvers/lp/presolve.js",
-  "find": "for (const step of stack) if (step.kind === 'fixed') x[step.col] = step.value;",
-  "replace": "for (const step of stack) if (step.kind === 'fixed') continue;"
- },
- {
   "id": "M16",
   "phase": 4,
   "file": "src/engine/solvers/lp/revised.js",

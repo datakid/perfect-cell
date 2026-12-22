@@ -63,7 +63,7 @@ test('an unproven numeric answer still reports its starting points', async () =>
 test('a set sheet does not talk about whole numbers, a whole-number sheet still does', async () => {
   await withPages(async (page, name) => {
     await fill(page, 'x in {1, 3, 7, 12}\nmaximize x\nx <= 10');
-    await until(page, async () => /Set values proven by branch and bound/.test(await verdict(page)), name + ' set note');
+    await until(page, async () => /Best value in the list proven by branch and bound/.test(await verdict(page)), name + ' set note');
     eq(/Whole numbers/.test(await verdict(page)), false, name);
     await fill(page, 'x is whole\nx <= 3.5\nmaximize x');
     await until(page, async () => /Whole numbers proven by branch and bound/.test(await verdict(page)), name + ' whole note');
@@ -75,5 +75,16 @@ test('a tolerance override never sits beside Unique answer', async () => {
     await fill(page, 'x = ?\nx + 0 = 1\nx + 0 = 1.0005\ntolerance 1e-3');
     await until(page, async () => /Exactly infeasible/.test(await verdict(page)), name + ' override note');
     eq(/Unique answer/.test(await verdict(page)), false, name);
+  });
+});
+
+test('two sets and a strict rule never mention whole numbers', async () => {
+  await withPages(async (page, name) => {
+    await fill(page, 'x in {1, 2, 3}\ny in {4, 5}\nx + y < 8\nmaximize x + y');
+    await until(page, async () => /Best value in the list proven by branch and bound/.test(await verdict(page)), name + ' two sets');
+    eq(/whole numbers/i.test(await verdict(page)), false, name);
+    await fill(page, 'x in {1, 3, 7}\nx < 3\nmaximize x');
+    await until(page, async () => /values from a list are tightened/.test(await verdict(page)), name + ' strict note');
+    eq(/whole numbers/i.test(await verdict(page)), false, name);
   });
 });

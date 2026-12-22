@@ -21,10 +21,16 @@ function invert(M) {
     [A[c], A[p]] = [A[p], A[c]];
     const inv = Q.div(ONE, A[c][c]);
     A[c] = A[c].map(v => (Q.isZero(v) ? v : Q.mul(v, inv)));
+    const pivot = [];
+    A[c].forEach((v, j) => {
+      if (!Q.isZero(v)) pivot.push(j);
+    });
     for (let i = 0; i < m; i++) {
       if (i === c) continue;
       const f = A[i][c];
-      A[i] = A[i].map((v, j) => (Q.isZero(A[c][j]) ? v : Q.sub(v, Q.mul(f, A[c][j]))));
+      if (Q.isZero(f)) continue;
+      const row = A[i];
+      for (const j of pivot) row[j] = Q.sub(row[j], Q.mul(f, A[c][j]));
     }
   }
   return A.map(r => r.slice(m));
@@ -46,13 +52,44 @@ function bounds(problem) {
   return { lo: [...problem.lo, ...slacks.map(s => s.lo)], hi: [...problem.hi, ...slacks.map(s => s.hi)] };
 }
 
+function basisInverse(problem, head) {
+  const { n, rows } = problem;
+  const m = rows.length;
+  const slackAt = new Map();
+  const structural = [];
+  for (let p = 0; p < m; p++) {
+    if (head[p] < n) structural.push(p);
+    else if (slackAt.has(head[p] - n)) return null;
+    else slackAt.set(head[p] - n, p);
+  }
+  const tight = [];
+  for (let r = 0; r < m; r++) if (!slackAt.has(r)) tight.push(r);
+  const W = invert(tight.map(r => structural.map(p => rows[r].a[head[p]])));
+  if (!W) return null;
+  const binv = Array.from({ length: m }, () => Array.from({ length: m }, () => ZERO));
+  structural.forEach((p, a) => tight.forEach((r, b) => { binv[p][r] = W[a][b]; }));
+  slackAt.forEach((p, r) => {
+    binv[p][r] = ONE;
+    const own = [];
+    structural.forEach((q, c) => {
+      if (!Q.isZero(rows[r].a[head[q]])) own.push([c, rows[r].a[head[q]]]);
+    });
+    tight.forEach((_, b) => {
+      let acc = ZERO;
+      for (const [c, v] of own) if (!Q.isZero(W[c][b])) acc = Q.add(acc, Q.mul(v, W[c][b]));
+      binv[p][tight[b]] = Q.neg(acc);
+    });
+  });
+  return binv;
+}
+
 function frame(problem, result) {
   if (!result || result.status !== 'optimal' || !result.basis) return null;
   const { n, rows } = problem;
   const m = rows.length;
   const { head, atUpper } = result.basis;
   if (head.length !== m) return null;
-  const binv = invert(Array.from({ length: m }, (_, i) => head.map(h => column(problem, h)[i])));
+  const binv = basisInverse(problem, head);
   if (!binv) return null;
   const { lo, hi } = bounds(problem);
   const basic = new Set(head);
@@ -63,7 +100,13 @@ function frame(problem, result) {
   const rest = rows.map(r => Q.sub(r.b, sum(held.slice(0, n), (v, j) => Q.mul(r.a[j], v))));
   const beta = times(binv, rest);
   const cost = [...problem.c, ...rows.map(() => ZERO)];
-  const y = times(transposed(binv), head.map(h => cost[h]));
+  const y = Array.from({ length: m }, () => ZERO);
+  head.forEach((h, i) => {
+    if (Q.isZero(cost[h])) return;
+    binv[i].forEach((v, j) => {
+      if (!Q.isZero(v)) y[j] = Q.add(y[j], Q.mul(cost[h], v));
+    });
+  });
   const consistent = head.every((h, i) => h >= n || Q.cmp(beta[i], result.x[h]) === 0) && y.every((v, i) => Q.cmp(v, result.y[i]) === 0);
   return consistent ? { binv, beta, y, head, basic, held, lo, hi, cost, atUpper } : null;
 }
@@ -155,16 +198,16 @@ export function rulePrices(problem, result, options = {}) {
     const r = problem.rows[i];
     const gap = Q.sub(r.b, sum(r.a, (v, j) => Q.mul(v, result.x[j])));
     if (!Q.isZero(gap)) continue;
-    const up = side(ctx, problem, i, 1, result.f);
-    const down = side(ctx, problem, i, -1, result.f);
+    const price = F.y[i];
+    const direction = problem.rows.map((_, k) => (k === i ? ONE : ZERO));
+    const [low, high] = interval(F, times(F.binv, direction));
+    const up = high === null || Q.sign(high) > 0 ? price : side(ctx, problem, i, 1, result.f);
+    const down = low === null || Q.sign(low) < 0 ? price : side(ctx, problem, i, -1, result.f);
     if (up === 'stop' || down === 'stop') {
       complete = false;
       break;
     }
-    const price = F.y[i];
     if (up === null || down === null || Q.cmp(down, price) > 0 || Q.cmp(price, up) > 0) continue;
-    const direction = problem.rows.map((_, k) => (k === i ? ONE : ZERO));
-    const [low, high] = interval(F, times(F.binv, direction));
     prices.push({ row: i, price, down, up, degenerate: Q.cmp(down, up) !== 0, range: [low === null ? null : Q.add(r.b, low), high === null ? null : Q.add(r.b, high)] });
   }
   return { prices, solves: ctx.solves, complete };

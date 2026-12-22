@@ -682,7 +682,7 @@
     "expect": "optimal",
     "trust": "exact",
     "values": {
-      "x": 0.0000055,
+      "x": 5.5e-06,
       "y": 0,
       "z": 9
     },
@@ -699,7 +699,7 @@
     "values": {
       "x": 0,
       "y": 0,
-      "z": 0.000003
+      "z": 3e-06
     },
     "f": 3,
     "source": "ref:vertex on the unscaled sheet, then each name rescaled by 1, 1, 1000000 (answer divides by the same factors)"
@@ -772,7 +772,7 @@
     "expect": "optimal",
     "trust": "exact",
     "values": {
-      "x": 0.000004253968253968254,
+      "x": 4.253968253968254e-06,
       "y": 3.015873015873016,
       "z": 1.0793650793650793
     },
@@ -789,7 +789,7 @@
     "values": {
       "x": 0,
       "y": 1.8333333333333333,
-      "z": 0.000002
+      "z": 2e-06
     },
     "f": 17,
     "source": "ref:vertex on the unscaled sheet, then each name rescaled by 1, 1, 1000000 (answer divides by the same factors)"
@@ -817,7 +817,7 @@
     "expect": "optimal",
     "trust": "exact",
     "values": {
-      "x": 0.000004,
+      "x": 4e-06,
       "y": 0,
       "z": 0
     },
@@ -862,7 +862,7 @@
     "expect": "optimal",
     "trust": "exact",
     "values": {
-      "x": 0.000007,
+      "x": 7e-06,
       "y": 0,
       "z": 5
     },
@@ -1937,5 +1937,71 @@
       "balance": "1000 * 1.05 ^ 10"
     },
     "source": "ref:hp: ten years at five percent"
+  },
+  {
+    "id": "defect-701",
+    "phase": 1,
+    "family": "defect",
+    "sheet": "if_ = 2\ny = if_ * 3",
+    "expect": "calc",
+    "values": {
+      "y": 6
+    },
+    "source": "hand: the renamed keyword name, 2 * 3"
+  },
+  {
+    "id": "defect-702",
+    "phase": 1,
+    "family": "defect",
+    "sheet": "y = sqrt(4) + sqrt(9)",
+    "expect": "calc",
+    "values": {
+      "y": 5
+    },
+    "source": "hand: 2 + 3"
+  },
+  {
+    "id": "defect-703",
+    "phase": 1,
+    "family": "defect",
+    "sheet": "s = 3\ny = 5 s",
+    "expect": "calc",
+    "values": {
+      "y": 15
+    },
+    "source": "hand: s is a name here, 5 * 3"
+  },
+  {
+    "id": "defect-704",
+    "phase": 1,
+    "family": "defect",
+    "sheet": "g = 3\ny = 5 g",
+    "expect": "calc",
+    "values": {
+      "y": 15
+    },
+    "source": "hand: g is a name here, 5 * 3"
+  },
+  {
+    "id": "defect-705",
+    "phase": 1,
+    "family": "defect",
+    "sheet": "m = 3\ny = 5 m",
+    "expect": "calc",
+    "values": {
+      "y": 15
+    },
+    "source": "hand: m is a name here, 5 * 3"
+  },
+  {
+    "id": "defect-706",
+    "phase": 1,
+    "family": "defect",
+    "sheet": "h = 3\ny = 5 h",
+    "expect": "calc",
+    "values": {
+      "y": 15
+    },
+    "source": "hand: h is a name here, 5 * 3"
   }
 ]

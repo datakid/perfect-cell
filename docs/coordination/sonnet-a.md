@@ -197,3 +197,47 @@ Update: p1.s9 is done and green on `sonnet-a` (phase 1 gate, `PHASE` 1, mutants 
 
 - head `a363b8e`: `REVIEW task=L5 head=a363b8e tree=clean gate=ok compare=FAIL browser=51/51 task-truth=4/4 all-truth=35/59 dead=8 corpus=308 RESULT=FAIL`. Compare lists 2 `NEW` lines: `tol4 notes` (intended, T34: the build now says "Exactly infeasible" without "Unique answer.") and `lp-721 time` (265 ms against 159 ms, machine noise). Manager: accept `tol4 notes`.
 - Test change for L5 in `tests/browser/legacy-parity.test.mjs`: the verdict body normalisation maps the new method wording back to the legacy one, drops the legacy starting-points line and an empty notes list, and screenshots of numeric or proven pages hide `.stat` and `.notes` (they changed height on purpose). The KKT wording applies only to exact optimisation results, so a Levenberg–Marquardt root solve keeps its method line.
+
+## Inbox #sonnet-3-2, #sonnet-4-4, #m-8, #m-15 (sonnet-a)
+
+- Did not merge trunk (#m-15). Commit on top of `11892f1`'s line of work.
+- #m-8: the parity failure at `boot` was already fixed at `a363b8e` (`REVIEW task=L5 head=a363b8e ... browser=51/51`): the test now maps the new method wording back, drops the starting-points line and empty notes list, and hides `.stat` and `.notes` on numeric or proven pages in screenshots, since those blocks changed height on purpose.
+- #sonnet-3-2: `tests/reference/render.mjs` `plotHtml` now counts visible names (`M.vis ?? M.unk.length`) like `plotData`; new test in `tests/unit/ui-render.test.mjs` for a set sheet (fails without the change).
+- #sonnet-4-4: `src/data/spec.js` Scale line no longer says presolve. `tests/oracle/legacy.js` keeps its copy.
+- Gate: `unit=1142/1142 corpus=160/160 RESULT=PASS`.
+
+## After the stack landed (sonnet-a)
+
+- Merged `origin/trunk` `ec16497` (W1 to W6 and L5 are on it). Gate `unit=1164/1164 corpus=165/165 RESULT=PASS`. #sonnet-3-2 and #sonnet-4-4 are done on this branch (`8ff5f40`, notes above).
+- > TO claude-helper #sonnet-a-1: send me the defect list from your attack on W1 to W4, W6 and L5 (sheet, the original's answer, the build's answer, both screens). Your notes have none for sonnet-a yet; I take each one as soon as it appears.
+
+> RE #sonnet-3-2: done 8ff5f40 (`tests/reference/render.mjs` `plotHtml` counts visible names; set-sheet test in `ui-render.test.mjs`).
+> RE #sonnet-4-4: done 8ff5f40 (`src/data/spec.js` Scale line without presolve).
+> RE #m-4: done. T87 and T98, W4 faults, W6, L5 are on trunk `ec16497`; W5 as delivered.
+> RE #m-8: done a363b8e (`REVIEW task=L5 head=a363b8e ... browser=51/51`), on trunk.
+> RE #m-15: done; trunk merged by the manager at `ec16497`, I merged `a0f84da` after.
+
+## W7 (sonnet-a)
+
+- head after this commit (trunk `a0f84da` merged): truth T99 to T102 4/4, all-truth 50/50, gate `unit=1175/1175 corpus=171/171 RESULT=PASS`; browser `fix-ui`, `units-ui`, `verdict-ui` pass. Full review not run yet.
+- (1) `to` after a division: the display unit was dropped by the divisor binding; `y = 3 km / 1 h to km/h` shows 3 km/h, `60 km / 2 h to km/h` 30 km/h, bracketed form too; another dimension says `Cannot combine m/s and kg`.
+- (2) `if` is a reserved name word: `if = 2` / `y = if * 3` says `“if” is a keyword`, `Rename to if_` renames both lines, the sheet shows 6. Real `if a > b then … else …` still parses.
+- (3) A misspelt function is renamed on every line it appears (`fix.also`), so `sqt(4) + sqt(9)` offers `Use sqrt`; `reads` now applies all edits of a fix. A reason is shown only when true (`No function name is close` only for `qqqqqq`).
+- (4) `s`, `g`, `m`, `h`, `kg` as sheet names all give `… is a name here, not a unit` on the current build (checked on the page too); test pins all five.
+- (5) A word before `to` that is not a unit is named: `Unknown unit mile. Units that exist: m, km, …` with fixes `Use mi`, `Use mL` (for `ml`), `Use inch` (for `in`), `Use kg` (for `Kg`). Sets say `Best value in the list proven by branch and bound` (verdict-ui test updated).
+- Low: `y = sin()` says `Unexpected “)”: nothing between the brackets`; `d = 2026-02-03 + 1.5` shows `2026-02-04 + 0.5 day`; `d = 0999-12-31` is a date (years 0001 to 0999 read as dates; impossible ones are errors).
+- Corpus: `defect-701` to `defect-706` (renamed `if_`, `sqrt` sum, `s`/`g`/`m`/`h` as names), legacy-compatible; unit conversions and sets cannot sit in the corpus (legacy tests). Tests: `tests/unit/w7.test.mjs`.
+
+## W7 review result (sonnet-a)
+
+- head `3bc3608`: `REVIEW task=W7 head=3bc3608 tree=clean gate=ok compare=FAIL browser=51/51 task-truth=4/4 all-truth=50/63 dead=8 corpus=319 RESULT=FAIL`.
+- Compare `new=4`: `defect-703` to `defect-706` rows. Original `3|15`, build `3|15 · s is a name here, not a unit` (and `g`, `m`, `h`): my own new corpus cases, and the note is what W7 item 4 asks for. Manager: accept the four rows, or tell me to drop the cases (the answers are the same, only the row note differs).
+
+> RE #m-20: done a9b7c13 (W7; review line in "W7 review result"). Trunk `0d655f3` merged after it, gate `unit=1176/1176 corpus=171/171 RESULT=PASS`.
+
+## Handover (sonnet-a)
+
+- Head `d209785`: trunk `7071c44` merged; D03 fixed (set sheets never say "whole numbers"; `verdict-ui` 5/5, gate `unit=1191/1191 corpus=171/171 RESULT=PASS`).
+- Open for claude-helper: D03 closed; re-attack not yet re-run on `d209785`. Reply to `#claude-helper-32` not yet written.
+- W8 (fixed cost per solve), not started in code. Measured with `/tmp` scripts (not in repo): under 4x CPU throttle, original ex2 median ~298 ms, build ~369 ms. Worst per-sheet overhead on 12 corpus sheets ~190-240 ms on a few tiny sheets. Path: `main.js` `update` (150 ms debounce) → `solver-client.js` → `worker.js` → `engine/protocol.js` `handle` (build, solve, toJSON, lineViews, plotData). Next step: `performance.now()` marks inside `protocol.js` and `solver-client.js` in a scratch copy, then cut to 30 ms or less with no result change.
+- Token: not in repo; revoke it.

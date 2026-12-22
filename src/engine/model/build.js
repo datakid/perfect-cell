@@ -9,7 +9,7 @@ import { Q } from '../num/rational.js';
 import { children, resolveNames, walk } from '../parse/ast.js';
 import { unitPositions, unitKey, applyUnits } from './unit-scan.js';
 import { checkUnits, literalUnit } from './unit-check.js';
-import { unitEntry, unitSymbols, dimEqual, formatDim, parseUnit } from './units.js';
+import { unitEntry, unitSymbols, dimEqual, formatDim, parseUnit, UNITS } from './units.js';
 import { compileFloat } from '../eval/float.js';
 import { affine, affineExact } from '../eval/affine.js';
 import { quadExact } from '../eval/quad.js';
@@ -54,6 +54,15 @@ function firstCall(n, unknown) {
   return null;
 }
 
+const UNIT_ALIAS = { mile: 'mi', miles: 'mi', metre: 'm', meter: 'm', metres: 'm', meters: 'm', kilometre: 'km', kilometer: 'km', kilometres: 'km', kilometers: 'km', in: 'inch', inches: 'inch', feet: 'ft', foot: 'ft', yard: 'yd', yards: 'yd', gram: 'g', grams: 'g', kilogram: 'kg', kilograms: 'kg', pound: 'lb', pounds: 'lb', lbs: 'lb', ounce: 'oz', ounces: 'oz', second: 's', seconds: 's', sec: 's', minute: 'min', minutes: 'min', hour: 'h', hours: 'h', litre: 'L', liter: 'L', litres: 'L', liters: 'L' };
+const unitList = () => unitSymbols().filter(w => /^[A-Za-z]/.test(w)).join(', ');
+const nearestUnit = w => {
+  const same = unitSymbols().filter(u => u.toLowerCase() === w.toLowerCase());
+  if (same.length === 1) return same[0];
+  if (UNIT_ALIAS[w.toLowerCase()]) return UNIT_ALIAS[w.toLowerCase()];
+  return nearest(w, unitSymbols());
+};
+
 function compile(tokens, S, line, known) {
   let ast;
   try {
@@ -64,7 +73,7 @@ function compile(tokens, S, line, known) {
   }
   if (ast.display) {
     const got = parseUnit(ast.display.unit);
-    if (!got.ok) throw new ParseError('E_UNIT_UNKNOWN', ast.display.s, { u: got.unit || ast.display.unit });
+    if (!got.ok) throw new ParseError('E_UNIT_UNKNOWN', ast.display.s, { u: got.unit || ast.display.unit, list: unitList() });
   }
   if (known.units && known.units.size) ast = applyUnits(ast, known.units);
   const bad = firstCall(ast, key => !known(key));
@@ -204,8 +213,8 @@ function core(text, hints) {
   };
   const reads = (i, f) => {
     if (!f || !hints) return f;
-    const next = lines.slice();
-    next[i] = lines[i].slice(0, f.from) + f.insert + lines[i].slice(f.to);
+    const edits = [f, ...(f.also || [])];
+    const next = lines.map((l, k) => edits.filter(ed => ed.line === k).sort((u, v) => v.from - u.from).reduce((t, ed) => t.slice(0, ed.from) + ed.insert + t.slice(ed.to), l));
     const after = core(next.join('\n'), false);
     return after.out[i].k === 'err' || spread(after, fixText) ? null : f;
   };
@@ -219,10 +228,18 @@ function core(text, hints) {
     if (e.code === 'E_JOIN_WORDS') return reads(i, fix('Join with _', i, a, b, e.args.a + '_' + e.args.b));
     if (e.code === 'E_UNKNOWN_FUNCTION') {
       const w = nearest(e.args.name, functionNames());
-      return w ? reads(i, fix('Use ' + w, i, a, b, w)) : null;
+      if (!w) return null;
+      const f = fix('Use ' + w, i, a, b, w), rest = [];
+      lines.forEach((l, k) => {
+        const c = l.search(/#|\/\//), part = c < 0 ? l : l.slice(0, c), re = new RegExp('(?<![\\w])' + e.args.name + '(?=\\s*\\()', 'gi');
+        let x;
+        while ((x = re.exec(part))) if (!(k === i && x.index === a)) rest.push({ line: k, from: x.index, to: x.index + x[0].length, insert: w });
+      });
+      if (rest.length) f.also = rest;
+      return reads(i, f);
     }
     if (e.code === 'E_UNIT_UNKNOWN') {
-      const w = nearest(e.args.u, unitSymbols());
+      const w = nearestUnit(e.args.u);
       return w ? reads(i, fix('Use ' + w, i, a, b, w)) : null;
     }
     if (e.code === 'E_TOLERANCE_TWICE' || e.code === 'E_BUDGET_TWICE') return fix('Delete line', i, 0, line.length, '');
@@ -378,6 +395,16 @@ function core(text, hints) {
       if (!d.ast.display) continue;
       const have = found.dims.get(slot), want = parseUnit(d.ast.display.unit).dim;
       if (have && dimEqual(have, want)) continue;
+      const lineText = lines[d.line], at = lineText.slice(0, d.ast.display.s[0]).search(/\bto\s*$/i);
+      const before = at < 0 ? '' : lineText.slice(0, at).trimEnd(), word = /(?:^|[^\w.])([A-Za-z_]\w*)$/.exec(before);
+      if (word && !UNITS.has(word[1]) && !S.claimed.has(word[1].toLowerCase())) {
+        const from = before.length - word[1].length, best = nearestUnit(word[1]);
+        const e = diag('E_UNIT_UNKNOWN', d.line, from, before.length, { u: word[1], list: unitList() }, best ? fix('Use ' + best, d.line, from, before.length, best) : null);
+        note(e);
+        out[d.line] = errorRow(e);
+        units = null;
+        break;
+      }
       const e = diag('E_UNIT_MISMATCH', d.line, 0, codeEnd(lines[d.line]), { a: have ? formatDim(have) : '', b: d.ast.display.unit });
       note(e);
       out[d.line] = errorRow(e);

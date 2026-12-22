@@ -1,12 +1,22 @@
 import { Unsupported, ZERO, ONE, ratio, add, sub, mul, div, neg, sign, abs, compare, parseDecimal, parseRational, fromDouble } from './rational.js';
 import { provesEnclosure, boxesOf } from './enclosure.js';
+import { provesEnclosureFloat, provesGapFloat, gapAgreesFloat } from './floatproof.js';
+
+function provesBoxes(M, cert) {
+  try {
+    return provesEnclosure(M, cert);
+  } catch (e) {
+    if (!(e instanceof Unsupported)) throw e;
+    return provesEnclosureFloat(M, cert);
+  }
+}
 
 const BLANK = new Set(['empty', 'calc', 'false', 'ask', 'free']);
 const EXACT_KINDS = new Set(['lp-optimal', 'lp-feasible', 'lp-infeasible', 'lp-unbounded', 'milp', 'qp-kkt']);
 const ENCLOSED_KINDS = new Set(['enclosure', 'gap']);
 const RANK = { unproven: 1, verified: 2, enclosed: 3, exact: 4 };
 
-const KINDS_OF = { optimal: ['lp-optimal', 'milp', 'qp-kkt'], solved: ['lp-feasible', 'lp-optimal', 'milp', 'enclosure'], infeasible: ['lp-infeasible', 'milp'], unbounded: ['lp-unbounded'] };
+const KINDS_OF = { optimal: ['lp-optimal', 'milp', 'qp-kkt', 'gap'], solved: ['lp-feasible', 'lp-optimal', 'milp', 'enclosure'], infeasible: ['lp-infeasible', 'milp'], unbounded: ['lp-unbounded'] };
 const OPERATOR = { '<': '<=', '>': '>=', '=': '=' };
 const MAX_POWER = 512;
 const MAX_BITS = 20000;
@@ -232,7 +242,8 @@ function problemOf(M) {
   const rows = M.cons.map(k => {
     const L = read(k.la);
     const R = read(k.ra);
-    const a = dense(L).map((v, j) => sub(v, dense(R)[j]));
+    const right = dense(R);
+    const a = dense(L).map((v, j) => (right[j] === ZERO ? v : sub(v, right[j])));
     return { a, op: OPERATOR[k.op], b: sub(R.c, L.c) };
   });
   let goal = Array(n).fill(ZERO);
@@ -392,7 +403,7 @@ function provesWhole(problem, cert) {
 function proves(problem, cert) {
   const { rows, n } = problem;
   if (cert.kind === 'qp-kkt') return provesQP(problem, cert);
-  if (problem.H.some(r => r.some(v => sign(v) !== 0))) return false;
+  if (cert.kind !== 'lp-infeasible' && problem.H.some(r => r.some(v => sign(v) !== 0))) return false;
   if (cert.kind === 'milp') return provesWhole(problem, cert);
   if (problem.ints.length) return false;
   switch (cert.kind) {
@@ -442,6 +453,7 @@ function agrees(M, R, cert) {
       return compare(v, sub(l, slack)) >= 0 && compare(v, add(h, slack)) <= 0;
     }));
   }
+  if (cert.kind === 'gap') return gapAgreesFloat(M, R.x, cert, Number(AGREE.n) / Number(AGREE.d));
   if (cert.kind === 'milp' && (R.status === 'infeasible') !== (cert.x === null)) return false;
   if (cert.kind === 'lp-infeasible' || R.status === 'infeasible') return true;
   if (!Array.isArray(R.x) && !(R.x instanceof Float64Array)) return false;
@@ -455,7 +467,7 @@ function agrees(M, R, cert) {
 function accepts(certificate, M, R) {
   if (!certificate || !(KINDS_OF[R.status] ?? []).includes(certificate.kind)) return false;
   try {
-    const proof = certificate.kind === 'enclosure' ? provesEnclosure(M, certificate) : proves(problemOf(M), certificate);
+    const proof = certificate.kind === 'enclosure' ? provesBoxes(M, certificate) : certificate.kind === 'gap' ? provesGapFloat(M, certificate) : proves(problemOf(M), certificate);
     return proof && agrees(M, R, certificate);
   } catch (e) {
     if (e instanceof Unsupported || e instanceof SyntaxError || e instanceof RangeError) return false;
