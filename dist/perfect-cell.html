@@ -4260,16 +4260,20 @@ function provesGapFloat(M, cert, maxBoxes = MAX_GAP_BOXES) {
   }
   const value = goal.system.values(at.map(point));
   if (!value || minimal(M, value[0]).hi > cert.upper) return false;
+  let middle = null;
   const bound = X => {
+    middle = null;
     if (rows.rest.some((k, i) => !pruners[i](X).d && (k.op === '<' ? pruners[i](X).lo > 0 : pruners[i](X).hi < 0))) return Infinity;
     const v = goal.natural(X);
     let best = v.d ? -Infinity : minimal(M, v).lo;
+    if (best >= cert.lower) return best;
     if (X.every(I => Number.isFinite(I.lo) && Number.isFinite(I.hi))) {
       const c = X.map(mid);
-      const centre = goal.system.evaluate(c.map(point));
+      const centre = goal.system.values(c.map(point));
+      middle = centre;
       const wide = goal.system.evaluate(X);
       if (centre && wide) {
-        let w = centre.values[0];
+        let w = centre[0];
         X.forEach((I, j) => {
           w = ivAdd(w, ivMul(wide.jacobian[0][j], ivSub(I, point(c[j]))));
         });
@@ -4285,7 +4289,7 @@ function provesGapFloat(M, cert, maxBoxes = MAX_GAP_BOXES) {
     if (++seen > maxBoxes) return false;
     if (bound(X) >= cert.lower) continue;
     const centre = X.map(I => point(mid(I)));
-    const m = goal.system.values(centre);
+    const m = middle || goal.system.values(centre);
     const free = !others || (() => { const r = others.values(centre); return r && rows.rest.every((k, i) => holds(k.op, r[i])); })();
     if (m && free && minimal(M, m[0]).hi < cert.lower) return false;
     let widest = -1;
@@ -7228,10 +7232,10 @@ function findGap(M, budget) {
     let lower = f.d ? -Infinity : value(f).lo;
     if (b.every(I => Number.isFinite(I.lo) && Number.isFinite(I.hi))) {
       const c = b.map(mid);
-      const centre = system.evaluate(c.map(point));
+      const centre = system.values(c.map(point));
       const wide = system.evaluate(b);
       if (centre && wide) {
-        let w = centre.values[0];
+        let w = centre[0];
         b.forEach((I, j) => {
           w = ivAdd(w, ivMul(wide.jacobian[0][j], ivSub(I, point(c[j]))));
         });
@@ -7244,12 +7248,16 @@ function findGap(M, budget) {
     const v = system.values(x.map(point));
     return v && !v[0].d && rest.every((k, i) => holds(k.op, v[i + 1])) ? value(v[0]) : null;
   };
+  let top = Infinity;
+  const beaten = x => problem.sign * M.obj.f(M.run(x)) > top + ROUNDING * (1 + Math.abs(top));
   const candidate = b => {
     let best = null;
     for (const raw of corners(b)) {
       const x = raw.map((v, j) => Math.min(Math.max(v, problem.inner.lo[j]), problem.inner.hi[j]));
+      if (beaten(x)) continue;
       const v = feasible(x);
       if (v && Number.isFinite(v.hi) && (!best || v.hi < best.upper)) best = { upper: v.hi, x };
+      if (best && best.upper < top) top = best.upper;
     }
     return best;
   };
@@ -7261,6 +7269,7 @@ function findGap(M, budget) {
     if (!first) return null;
     const search = gapLimit => {
       let used = 0;
+      top = Infinity;
       return boundMinimum(box, { lowerBound, candidate, spend: units => used++ < MAX_REGIONS && budget.charge(units), tolerance: gapLimit });
     };
     const rough = search(ROUGH_GAP * (1 + Math.abs(first.upper)));
@@ -7302,6 +7311,8 @@ const DIGITS = 8;
 const RESIDUAL = 1e-12;
 const GOAL = 4e-16;
 const REPAIR = 16;
+const NEAR = 1e-5;
+const BETWEEN = [0.381966, 0.5];
 
 function slackOf(c, E) {
   return RESIDUAL * (1 + Math.abs(c.l(E)) + Math.abs(c.r(E)));
@@ -7332,13 +7343,18 @@ function cleanPoint(M, x) {
   const limit = base + GOAL * (1 + Math.abs(base)) + REPAIR * breach(M, x);
   const acceptable = z => rulesHold(M, z) && Number.isFinite(goal(z)) && goal(z) <= limit;
   let z = Array.from(x, v => (v === 0 ? 0 : v));
+  const sameRoot = (j, v) => M.obj || Math.abs(v - z[j]) <= NEAR * (1 + Math.abs(z[j])) || BETWEEN.every(t => {
+    const p = z.slice();
+    p[j] += (v - z[j]) * t;
+    return rulesHold(M, p);
+  });
   for (let j = 0; j < z.length; j++) {
     const options = [0, M.g0[j], ...Array.from({ length: DIGITS }, (_, d) => Number(z[j].toPrecision(d + 1)))];
     for (const v of options) {
       if (v === z[j] || !Number.isFinite(v)) continue;
       const next = z.slice();
       next[j] = v;
-      if (acceptable(next)) {
+      if (acceptable(next) && sameRoot(j, v)) {
         z = next;
         break;
       }
@@ -7515,9 +7531,10 @@ const { Unsupported } = __m_engine_audit_rational;
 const { note } = __m_engine_notes;
 const WORK = 3e7;
 const ROOTS_WORK = 3e4;
+const BOXED_WORK = 1000;
 
-function gapProof(M, x) {
-  const found = findGap(M, new Budget(WORK));
+function gapProof(M, x, work) {
+  const found = findGap(M, new Budget(work));
   if (!found) return null;
   const goal = z => M.obj.sign * M.obj.f(M.run(z));
   const worse = goal(x) > found.upper + found.tolerance;
@@ -7592,11 +7609,11 @@ function guardedBounds(M) {
   }
 }
 
-function numericProofs(M, status, raw) {
+function numericProofs(M, status, raw, work = WORK) {
   const x = status === 'optimal' || status === 'solved' ? cleanPoint(M, raw) : raw;
   const moved = x.some((v, j) => v !== raw[j]);
   if (status === 'optimal') {
-    const gap = gapProof(M, x);
+    const gap = gapProof(M, x, work);
     const convex = isConvex(M);
     if (!gap && !convex && !moved) return null;
     if (!gap) return { x, proof: null, convex, after: () => {} };
@@ -7610,7 +7627,7 @@ function numericProofs(M, status, raw) {
   const proof = status === 'infeasible' ? quadraticInfeasible(M) : null;
   return proof && { x: raw, proof, after: () => {} };
 }
-return { numericProofs };
+return { BOXED_WORK, numericProofs };
 })();
 const __m_engine_solvers_box_search = (() => {
 'use strict';
@@ -7739,7 +7756,7 @@ const { BUDGET } = __m_engine_constants;
 const { auglag, viol } = __m_engine_solvers_auglag;
 const { lm } = __m_engine_solvers_lm;
 const { polish } = __m_engine_solvers_numeric;
-const { numericProofs } = __m_engine_solvers_numeric_proofs;
+const { numericProofs, BOXED_WORK } = __m_engine_solvers_numeric_proofs;
 const { boxedAnswer } = __m_engine_solvers_box_search;
 function numericPath(M, R, fin) {
   const n = M.unk.length, T = M.tol, sz = M.names.length + M.cons.length + 1;
@@ -7873,7 +7890,7 @@ function numericPath(M, R, fin) {
     R.method = 'projected gradient inside the box';
     R.notes = R.notes.filter(n => n.code !== 'N_STARTS_AGREE');
     R.notes.push(note('N_STARTS_AGREE', boxed.agree + ' of ' + boxed.tried + ' starting points reached this value.'));
-    R.found = () => numericProofs(M, 'optimal', boxed.x);
+    R.found = () => numericProofs(M, 'optimal', boxed.x, BOXED_WORK);
     return fin('optimal', boxed.x);
   }
   R.found = () => numericProofs(M, status, res.x);
