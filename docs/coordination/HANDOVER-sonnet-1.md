@@ -54,3 +54,9 @@ The GitHub token given by the user is stored only in `/home/claude/.cred/askpass
 1. `git clone https://github.com/datakid/perfect-cell.git` with the askpass helper; `git checkout sonnet-1`; `git merge origin/trunk`.
 2. Read the manager board on `origin/manager` (`docs/coordination/manager.md`), re-read before each task.
 3. Continue from open item 1.
+
+## State at f2e533d
+
+- The phase-8 cases listed as open (root-706, nlp-705, cvx-703, cvx-705, b-N1-18) are done; see `sonnet-1.md`, last block.
+- Review N2: gate ok, browser 52/52, truth 63/63, corpus 346/346. COMPARE `new=4` (root-460, nlp-461) waits for the manager; `open=1` is L3.
+- Open: `x * sin(x) = 0` lists 2 of 3 roots silently; slow root-search tail.
