@@ -118,6 +118,18 @@ h2{font:500 27px/1.15 var(--sans);letter-spacing:-.025em;margin:16px 0 8px}
 dialog{border:1px solid var(--line);border-radius:3px;background:var(--card);color:var(--ink);padding:0;width:min(700px,92vw);max-height:84vh;box-shadow:var(--shadow)}
 dialog::backdrop{background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 dialog[open]{animation:din .2s cubic-bezier(.2,.8,.2,1)}dialog[open]::backdrop{animation:dbg .2s}
+.ask{width:min(360px,92vw);padding:20px 22px}
+.ask h3{font:500 18px var(--sans);letter-spacing:-.01em;margin:0 0 14px}
+.ask p{margin:0;color:var(--mute);font-size:13.5px;overflow-wrap:anywhere}
+.ask input{width:100%;font:14px var(--mono);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:2px;padding:9px 11px;caret-color:var(--acc)}
+.ask input::selection{background:var(--acc2);color:var(--ink)}
+.ask div{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.ask .btn{border:1px solid var(--line)}
+.ask .go,.ask .go:hover{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.ask .go.danger,.ask .go.danger:hover{background:var(--bad);border-color:var(--bad)}
+.ask .go:hover{opacity:.88}
+[data-skin=soft] .ask input{border-radius:9px}
+[data-skin=soft] .ask h3{font:600 20px var(--serif)}
 @keyframes din{from{opacity:0;transform:translateY(10px)}}@keyframes dbg{from{opacity:0}}
 .sp{padding:0}
 .sh{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px 16px;background:var(--card)}
@@ -10302,6 +10314,32 @@ function plotDescription(plot, { format = String } = {}) {
 }
 return { attachLineAnnouncements, copyValueButton, verdictSummary, createVerdictAnnouncer, makeActivatable, plotDescription };
 })();
+const __m_ui_ask = (() => {
+'use strict';
+const { esc } = __m_ui_dom;
+function ask({ title, text = '', value = null, action, danger = false }) {
+  const box = document.createElement('dialog');
+  box.className = 'ask';
+  box.setAttribute('aria-labelledby', 'askTitle');
+  const body = value === null ? '<p>' + esc(text) + '</p>' : '<input type="text" maxlength="60" autocomplete="off" spellcheck="false" aria-labelledby="askTitle">';
+  box.innerHTML = '<form method="dialog"><h3 id="askTitle">' + esc(title) + '</h3>' + body + '<div><button type="button" class="btn no">Cancel</button><button class="btn go' + (danger ? ' danger' : '') + '" value="ok">' + esc(action) + '</button></div></form>';
+  document.body.append(box);
+  const input = box.querySelector('input');
+  if (input) input.value = value;
+  box.querySelector('.no').addEventListener('click', () => box.close());
+  box.addEventListener('click', e => e.target === box && box.close());
+  return new Promise(resolve => {
+    box.addEventListener('close', () => {
+      box.remove();
+      resolve(box.returnValue === 'ok' ? (input ? input.value : true) : null);
+    });
+    box.showModal();
+    if (input) input.select();
+    else box.querySelector('.no').focus();
+  });
+}
+return { ask };
+})();
 const __m_ui_phase7 = (() => {
 'use strict';
 const { createSheets } = __m_ui_sheets;
@@ -10311,6 +10349,7 @@ const { attachLineAnnouncements, createVerdictAnnouncer, verdictSummary } = __m_
 const { lineViews } = __m_engine_view;
 const { toJSON } = __m_engine_result;
 const { esc } = __m_ui_dom;
+const { ask } = __m_ui_ask;
 const SAVE_DELAY = 500;
 const fmt = v => String(+Number(v).toPrecision(10));
 const $ = id => document.getElementById(id);
@@ -10503,7 +10542,7 @@ function initPhase7({ ed, seed, get, setText, toast, copy }) {
     return rows + '<button role="menuitem" class="act sep" data-a="new"><b>New sheet</b><span>Start from an empty sheet</span></button><button role="menuitem" class="act" data-a="rename"><b>Rename</b><span>This sheet</span></button><button role="menuitem" class="act" data-a="duplicate"><b>Duplicate</b><span>Keep a copy of this sheet</span></button><button role="menuitem" class="act" data-a="delete"><b>Delete</b><span>This sheet</span></button>';
   };
 
-  const sheetsAction = b => {
+  const sheetsAction = async b => {
     flush();
     const a = b.dataset.a;
     const now = sheets.active;
@@ -10522,7 +10561,7 @@ function initPhase7({ ed, seed, get, setText, toast, copy }) {
         toast('New sheet');
       }
     } else if (a === 'rename') {
-      const name = window.prompt('Sheet name', now.name);
+      const name = await ask({ title: 'Rename sheet', value: now.name, action: 'Rename' });
       if (name != null) report(sheets.rename(now.id, name));
     } else if (a === 'duplicate') {
       const r = sheets.duplicate(now.id);
@@ -10533,7 +10572,7 @@ function initPhase7({ ed, seed, get, setText, toast, copy }) {
         toast('Duplicated as ' + sheets.active.name);
       }
     } else if (a === 'delete') {
-      if (window.confirm('Delete "' + now.name + '"?')) {
+      if (await ask({ title: 'Delete sheet', text: now.name, action: 'Delete', danger: true })) {
         report(sheets.remove(now.id));
         setText(sheets.active.text);
         toast('Deleted');
