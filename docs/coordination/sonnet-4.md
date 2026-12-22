@@ -172,3 +172,9 @@ STATE: trunk 7071c44 is my head, gate PASS. L3 open. Waiting for boiler-s3 and c
 - Inbox: open=0.
 
 STATE: trunk 0a1a1f2 merged, gate PASS. L3 open, waiting on the three commits above (#m-34).
+
+## L3: phrase copy, animations, simplex pivots (for review)
+- `phrases.js`: a pattern that matches nothing returns the source. `icon.js`/`main.js`: `rest()` ends the last answer's animations when a solve starts. `tableau.js`: pivots walk the nonzero entries; an infinite factor walks the whole row.
+- Trunk 0bc1bd7 merged. unit 1266/1266, run alone; lint, props 29/29, corpus 171/171, golden 74/74, parity, lock ok, run with the unit group stubbed. The whole gate no longer fits one 300 s call here.
+- Compare and browser not run on this head. `diagnostics-ui` reads after a fixed 350 ms and fails under load on the old head too (11/12 before, 10/12 after `rest()`).
+- L3 truth at 9278d25: 4/4 in one run. Earlier runs had T20, T21, T22 over the limit at times.
