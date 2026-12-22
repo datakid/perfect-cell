@@ -139,3 +139,16 @@ test('a sheet with a strict rule is not searched, so no edge it excludes is show
   const r = solve(build(sheet));
   ok(r.trust !== 'enclosed' || r.x[0] < -3, r.trust + ' ' + r.x[0]);
 });
+
+test('a two-unknown box answer whose proof is large keeps the answer and drops the proven label', () => {
+  const r = solve(build('x between -1 and 1\ny between 1 and 4\nmaximize 3 + -9 * x^4 + 1 * x^5 + -8 * x^6 + -8 * y^1 + 3 * y^2 + 1 * y^3 + 8 * y^4 + -8 * y^5 + 4 * y^6'));
+  eq(r.status, 'optimal');
+  eq(r.f, 10323);
+  eq(r.x[1], 4);
+  eq(r.trust, 'unproven');
+});
+
+test('a box answer whose proof is small keeps the proven label', () => {
+  const r = solve(build('maximize -2 - 2 * x - 3 * x^2 - 2 * x^3 - 3 * x^4 + 8 * x^5 + 1 * x^6\nx between -5 and -3'));
+  eq(r.trust, 'enclosed');
+});
