@@ -194,3 +194,11 @@ STATE: idle, no open order. `diagnostics-ui` test fix ready for review.
 - Owner or manager decision, not made: a shorter pause (about 100 ms against the original 150) would cut about 50 ms from every answer. It changes behaviour and more keystrokes would start a solve.
 
 STATE: lp-1022 open, release still blocked.
+
+## #m-50: pause cut to 100 ms (owner left the call to the agents)
+- `main.js`: solve 100 ms after the last keystroke, was 150. The original pauses 150, so part of the speed against it is the pause, not the engine. Revert that commit if that is not wanted.
+- unit 1273/1273 (alone), lint, props, corpus 171/171, golden 74/74, parity, lock ok (unit stubbed), browser 52/52.
+- `compare --release` full run: new=0, open=2, time only: lp-1018 514/702, lp-1019 465/595. lp-1022, lp-1020 and ex2 passed that run.
+- Not stable: three re-runs of the large sheets alone put lp-1017 over every time (331-405 original, 667-776 build), lp-1020 twice, lp-1019 and lp-1022 once. Which sheets fail changes with the run order and the machine.
+
+STATE: release check not passing reliably.
