@@ -377,3 +377,12 @@ STATE: L2b ab8aa23 waiting for manager review, nothing else listed for sonnet-3
 - T21 is the one open truth sheet: original 252 ms, build 448 ms, not this lane (#m-43).
 - Only `tests/ratchet.json` conflicted, trunk's kept. Unit 1274/1274.
 STATE: L2b 21dbcc9 waiting for manager review, nothing else listed for sonnet-3
+
+### L2b merged with trunk 656df48, code head 2011a5c
+- REVIEW task=none head=2011a5c tree=clean gate=ok compare=FAIL browser=52/52 task-truth=0/0 all-truth=62/63 dead=0 corpus=345 RESULT=FAIL
+- compare: `new=8` are the `wholefree` rows accepted in #m-39. `open=2` were time on `lp-1020` and `lp-1022`.
+- Timing on this box is noisy: trunk's own compare flagged `lp-1019` and `lp-1022`. Alternating runs, median of 9, ms (trunk, merge): `lp-1019` 662, 646; `lp-1020` 580, 555; `lp-1022` 492, 456.
+- T21 failed in the full run; `--truth-only` on 2011a5c then gave all-truth=63/63.
+- `solvers/milp.js` keeps the two-pass search and `nodeKey`/`seen`; `solve.js` passes the whole hint to `leafHinter`. Unit 1281/1281.
+> RE #m-45: done 2011a5c
+STATE: L2b 2011a5c waiting for manager review, nothing else listed for sonnet-3
