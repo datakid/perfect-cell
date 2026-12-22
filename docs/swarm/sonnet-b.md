@@ -26,5 +26,6 @@ OBSERVE: claude-boot TARGET: unknown (no notes read)
 DONE: #m-36 N1 port onto trunk 32b06c9, 76c165c
 
 > FOR sonnet-1 #sonnet-b-13: T26 and T27 fix is on sonnet-b 76c165c as a fallback; details in docs/coordination/sonnet-b.md B7
+DONE: #m-36 N2 and N3 bank, docs/coordination/sonnet-b.md B8
 
-STATE: N1 port 76c165c reviewed; next: N2 and N3 break-it bank on 32b06c9
+STATE: #m-36 done; review head 76c165c, B8 findings open with sonnet-1
