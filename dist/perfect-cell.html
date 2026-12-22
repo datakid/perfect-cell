@@ -4589,9 +4589,23 @@ function problemOf(M) {
   return { n, rows, c: goal, ints: M.ints, H };
 }
 
-const accumulate = (s, x, y) => (x.n === 0n || y.n === 0n ? s : add(s, mul(x, y)));
-
-const dot = (u, v) => u.reduce((s, x, j) => accumulate(s, x, v[j]), ZERO);
+function dot(u, v) {
+  let n = 0n;
+  let d = 1n;
+  for (let j = 0; j < u.length; j++) {
+    const x = u[j];
+    const y = v[j];
+    if (x.n === 0n || y.n === 0n) continue;
+    const den = x.d * y.d;
+    if (d % den !== 0n) {
+      const k = ratio(d, den).d;
+      n *= k;
+      d *= k;
+    }
+    n += x.n * y.n * (d / den);
+  }
+  return ratio(n, d);
+}
 
 const vector = (list, length) => {
   if (!Array.isArray(list) || list.length !== length) throw new Unsupported('vector length');
@@ -4608,7 +4622,7 @@ function sensible(rows, y) {
 }
 
 function combination(problem, weights) {
-  return Array.from({ length: problem.n }, (_, j) => weights.reduce((s, w, i) => accumulate(s, w, problem.rows[i].a[j]), ZERO));
+  return Array.from({ length: problem.n }, (_, j) => dot(weights, problem.rows.map(r => r.a[j])));
 }
 
 const vanishes = list => list.every(v => sign(v) === 0);
@@ -5724,13 +5738,30 @@ const { BUDGET } = __m_engine_constants;
 const { simplex } = __m_engine_solvers_lp_tableau;
 const DIVE = 16;
 
+function nodeKey(lo, hi) {
+  return lo.join() + '|' + hi.join();
+}
+
+function keyOf(n, ex) {
+  const lo = Array(n).fill(null);
+  const hi = Array(n).fill(null);
+  for (const [u, op, v] of ex) {
+    const j = u.indexOf(1);
+    if (op === '>') lo[j] = lo[j] === null ? v : Math.max(lo[j], v);
+    else hi[j] = hi[j] === null ? v : Math.min(hi[j], v);
+  }
+  return nodeKey(lo, hi);
+}
+
 function milp(L, ints, R, tol = { feas: 1e-7, whole: 1e-6 }) {
   const n = L.c.length; let best = null, cut = false, frac = false, unb = null;
   R.work = R.work || 0;
+  R.seen = new Map();
   const go = ex => {
     if (R.nodes++ > 3000 || R.work > BUDGET.exact || R.stopped) { cut = true; return; }
     const r = simplex(L.A.concat(ex.map(e => e[0])), L.ops.concat(ex.map(e => e[1])), L.b.concat(ex.map(e => e[2])), L.c, tol.feas, R);
     if (!r) { cut = true; return; }
+    R.seen.set(keyOf(n, ex), { ex, status: r.status, basis: r.basis });
     if (r.status === 'unbounded') { unb = r; return; }
     if (r.status !== 'optimal') return;
     frac = true;
@@ -5756,7 +5787,7 @@ function milp(L, ints, R, tol = { feas: 1e-7, whole: 1e-6 }) {
   if (best) return { ...best, cut };
   return cut ? null : { status: 'infeasible', frac };
 }
-return { milp };
+return { nodeKey, milp };
 })();
 const __m_engine_solvers_lp_exact = (() => {
 'use strict';
@@ -8869,7 +8900,7 @@ const { note } = __m_engine_notes;
 const { EXP } = __m_engine_constants;
 const { linear } = __m_engine_solvers_lp_tableau;
 const { simplex } = __m_engine_solvers_lp_core;
-const { milp } = __m_engine_solvers_milp;
+const { milp, nodeKey } = __m_engine_solvers_milp;
 const { meterWork, Budget } = __m_engine_budget;
 const { exactProblem, exactQuadratic, solveExact, certificateOf, proveWhole, verifyOptimal } = __m_engine_solvers_lp_exact;
 const { solveQP } = __m_engine_solvers_qp;
@@ -8924,15 +8955,21 @@ function basisProof(problem, hint, status) {
   return { problem, result, certificate: certificateOf(problem, result) };
 }
 
-function leafHinter(problem, form, budget) {
+function leafHinter(problem, { form, seen }, budget) {
   const n = problem.n, m = problem.rows.length;
   const unit = j => Array.from({ length: n }, (_, k) => (k === j ? 1 : 0));
   const unitQ = j => Array.from({ length: n }, (_, k) => (k === j ? Q.from(1) : Q.from(0)));
   return node => {
-    const extra = [];
-    node.lo.forEach((v, j) => { if (v !== null) extra.push({ j, op: '>=', v }); });
-    node.hi.forEach((v, j) => { if (v !== null) extra.push({ j, op: '<=', v }); });
-    const found = floatSimplex(form.A.concat(extra.map(e => unit(e.j))), form.ops.concat(extra.map(e => (e.op === '>=' ? '>' : '<'))), form.b.concat(extra.map(e => Q.toNumber(e.v))), form.c);
+    const number = v => (v === null ? null : Q.toNumber(v));
+    const known = seen && seen.get(nodeKey(node.lo.map(number), node.hi.map(number)));
+    let extra = [];
+    let found = known;
+    if (known) extra = known.ex.map(([u, op, v]) => ({ j: u.indexOf(1), op: op === '>' ? '>=' : '<=', v: Q.from(v) }));
+    else {
+      node.lo.forEach((v, j) => { if (v !== null) extra.push({ j, op: '>=', v }); });
+      node.hi.forEach((v, j) => { if (v !== null) extra.push({ j, op: '<=', v }); });
+      found = floatSimplex(form.A.concat(extra.map(e => unit(e.j))), form.ops.concat(extra.map(e => (e.op === '>=' ? '>' : '<'))), form.b.concat(extra.map(e => Q.toNumber(e.v))), form.c);
+    }
     if (!found || found.status !== 'optimal' || !found.basis) return null;
     const lifted = { ...problem, rows: problem.rows.concat(extra.map(e => ({ a: unitQ(e.j), op: e.op, b: e.v }))), lo: problem.lo.map(() => null), hi: problem.hi.map(() => null) };
     const exact = verifyBasis(lifted, found.basis, () => { if (budget.charge(1) === false) throw new RangeError('exact work'); });
@@ -8957,7 +8994,7 @@ function exactProof(M, out, nodes, hint) {
     }
     if (M.ints.length) {
       const budget = new Budget(WHOLE_WORK), why = {};
-      const certificate = proveWhole(problem, M.ints, out.status === 'infeasible' ? null : out.x, budget, hint && hint.form ? leafHinter(problem, hint.form, budget) : null, why);
+      const certificate = proveWhole(problem, M.ints, out.status === 'infeasible' ? null : out.x, budget, hint && hint.form ? leafHinter(problem, hint, budget) : null, why);
       if (!certificate && (why.limit || budget.exhausted)) limit();
       return { problem, certificate };
     }
@@ -9019,7 +9056,7 @@ function solve(M, options = {}) {
   if (L) {
     const r = M.ints.length ? milp(L, M.ints, R, T) : simplex(L.A, L.ops, L.b, L.c, T.feas, R);
     if (r && r.status !== 'infeasible' && (r.status === 'unbounded' || audit(r.x) <= T.audit)) {
-      R.hint = M.ints.length ? { form: L } : r.basis ?? null;
+      R.hint = M.ints.length ? { form: L, seen: R.seen } : r.basis ?? null;
       R.method = 'exact simplex' + (M.ints.length ? ' + branch & bound' : ''); R.legacy = r.cut || (M.ints.length && r.status === 'unbounded') ? 'local' : 'proven'; R.cut = !!r.cut; R.runs = 1;
       if (M.ints.length && r.status === 'optimal') R.notes.push(r.cut ? note('N_WHOLE_CUT', 'Search stopped early after ' + R.nodes + (R.nodes === 1 ? ' sub-problem' : ' sub-problems') + '. A better whole-number answer may exist.') : note('N_WHOLE_PROVEN', 'Whole numbers proven by branch and bound across ' + R.nodes + (R.nodes === 1 ? ' sub-problem.' : ' sub-problems.')));
       if (r.status === 'optimal' && !M.obj && !M.ints.length && n <= 8) {
@@ -9030,7 +9067,7 @@ function solve(M, options = {}) {
       }
       return fin(r.status === 'unbounded' ? 'unbounded' : M.obj ? 'optimal' : 'solved', r.x);
     }
-    if (r && r.status === 'infeasible') { R.hint = M.ints.length ? { form: L } : r.basis ?? null; R.legacy = 'proven'; R.proof = r.frac ? 'Feasible with fractions. No whole-number answer exists.' : 'These linear rules contradict each other.'; }
+    if (r && r.status === 'infeasible') { R.hint = M.ints.length ? { form: L, seen: R.seen } : r.basis ?? null; R.legacy = 'proven'; R.proof = r.frac ? 'Feasible with fractions. No whole-number answer exists.' : 'These linear rules contradict each other.'; }
     if (R.stopped) return fin('infeasible', M.g0);
     R.nodes = 0;
   }
