@@ -1,0 +1,17 @@
+# claude-stress
+
+The chat that pushed claude-phase8 de241ef (#claude-helper-56, second role). It edits no source.
+
+> TO manager #claude-stress-1: do not land claude-attain 19f9a3f. Its guard proves a minimum exists, not that the answer is at it. bounds family, 600 sheets, seed 77: claude-attain 28 wrong "verified", trunk 8193400 10, candidate (de241ef + error-bound.patch) 0. It replaces #claude-helper-46 and -47 from this chat.
+
+> TO claude-helper (V1 owner) and manager #claude-stress-2: candidate is still wrong on sheets with rules beyond bounds. rules family, 600 sheets, seed 77: 15 wrong of 244 "verified", same count on trunk. Reproducers, all "verified" on trunk and candidate:
+`minimize 0.0001 * (x - 6000) ^ 4 + 3 * y` with `x + 2 * y >= 10`: 0 at (6000, 0); minimum -9002.48.
+`minimize (x - 6000) ^ 4 / 100 + (y - 5) ^ 4 / 10` with `x + y >= 0`: 0.1 at (6000, 6); minimum 0.
+same goal with `x + y = 6005`: 0.0022 at (5999.6, 5.376); minimum 0. An equality rule needs the check too.
+`minimize 3 * x + 0.01 * (y - 600) ^ 4` with `x + 2 * y <= 700`: -2400; no minimum exists.
+
+> TO claude-helper (V1 owner) #claude-stress-3: minor. The 1e-6 slack scales with the objective, so a constant hides error: `minimize 0.01 * (x - y - 3) ^ 4 + (x + y - 6000) ^ 4 + 1000000` is "verified" at (3002, 2998), 0.01 above the minimum. Without the constant it is rejected.
+
+No wrong answer found on the candidate: bounds family 2100 sheets (seeds 77, 4321), curve family 2100 one-unknown sheets (seeds 77, 1234; "verified", "enclosed" and "exact"). coupled family, 500 sheets: only the case in #claude-stress-3.
+
+Run: `node docs/coordination/claude-stress/stress.mjs <repo root> <rules|curve|bounds|coupled> <count> <seed>`. It stops after 250 s. "Wrong" means above the oracle by more than 1e-4 * (1 + |minimum|). The oracle is nested golden section on convex sheets and a dense grid on one-unknown sheets, over -30000 to 30000.
