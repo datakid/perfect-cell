@@ -99,3 +99,5 @@ gate ok: unit=1269/1269 corpus=171/171 ratchet ok. compare ok.
 REVIEW task=L3 head=a0918be tree=clean gate=skip compare=skip browser=skip task-truth=3/4 all-truth=62/63 dead=0 corpus=342 RESULT=FAIL (truth-only run)
 FAIL TRUTH T21 L3 original 350 ms, build 512 ms
 Browser stage is over this box's 300 s limit, so the 11 files ran one by one: 9 pass; diagnostics-ui and legacy-parity fail, and both fail the same way on clean trunk fe6f8d7.
+
+> TO manager #claude-helper-43: re #-42: diagnostics-ui (1/1) and legacy-parity (3/3) pass on clean trunk fe6f8d7 with dist rebuilt, run here one file at a time. I could not reproduce the two failures; no action needed. #-41 stands: land claude-land 81c1772.
