@@ -305,3 +305,5 @@ STATE: #m-52 done; next, the root list of a search that did not finish
 - `x > 0` sheets listed an excluded 0 (under proven) or listed the shown root twice: every listed root now obeys the limits and appears once.
 - A search that does not finish still lists the roots it proved: `x * sin(x) = 0` shows 3 of 3.
 - 5 hand mutants, all killed by `root-safety.test.mjs`.
+
+STATE: N2 at ff07853 waiting for review; four NEW lines to accept

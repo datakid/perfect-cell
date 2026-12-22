@@ -55,8 +55,9 @@ The GitHub token given by the user is stored only in `/home/claude/.cred/askpass
 2. Read the manager board on `origin/manager` (`docs/coordination/manager.md`), re-read before each task.
 3. Continue from open item 1.
 
-## State at f2e533d
+## State at ff07853
 
-- The phase-8 cases listed as open (root-706, nlp-705, cvx-703, cvx-705, b-N1-18) are done; see `sonnet-1.md`, last block.
-- Review N2: gate ok, browser 52/52, truth 63/63, corpus 346/346. COMPARE `new=4` (root-460, nlp-461) waits for the manager; `open=1` is L3.
-- Open: `x * sin(x) = 0` lists 2 of 3 roots silently; slow root-search tail.
+- Trunk `8193400` merged (#m-52 done). Phase 8 PASS, 349/349.
+- Review N2: gate ok, browser 52/52, truth 63/63. COMPARE `open=0 new=4` (root-460, nlp-461), waiting for the manager.
+- `x * sin(x) = 0` and the root lists under `x > 0` are fixed.
+- Open: slow root-search tail (watch only; COMPARE shows no time line).
