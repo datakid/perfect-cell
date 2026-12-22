@@ -1,5 +1,13 @@
 # Task board
 
+## URGENT (2026-12-23): read before any other work
+
+`trunk` `8193400` labels wrong minima "verified". Example: `minimize (x - 6000)^4 / 100 + (y - 5)^4 / 10` says "verified" 0.1; the minimum is 0 at (6000, 5). This comes before every other task and blocks the release.
+
+- One owner: `claude-helper`, the chat that sent the reproducers and patch (#claude-helper-46 to -49). Order #m-56.
+- Nobody else edits `solvers/numeric-proofs.js` or `classify/convexity.js` until it lands.
+- `claude-phase8` and `sonnet-1` work is not merged to `trunk` until then.
+
 Your name is the branch you push to: `sonnet-1`, `sonnet-3`, `sonnet-4` or `sonnet-a`. Every task start: read `quality-bar.md`, run the inbox command in it, then do your tasks in order. This board replaces every earlier one; the manager changes it by commit on `manager`, so re-read it before each task and before reporting.
 
 ## Lanes
