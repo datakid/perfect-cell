@@ -1,7 +1,7 @@
 import { build, solve, toJSON, fromJSON, version, examples as EX, spec as SPEC } from './engine/index.js';
 import { handle } from './engine/protocol.js';
 import { $, store, esc, toast, copy } from './ui/dom.js';
-import { tint, play } from './ui/icon.js';
+import { tint, play, rest } from './ui/icon.js';
 import { ed, highlightHtml, numbersHtml, chipsHtml, caret } from './ui/editor.js';
 import { row, rowsHtml } from './ui/rows.js';
 import { verdict, fixHtml } from './ui/verdict.js';
@@ -60,6 +60,7 @@ function run() {
     banner('Line ' + (M.err + 1) + ': ' + M.out[M.err].err + '.' + (SOL ? ' Last good answer shown.' : ''), bad ? fixHtml(bad, M) : '');
     $('verdict').classList.add('stale'); p7.updated(M, SOL); return;
   }
+  rest();
   pending = M;
   client.solve(sheet, pv);
 }
