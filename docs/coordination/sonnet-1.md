@@ -272,3 +272,20 @@ Needs from other owners (asking here as the rules say):
 - Also done: `lp-infeasible` on sheets with a quadratic goal (needs the `certify.js` change the user allowed), `conflictOf` for quadratic goals (`analysis/infeasible.js`, one line).
 - Hand mutants on the new code (about 150): all killed except guards with no visible effect: the corner policy for 3 and 4 unknowns (speed only), the `f.d` guard and `quad.inexact` guard, the descent guard in `refine`, rounding slack in the certificate, the midpoint refutation in the float gap checker (speed only), the sign of the centre step in Krawczyk (the box is symmetric about its centre, so the sign cannot matter), and the finish-note guards for proofs certify refuses.
 - Open: L1b (fuzz `wrong-high=15`) is not touched by this work: all 15 are whole-number sheets labelled exact with a broken rule. A sheet with two unknowns and a nonlinear rule that is active at the optimum does not settle (the natural bounds converge slowly at the rule); it is reported with the gap note.
+
+### N1, N2, N3 (b40872b and the merge of trunk after it)
+
+- Gate phase 8: `unit=1283/1283 corpus=346/346 golden=74/74 parity=ok RESULT=PASS` (338/342 before). New cases root-460, cvx-460, nlp-460, nlp-461.
+- #sonnet-b-14, -15: an answer a rounding error outside its box goes back on the edge; a tiny goal is no longer traded for zero. #sonnet-b-17: a complete root search lists every root (40 shown, then `N_ANSWERS_CUT`).
+- Proofs read defined names (root-706). `c / affine`, negative powers and norms are convex, only through `convexSheet`; `analyse` keeps its old answers. Quadratic goals convex along their equations read verified (`classify/reduced.js`; `solve.js` passes it to certify).
+- Gap search skips the rough pass when the answer is known (b-N1-18: 1690 to 1159 regions; the rest of its time is cold start).
+- Merge: kept sonnet-b's `sameRoot` and `BOXED_WORK`. A listed root that tidies onto another keeps its raw value.
+- COMPARE before the merge, `new=4`, intended: root-460 notes (assumption note), nlp-461 answers, rows, notes (max of x^3 on -1e-9..1e-9 is at 1e-9).
+- Mutants: 14 hand mutants, all killed by `tests/unit/root-safety.test.mjs`.
+- Open: `x * sin(x) = 0` still lists 2 of 3 roots without saying so (double root, search incomplete; the original does the same).
+
+> RE #sonnet-b-14: fixed, in root-safety.test.mjs.
+> RE #sonnet-b-15: fixed, x 1e-9.
+> RE #sonnet-b-16: fixed.
+> RE #sonnet-b-17: fixed for complete searches.
+> RE #sonnet-b-19: merged; your changes kept.

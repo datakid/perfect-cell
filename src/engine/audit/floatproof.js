@@ -119,16 +119,20 @@ export function provesGapFloat(M, cert, maxBoxes = MAX_GAP_BOXES) {
   }
   const value = goal.system.values(at.map(point));
   if (!value || minimal(M, value[0]).hi > cert.upper) return false;
+  let middle = null;
   const bound = X => {
+    middle = null;
     if (rows.rest.some((k, i) => !pruners[i](X).d && (k.op === '<' ? pruners[i](X).lo > 0 : pruners[i](X).hi < 0))) return Infinity;
     const v = goal.natural(X);
     let best = v.d ? -Infinity : minimal(M, v).lo;
+    if (best >= cert.lower) return best;
     if (X.every(I => Number.isFinite(I.lo) && Number.isFinite(I.hi))) {
       const c = X.map(mid);
-      const centre = goal.system.evaluate(c.map(point));
+      const centre = goal.system.values(c.map(point));
+      middle = centre;
       const wide = goal.system.evaluate(X);
       if (centre && wide) {
-        let w = centre.values[0];
+        let w = centre[0];
         X.forEach((I, j) => {
           w = ivAdd(w, ivMul(wide.jacobian[0][j], ivSub(I, point(c[j]))));
         });
@@ -144,7 +148,7 @@ export function provesGapFloat(M, cert, maxBoxes = MAX_GAP_BOXES) {
     if (++seen > maxBoxes) return false;
     if (bound(X) >= cert.lower) continue;
     const centre = X.map(I => point(mid(I)));
-    const m = goal.system.values(centre);
+    const m = middle || goal.system.values(centre);
     const free = !others || (() => { const r = others.values(centre); return r && rows.rest.every((k, i) => holds(k.op, r[i])); })();
     if (m && free && minimal(M, m[0]).hi < cert.lower) return false;
     let widest = -1;

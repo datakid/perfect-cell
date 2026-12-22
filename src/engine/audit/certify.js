@@ -268,7 +268,23 @@ function problemOf(M) {
   return { n, rows, c: goal, ints: M.ints, H };
 }
 
-const dot = (u, v) => u.reduce((s, x, j) => add(s, mul(x, v[j])), ZERO);
+function dot(u, v) {
+  let n = 0n;
+  let d = 1n;
+  for (let j = 0; j < u.length; j++) {
+    const x = u[j];
+    const y = v[j];
+    if (x.n === 0n || y.n === 0n) continue;
+    const den = x.d * y.d;
+    if (d % den !== 0n) {
+      const k = ratio(d, den).d;
+      n *= k;
+      d *= k;
+    }
+    n += x.n * y.n * (d / den);
+  }
+  return ratio(n, d);
+}
 
 const vector = (list, length) => {
   if (!Array.isArray(list) || list.length !== length) throw new Unsupported('vector length');
@@ -285,7 +301,7 @@ function sensible(rows, y) {
 }
 
 function combination(problem, weights) {
-  return Array.from({ length: problem.n }, (_, j) => weights.reduce((s, w, i) => add(s, mul(w, problem.rows[i].a[j])), ZERO));
+  return Array.from({ length: problem.n }, (_, j) => dot(weights, problem.rows.map(r => r.a[j])));
 }
 
 const vanishes = list => list.every(v => sign(v) === 0);

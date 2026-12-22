@@ -6,7 +6,7 @@ import { BUDGET } from '../constants.js';
 import { auglag, viol } from './auglag.js';
 import { lm } from './lm.js';
 import { polish } from './numeric.js';
-import { numericProofs } from './numeric-proofs.js';
+import { numericProofs, BOXED_WORK } from './numeric-proofs.js';
 import { boxedAnswer } from './box-search.js';
 
 export function numericPath(M, R, fin) {
@@ -141,7 +141,7 @@ export function numericPath(M, R, fin) {
     R.method = 'projected gradient inside the box';
     R.notes = R.notes.filter(n => n.code !== 'N_STARTS_AGREE');
     R.notes.push(note('N_STARTS_AGREE', boxed.agree + ' of ' + boxed.tried + ' starting points reached this value.'));
-    R.found = () => numericProofs(M, 'optimal', boxed.x);
+    R.found = () => numericProofs(M, 'optimal', boxed.x, BOXED_WORK);
     return fin('optimal', boxed.x);
   }
   R.found = () => numericProofs(M, status, res.x);

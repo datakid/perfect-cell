@@ -69,13 +69,15 @@ export function sub(src, re, make) {
     out.to.push(...p.to);
     out.group.push(...p.group);
   };
-  let last = 0, m;
+  let last = 0, hit = false, m;
   while ((m = g.exec(src.text))) {
     if (m[0] === '') { g.lastIndex++; continue; }
+    hit = true;
     push(part(src, last, m.index));
     for (const p of make(m)) push(p);
     last = m.index + m[0].length;
   }
+  if (!hit) return src;
   push(part(src, last, src.text.length));
   return { ...src, ...out };
 }

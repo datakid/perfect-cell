@@ -58,10 +58,10 @@ export function findGap(M, budget, hint = null) {
     let lower = f.d ? -Infinity : value(f).lo;
     if (b.every(I => Number.isFinite(I.lo) && Number.isFinite(I.hi))) {
       const c = b.map(mid);
-      const centre = system.evaluate(c.map(point));
+      const centre = system.values(c.map(point));
       const wide = system.evaluate(b);
       if (centre && wide) {
-        let w = centre.values[0];
+        let w = centre[0];
         b.forEach((I, j) => {
           w = ivAdd(w, ivMul(wide.jacobian[0][j], ivSub(I, point(c[j]))));
         });
@@ -74,12 +74,16 @@ export function findGap(M, budget, hint = null) {
     const v = system.values(x.map(point));
     return v && !v[0].d && rest.every((k, i) => holds(k.op, v[i + 1])) ? value(v[0]) : null;
   };
+  let top = Infinity;
+  const beaten = x => problem.sign * M.obj.f(M.run(x)) > top + ROUNDING * (1 + Math.abs(top));
   const candidate = b => {
     let best = null;
     for (const raw of corners(b)) {
       const x = raw.map((v, j) => Math.min(Math.max(v, problem.inner.lo[j]), problem.inner.hi[j]));
+      if (beaten(x)) continue;
       const v = feasible(x);
       if (v && Number.isFinite(v.hi) && (!best || v.hi < best.upper)) best = { upper: v.hi, x };
+      if (best && best.upper < top) top = best.upper;
     }
     return best;
   };
@@ -91,6 +95,7 @@ export function findGap(M, budget, hint = null) {
     if (!first) return null;
     const search = gapLimit => {
       let used = 0;
+      top = Infinity;
       return boundMinimum(box, { lowerBound, candidate, spend: units => used++ < MAX_REGIONS && budget.charge(units), tolerance: gapLimit });
     };
     const known = hint && feasible(Array.from(hint, (v, j) => Math.min(Math.max(v, problem.inner.lo[j]), problem.inner.hi[j])));

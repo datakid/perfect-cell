@@ -18,9 +18,10 @@ const ROOTS_WORK = 3e4;
 const SHOWN = 40;
 const KEPT = 5;
 const SAME = 1e-9;
+export const BOXED_WORK = 1000;
 
-function gapProof(M, x) {
-  const found = findGap(M, new Budget(WORK), x);
+function gapProof(M, x, work) {
+  const found = findGap(M, new Budget(work), x);
   if (!found) return null;
   const goal = z => M.obj.sign * M.obj.f(M.run(z));
   const worse = goal(x) > found.upper + found.tolerance;
@@ -54,7 +55,12 @@ function otherRoots(M, proof, x) {
   proof.roots.forEach((r, i) => {
     if (i !== shown && apart(r, x) && others.every(o => apart(o, r))) others.push(r);
   });
-  return others.sort((a, b) => a[0] - b[0]).map(r => cleanPoint(M, r));
+  const listed = [];
+  for (const r of others.sort((a, b) => a[0] - b[0])) {
+    const tidy = cleanPoint(M, r);
+    listed.push(apart(tidy, x) && listed.every(o => apart(o, tidy)) ? tidy : r);
+  }
+  return listed;
 }
 
 function listRoots(M, proof, x, out) {
@@ -118,11 +124,11 @@ function guardedBounds(M) {
   }
 }
 
-export function numericProofs(M, status, raw) {
+export function numericProofs(M, status, raw, work = WORK) {
   const x = status === 'optimal' || status === 'solved' ? cleanPoint(M, raw) : raw;
   const moved = x.some((v, j) => v !== raw[j]);
   if (status === 'optimal') {
-    const gap = gapProof(M, x);
+    const gap = gapProof(M, x, work);
     const convex = isConvex(M);
     if (!gap && !convex && !moved) return null;
     if (!gap) return { x, proof: null, convex, after: () => {} };
