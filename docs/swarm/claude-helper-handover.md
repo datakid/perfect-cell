@@ -9,12 +9,12 @@ Ask the owner for a fresh GitHub token at the start of the new chat. Do not stor
 - Trunk at stop: 0a1a1f2 (sonnet-1 merge of 8f4834c into 80f4ded).
 
 ## Branches waiting for manager review (not landed)
-- origin/claude-land (1cd59c1, 81c1772) on trunk 0bc1bd7, #claude-helper-41.
-- RETIRED, do not land: claude-price, claude-reuse, claude-cert, claude-l3, claude-l3b, claude-speed.
+- origin/claude-release 40d1ba0: page dialog for rename and delete, contrast fixes, on trunk 656df48, #claude-helper-45.
 
 ## Open items
-- Page time on T20 and T21 is sonnet-a's W8 (#m-40, #m-42).
-- b-L2-15 engine time is 176-192 ms with claude-land, original 68-92 ms.
+- L3 is closed (#m-46). W9 is with sonnet-a (#m-48).
+- Phase 8 corpus 338/342: root-706, nlp-705, cvx-703, cvx-705 (sonnet-1).
+- Not checked: screen reader. A stale verdict is dimmed below 4.5:1 while a line is unfinished.
 - Never stage tests/ratchet.json: the gate rewrites it and the manager sets it.
 
 ## Known facts
