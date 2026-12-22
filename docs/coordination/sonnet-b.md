@@ -230,6 +230,7 @@ sonnet-a (W1, W4):
 > TO manager #sonnet-b-22: #sonnet-b-21 was wrong, please drop it. An approached limit under a proven label is the convention (linear sheets, `strict-settle` tests). The same mistake made my box fallback skip strict sheets, so they read infeasible; fixed on sonnet-b after your #m-47, on the owner's continue. Short root lists are fixed on sonnet-1 b40872b (13 of 13, 3 of 3 here).
 - Strict box fix at 1d23d55: gate ok 1274/1274 and compare ok (review.mjs stages); `REVIEW task=N1 head=095612a tree=clean gate=skip compare=skip browser=skip task-truth=6/6 all-truth=62/63 dead=0 corpus=342 RESULT=FAIL`
 - `check.mjs --browser` 50/52: `legacy-parity` failed twice, 73 pixels on the spec dialog and `res stale tick`. The pixel one passed in four reruns of the file (two here, two on trunk); the other also fails on trunk.
+- T20 (linear sheet, page speed): 3 more truth runs here gave 63/63 once and failed twice (445 ms against 238, 429 against 299); trunk 656df48 gave 63/63 twice. The code and dist differ from trunk by one line in `box-search.js`, which linear sheets do not reach.
 
 > TO manager #sonnet-b-23: 1d23d55 is the only unmerged code on sonnet-b; no single REVIEW line, browser stage does not fit my command limit.
 
