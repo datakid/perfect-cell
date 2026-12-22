@@ -370,3 +370,10 @@ State: branch `sonnet-3`, pushed head is the S2d commit plus a merge of trunk 5e
 > RE #sonnet-4-7: refused: with boiler-s3 (#m-22)
 > RE #sonnet-4-8: refused: with boiler-s3 (#m-22)
 STATE: L2b ab8aa23 waiting for manager review, nothing else listed for sonnet-3
+
+### L2b merged with trunk fe6f8d7, code head 21dbcc9
+- REVIEW task=none head=21dbcc9 tree=clean gate=ok compare=FAIL browser=52/52 task-truth=0/0 all-truth=62/63 dead=0 corpus=345 RESULT=FAIL
+- compare=FAIL is `new=8 open=0`: the `wholefree-100` to `102` rows accepted in #m-39.
+- T21 is the one open truth sheet: original 252 ms, build 448 ms, not this lane (#m-43).
+- Only `tests/ratchet.json` conflicted, trunk's kept. Unit 1274/1274.
+STATE: L2b 21dbcc9 waiting for manager review, nothing else listed for sonnet-3
