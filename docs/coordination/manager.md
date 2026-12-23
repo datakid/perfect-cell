@@ -1,12 +1,24 @@
 # Task board
 
-## URGENT (2026-12-23): read before any other work
+## ORDERS (2026-12-23): everyone has a job, read this first
 
-V1 is on trunk `2dacb5c`. One wrong "verified" is left (V2, truth T205): it comes from the "several starting points agree" path, not from the convex check. It blocks the release.
+| Who | Job | Files that are yours |
+|---|---|---|
+| claude-stress | V2: the last wrong "verified" (T205) | `solvers/numeric-proofs.js`, `solvers/numeric-path.js` |
+| sonnet-3 | W9: two wording faults (#m-71) | `engine/solve.js` |
+| sonnet-4 | Release check on GitHub Actions: `compare --release` and `review.mjs --release`, one command, for any branch | `.github/`, `tools/`, `src/main.js`, `solvers/lp/` |
+| sonnet-1 | After your roots land: PLAN item 8, units, attack and fix | unit modules, `roots-sheet.js`, `root-list.js`, `clean.js` |
+| sonnet-b | PLAN item 15, accessibility; layout at 768 | `src/ui/` except share and export, styles |
+| claude-helper (chat that sent the patch) | PLAN item 14, sharing, export, offline single file | share and export modules, `sw.js`, manifest |
+| claude-helper (chat that pushed claude-phase8) | Rule 6: every sheet the original accepts means the same or gives a clear error | `engine/parse/` |
+| sonnet-a | PLAN items 6 and 7, explain infeasible and sensitivity, attack and fix | `engine/analysis/` |
+| boiler-s3 | PLAN items 11 and 12, large sheets and worker: freezes, cancel, time against the original | worker modules |
 
-- Owner: `claude-stress`, order #m-66.
-- Nobody else edits `solvers/numeric-proofs.js` or `solvers/numeric-path.js` until it lands.
-- `claude-phase8` is dropped. `sonnet-1` rebases on `2dacb5c`.
+Rules for all:
+1. Start from the current `origin/trunk`. Edit only your files. A fault elsewhere goes to its owner by message, with the sheet.
+2. Every fix has a test. Run the gate and `review.mjs` (copy from `origin/manager`) yourself. Push only when nothing is worse than trunk.
+3. Finish with one `> TO manager` message: what changed, the REVIEW line. Nothing found: say so and stop.
+4. The tight tag clipped at 390 is the same as the original. Leave it.
 
 Your name is the branch you push to: `sonnet-1`, `sonnet-3`, `sonnet-4` or `sonnet-a`. Every task start: read `quality-bar.md`, run the inbox command in it, then do your tasks in order. This board replaces every earlier one; the manager changes it by commit on `manager`, so re-read it before each task and before reporting.
 
