@@ -6,16 +6,21 @@ import { findGap, refine } from './gap-sheet.js';
 import { cleanPoint } from './clean.js';
 import { boundsOf } from './box-sheet.js';
 import { convexSheet } from '../classify/convexity.js';
-import { iv } from '../num/interval.js';
-import { assumedFunctions, compileInterval } from '../eval/interval.js';
+import { iv, mid, ivNeg, ivAdd, ivMul } from '../num/interval.js';
+import { assumedFunctions, compileIntervalSystem } from '../eval/interval.js';
 import { provesEnclosure } from '../audit/enclosure.js';
 import { Unsupported } from '../audit/rational.js';
 import { note } from '../notes.js';
 
 const WORK = 3e7;
 const ROOTS_WORK = 3e4;
-const REACH = [1, 1e-3, 1e3];
-const RIM_WORK = 2e4;
+const REACH = [1e-3, 1, 1e-6, 1e3];
+const RIM_WORK = 2e3;
+const SLACK = 1e-6;
+const ACTIVE = 1e-6;
+const MAX_RULES = 30;
+const NEWTON_STEPS = 2;
+const NEWTON_SIZE = 60;
 export const BOXED_WORK = 1000;
 
 function gapProof(M, x, work) {
@@ -74,46 +79,152 @@ function finishRoots(M, proof, out) {
 
 function isConvex(M, x) {
   if (M.classes.sheet === 'nonsmooth') return false;
-  const bounds = guardedBounds(M);
-  const open = Boolean(bounds) && bounds.rest.length === 0;
-  const box = M.unk.map((_, j) => (bounds ? iv(bounds.lo[j], bounds.hi[j]) : iv(-Infinity, Infinity)));
+  const free = () => ({ lo: M.unk.map(() => -Infinity), hi: M.unk.map(() => Infinity), rest: M.cons });
+  const bounds = guardedBounds(M) || free();
+  const box = M.unk.map((_, j) => iv(bounds.lo[j], bounds.hi[j]));
   const model = { ints: M.ints, unk: M.unk, defs: M.defs, obj: M.obj && { sign: M.obj.sign, node: M.obj.ast }, cons: M.cons.map(k => ({ op: k.op, l: k.la, r: k.ra })) };
   try {
-    return convexSheet(model, box, { wide: open }).convex && (!open || attained(M, x, bounds));
+    return convexSheet(model, box, { wide: true }).convex && nearLowest(M, x, bounds);
   } catch (e) {
     if (e instanceof Error) return false;
     throw e;
   }
 }
 
-function attained(M, x, bounds) {
-  const goal = compileInterval(M.obj.ast, M);
-  const value = box => {
-    const v = goal(box);
-    return v.d ? null : M.obj.sign > 0 ? v : { lo: -v.hi, hi: -v.lo };
+function independentSolve(A, b) {
+  const rows = A.map((row, i) => [...row, b[i]]);
+  const n = b.length;
+  const pivots = [];
+  const scale = Math.max(1, ...A.map((row, i) => Math.abs(row[i])));
+  for (let col = 0; col < n; col++) {
+    const rank = pivots.length;
+    let at = rank;
+    for (let i = rank + 1; i < n; i++) if (Math.abs(rows[i][col]) > Math.abs(rows[at][col])) at = i;
+    if (!(Math.abs(rows[at]?.[col]) > 1e-12 * scale)) continue;
+    [rows[rank], rows[at]] = [rows[at], rows[rank]];
+    rows.forEach((row, i) => {
+      if (i === rank) return;
+      const factor = row[col] / rows[rank][col];
+      for (let j = col; j <= n; j++) row[j] -= factor * rows[rank][j];
+    });
+    pivots.push(col);
+  }
+  const x = Array(n).fill(0);
+  pivots.forEach((col, i) => { x[col] = rows[i][n] / rows[i][col]; });
+  return x;
+}
+
+function multipliers(goal, slopes, equal, moving) {
+  const dot = (a, b) => moving.reduce((sum, j) => sum + a[j] * b[j], 0);
+  const use = slopes.map((_, i) => i);
+  while (use.length) {
+    const found = independentSolve(use.map(i => use.map(k => dot(slopes[i], slopes[k]))), use.map(i => -dot(slopes[i], goal)));
+    let worst = -1;
+    found.forEach((value, k) => {
+      if (!equal[use[k]] && value < 0 && (worst < 0 || value < found[worst])) worst = k;
+    });
+    if (worst < 0) return use.map((i, k) => [i, found[k]]);
+    use.splice(worst, 1);
+  }
+  return [];
+}
+
+function shortfall(slope, centre, box) {
+  return slope.reduce((sum, g, j) => {
+    const down = Math.max(0, centre[j] - box[j].lo), up = Math.max(0, box[j].hi - centre[j]);
+    return sum + Math.max(0, down > 0 ? g.hi * down : 0, up > 0 ? -g.lo * up : 0);
+  }, 0);
+}
+
+function polish(lagrangian, x, moving, bounds) {
+  let z = x, here = lagrangian(x);
+  if (!here) return null;
+  const size = at => moving.reduce((sum, j) => sum + Math.abs(mid(at.slope[j])), 0);
+  for (let pass = 0; pass < NEWTON_STEPS && moving.length && moving.length <= NEWTON_SIZE; pass++) {
+    const g = here.slope.map(mid);
+    const columns = moving.map(k => {
+      const h = 1e-6 * Math.max(1, Math.abs(z[k]));
+      const there = lagrangian(z.map((v, j) => (j === k ? v + h : v)));
+      return there && moving.map(j => (mid(there.slope[j]) - g[j]) / h);
+    });
+    if (columns.some(c => !c)) break;
+    const step = independentSolve(moving.map((_, r) => columns.map(c => c[r])), moving.map(j => -g[j]));
+    const next = z.slice();
+    moving.forEach((j, i) => { next[j] = Math.min(bounds.hi[j], Math.max(bounds.lo[j], z[j] + step[i])); });
+    const there = next.every(Number.isFinite) ? lagrangian(next) : null;
+    if (!there || !(size(there) < size(here))) break;
+    z = next;
+    here = there;
+  }
+  return { z, here };
+}
+
+function nearLowest(M, x, bounds) {
+  if (bounds.rest.length > MAX_RULES) return false;
+  const rules = bounds.rest.map(k => ({ equal: k.op === '=', node: { t: 'sub', a: k.op === '>' ? k.ra : k.la, b: k.op === '>' ? k.la : k.ra } }));
+  const system = compileIntervalSystem([M.obj.ast, ...rules.map(r => r.node)], M);
+  const read = point => {
+    const out = system.evaluate(point.map(v => iv(v, v)));
+    return out && !out.values.some(v => v.d) ? out : null;
   };
-  const at = value(x.map(v => iv(v, v)));
+  const lower = (v, i) => (i === 0 && M.obj.sign < 0 ? ivNeg(v) : v);
+  const at = read(x);
   if (!at) return false;
+  const goal = lower(at.values[0], 0);
+  const active = rules.map((r, i) => i).filter(i => rules[i].equal || mid(at.values[i + 1]) >= -ACTIVE);
+  const moving = x.map((v, j) => j).filter(j => {
+    const near = ACTIVE * Math.max(1, Math.abs(x[j]));
+    return x[j] - bounds.lo[j] > near && bounds.hi[j] - x[j] > near;
+  });
+  const weights = multipliers(
+    at.jacobian[0].map(g => M.obj.sign * mid(g)),
+    active.map(i => at.jacobian[i + 1].map(mid)),
+    active.map(i => rules[i].equal),
+    moving
+  ).map(([k, value]) => [active[k] + 1, iv(value, value)]);
+
+  const lagrangian = point => {
+    const out = read(point);
+    if (!out) return null;
+    let value = lower(out.values[0], 0);
+    let slope = out.jacobian[0].map(g => lower(g, 0));
+    for (const [i, weight] of weights) {
+      value = ivAdd(value, ivMul(weight, out.values[i]));
+      slope = slope.map((g, j) => ivAdd(g, ivMul(weight, out.jacobian[i][j])));
+    }
+    return { value, slope };
+  };
+
+  const centre = polish(lagrangian, x, moving, bounds);
+  if (!centre) return false;
+  const { z, here } = centre;
+  const excess = Math.max(0, goal.hi - here.value.lo);
+  const allowed = SLACK * (1 + Math.abs(goal.hi));
+  if (!(excess <= allowed)) return false;
+
   let work = RIM_WORK;
-  const above = box => {
-    const face = value(box);
-    if (face !== null && face.lo > at.hi) return true;
+  const above = face => {
+    const centre = face.map(b => b.lo + (b.hi - b.lo) / 2);
+    const there = lagrangian(centre);
+    if (there && there.value.lo - shortfall(there.slope, centre, face) > here.value.hi) return true;
+    if (there && there.value.hi <= here.value.lo) return false;
     let wide = -1;
-    box.forEach((b, k) => {
-      if (b.hi > b.lo && (wide < 0 || b.hi - b.lo > box[wide].hi - box[wide].lo)) wide = k;
+    face.forEach((b, k) => {
+      if (b.hi > b.lo && (wide < 0 || b.hi - b.lo > face[wide].hi - face[wide].lo)) wide = k;
     });
     if (wide < 0 || --work < 0) return false;
-    const { lo, hi } = box[wide];
-    const mid = lo + (hi - lo) / 2;
-    if (!(mid > lo && mid < hi)) return false;
-    const middle = value(box.map(b => iv(b.lo + (b.hi - b.lo) / 2, b.lo + (b.hi - b.lo) / 2)));
-    if (middle !== null && middle.hi <= at.lo) return false;
-    return [iv(lo, mid), iv(mid, hi)].every(half => above(box.map((b, k) => (k === wide ? half : b))));
+    const { lo, hi } = face[wide];
+    const half = centre[wide];
+    if (!(half > lo && half < hi)) return false;
+    return [iv(lo, half), iv(half, hi)].every(part => above(face.map((b, k) => (k === wide ? part : b))));
   };
+
   return REACH.some(reach => {
-    const span = x.map(v => reach * Math.max(1, Math.abs(v)));
-    const near = x.map((v, j) => iv(Math.max(bounds.lo[j], v - span[j]), Math.min(bounds.hi[j], v + span[j])));
-    return x.every((v, j) => [v - span[j], v + span[j]].every(end => {
+    const span = z.map(v => reach * Math.max(1, Math.abs(v)));
+    const near = z.map((v, j) => iv(Math.max(bounds.lo[j], v - span[j]), Math.min(bounds.hi[j], v + span[j])));
+    if (!(excess + shortfall(here.slope, z, near) <= allowed)) return false;
+    work = RIM_WORK;
+    return z.every((v, j) => [v - span[j], v + span[j]].every(end => {
       if (!(end > bounds.lo[j] && end < bounds.hi[j])) return true;
       return above(near.map((b, k) => (k === j ? iv(end, end) : b)));
     }));

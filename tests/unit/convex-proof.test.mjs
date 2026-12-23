@@ -23,3 +23,18 @@ test('a quadratic that curves upward along its equalities is verified', () => {
 test('a root proof expands a name used before its definition', () => {
   eq(trust('x between 0 and 2\ny between 0 and 2\nx ^ 2 + y ^ 2 = 1\nx = y'), 'enclosed');
 });
+
+test('a flat bottom that the answer has not reached is not verified', () => {
+  eq(trust('minimize (x - 6000)^4 / 100 + (y - 5)^4 / 10'), 'unproven');
+  eq(trust('minimize (x - 6000)^4 / 100 + (y - 5)^4 / 10\nx + y >= 0'), 'unproven');
+});
+
+test('a convex sheet with rules beyond bounds is verified when the minimum is bounded', () => {
+  eq(trust('minimize x^4 + y^4\nx + y = 2'), 'verified');
+  eq(trust('minimize x + y\nx^2 + y^2 <= 1'), 'verified');
+  eq(trust('minimize exp(x) + exp(y)\nx + y >= 1\nx^2 + y^2 <= 9'), 'verified');
+});
+
+test('a convex goal under a rule that never reaches its lowest value stays unproven', () => {
+  eq(trust('minimize exp(x)\nx + y <= 3'), 'unproven');
+});
