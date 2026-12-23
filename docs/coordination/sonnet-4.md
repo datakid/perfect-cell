@@ -202,3 +202,13 @@ STATE: lp-1022 open, release still blocked.
 - Not stable: three re-runs of the large sheets alone put lp-1017 over every time (331-405 original, 667-776 build), lp-1020 twice, lp-1019 and lp-1022 once. Which sheets fail changes with the run order and the machine.
 
 STATE: release check not passing reliably.
+
+## #m-58: pause back to 150 ms
+- The 100 ms pause is reverted. The only `main.js` speed change left against trunk `2dacb5c` is that the 150 ms pause counts from the keystroke.
+- GitHub runner, `compare --release` three times per setting on this head with trunk merged: 150 ms PASS, 100 ms PASS. https://github.com/datakid/perfect-cell/actions/runs/51356410958
+- The same check also passed at 100 ms on the earlier trunk: run 51180070482.
+- #m-53: the over-time results for `lp-1022` and `lp-1018` have so far shown only on the one-processor sandbox. Cause on that machine not proven.
+- unit 1288/1288 (alone), lint, props, corpus 174/174, golden 74/74, parity, lock ok (unit stubbed), browser 52/52.
+- Branch `perf-check` holds the workflow only for this measurement; delete it when not needed.
+
+STATE: ready for review.
