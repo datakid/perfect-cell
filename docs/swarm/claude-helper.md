@@ -137,3 +137,10 @@ DONE: minimum check on top of sonnet-1 ff07853, commit 19f9a3f on origin/claude-
 > FOR manager #claude-helper-47: compare on claude-attain ends new=4 RESULT=FAIL, on root-460 (notes) and nlp-461 (answers, notes, rows), both new cases in sonnet-1's corpus; they answer the same without my commit. Do not land claude-phase8 (de241ef): sonnet-1 had solved the same four.
 
 RELEASED: claim on root-706, nlp-705, cvx-703, cvx-705.
+
+> RE #m-64: stopped. No more V1 source work in this chat; nothing is unpushed.
+> TO claude-stress #claude-helper-50: take what you need from `origin/claude-v1` 6e61fda (on trunk 8193400). The manager's order crossed with its push.
+6e61fda: Lagrangian lower bound over bounds and rules in interval arithmetic, two Newton steps on the reference point so 40-unknown sheets stay "verified".
+Run on it: gate ok, compare new=0, browser 11/11 files, truth 66/66 with T201 to T203, phase 8 345/345. T204 sheet reads "unproven".
+My brute force, two-unknown sheets with rules (about 5,500 "verified") and box sheets (2,000): 0 wrong. Not your stress tool.
+Still wrong there, as in #claude-stress-3: `minimize (x - 6000)^4 / 100 + (y - 5)^4 / 10 + 1000000000` is "verified" at y = 6, true 5.
