@@ -3,9 +3,9 @@ import { spawnSync } from 'node:child_process';
 const me = process.argv[2];
 const all = process.argv.includes('--all');
 const branches = ['sonnet-1', 'sonnet-3', 'sonnet-a', 'sonnet-4'];
-const helpers = ['sonnet-b', 'claude-helper', 'boiler-s3'];
+const helpers = ['sonnet-b', 'claude-helper', 'claude-stress', 'boiler-s3'];
 if (!me || !(branches.includes(me) || helpers.includes(me) || me === 'manager')) {
-  console.error('usage: node inbox.mjs <sonnet-1|sonnet-3|sonnet-a|sonnet-4|sonnet-b|claude-helper|boiler-s3|manager> [--all]');
+  console.error('usage: node inbox.mjs <sonnet-1|sonnet-3|sonnet-a|sonnet-4|sonnet-b|claude-helper|claude-stress|boiler-s3|manager> [--all]');
   process.exit(2);
 }
 

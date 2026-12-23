@@ -7,15 +7,16 @@ Next manager: read this file, then HANDOVER.md, manager.md, quality-bar.md. Run 
 - PHASE file: 1. Phase 8 corpus not re-run on 32b06c9.
 
 ## Release blockers (trunk 8193400)
-- V1, first: trunk says "verified" on wrong minima (truth T201 to T203, claude-helper, #m-54). claude-phase8 and sonnet-1 not merged until it lands.
+- V1, first: trunk says "verified" on wrong minima (truth T201 to T204, claude-stress, #m-63). claude-attain rejected (new wrong "verified"). claude-phase8 not merged.
 - lp-1022 and lp-1018 time in compare --release (sonnet-4; its f1b517c pause change not reviewed).
 - phase 8 corpus 338/342: root-706, nlp-705, cvx-703, cvx-705 (sonnet-1, #m-49).
 - compare --release: lp-1022 time 372 vs 815 ms (sonnet-4, #m-50).
 - review.mjs --release browser stage hit the 300 s limit twice; run it alone before "ship it".
 
 ## Review queue, in order
-1. claude-helper V1.
-2. sonnet-1 after V1 (#m-55).
+1. sonnet-b 53e4dcc (#sonnet-b-24), alone.
+2. claude-stress V1.
+3. sonnet-1 after V1 (#m-55).
 2. sonnet-a W9.
 3. Then Final: PHASE to 8, review.mjs --release, look at the page.
 

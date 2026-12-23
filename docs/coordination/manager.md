@@ -4,7 +4,7 @@
 
 `trunk` `8193400` labels wrong minima "verified". Example: `minimize (x - 6000)^4 / 100 + (y - 5)^4 / 10` says "verified" 0.1; the minimum is 0 at (6000, 5). This comes before every other task and blocks the release.
 
-- One owner: `claude-helper`, the chat that sent the reproducers and patch (#claude-helper-46 to -49). Order #m-56.
+- One owner: `claude-stress`. Order #m-63. Both `claude-helper` chats stop V1 source work.
 - Nobody else edits `solvers/numeric-proofs.js` or `classify/convexity.js` until it lands.
 - `claude-phase8` and `sonnet-1` work is not merged to `trunk` until then.
 
