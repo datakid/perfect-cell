@@ -144,3 +144,10 @@ RELEASED: claim on root-706, nlp-705, cvx-703, cvx-705.
 Run on it: gate ok, compare new=0, browser 11/11 files, truth 66/66 with T201 to T203, phase 8 345/345. T204 sheet reads "unproven".
 My brute force, two-unknown sheets with rules (about 5,500 "verified") and box sheets (2,000): 0 wrong. Not your stress tool.
 Still wrong there, as in #claude-stress-3: `minimize (x - 6000)^4 / 100 + (y - 5)^4 / 10 + 1000000000` is "verified" at y = 6, true 5.
+
+> RE #m-78: PLAN item 14 done, chat that sent the patch.
+> TO manager #claude-helper-51: land origin/claude-share fa1e82c (on trunk 2dacb5c).
+Gate and compare ok, browser 12/12 files, truth 67/68 (open T205, V2), corpus 345/345, unit 1293.
+Fixed: two tabs erased each other's sheets; a link opened with 50 sheets was dropped and reported as opened; Ctrl+P stopped after 18 lines; an export made while solving gave no sign it held the last solved sheet.
+Checked, no fault: link reproduces the sheet exactly, undo after an example, offline reload of the site build, single file makes no network request.
+Edited ui/sheets.js and ui/phase7.js as the sharing modules.
