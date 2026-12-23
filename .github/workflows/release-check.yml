@@ -8,6 +8,10 @@ jobs:
   compare:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        pause: [150, 100]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -15,6 +19,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: |
+          sed -i 's/Math.max(0, [0-9]* - (performance.now() - at))/Math.max(0, ${{ matrix.pause }} - (performance.now() - at))/' src/main.js
+          grep -c 'Math.max(0, ${{ matrix.pause }} - ' src/main.js
+          node tools/build.mjs
       - run: npm i --no-save playwright@1.63.0
       - run: npx playwright install --with-deps chromium
       - run: git worktree add ../pcm origin/manager
