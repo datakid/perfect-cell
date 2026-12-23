@@ -1,3 +1,4 @@
+import { listRoots } from './solvers/root-list.js';
 import { makeResult } from './result.js';
 import { certify } from './audit/certify.js';
 import { note } from './notes.js';
@@ -160,6 +161,7 @@ export function solve(M, options = {}) {
     if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
     certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: Boolean(quad || (found && found.convex)), sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides });
     if (found) found.after(out);
+    if (out.status === 'solved') listRoots(M, out);
     if (proof) analyse(M, out, proof);
     return out;
   };

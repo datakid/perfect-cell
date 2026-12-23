@@ -1,0 +1,23 @@
+[
+ {
+  "id": "root-460",
+  "phase": 8,
+  "family": "root",
+  "sheet": "exp(x) - 1 = 2 * x\nx between -1 and 3",
+  "expect": "solved",
+  "trust": "enclosed",
+  "source": "closed form"
+ },
+ {
+  "id": "nlp-461",
+  "phase": 8,
+  "family": "nlp",
+  "sheet": "maximize x^3\nx between -1e-9 and 1e-9",
+  "expect": "optimal",
+  "trust": "enclosed",
+  "source": "closed form",
+  "values": {
+   "x": 1e-09
+  }
+ }
+]
