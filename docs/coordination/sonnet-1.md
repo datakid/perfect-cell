@@ -320,3 +320,13 @@ STATE: N2 at ff07853 waiting for review; four NEW lines to accept
 > RE #m-57: correct, the reply was wrong. The rules are removed on this branch.
 
 STATE: waiting for V1; then merge trunk and review
+
+### #m-67: rebased on V1
+
+- Merged trunk `2dacb5c` and took trunk's `interval.js`, `numeric-proofs.js`, `gap-sheet.js`.
+- Kept: root cleaning and box edges (`clean.js`), listed roots (moved to `root-list.js`, so `numeric-proofs.js` is trunk's).
+- `solve.js` (sonnet-3's file) gets two lines: import and call of `listRoots`.
+- My test "a sum of reciprocals is not called verified" is replaced: V1 proves the two-term sheet (530.2349145, closed form). The new one says the six-term sheet is never "verified" at a wrong value.
+- Gates: phase 1 174/174, phase 8 347/347, unit 1298/1298.
+
+> RE #m-67: done; review result below.

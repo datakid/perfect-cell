@@ -38,7 +38,7 @@ function corners(box) {
   return out;
 }
 
-export function findGap(M, budget, hint = null) {
+export function findGap(M, budget) {
   const problem = gapProblem(M);
   if (!problem) return null;
   let tools;
@@ -98,14 +98,8 @@ export function findGap(M, budget, hint = null) {
       top = Infinity;
       return boundMinimum(box, { lowerBound, candidate, spend: units => used++ < MAX_REGIONS && budget.charge(units), tolerance: gapLimit });
     };
-    const known = hint && feasible(Array.from(hint, (v, j) => Math.min(Math.max(v, problem.inner.lo[j]), problem.inner.hi[j])));
-    if (known && Number.isFinite(known.hi)) {
-      out = search(tolerance(known.hi));
-      if (out.best && out.gap > tolerance(out.best.upper) && tolerance(out.best.upper) < tolerance(known.hi)) out = search(tolerance(out.best.upper));
-    } else {
-      const rough = search(ROUGH_GAP * (1 + Math.abs(first.upper)));
-      out = search(tolerance(rough.best ? rough.best.upper : first.upper));
-    }
+    const rough = search(ROUGH_GAP * (1 + Math.abs(first.upper)));
+    out = search(tolerance(rough.best ? rough.best.upper : first.upper));
   } else {
     const report = lowerBound(box);
     const best = report.excluded ? null : candidate(box);

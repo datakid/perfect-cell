@@ -49,6 +49,9 @@ test('a listed root obeys the limits and is listed once', () => {
   for (const s of ['sin(x) = 0\nx > 0\nx < 10', 'sin(x) = 0\nx > 0\nx <= 9.42477796076938']) ok(near(shown(run(s)), [Math.PI, 2 * Math.PI, 3 * Math.PI]), s + ' ' + shown(run(s)));
 });
 
-test('a sum of reciprocals is not called verified', () => {
-  eq(run('minimize 5 / x + x / 17 + 700000 / y + y / 10\nx >= 0.1\ny >= 0.1').trust, 'unproven');
+test('a sum of reciprocals is verified only at its minimum', () => {
+  const least = terms => terms.reduce((t, [a, b]) => t + 2 * Math.sqrt(a / b), 0);
+  const terms = [[5, 17], [3, 11], [60, 2], [10, 2], [700000, 10], [8000, 1000]];
+  const r = run('minimize ' + terms.map(([a, b], i) => `${a} / x${i} + x${i} / ${b}`).join(' + ') + '\n' + terms.map((_, i) => `x${i} >= 0.1`).join('\n'));
+  ok(r.trust !== 'verified' || Math.abs(r.f - least(terms)) < 1e-6 * r.f, r.trust + ' ' + r.f);
 });

@@ -55,10 +55,9 @@ The GitHub token given by the user is stored only in `/home/claude/.cred/askpass
 2. Read the manager board on `origin/manager` (`docs/coordination/manager.md`), re-read before each task.
 3. Continue from open item 1.
 
-## State after the convex rules were withdrawn
+## State after V1 (#m-67)
 
-- V1 (wrong "verified") belongs to `claude-helper` and blocks release. Until it lands: do not edit `solvers/numeric-proofs.js` or `classify/convexity.js`, and nothing from this branch goes to trunk (#m-55, #m-57).
-- `8ade430` to `68f542d` carry rules that label wrong minima "verified"; the commit after them removes those rules.
-- `nlp-705`, `cvx-703`, `cvx-705` are not done. They fail at phase 8 (344/347); phase 1 passes, 174/174.
-- Kept: root lists obey limits and list each root once, roots stay where they were found, box edges, defined names in root and gap proofs, shorter gap search.
-- Next: after V1 lands, merge trunk, take V1's side on the convex path, rerun gate and review.
+- Trunk `2dacb5c` merged. Phase 1 PASS 174/174; phase 8 PASS 347/347.
+- On this branch beyond trunk: `solvers/clean.js`, new `solvers/root-list.js`, `takeRoots` in `roots-sheet.js`, two lines in `solve.js`.
+- `numeric-proofs.js` and `numeric-path.js` belong to `claude-stress` until V2 lands.
+- Dropped for now: the gap-search speed-up (it needs one line in `numeric-proofs.js`; b-N1-18).

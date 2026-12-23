@@ -1,4 +1,4 @@
-import { listRoots } from './solvers/numeric-proofs.js';
+import { listRoots } from './solvers/root-list.js';
 import { makeResult } from './result.js';
 import { certify } from './audit/certify.js';
 import { note } from './notes.js';
@@ -159,9 +159,9 @@ export function solve(M, options = {}) {
       out.notes.push(note('N_STRICT_APPROACHED', 'A strict rule is tight at this answer: approached, not reached.'));
     }
     if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
-    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: Boolean(found && found.convex), sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides });
+    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: Boolean(quad || (found && found.convex)), sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides });
     if (found) found.after(out);
-    if (out.status === 'solved') listRoots(M, out, found && found.proof);
+    if (out.status === 'solved') listRoots(M, out);
     if (proof) analyse(M, out, proof);
     return out;
   };
