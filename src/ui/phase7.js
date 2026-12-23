@@ -1,7 +1,9 @@
 import { createSheets } from './sheets.js';
 import { sheetLink, readSheetLink } from './share.js';
 import { exportCSV, resultRows, printDocument, downloadFile } from './export.js';
-import { attachLineAnnouncements, createVerdictAnnouncer, verdictSummary } from './a11y.js';
+import { attachLineAnnouncements, attachResultKeys, createVerdictAnnouncer, plotDescription, verdictSummary } from './a11y.js';
+import { lastPlot } from './plot.js';
+import { fmt as shortly } from './format.js';
 import { lineViews } from '../engine/view.js';
 import { toJSON } from '../engine/result.js';
 import { esc } from './dom.js';
@@ -122,11 +124,13 @@ export function initPhase7({ ed, seed, get, setText, toast, copy }) {
     resultForLine: i => {
       const el = $('res').children[i];
       if ($('res').classList.contains('stale') && !(el && el.querySelector('.e'))) return null;
-      const t = el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
+      const tags = el ? [...el.querySelectorAll('[data-tag]')].map(n => n.dataset.tag) : [];
+      const t = el ? [el.textContent.replace(/\s+/g, ' ').trim(), ...tags].filter(Boolean).join(', ') : '';
       return t || null;
     }
   });
   const verdictAnnouncer = createVerdictAnnouncer({ region: vlive });
+  attachResultKeys($('res'));
   $('verdict').setAttribute('aria-live', 'off');
 
   const mark = () => {
@@ -146,7 +150,14 @@ export function initPhase7({ ed, seed, get, setText, toast, copy }) {
     if (next && document.activeElement !== next) next.focus();
   };
 
+  const describe = () => {
+    const svg = $('vbody').querySelector('.plot svg');
+    const plot = lastPlot();
+    if (svg && plot) svg.setAttribute('aria-label', plotDescription(plot, { format: shortly }));
+  };
+
   new MutationObserver(() => {
+    describe();
     mark();
     refocus();
   }).observe($('vbody'), { childList: true, subtree: true });

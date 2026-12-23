@@ -37,6 +37,46 @@ export function attachLineAnnouncements({ editor, region, resultForLine, delay =
   };
 }
 
+export function attachResultKeys(res) {
+  const list = () => [...res.querySelectorAll('[data-c]')];
+  let current = 0;
+  let held = false;
+  const mark = () => {
+    const targets = list();
+    if (!targets.length) return;
+    current = Math.min(current, targets.length - 1);
+    targets.forEach((el, i) => {
+      const line = [...res.children].indexOf(el.closest('#' + res.id + ' > *')) + 1;
+      el.tabIndex = i === current ? 0 : -1;
+      el.setAttribute('role', 'button');
+      el.setAttribute('aria-label', 'Copy ' + el.textContent.replace(/^[→≈▲▼]\s*/, '') + ', line ' + line);
+    });
+    if (held && res.ownerDocument.activeElement === res.ownerDocument.body) targets[current].focus();
+  };
+  res.addEventListener('keydown', e => {
+    const targets = list();
+    const at = targets.indexOf(e.target);
+    if (at < 0) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      e.target.click();
+      return;
+    }
+    const to = { ArrowUp: at - 1, ArrowDown: at + 1, Home: 0, End: targets.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    current = Math.max(0, Math.min(to, targets.length - 1));
+    mark();
+    targets[current].focus();
+  });
+  res.ownerDocument.addEventListener('focusin', e => {
+    held = res.contains(e.target);
+    if (held) current = Math.max(0, list().indexOf(e.target));
+  });
+  new (res.ownerDocument.defaultView.MutationObserver)(mark).observe(res, { childList: true, subtree: true });
+  mark();
+}
+
 export function copyValueButton(document, { label, value, onCopy }) {
   const button = document.createElement('button');
   button.type = 'button';
