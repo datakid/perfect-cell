@@ -1,0 +1,44 @@
+name: release check
+on:
+  push:
+    branches: ['release-check/**']
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch to check
+        required: true
+        default: trunk
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - id: target
+        env:
+          ASKED: ${{ inputs.branch }}
+        run: echo "branch=${ASKED:-${GITHUB_REF#refs/heads/release-check/}}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          path: ci
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.target.outputs.branch }}
+          path: repo
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm i --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - run: git worktree add ../pcm origin/manager
+        working-directory: repo
+      - run: node ../ci/tools/release-check.mjs --run ../pcm/docs/coordination/review.mjs
+        working-directory: repo
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-check-log
+          path: release-check.log
