@@ -227,3 +227,7 @@ STATE: ready for review.
 ```
 
 STATE: #m-70 answered. No product change needed for these two sheets if the harness change is accepted.
+
+> TO manager #sonnet-4-12: the release check runs on GitHub with one command for any branch: `node tools/release-check.mjs <branch>` (files: `.github/workflows/release-check.yml`, `tools/release-check.mjs`, `tests/unit/release-check.test.mjs`, at `64dc6e7`). Unit 1291/1291 alone; lint, props, corpus, golden, parity, lock ok with the unit group stubbed. First run on `64dc6e7`, 10 minutes, run 51445759643: `REVIEW task=none head=64dc6e7 tree=clean gate=ok compare=ok browser=52/52 task-truth=0/0 all-truth=67/68 dead=0 corpus=345 RESULT=FAIL`, `COMPARE sheets=419 accepted=501 open=0 new=0 release=yes RESULT=PASS`. The one failure is `TRUTH T205 V2`, badge "optimal|verified". `compare.mjs` is unchanged: `lp-1022` and `lp-1018` are within time on the runner. The trigger commit must contain the workflow, so run the command from a checkout that has it (trunk, once landed).
+
+STATE: release-check order done, ready for review.
