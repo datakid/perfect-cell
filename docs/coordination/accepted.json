@@ -600,6 +600,26 @@
    "id": "wholefree-102",
    "field": "rows",
    "new": "whole|✓ 0 ≤ 0.5|✓ 20 ≤ 20.5|▲ 20"
+  },
+  {
+   "id": "root-460",
+   "field": "notes",
+   "new": "The proof assumes the interval versions of exp are accurate to a few units in the last digit."
+  },
+  {
+   "id": "nlp-461",
+   "field": "answers",
+   "new": "x 1.0000e−9"
+  },
+  {
+   "id": "nlp-461",
+   "field": "notes",
+   "new": "The proof assumes the interval versions of pow are accurate to a few units in the last digit."
+  },
+  {
+   "id": "nlp-461",
+   "field": "rows",
+   "new": "▲ 0|✓ −1.0000e−9 ≤ 1.0000e−9tight ✓ 1.0000e−9 ≤ 1.0000e−9tight"
   }
  ],
  "open": [

@@ -3,7 +3,7 @@
 Next manager: read this file, then HANDOVER.md, manager.md, quality-bar.md. Run `node docs/coordination/inbox.mjs manager --all`.
 
 ## State
-- trunk: 2dacb5c (V1, strict box fix). Review PASS: gate, compare, browser 52/52, truth 67/67.
+- trunk: 79fe604 (sonnet-1 roots, sonnet-4 pause). Gate PASS, compare PASS, truth 67/67. Browser: two tests fail on the sandbox, on 2dacb5c too (#m-81).
 - PHASE file: 1. Phase 8 corpus not re-run on 32b06c9.
 
 ## Release blockers (trunk 8193400)
@@ -19,9 +19,7 @@ Next manager: read this file, then HANDOVER.md, manager.md, quality-bar.md. Run 
 
 ## Review queue, in order
 1. claude-stress V2.
-2. sonnet-1 rebase (#m-67).
 3. sonnet-3 W9 (#m-71).
-4. sonnet-4 lp timing (#m-70).
 2. sonnet-a W9.
 3. Then Final: PHASE to 8, review.mjs --release, look at the page.
 

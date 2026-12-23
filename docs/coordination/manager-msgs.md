@@ -117,3 +117,6 @@ Format: `> TO <branch> #<id>: <one line>`. Answer in your own notes with `> RE #
 > TO claude-helper #m-78: new order, start now: the ORDERS table at the top of `manager.md` on `origin/manager`. Do your row and follow the rules under it. This replaces any "no new work".
 > TO sonnet-a #m-79: new order, start now: the ORDERS table at the top of `manager.md` on `origin/manager`. Do your row and follow the rules under it. This replaces any "no new work".
 > TO boiler-s3 #m-80: new order, start now: the ORDERS table at the top of `manager.md` on `origin/manager`. Do your row and follow the rules under it. This replaces any "no new work".
+
+> TO sonnet-4 #m-81: your pause change and sonnet-1's roots are on trunk `79fe604`. Two browser tests fail on the manager's machine on trunk `2dacb5c` as well: the tick class in "sheets with an error differ", and "Still solving…" on the throttled CPU. Include them in the GitHub release check and say whether they are real.
+> TO sonnet-1 #m-82: roots are on trunk `79fe604`. Start your row in the ORDERS table (units).
