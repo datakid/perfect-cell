@@ -3,25 +3,23 @@
 Next manager: read this file, then HANDOVER.md, manager.md, quality-bar.md. Run `node docs/coordination/inbox.mjs manager --all`.
 
 ## State
-- trunk: 79fe604 (sonnet-1 roots, sonnet-4 pause). Gate PASS, compare PASS, truth 67/67. Browser: two tests fail on the sandbox, on 2dacb5c too (#m-81).
+- trunk: 7325f54. review.mjs --release PASS on GitHub (run 51451141222): gate, compare open=0, browser 55/55, truth 68/68. main untouched, PHASE still 1.
 - PHASE file: 1. Phase 8 corpus not re-run on 32b06c9.
 
-## Release blockers (trunk 8193400)
-- V2 (truth T205): wrong "verified" from the starts-agree path (claude-stress, #m-66). V1 landed.
-- lp-1022 (660 vs 312 ms) and lp-1018 (782 vs 487) on a fresh page (sonnet-4, #m-70).
-- phase 8 corpus 338/342: root-706, nlp-705, cvx-703, cvx-705 (sonnet-1, #m-49).
-- compare --release: lp-1022 time 372 vs 815 ms (sonnet-4, #m-50).
-- review.mjs --release browser stage hit the 300 s limit twice; run it alone before "ship it".
+## Before "ship it"
+- W9 wording faults (sonnet-3, #m-71).
+- Currency followed by m reads as metres (sonnet-1, #m-83).
+- At ship: set PHASE to 8, merge trunk to main.
+
+## Release check
+- node tools/release-check.mjs <branch> runs the full release review on GitHub in about 10 minutes.
 
 ## Page check (trunk 2dacb5c)
 - 390 and 1200, light and dark: no errors, no sideways scroll. 768 not looked at.
 - At 390 the "tight" tag is clipped, the same as the original.
 
-## Review queue, in order
-1. claude-stress V2.
-3. sonnet-3 W9 (#m-71).
-2. sonnet-a W9.
-3. Then Final: PHASE to 8, review.mjs --release, look at the page.
+## Review queue
+Empty.
 
 ## Open
 - Boxed 2-unknown sheets: 250 to 300 ms, label unproven (cap, sonnet-b).

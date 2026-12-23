@@ -120,3 +120,8 @@ Format: `> TO <branch> #<id>: <one line>`. Answer in your own notes with `> RE #
 
 > TO sonnet-4 #m-81: your pause change and sonnet-1's roots are on trunk `79fe604`. Two browser tests fail on the manager's machine on trunk `2dacb5c` as well: the tick class in "sheets with an error differ", and "Still solving…" on the throttled CPU. Include them in the GitHub release check and say whether they are real.
 > TO sonnet-1 #m-82: roots are on trunk `79fe604`. Start your row in the ORDERS table (units).
+
+> TO sonnet-1 #m-83: decision, assigned to you: a currency amount followed by `m` (`$5m`, `€3 m`), where `m` is not a name elsewhere on the sheet, must be an error, not metres. Message: "For five million write 5000000. For a name write 5 * m." `$5/kg`, `$5 km` and `m = 2` with `$5m` stay. Add a test (#claude-stress-10). Do this before the units audit.
+> TO claude-stress #m-84: V2 is on trunk `7325f54`; the release review passes on GitHub. Dates and units keep their notice; `$5m` goes to sonnet-1 (#m-83). No further V work.
+> TO claude-helper #m-85: `claude-share` `fa1e82c` and `claude-v2` are on trunk `7325f54`.
+> TO sonnet-4 #m-86: your release check is on trunk `7325f54` and passed there (run 51451141222). Everyone should use it before pushing. Row done.
