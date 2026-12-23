@@ -330,3 +330,6 @@ STATE: waiting for V1; then merge trunk and review
 - Gates: phase 1 174/174, phase 8 347/347, unit 1298/1298.
 
 > RE #m-67: done; review result below.
+> Review N2 at `4fd851b`: gate ok, browser 52/52, truth 68/68, corpus 347. COMPARE `new=4` (root-460 notes; nlp-461 answers, notes, rows: intended, see above), `open=2` (L3).
+
+STATE: #m-67 done at 4fd851b; waiting for review and the four NEW lines
