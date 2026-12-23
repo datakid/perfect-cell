@@ -7900,7 +7900,8 @@ function leastSquares(A, b) {
 
 const middleOf = a => a.lo + (a.hi - a.lo) / 2;
 
-function within(M, x, bounds) {
+function within(M, raw, bounds) {
+  const x = raw.map((v, j) => Math.min(Math.max(v, bounds.lo[j]), bounds.hi[j]));
   const system = compileIntervalSystem([M.obj.ast, ...bounds.rest.flatMap(k => [k.la, k.ra])], M);
   const read = box => {
     const got = system.evaluate(box);
@@ -7915,7 +7916,9 @@ function within(M, x, bounds) {
   };
   const point = v => v.map(c => iv(c, c));
   const at = read(point(x));
-  if (!at) return false;
+  const reported = read(point(raw));
+  if (!at || !reported) return false;
+  const overshoot = x.every((v, j) => v === raw[j]) ? 0 : Math.max(0, at.goal.value.hi - reported.goal.value.lo);
   const free = x.map((v, j) => j).filter(j => x[j] - bounds.lo[j] > EDGE * (1 + Math.abs(x[j])) && bounds.hi[j] - x[j] > EDGE * (1 + Math.abs(x[j])));
   const lambda = weights(
     at.rules.map((r, i) => ({ equal: bounds.rest[i].op === '=', active: bounds.rest[i].op === '=' || middleOf(r.value) >= -ACTIVE * r.scale, slope: r.slope.map(middleOf) })),
@@ -7927,7 +7930,7 @@ function within(M, x, bounds) {
     slope: sum.slope.map((g, j) => ivAdd(g, ivMul(iv(lambda[i], lambda[i]), r.slope[j])))
   }), got.goal);
   const here = combined(at);
-  const loose = at.rules.reduce((sum, r, i) => sum + Math.abs(lambda[i]) * Math.max(Math.abs(r.value.lo), Math.abs(r.value.hi)), 0);
+  const loose = at.rules.reduce((sum, r, i) => sum + Math.abs(lambda[i]) * Math.max(Math.abs(r.value.lo), Math.abs(r.value.hi)), overshoot);
   const allowed = Math.min(CEILING, SLACK * (1 + Math.abs(at.goal.value.hi)));
   const short = (lo, hi) => loose + x.reduce((sum, v, j) => {
     const g = here.slope[j];
