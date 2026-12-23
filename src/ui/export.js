@@ -41,6 +41,24 @@ export function printDocument({ title = 'Perfect Cell', sheet, lines, summary, f
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>' + escapeHtml(title) + '</title><style>body{font:14px/1.45 system-ui,sans-serif;margin:24px;color:#000;background:#fff}h1{font-size:20px}h2{font-size:16px;margin-top:24px}table{border-collapse:collapse;width:100%;font-family:ui-monospace,Consolas,monospace}td{border-bottom:1px solid #bbb;padding:2px 8px;vertical-align:top;white-space:pre-wrap}td.n{color:#555;width:2.5em;text-align:right}td.r{text-align:right;white-space:nowrap}.head{font-weight:700}@media print{body{margin:0}}</style></head><body><h1>' + escapeHtml(title) + '</h1><table>' + rows + '</table>' + verdict + '</body></html>';
 }
 
+const PAGE_PRINT = '#pcPrint{display:none}@media print{html,body{height:auto!important;overflow:visible!important;margin:0!important;padding:0!important;background:#fff!important}body::before,body::after{display:none!important}body>*:not(#pcPrint){display:none!important}#pcPrint{display:block!important}}';
+
+export function printView(document, html) {
+  const Parser = document.defaultView.DOMParser;
+  const page = new Parser().parseFromString(html, 'text/html');
+  const host = document.createElement('div');
+  host.id = 'pcPrint';
+  const style = document.createElement('style');
+  style.textContent = PAGE_PRINT;
+  const shadow = host.attachShadow({ mode: 'open' });
+  const inner = document.createElement('style');
+  inner.textContent = page.querySelector('style').textContent.replace(/\bbody\{/g, ':host{');
+  shadow.append(inner, ...page.body.childNodes);
+  host.append(style);
+  document.body.append(host);
+  return host;
+}
+
 export function downloadFile(document, { name, type, text }, urlApi = URL) {
   const url = urlApi.createObjectURL(new Blob([text], { type }));
   const a = document.createElement('a');
