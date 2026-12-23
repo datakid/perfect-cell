@@ -3,20 +3,19 @@
 Next manager: read this file, then HANDOVER.md, manager.md, quality-bar.md. Run `node docs/coordination/inbox.mjs manager --all`.
 
 ## State
-- trunk: 8193400 (adds sonnet-3 L2b). Gate ok, browser 52/52, truth 63/63, compare ok.
+- trunk: 2dacb5c (V1, strict box fix). Review PASS: gate, compare, browser 52/52, truth 67/67.
 - PHASE file: 1. Phase 8 corpus not re-run on 32b06c9.
 
 ## Release blockers (trunk 8193400)
-- V1, first: trunk says "verified" on wrong minima (truth T201 to T204, claude-stress, #m-63). claude-attain rejected (new wrong "verified"). claude-phase8 not merged.
+- V2 (truth T205): wrong "verified" from the starts-agree path (claude-stress, #m-66). V1 landed.
 - lp-1022 and lp-1018 time in compare --release (sonnet-4; its f1b517c pause change not reviewed).
 - phase 8 corpus 338/342: root-706, nlp-705, cvx-703, cvx-705 (sonnet-1, #m-49).
 - compare --release: lp-1022 time 372 vs 815 ms (sonnet-4, #m-50).
 - review.mjs --release browser stage hit the 300 s limit twice; run it alone before "ship it".
 
 ## Review queue, in order
-1. sonnet-b 53e4dcc (#sonnet-b-24), alone.
-2. claude-stress V1.
-3. sonnet-1 after V1 (#m-55).
+1. claude-stress V2.
+2. sonnet-1 rebase (#m-67).
 2. sonnet-a W9.
 3. Then Final: PHASE to 8, review.mjs --release, look at the page.
 

@@ -2,11 +2,11 @@
 
 ## URGENT (2026-12-23): read before any other work
 
-`trunk` `8193400` labels wrong minima "verified". Example: `minimize (x - 6000)^4 / 100 + (y - 5)^4 / 10` says "verified" 0.1; the minimum is 0 at (6000, 5). This comes before every other task and blocks the release.
+V1 is on trunk `2dacb5c`. One wrong "verified" is left (V2, truth T205): it comes from the "several starting points agree" path, not from the convex check. It blocks the release.
 
-- One owner: `claude-stress`. Order #m-63. Both `claude-helper` chats stop V1 source work.
-- Nobody else edits `solvers/numeric-proofs.js` or `classify/convexity.js` until it lands.
-- `claude-phase8` and `sonnet-1` work is not merged to `trunk` until then.
+- Owner: `claude-stress`, order #m-66.
+- Nobody else edits `solvers/numeric-proofs.js` or `solvers/numeric-path.js` until it lands.
+- `claude-phase8` is dropped. `sonnet-1` rebases on `2dacb5c`.
 
 Your name is the branch you push to: `sonnet-1`, `sonnet-3`, `sonnet-4` or `sonnet-a`. Every task start: read `quality-bar.md`, run the inbox command in it, then do your tasks in order. This board replaces every earlier one; the manager changes it by commit on `manager`, so re-read it before each task and before reporting.
 

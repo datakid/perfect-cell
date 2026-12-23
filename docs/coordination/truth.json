@@ -1,5 +1,6 @@
 {
  "cases": [
+  {"id": "T205", "task": "V2", "sheet": "minimize 10000 * (exp((x0 - 40)) - (x0 - 40)) + 10000 * (x1 - 10000000)^4 + 100 * (exp((x2 - 0)) - (x2 - 0)) + 0.01 * (x3 + 3)^4 + 0.0001 * (x4 + 3)^4\nx1 >= 10000020\nx4 <= 97\nx4 >= -103", "badge": "^(?!.*verified)"},
   {"id": "T204", "task": "V1", "sheet": "minimize 1 / x0 + x0 / 1 + 5 / x1 + x1 / 10 + 0.0001 * (x2 - 6000) ^ 4\nx0 >= 0.1\nx1 >= 0.1", "badge": "^(?!.*verified)"},
   {"id":"T201","task":"V1","sheet":"minimize 5 / x0 + x0 / 17 + 3 / x1 + x1 / 11 + 60 / x2 + x2 / 2 + 10 / x3 + x3 / 2 + 700000 / x4 + x4 / 10 + 8000 / x5 + x5 / 1000\nx0 >= 0.1\nx1 >= 0.1\nx2 >= 0.1\nx3 >= 0.1\nx4 >= 0.1\nx5 >= 0.1","badge":"^(?!.*verified)"},
   {"id":"T202","task":"V1","sheet":"minimize (x - 6000)^4 / 100 + (y - 5)^4 / 10","badge":"^(?!.*verified)"},
@@ -80,5 +81,5 @@
   "src/engine/classify/convexity.js": "N3",
   "src/engine/model/units.js": "W4"
 },
- "closed": ["L6", "L1", "L1b", "L2", "W1", "W1b", "W2", "W3", "W4", "W5", "L5", "L4", "W7", "N2", "N3", "N1", "L3"]
+ "closed": ["L6", "L1", "L1b", "L2", "W1", "W1b", "W2", "W3", "W4", "W5", "L5", "L4", "W7", "N2", "N3", "N1", "L3", "V1"]
 }
