@@ -10516,21 +10516,44 @@ function attachLineAnnouncements({ editor, region, resultForLine, delay = 180 })
 }
 
 function attachResultKeys(res) {
+  const doc = res.ownerDocument;
   const list = () => [...res.querySelectorAll('[data-c]')];
   let current = 0;
-  let held = false;
-  const mark = () => {
+  let inside = false;
+  const rest = () => {
+    if (inside) res.tabIndex = -1;
+    else if (list().length) res.tabIndex = 0;
+    else res.removeAttribute('tabindex');
+  };
+  const dress = () => {
     const targets = list();
-    if (!targets.length) return;
-    current = Math.min(current, targets.length - 1);
+    current = Math.max(0, Math.min(current, targets.length - 1));
     targets.forEach((el, i) => {
-      const line = [...res.children].indexOf(el.closest('#' + res.id + ' > *')) + 1;
+      const line = [...res.children].indexOf(el.closest('div')) + 1;
       el.tabIndex = i === current ? 0 : -1;
       el.setAttribute('role', 'button');
       el.setAttribute('aria-label', 'Copy ' + el.textContent.replace(/^[→≈▲▼]\s*/, '') + ', line ' + line);
     });
-    if (held && res.ownerDocument.activeElement === res.ownerDocument.body) targets[current].focus();
+    return targets[current];
   };
+  const leave = () => {
+    inside = false;
+    for (const el of list()) for (const name of ['tabindex', 'role', 'aria-label']) el.removeAttribute(name);
+    rest();
+  };
+  res.setAttribute('role', 'group');
+  res.setAttribute('aria-label', 'Results. Arrow keys move, Enter copies.');
+  res.addEventListener('focus', () => {
+    if (!res.matches(':focus-visible') || !list().length) return;
+    inside = true;
+    rest();
+    dress().focus();
+  });
+  res.addEventListener('focusout', () => {
+    doc.defaultView.setTimeout(() => {
+      if (inside && !res.contains(doc.activeElement)) leave();
+    });
+  });
   res.addEventListener('keydown', e => {
     const targets = list();
     const at = targets.indexOf(e.target);
@@ -10544,15 +10567,16 @@ function attachResultKeys(res) {
     if (to === undefined) return;
     e.preventDefault();
     current = Math.max(0, Math.min(to, targets.length - 1));
-    mark();
-    targets[current].focus();
+    dress().focus();
   });
-  res.ownerDocument.addEventListener('focusin', e => {
-    held = res.contains(e.target);
-    if (held) current = Math.max(0, list().indexOf(e.target));
-  });
-  new (res.ownerDocument.defaultView.MutationObserver)(mark).observe(res, { childList: true, subtree: true });
-  mark();
+  new (doc.defaultView.MutationObserver)(() => {
+    rest();
+    if (inside && list().length) {
+      const next = dress();
+      if (doc.activeElement === doc.body) next.focus();
+    }
+  }).observe(res, { childList: true, subtree: true });
+  rest();
 }
 
 function copyValueButton(document, { label, value, onCopy }) {
@@ -10814,10 +10838,14 @@ function initPhase7({ ed, seed, get, setText, toast, copy }) {
     if (next && document.activeElement !== next) next.focus();
   };
 
+  const told = document.createElement('p');
+  told.className = 'sr';
+  told.id = 'plottext';
+  $('verdict').append(told);
   const describe = () => {
-    const svg = $('vbody').querySelector('.plot svg');
-    const plot = lastPlot();
-    if (svg && plot) svg.setAttribute('aria-label', plotDescription(plot, { format: shortly }));
+    const plot = $('vbody').querySelector('.plot svg') && lastPlot();
+    const text = plot ? plotDescription(plot, { format: shortly }) : '';
+    if (told.textContent !== text) told.textContent = text;
   };
 
   new MutationObserver(() => {

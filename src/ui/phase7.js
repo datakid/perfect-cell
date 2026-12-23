@@ -150,10 +150,14 @@ export function initPhase7({ ed, seed, get, setText, toast, copy }) {
     if (next && document.activeElement !== next) next.focus();
   };
 
+  const told = document.createElement('p');
+  told.className = 'sr';
+  told.id = 'plottext';
+  $('verdict').append(told);
   const describe = () => {
-    const svg = $('vbody').querySelector('.plot svg');
-    const plot = lastPlot();
-    if (svg && plot) svg.setAttribute('aria-label', plotDescription(plot, { format: shortly }));
+    const plot = $('vbody').querySelector('.plot svg') && lastPlot();
+    const text = plot ? plotDescription(plot, { format: shortly }) : '';
+    if (told.textContent !== text) told.textContent = text;
   };
 
   new MutationObserver(() => {

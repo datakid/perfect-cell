@@ -87,10 +87,11 @@ test('text keeps 4.5 to 1 in every theme and style, out-of-date answers included
 
 test('a result is reached, walked and copied from the keyboard', () => withPage(1200, async page => {
   await type(page, RULES);
-  eq(await page.locator('#res [data-c][tabindex="0"]').count(), 1);
+  eq(await page.locator('#res [data-c][tabindex], #res [data-c][role], #res [data-c][aria-label]').count(), 0);
+  eq(await page.getAttribute('#res', 'tabindex'), '0');
   await page.focus('#ed');
   await page.keyboard.press('Tab');
-  let at = () => page.evaluate(() => [...document.querySelectorAll('#res [data-c]')].indexOf(document.activeElement));
+  const at = () => page.evaluate(() => [...document.querySelectorAll('#res [data-c]')].indexOf(document.activeElement));
   for (let i = 0; i < 6 && (await at()) < 0; i++) await page.keyboard.press('Tab');
   eq(await at(), 0);
   eq(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Copy 12, line 1');
@@ -105,6 +106,13 @@ test('a result is reached, walked and copied from the keyboard', () => withPage(
   });
   await page.waitForTimeout(100);
   eq(await at(), 1);
+  await page.keyboard.press('Shift+Tab');
+  await page.waitForTimeout(100);
+  eq(await page.evaluate(() => document.activeElement.id), 'ed');
+  eq(await page.locator('#res [data-c][tabindex]').count(), 0);
+  await page.click('#res [data-c] >> nth=0');
+  await page.waitForTimeout(100);
+  eq(await page.locator('#res [data-c][tabindex]').count(), 0);
 }));
 
 test('moving to a conflicting line says that it conflicts', () => withPage(1200, async page => {
@@ -119,7 +127,7 @@ test('moving to a conflicting line says that it conflicts', () => withPage(1200,
 
 test('the plot has a text alternative with its key values', () => withPage(1200, async page => {
   await type(page, RULES);
-  const label = await page.getAttribute('.plot svg', 'aria-label');
+  const label = await page.textContent('#plottext');
   ok(label.includes('Lowest') && label.includes('highest'), label);
 }));
 
