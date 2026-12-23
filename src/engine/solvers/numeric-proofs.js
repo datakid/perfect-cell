@@ -6,7 +6,6 @@ import { findGap, refine } from './gap-sheet.js';
 import { cleanPoint, limitsHold } from './clean.js';
 import { boundsOf } from './box-sheet.js';
 import { convexSheet } from '../classify/convexity.js';
-import { convexOnEqualities } from '../classify/reduced.js';
 import { iv } from '../num/interval.js';
 import { assumedFunctions } from '../eval/interval.js';
 import { provesEnclosure } from '../audit/enclosure.js';
@@ -99,18 +98,13 @@ function finishRoots(M, proof, out) {
   }
 }
 
-function reducedConvex(M) {
-  const quad = exactQuadratic(M);
-  return Boolean(quad && !quad.inexact && convexOnEqualities(quad));
-}
-
 function isConvex(M) {
   if (M.classes.sheet === 'nonsmooth') return false;
   const bounds = guardedBounds(M);
   const box = M.unk.map((_, j) => (bounds ? iv(bounds.lo[j], bounds.hi[j]) : iv(-Infinity, Infinity)));
   const model = { ints: M.ints, unk: M.unk, defs: M.defs, obj: M.obj && { sign: M.obj.sign, node: M.obj.ast }, cons: M.cons.map(k => ({ op: k.op, l: k.la, r: k.ra })) };
   try {
-    return convexSheet(model, box).convex || reducedConvex(M);
+    return convexSheet(model, box).convex;
   } catch (e) {
     if (e instanceof Error) return false;
     throw e;

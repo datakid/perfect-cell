@@ -3869,8 +3869,7 @@ function compileInterval(node, model) {
     return fn;
   };
 
-  const build = raw => {
-    const n = inlined(raw, index, model);
+  const build = n => {
     switch (n.t) {
       case 'num': {
         const r = literal(n.v);
@@ -4991,18 +4990,15 @@ return { limitsHold, cleanPoint };
 })();
 const __m_engine_classify_convexity = (() => {
 'use strict';
-const { compileInterval, definitionOf } = __m_engine_eval_interval;
+const { compileInterval } = __m_engine_eval_interval;
 const flip = c => (c === 'convex' ? 'concave' : c === 'concave' ? 'convex' : c);
 const signOf = r => (r.d ? 'any' : r.lo >= 0 ? 'pos' : r.hi <= 0 ? 'neg' : 'any');
 
-function analyse(node, model, box, wider = false) {
+function analyse(node, model, box) {
   const memo = new Map();
   const constant = new Map();
 
-  const named = n => (n.t === 'var' && !model.unk.includes(n.slot) && definitionOf(model, n.slot) ? { t: 'ref', slot: n.slot } : n);
-
-  const isConstant = raw => {
-    const n = named(raw);
+  const isConstant = n => {
     switch (n.t) {
       case 'num':
       case 'konst':
@@ -5010,7 +5006,7 @@ function analyse(node, model, box, wider = false) {
       case 'var':
         return false;
       case 'ref': {
-        if (!constant.has(n.slot)) constant.set(n.slot, isConstant(definitionOf(model, n.slot)));
+        if (!constant.has(n.slot)) constant.set(n.slot, isConstant(model.defs.get(n.slot).node));
         return constant.get(n.slot);
       }
       case 'neg':
@@ -5042,10 +5038,9 @@ function analyse(node, model, box, wider = false) {
     return a === b ? a : 'unknown';
   };
 
-  const visit = raw => {
-    const n = named(raw);
+  const visit = n => {
     if (n.t === 'ref') {
-      if (!memo.has(n.slot)) memo.set(n.slot, visit(definitionOf(model, n.slot)));
+      if (!memo.has(n.slot)) memo.set(n.slot, visit(model.defs.get(n.slot).node));
       return memo.get(n.slot);
     }
     if (isConstant(n)) return 'affine';
@@ -5065,7 +5060,7 @@ function analyse(node, model, box, wider = false) {
         if (isConstant(n.b)) return scale(n.b, visit(n.a));
         return 'unknown';
       case 'div': {
-        if (!isConstant(n.b)) return wider ? reciprocal(n) : 'unknown';
+        if (!isConstant(n.b)) return 'unknown';
         const d = range(n.b);
         if (d.lo <= 0 && d.hi >= 0) return 'unknown';
         return scale(n.b, visit(n.a));
@@ -5079,30 +5074,6 @@ function analyse(node, model, box, wider = false) {
     }
   };
 
-  const overAffine = (c, base, curv) => {
-    if (curv !== 'affine' || !isConstant(c)) return 'unknown';
-    const b = range(base);
-    const k = range(c);
-    if (b.d || k.d || !(b.lo > 0)) return 'unknown';
-    return k.lo >= 0 ? 'convex' : k.hi <= 0 ? 'concave' : 'unknown';
-  };
-
-  const reciprocal = n => (isConstant(n.a) ? overAffine(n.a, n.b, visit(n.b)) : 'unknown');
-
-  const squares = raw => {
-    const n = named(raw);
-    if (isConstant(n)) {
-      const r = range(n);
-      return !r.d && r.lo >= 0;
-    }
-    if (n.t === 'ref') return squares(definitionOf(model, n.slot));
-    if (n.t === 'add') return squares(n.a) && squares(n.b);
-    if (n.t === 'mul') return (isConstant(n.a) && squares(n.a) && squares(n.b)) || (isConstant(n.b) && squares(n.b) && squares(n.a));
-    if (n.t !== 'pow' || !isConstant(n.b) || visit(n.a) !== 'affine') return false;
-    const p = range(n.b);
-    return !p.d && p.lo === 2 && p.hi === 2;
-  };
-
   const power = n => {
     if (!isConstant(n.b)) return 'unknown';
     const kind = visit(n.a);
@@ -5114,7 +5085,6 @@ function analyse(node, model, box, wider = false) {
     if (kind !== 'affine') return 'unknown';
     if (whole && p.lo >= 2 && p.lo % 2 === 0) return 'convex';
     const base = range(n.a);
-    if (wider && p.hi < 0) return !base.d && base.lo > 0 ? 'convex' : 'unknown';
     const nonneg = !base.d && base.lo >= 0;
     if (p.lo >= 1 && nonneg) return 'convex';
     if (p.lo > 0 && p.hi < 1 && nonneg) return 'concave';
@@ -5132,7 +5102,6 @@ function analyse(node, model, box, wider = false) {
         return kinds[0] === 'affine' && !r.d && r.lo > 0 ? 'concave' : 'unknown';
       }
       case 'sqrt': {
-        if (wider && kinds[0] !== 'affine' && squares(arg)) return 'convex';
         const r = range(arg);
         return kinds[0] === 'affine' && !r.d && r.lo >= 0 ? 'concave' : 'unknown';
       }
@@ -5156,11 +5125,11 @@ function convexSheet(model, box) {
   if (model.ints.length) reasons.push('whole numbers');
   if (model.obj) {
     const want = model.obj.sign === 1 ? 'convex' : 'concave';
-    const got = analyse(model.obj.node, model, box, true).curv;
+    const got = analyse(model.obj.node, model, box).curv;
     if (got !== want && got !== 'affine') reasons.push('goal is not ' + want);
   }
   model.cons.forEach((con, i) => {
-    const l = analyse(con.l, model, box, true).curv, r = analyse(con.r, model, box, true).curv;
+    const l = analyse(con.l, model, box).curv, r = analyse(con.r, model, box).curv;
     const fine = (a, b) => (a === 'convex' || a === 'affine') && (b === 'concave' || b === 'affine');
     const ok = con.op === '=' ? l === 'affine' && r === 'affine' : con.op === '<' ? fine(l, r) : fine(r, l);
     if (!ok) reasons.push('rule ' + (i + 1) + ' is not convex');
@@ -5168,72 +5137,6 @@ function convexSheet(model, box) {
   return { convex: reasons.length === 0, reasons };
 }
 return { analyse, convexSheet };
-})();
-const __m_engine_classify_reduced = (() => {
-'use strict';
-const { Q } = __m_engine_num_rational;
-const MAX = 40;
-
-function freeDirections(n, rows) {
-  const basis = [];
-  const pivots = [];
-  for (const row of rows) {
-    const a = row.slice();
-    basis.forEach((b, i) => {
-      const f = a[pivots[i]];
-      if (Q.isZero(f)) return;
-      for (let j = 0; j < n; j++) a[j] = Q.sub(a[j], Q.mul(f, b[j]));
-    });
-    const p = a.findIndex(v => !Q.isZero(v));
-    if (p < 0) continue;
-    const unit = a.map(v => Q.div(v, a[p]));
-    basis.forEach((b, i) => {
-      const f = b[p];
-      if (!Q.isZero(f)) basis[i] = b.map((v, j) => Q.sub(v, Q.mul(f, unit[j])));
-    });
-    basis.push(unit);
-    pivots.push(p);
-  }
-  const taken = new Set(pivots);
-  return Array.from({ length: n }, (_, j) => j)
-    .filter(j => !taken.has(j))
-    .map(free => {
-      const z = Array(n).fill(Q.from(0));
-      z[free] = Q.from(1);
-      basis.forEach((b, i) => {
-        z[pivots[i]] = Q.neg(b[free]);
-      });
-      return z;
-    });
-}
-
-const dot = (a, b) => a.reduce((s, v, i) => (Q.isZero(v) || Q.isZero(b[i]) ? s : Q.add(s, Q.mul(v, b[i]))), Q.from(0));
-
-function semidefinite(A) {
-  for (let k = 0; k < A.length; k++) {
-    const d = A[k][k];
-    const sign = Q.sign(d);
-    if (sign < 0) return false;
-    if (!sign) {
-      if (A[k].slice(k).some(v => !Q.isZero(v))) return false;
-      continue;
-    }
-    for (let i = k + 1; i < A.length; i++) {
-      if (Q.isZero(A[i][k])) continue;
-      const f = Q.div(A[i][k], d);
-      for (let j = k + 1; j < A.length; j++) A[i][j] = Q.sub(A[i][j], Q.mul(f, A[k][j]));
-    }
-  }
-  return true;
-}
-
-function convexOnEqualities({ n, rows, H }) {
-  if (n > MAX) return false;
-  const Z = freeDirections(n, rows.filter(r => r.op === '=').map(r => r.a));
-  const HZ = Z.map(z => H.map(row => dot(row, z)));
-  return semidefinite(Z.map(a => HZ.map(b => dot(a, b))));
-}
-return { convexOnEqualities };
 })();
 const __m_engine_audit_rational = (() => {
 'use strict';
@@ -5547,7 +5450,6 @@ const { findGap, refine } = __m_engine_solvers_gap_sheet;
 const { cleanPoint, limitsHold } = __m_engine_solvers_clean;
 const { boundsOf } = __m_engine_solvers_box_sheet;
 const { convexSheet } = __m_engine_classify_convexity;
-const { convexOnEqualities } = __m_engine_classify_reduced;
 const { iv } = __m_engine_num_interval;
 const { assumedFunctions } = __m_engine_eval_interval;
 const { provesEnclosure } = __m_engine_audit_enclosure;
@@ -5639,18 +5541,13 @@ function finishRoots(M, proof, out) {
   }
 }
 
-function reducedConvex(M) {
-  const quad = exactQuadratic(M);
-  return Boolean(quad && !quad.inexact && convexOnEqualities(quad));
-}
-
 function isConvex(M) {
   if (M.classes.sheet === 'nonsmooth') return false;
   const bounds = guardedBounds(M);
   const box = M.unk.map((_, j) => (bounds ? iv(bounds.lo[j], bounds.hi[j]) : iv(-Infinity, Infinity)));
   const model = { ints: M.ints, unk: M.unk, defs: M.defs, obj: M.obj && { sign: M.obj.sign, node: M.obj.ast }, cons: M.cons.map(k => ({ op: k.op, l: k.la, r: k.ra })) };
   try {
-    return convexSheet(model, box).convex || reducedConvex(M);
+    return convexSheet(model, box).convex;
   } catch (e) {
     if (e instanceof Error) return false;
     throw e;
@@ -9186,7 +9083,6 @@ return { analyse };
 const __m_engine_solve = (() => {
 'use strict';
 const { listRoots } = __m_engine_solvers_numeric_proofs;
-const { convexOnEqualities } = __m_engine_classify_reduced;
 const { makeResult } = __m_engine_result;
 const { certify } = __m_engine_audit_certify;
 const { note } = __m_engine_notes;
@@ -9217,7 +9113,6 @@ function quadraticProof(M, x) {
     const text = v => Q.toString(v);
     return {
       problem,
-      convex: convexOnEqualities(problem),
       x: found.x.map(v => Q.toNumber(v)),
       certificate: { kind: 'qp-kkt', x: found.x.map(text), lam: found.y.map(text), active: found.active, H: problem.H.map(r => r.map(text)), psd: 'exact' }
     };
@@ -9347,7 +9242,7 @@ function solve(M, options = {}) {
       out.notes.push(note('N_STRICT_APPROACHED', 'A strict rule is tight at this answer: approached, not reached.'));
     }
     if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
-    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: Boolean((found && found.convex) || (quad && quad.convex)), sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides });
+    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: Boolean(found && found.convex), sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides });
     if (found) found.after(out);
     if (out.status === 'solved') listRoots(M, out, found && found.proof);
     if (proof) analyse(M, out, proof);

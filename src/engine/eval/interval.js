@@ -57,8 +57,7 @@ export function compileInterval(node, model) {
     return fn;
   };
 
-  const build = raw => {
-    const n = inlined(raw, index, model);
+  const build = n => {
     switch (n.t) {
       case 'num': {
         const r = literal(n.v);

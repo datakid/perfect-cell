@@ -55,9 +55,10 @@ The GitHub token given by the user is stored only in `/home/claude/.cred/askpass
 2. Read the manager board on `origin/manager` (`docs/coordination/manager.md`), re-read before each task.
 3. Continue from open item 1.
 
-## State at ff07853
+## State after the convex rules were withdrawn
 
-- Trunk `8193400` merged (#m-52 done). Phase 8 PASS, 349/349.
-- Review N2: gate ok, browser 52/52, truth 63/63. COMPARE `open=0 new=4` (root-460, nlp-461), waiting for the manager.
-- `x * sin(x) = 0` and the root lists under `x > 0` are fixed.
-- Open: slow root-search tail (watch only; COMPARE shows no time line).
+- V1 (wrong "verified") belongs to `claude-helper` and blocks release. Until it lands: do not edit `solvers/numeric-proofs.js` or `classify/convexity.js`, and nothing from this branch goes to trunk (#m-55, #m-57).
+- `8ade430` to `68f542d` carry rules that label wrong minima "verified"; the commit after them removes those rules.
+- `nlp-705`, `cvx-703`, `cvx-705` are not done. They fail at phase 8 (344/347); phase 1 passes, 174/174.
+- Kept: root lists obey limits and list each root once, roots stay where they were found, box edges, defined names in root and gap proofs, shorter gap search.
+- Next: after V1 lands, merge trunk, take V1's side on the convex path, rerun gate and review.

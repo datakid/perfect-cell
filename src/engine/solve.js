@@ -1,5 +1,4 @@
 import { listRoots } from './solvers/numeric-proofs.js';
-import { convexOnEqualities } from './classify/reduced.js';
 import { makeResult } from './result.js';
 import { certify } from './audit/certify.js';
 import { note } from './notes.js';
@@ -31,7 +30,6 @@ function quadraticProof(M, x) {
     const text = v => Q.toString(v);
     return {
       problem,
-      convex: convexOnEqualities(problem),
       x: found.x.map(v => Q.toNumber(v)),
       certificate: { kind: 'qp-kkt', x: found.x.map(text), lam: found.y.map(text), active: found.active, H: problem.H.map(r => r.map(text)), psd: 'exact' }
     };
@@ -161,7 +159,7 @@ export function solve(M, options = {}) {
       out.notes.push(note('N_STRICT_APPROACHED', 'A strict rule is tight at this answer: approached, not reached.'));
     }
     if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
-    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: Boolean((found && found.convex) || (quad && quad.convex)), sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides });
+    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: Boolean(found && found.convex), sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides });
     if (found) found.after(out);
     if (out.status === 'solved') listRoots(M, out, found && found.proof);
     if (proof) analyse(M, out, proof);

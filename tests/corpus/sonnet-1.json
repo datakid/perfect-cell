@@ -9,31 +9,6 @@
   "source": "closed form"
  },
  {
-  "id": "cvx-460",
-  "phase": 8,
-  "family": "cvx",
-  "sheet": "minimize x^-2 + x\nx >= 0.1",
-  "expect": "optimal",
-  "trust": "verified",
-  "source": "closed form",
-  "values": {
-   "x": 1.2599210498948732
-  }
- },
- {
-  "id": "nlp-460",
-  "phase": 8,
-  "family": "nlp",
-  "sheet": "minimize x * y\nx - y = 0\nx >= -3\nx <= 3",
-  "expect": "optimal",
-  "trust": "verified",
-  "source": "closed form",
-  "values": {
-   "x": 0,
-   "y": 0
-  }
- },
- {
   "id": "nlp-461",
   "phase": 8,
   "family": "nlp",
