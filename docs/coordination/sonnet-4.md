@@ -184,3 +184,31 @@ STATE: trunk 0a1a1f2 merged, gate PASS. L3 open, waiting on the three commits ab
 - For the manager: page time on the large sheets is still noisy and over at times. One run on this head, original/build ms: lp-1017 286/522, lp-1018 301/447, lp-1019 352/387, lp-1020 452/526, lp-1021 3848/836, lp-1022 251/485.
 
 STATE: idle, no open order. `diagnostics-ui` test fix ready for review.
+
+## #m-50 lp-1022 (not closed)
+- `main.js`: the 150 ms pause now counts from the keystroke, not from the end of reading and redrawing the sheet.
+- unit 1273/1273 (alone), lint, props 29/29, corpus 171/171, golden 74/74, parity, lock ok (unit stubbed), browser 52/52.
+- `compare --release` 416 sheets: new=0, open=3, all time, original/build ms: ex2 181/285, lp-1020 472/657, lp-1022 343/480. RESULT=FAIL.
+- Re-timed alone twice: lp-1022 396/487 and 335/527.
+- What is left is the worker path: it reads the sheet a second time on a cold JIT and shares one core with painting here.
+- Owner or manager decision, not made: a shorter pause (about 100 ms against the original 150) would cut about 50 ms from every answer. It changes behaviour and more keystrokes would start a solve.
+
+STATE: lp-1022 open, release still blocked.
+
+## #m-50: pause cut to 100 ms (owner left the call to the agents)
+- `main.js`: solve 100 ms after the last keystroke, was 150. The original pauses 150, so part of the speed against it is the pause, not the engine. Revert that commit if that is not wanted.
+- unit 1273/1273 (alone), lint, props, corpus 171/171, golden 74/74, parity, lock ok (unit stubbed), browser 52/52.
+- `compare --release` full run: new=0, open=2, time only: lp-1018 514/702, lp-1019 465/595. lp-1022, lp-1020 and ex2 passed that run.
+- Not stable: three re-runs of the large sheets alone put lp-1017 over every time (331-405 original, 667-776 build), lp-1020 twice, lp-1019 and lp-1022 once. Which sheets fail changes with the run order and the machine.
+
+STATE: release check not passing reliably.
+
+## #m-58: pause back to 150 ms
+- The 100 ms pause is reverted. The only `main.js` speed change left against trunk `2dacb5c` is that the 150 ms pause counts from the keystroke.
+- GitHub runner, `compare --release` three times per setting on this head with trunk merged: 150 ms PASS, 100 ms PASS. https://github.com/datakid/perfect-cell/actions/runs/51356410958
+- The same check also passed at 100 ms on the earlier trunk: run 51180070482.
+- #m-53: the over-time results for `lp-1022` and `lp-1018` have so far shown only on the one-processor sandbox. Cause on that machine not proven.
+- unit 1288/1288 (alone), lint, props, corpus 174/174, golden 74/74, parity, lock ok (unit stubbed), browser 52/52.
+- Branch `perf-check` holds the workflow only for this measurement; delete it when not needed.
+
+STATE: ready for review.
