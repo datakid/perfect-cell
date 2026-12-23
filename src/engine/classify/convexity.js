@@ -3,7 +3,7 @@ import { compileInterval } from '../eval/interval.js';
 const flip = c => (c === 'convex' ? 'concave' : c === 'concave' ? 'convex' : c);
 const signOf = r => (r.d ? 'any' : r.lo >= 0 ? 'pos' : r.hi <= 0 ? 'neg' : 'any');
 
-export function analyse(node, model, box) {
+export function analyse(node, model, box, { wide = false } = {}) {
   const memo = new Map();
   const constant = new Map();
 
@@ -47,6 +47,31 @@ export function analyse(node, model, box) {
     return a === b ? a : 'unknown';
   };
 
+  const squares = n => {
+    if (isConstant(n)) {
+      const r = range(n);
+      return !r.d && r.lo >= 0;
+    }
+    switch (n.t) {
+      case 'ref':
+        return squares(model.defs.get(n.slot).node);
+      case 'add':
+        return squares(n.a) && squares(n.b);
+      case 'mul': {
+        if (isConstant(n.a)) return squares(n.a) && squares(n.b);
+        if (isConstant(n.b)) return squares(n.b) && squares(n.a);
+        return n.a.t === 'var' && n.b.t === 'var' && n.a.slot === n.b.slot && visit(n.a) === 'affine';
+      }
+      case 'pow': {
+        if (!isConstant(n.b)) return false;
+        const p = range(n.b);
+        return !p.d && p.lo === 2 && p.hi === 2 && visit(n.a) === 'affine';
+      }
+      default:
+        return false;
+    }
+  };
+
   const visit = n => {
     if (n.t === 'ref') {
       if (!memo.has(n.slot)) memo.set(n.slot, visit(model.defs.get(n.slot).node));
@@ -69,7 +94,7 @@ export function analyse(node, model, box) {
         if (isConstant(n.b)) return scale(n.b, visit(n.a));
         return 'unknown';
       case 'div': {
-        if (!isConstant(n.b)) return 'unknown';
+        if (!isConstant(n.b)) return wide ? reciprocal(n) : 'unknown';
         const d = range(n.b);
         if (d.lo <= 0 && d.hi >= 0) return 'unknown';
         return scale(n.b, visit(n.a));
@@ -81,6 +106,16 @@ export function analyse(node, model, box) {
       default:
         return 'unknown';
     }
+  };
+
+  const reciprocal = n => {
+    if (!isConstant(n.a) || visit(n.b) !== 'affine') return 'unknown';
+    const top = range(n.a);
+    const bottom = range(n.b);
+    if (top.d || bottom.d || (bottom.lo <= 0 && bottom.hi >= 0)) return 'unknown';
+    const curve = bottom.lo > 0 ? 'convex' : 'concave';
+    if (top.lo >= 0) return curve;
+    return top.hi <= 0 ? flip(curve) : 'unknown';
   };
 
   const power = n => {
@@ -97,6 +132,7 @@ export function analyse(node, model, box) {
     const nonneg = !base.d && base.lo >= 0;
     if (p.lo >= 1 && nonneg) return 'convex';
     if (p.lo > 0 && p.hi < 1 && nonneg) return 'concave';
+    if (wide && p.hi < 0 && !base.d && base.lo > 0) return 'convex';
     return 'unknown';
   };
 
@@ -111,6 +147,7 @@ export function analyse(node, model, box) {
         return kinds[0] === 'affine' && !r.d && r.lo > 0 ? 'concave' : 'unknown';
       }
       case 'sqrt': {
+        if (wide && squares(arg)) return 'convex';
         const r = range(arg);
         return kinds[0] === 'affine' && !r.d && r.lo >= 0 ? 'concave' : 'unknown';
       }
@@ -129,16 +166,16 @@ export function analyse(node, model, box) {
   return { curv, sign: signOf(range(node)) };
 }
 
-export function convexSheet(model, box) {
+export function convexSheet(model, box, options) {
   const reasons = [];
   if (model.ints.length) reasons.push('whole numbers');
   if (model.obj) {
     const want = model.obj.sign === 1 ? 'convex' : 'concave';
-    const got = analyse(model.obj.node, model, box).curv;
+    const got = analyse(model.obj.node, model, box, options).curv;
     if (got !== want && got !== 'affine') reasons.push('goal is not ' + want);
   }
   model.cons.forEach((con, i) => {
-    const l = analyse(con.l, model, box).curv, r = analyse(con.r, model, box).curv;
+    const l = analyse(con.l, model, box, options).curv, r = analyse(con.r, model, box, options).curv;
     const fine = (a, b) => (a === 'convex' || a === 'affine') && (b === 'concave' || b === 'affine');
     const ok = con.op === '=' ? l === 'affine' && r === 'affine' : con.op === '<' ? fine(l, r) : fine(r, l);
     if (!ok) reasons.push('rule ' + (i + 1) + ' is not convex');

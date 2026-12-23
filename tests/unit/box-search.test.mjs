@@ -133,11 +133,20 @@ test('equally good peaks give the first one along the unknown', () => {
   ok(Math.abs(r.x[0] - Math.PI / 2) < 1e-6, String(r.x[0]));
 });
 
-test('a sheet with a strict rule is not searched, so no edge it excludes is shown', () => {
-  const sheet = 'maximize -2 - 2 * x - 3 * x^2 - 2 * x^3 - 3 * x^4 + 8 * x^5 + 1 * x^6\nx > -5\nx < -3';
-  eq(direct(sheet), null);
-  const r = solve(build(sheet));
-  ok(r.trust !== 'enclosed' || r.x[0] < -3, r.trust + ' ' + r.x[0]);
+test('a strict box answers with the limit it approaches, marked not attained', () => {
+  const r = solve(build('maximize -2 - 2 * x - 3 * x^2 - 2 * x^3 - 3 * x^4 + 8 * x^5 + 1 * x^6\nx > -5\nx < -3'));
+  eq(r.status, 'optimal');
+  eq(r.x[0], -3);
+  eq(r.attained, false);
+  ok(r.notes.some(n => n.code === 'N_STRICT_APPROACHED'), r.notes.map(n => n.code).join());
+});
+
+test('a box that strict rules leave empty is not searched', () => {
+  const P = 'maximize -2 - 2 * x - 3 * x^2 - 2 * x^3 - 3 * x^4 + 8 * x^5 + 1 * x^6\n';
+  for (const rules of ['x > -3\nx < -3', 'x > -3\nx <= -3']) {
+    eq(direct(P + rules), null);
+    eq(solve(build(P + rules)).status, 'infeasible');
+  }
 });
 
 test('a two-unknown box answer whose proof is large keeps the answer and drops the proven label', () => {
