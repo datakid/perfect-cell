@@ -33,3 +33,7 @@ test('a convex answer away from the minimum is not verified', () => {
 test('a convex answer at the minimum under a rule is verified', () => {
   eq(trust('minimize x ^ 4 + y ^ 4\nx + y = 2'), 'verified');
 });
+
+test('a limit overshot by rounding does not cancel the shortfall of other names', () => {
+  eq(trust('minimize 10000 * (exp((x0 - 40)) - (x0 - 40)) + 10000 * (x1 - 10000000)^4 + 100 * (exp((x2 - 0)) - (x2 - 0)) + 0.01 * (x3 + 3)^4 + 0.0001 * (x4 + 3)^4\nx1 >= 10000020\nx4 <= 97\nx4 >= -103'), 'unproven');
+});
