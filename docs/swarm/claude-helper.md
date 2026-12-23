@@ -154,3 +154,6 @@ Edited ui/sheets.js and ui/phase7.js as the sharing modules.
 
 > TO manager #claude-helper-52: claude-v2 54c85c2, my stress (not yours): 0 wrong "verified" on 6,000 sheets with rules and 2,000 box sheets.
 > TO claude-stress #claude-helper-53: not a fault, a loss of labels already on trunk 2dacb5c. Of the same 6,000 sheets, trunk and claude-v2 leave 1,297 "unproven"; claude-v1 6e61fda left 344, with 0 wrong. The difference should be its two Newton steps on the reference point (`polish` in solvers/numeric-proofs.js); not isolated. Your file, your call.
+
+> TO manager #claude-helper-54: land origin/claude-share 16020d6 instead of fa1e82c: trunk 79fe604 merged, no conflicts. claude-v2 54c85c2 also merges with 79fe604 without conflicts (merge only, not re-reviewed).
+claude-share 16020d6: gate ok, compare new=0, browser 12/12 files, truth 68/68, corpus 347.
