@@ -1,4 +1,4 @@
-import { Q } from '../../num/rational.js';
+import { Q, gcdBig } from '../../num/rational.js';
 import { verifyOptimal, verifyUnbounded, verifyInfeasible, solveExact, slackBounds, BIT_CAP } from './exact.js';
 
 const ZERO = Q.from(0);
@@ -8,6 +8,97 @@ const small = q => q.n < LIMIT && q.n > -LIMIT && q.d < LIMIT;
 
 const fit = q => { if (!small(q)) throw new RangeError('bits'); return q; };
 
+const wide = v => { if (v >= LIMIT || v <= -LIMIT) throw new RangeError('bits'); return v; };
+
+function integerRow(entries, rhs) {
+  let lcm = rhs.d;
+  for (const [, v] of entries) lcm = (lcm / gcdBig(lcm, v.d)) * v.d;
+  const row = new Map();
+  for (const [j, v] of entries) row.set(j, wide(v.n * (lcm / v.d)));
+  return [row, wide(rhs.n * (lcm / rhs.d))];
+}
+
+function content(row, rhs) {
+  let g = rhs < 0n ? -rhs : rhs;
+  for (const v of row.values()) {
+    if (g === 1n) return 1n;
+    g = gcdBig(g, v);
+  }
+  return g === 0n ? 1n : g;
+}
+
+function solveInteger(matrix, rhs, step) {
+  const k = rhs.length;
+  const rows = [];
+  const b = [];
+  matrix.forEach((r, i) => {
+    const entries = [];
+    r.forEach((v, j) => { if (!Q.isZero(v)) entries.push([j, fit(v)]); });
+    const [row, value] = integerRow(entries, fit(rhs[i]));
+    const g = content(row, value);
+    if (g !== 1n) {
+      for (const [j, v] of row) row.set(j, v / g);
+      rows.push(row);
+      b.push(value / g);
+    } else {
+      rows.push(row);
+      b.push(value);
+    }
+  });
+  const colRows = Array.from({ length: k }, () => new Set());
+  rows.forEach((r, i) => { for (const j of r.keys()) colRows[j].add(i); });
+  const live = new Set(rows.keys());
+  const pivots = [];
+  while (live.size) {
+    let pick = null;
+    let cost = Infinity;
+    for (const i of live) {
+      const r = rows[i];
+      for (const j of r.keys()) {
+        const c = (r.size - 1) * (colRows[j].size - 1);
+        if (c < cost) { cost = c; pick = [i, j]; if (c === 0) break; }
+      }
+      if (cost === 0) break;
+    }
+    if (!pick) return null;
+    const [p, c] = pick;
+    const prow = rows[p];
+    const pv = prow.get(c);
+    for (const i of [...colRows[c]]) {
+      if (i === p) continue;
+      const r = rows[i];
+      const a = r.get(c);
+      const g = gcdBig(pv, a);
+      const keep = pv / g;
+      const take = a / g;
+      for (const [j, v] of r) r.set(j, wide(v * keep));
+      for (const [j, v] of prow) {
+        const next = wide((r.get(j) ?? 0n) - take * v);
+        if (next === 0n) { if (r.delete(j)) colRows[j].delete(i); }
+        else { if (!r.has(j)) colRows[j].add(i); r.set(j, next); }
+      }
+      b[i] = wide(b[i] * keep - take * b[p]);
+      const h = content(r, b[i]);
+      if (h !== 1n) {
+        for (const [j, v] of r) r.set(j, v / h);
+        b[i] /= h;
+      }
+      step();
+    }
+    pivots.push([p, c]);
+    live.delete(p);
+    for (const j of prow.keys()) colRows[j].delete(p);
+  }
+  const z = Array(k).fill(ZERO);
+  for (let t = pivots.length - 1; t >= 0; t--) {
+    const [p, c] = pivots[t];
+    let v = Q.ratio(b[p], 1n);
+    for (const [j, a] of rows[p]) if (j !== c) v = Q.sub(v, Q.mul(Q.ratio(a, 1n), z[j]));
+    z[c] = Q.div(v, Q.ratio(rows[p].get(c), 1n));
+  }
+  return z;
+}
+
 function sparse(rows) {
   return rows.map(r => {
     const m = new Map();
@@ -16,7 +107,7 @@ function sparse(rows) {
   });
 }
 
-export function solveSquare(matrix, rhs, step = () => {}) {
+function solveRational(matrix, rhs, step) {
   const k = rhs.length;
   const rows = sparse(matrix);
   const b = rhs.map(fit);
@@ -63,6 +154,15 @@ export function solveSquare(matrix, rhs, step = () => {}) {
     z[c] = Q.div(v, rows[p].get(c));
   }
   return z;
+}
+
+export function solveSquare(matrix, rhs, step = () => {}) {
+  try {
+    return solveInteger(matrix, rhs, step);
+  } catch (e) {
+    if (e instanceof RangeError && e.message === 'bits') return solveRational(matrix, rhs, step);
+    throw e;
+  }
 }
 
 function rowScale(a) {

@@ -1033,12 +1033,20 @@ function bitLength(x) {
 function gcd(a, b) {
   let x = abs(a);
   let y = abs(b);
-  while (y !== ZERO) {
+  while (y !== ZERO && (x >= SAFE || y >= SAFE)) {
     const t = x % y;
     x = y;
     y = t;
   }
-  return x;
+  if (y === ZERO) return x;
+  let p = Number(x);
+  let q = Number(y);
+  while (q !== 0) {
+    const t = p % q;
+    p = q;
+    q = t;
+  }
+  return BigInt(p);
 }
 
 function zero() {
@@ -1186,6 +1194,8 @@ function toNumber(q) {
   return negative ? -value : value;
 }
 
+const gcdBig = gcd;
+
 const Q = {
   from,
   fromDecimal,
@@ -1205,7 +1215,7 @@ const Q = {
   toNumber,
   bits
 };
-return { bitLength, Q };
+return { bitLength, gcdBig, Q };
 })();
 const __m_engine_parse_conditions = (() => {
 'use strict';
@@ -3232,11 +3242,17 @@ class Unsupported extends Error {}
 const ZERO = { n: 0n, d: 1n };
 const ONE = { n: 1n, d: 1n };
 const MAX_EXPONENT = 400;
+const SMALL = 1n << 53n;
+
 function gcd(a, b) {
   let x = a < 0n ? -a : a;
   let y = b < 0n ? -b : b;
-  while (y) [x, y] = [y, x % y];
-  return x;
+  while (y && (x >= SMALL || y >= SMALL)) [x, y] = [y, x % y];
+  if (!y) return x;
+  let p = Number(x);
+  let q = Number(y);
+  while (q) [p, q] = [q, p % q];
+  return BigInt(p);
 }
 
 function ratio(n, d = 1n) {
@@ -3246,11 +3262,28 @@ function ratio(n, d = 1n) {
   return { n: (s * n) / g, d: (s * d) / g };
 }
 
-const add = (a, b) => ratio(a.n * b.d + b.n * a.d, a.d * b.d);
-const sub = (a, b) => ratio(a.n * b.d - b.n * a.d, a.d * b.d);
-const mul = (a, b) => ratio(a.n * b.n, a.d * b.d);
-const div = (a, b) => ratio(a.n * b.d, a.d * b.n);
+const add = (a, b) => {
+  if (a.n === 0n) return b;
+  if (b.n === 0n) return a;
+  const g = gcd(a.d, b.d);
+  if (g === 1n) return { n: a.n * b.d + b.n * a.d, d: a.d * b.d };
+  const bd = b.d / g;
+  const t = a.n * bd + b.n * (a.d / g);
+  const h = gcd(t, g);
+  return { n: t / h, d: (a.d / h) * bd };
+};
+const mul = (a, b) => {
+  if (a.n === 0n || b.n === 0n) return ZERO;
+  const g1 = gcd(a.n, b.d);
+  const g2 = gcd(b.n, a.d);
+  return { n: (a.n / g1) * (b.n / g2), d: (a.d / g2) * (b.d / g1) };
+};
+const div = (a, b) => {
+  if (b.n === 0n) throw new Unsupported('zero denominator');
+  return mul(a, b.n < 0n ? { n: -b.d, d: -b.n } : { n: b.d, d: b.n });
+};
 const neg = a => ({ n: -a.n, d: a.d });
+const sub = (a, b) => add(a, neg(b));
 const sign = a => (a.n > 0n ? 1 : a.n < 0n ? -1 : 0);
 const abs = a => (a.n < 0n ? neg(a) : a);
 const compare = (a, b) => sign(sub(a, b));
@@ -3285,7 +3318,7 @@ function fromDouble(v) {
   const signed = high >>> 31 ? -mantissa : mantissa;
   return shift >= 0 ? ratio(signed * (1n << BigInt(shift))) : ratio(signed, 1n << BigInt(-shift));
 }
-return { Unsupported, ZERO, ONE, ratio, add, sub, mul, div, neg, sign, abs, compare, parseDecimal, parseRational, fromDouble };
+return { Unsupported, ZERO, ONE, ratio, add, mul, div, neg, sub, sign, abs, compare, parseDecimal, parseRational, fromDouble };
 })();
 const __m_engine_audit_enclosure = (() => {
 'use strict';
@@ -8001,7 +8034,7 @@ return { strictRoom, nearInterior, settleStrict };
 })();
 const __m_engine_solvers_lp_basis = (() => {
 'use strict';
-const { Q } = __m_engine_num_rational;
+const { Q, gcdBig } = __m_engine_num_rational;
 const { verifyOptimal, verifyUnbounded, verifyInfeasible, solveExact, slackBounds, BIT_CAP } = __m_engine_solvers_lp_exact;
 const ZERO = Q.from(0);
 const LIMIT = 1n << BigInt(BIT_CAP);
@@ -8009,6 +8042,97 @@ const LIMIT = 1n << BigInt(BIT_CAP);
 const small = q => q.n < LIMIT && q.n > -LIMIT && q.d < LIMIT;
 
 const fit = q => { if (!small(q)) throw new RangeError('bits'); return q; };
+
+const wide = v => { if (v >= LIMIT || v <= -LIMIT) throw new RangeError('bits'); return v; };
+
+function integerRow(entries, rhs) {
+  let lcm = rhs.d;
+  for (const [, v] of entries) lcm = (lcm / gcdBig(lcm, v.d)) * v.d;
+  const row = new Map();
+  for (const [j, v] of entries) row.set(j, wide(v.n * (lcm / v.d)));
+  return [row, wide(rhs.n * (lcm / rhs.d))];
+}
+
+function content(row, rhs) {
+  let g = rhs < 0n ? -rhs : rhs;
+  for (const v of row.values()) {
+    if (g === 1n) return 1n;
+    g = gcdBig(g, v);
+  }
+  return g === 0n ? 1n : g;
+}
+
+function solveInteger(matrix, rhs, step) {
+  const k = rhs.length;
+  const rows = [];
+  const b = [];
+  matrix.forEach((r, i) => {
+    const entries = [];
+    r.forEach((v, j) => { if (!Q.isZero(v)) entries.push([j, fit(v)]); });
+    const [row, value] = integerRow(entries, fit(rhs[i]));
+    const g = content(row, value);
+    if (g !== 1n) {
+      for (const [j, v] of row) row.set(j, v / g);
+      rows.push(row);
+      b.push(value / g);
+    } else {
+      rows.push(row);
+      b.push(value);
+    }
+  });
+  const colRows = Array.from({ length: k }, () => new Set());
+  rows.forEach((r, i) => { for (const j of r.keys()) colRows[j].add(i); });
+  const live = new Set(rows.keys());
+  const pivots = [];
+  while (live.size) {
+    let pick = null;
+    let cost = Infinity;
+    for (const i of live) {
+      const r = rows[i];
+      for (const j of r.keys()) {
+        const c = (r.size - 1) * (colRows[j].size - 1);
+        if (c < cost) { cost = c; pick = [i, j]; if (c === 0) break; }
+      }
+      if (cost === 0) break;
+    }
+    if (!pick) return null;
+    const [p, c] = pick;
+    const prow = rows[p];
+    const pv = prow.get(c);
+    for (const i of [...colRows[c]]) {
+      if (i === p) continue;
+      const r = rows[i];
+      const a = r.get(c);
+      const g = gcdBig(pv, a);
+      const keep = pv / g;
+      const take = a / g;
+      for (const [j, v] of r) r.set(j, wide(v * keep));
+      for (const [j, v] of prow) {
+        const next = wide((r.get(j) ?? 0n) - take * v);
+        if (next === 0n) { if (r.delete(j)) colRows[j].delete(i); }
+        else { if (!r.has(j)) colRows[j].add(i); r.set(j, next); }
+      }
+      b[i] = wide(b[i] * keep - take * b[p]);
+      const h = content(r, b[i]);
+      if (h !== 1n) {
+        for (const [j, v] of r) r.set(j, v / h);
+        b[i] /= h;
+      }
+      step();
+    }
+    pivots.push([p, c]);
+    live.delete(p);
+    for (const j of prow.keys()) colRows[j].delete(p);
+  }
+  const z = Array(k).fill(ZERO);
+  for (let t = pivots.length - 1; t >= 0; t--) {
+    const [p, c] = pivots[t];
+    let v = Q.ratio(b[p], 1n);
+    for (const [j, a] of rows[p]) if (j !== c) v = Q.sub(v, Q.mul(Q.ratio(a, 1n), z[j]));
+    z[c] = Q.div(v, Q.ratio(rows[p].get(c), 1n));
+  }
+  return z;
+}
 
 function sparse(rows) {
   return rows.map(r => {
@@ -8018,7 +8142,7 @@ function sparse(rows) {
   });
 }
 
-function solveSquare(matrix, rhs, step = () => {}) {
+function solveRational(matrix, rhs, step) {
   const k = rhs.length;
   const rows = sparse(matrix);
   const b = rhs.map(fit);
@@ -8065,6 +8189,15 @@ function solveSquare(matrix, rhs, step = () => {}) {
     z[c] = Q.div(v, rows[p].get(c));
   }
   return z;
+}
+
+function solveSquare(matrix, rhs, step = () => {}) {
+  try {
+    return solveInteger(matrix, rhs, step);
+  } catch (e) {
+    if (e instanceof RangeError && e.message === 'bits') return solveRational(matrix, rhs, step);
+    throw e;
+  }
 }
 
 function rowScale(a) {

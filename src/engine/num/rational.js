@@ -31,12 +31,20 @@ export function bitLength(x) {
 function gcd(a, b) {
   let x = abs(a);
   let y = abs(b);
-  while (y !== ZERO) {
+  while (y !== ZERO && (x >= SAFE || y >= SAFE)) {
     const t = x % y;
     x = y;
     y = t;
   }
-  return x;
+  if (y === ZERO) return x;
+  let p = Number(x);
+  let q = Number(y);
+  while (q !== 0) {
+    const t = p % q;
+    p = q;
+    q = t;
+  }
+  return BigInt(p);
 }
 
 function zero() {
@@ -183,6 +191,8 @@ function toNumber(q) {
   const value = scale(Number(mantissa), drop - shift);
   return negative ? -value : value;
 }
+
+export const gcdBig = gcd;
 
 export const Q = {
   from,
