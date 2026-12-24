@@ -1,3 +1,4 @@
+import { gradient } from '../eval/reverse.js';
 import { Q } from '../num/rational.js';
 import { Budget } from '../budget.js';
 import { exactQuadratic, solveExact, certificateOf } from './lp/exact.js';
@@ -55,6 +56,23 @@ function assumption(M, nodes, out) {
 
 const text = v => String(+v.toPrecision(8));
 
+const DRIFT = 1e-4;
+const SPECK = 1e-12;
+
+function adrift(M, x) {
+  if (M.cons.length || !x) return false;
+  const at = x.map(Number), slope = p => gradient(M, p, M.obj.ast).g;
+  const g = slope(at);
+  return at.some((v, i) => {
+    const h = 1e-7 * Math.max(Math.abs(v), 1e-3), up = at.slice(), down = at.slice();
+    up[i] += h;
+    down[i] -= h;
+    const bend = (slope(up)[i] - slope(down)[i]) / (2 * h);
+    const move = bend ? Math.abs(g[i] / bend) : 0;
+    return move > Math.max(SPECK, DRIFT * Math.max(Math.abs(v), Math.abs(v - g[i] / bend)));
+  });
+}
+
 function finishGap(gap, M, out) {
   const { found } = gap;
   if (gap.adopted) out.notes = out.notes.filter(n => n.code !== 'N_STARTS_AGREE');
@@ -63,6 +81,7 @@ function finishGap(gap, M, out) {
   const upper = flip ? -found.lower : found.upper;
   out.gap = { lower, upper, box: found.certificate.box };
   if (!found.settled) out.notes.push(note('N_GAP_OPEN', 'The ' + (flip ? 'highest' : 'lowest') + ' value is between ' + text(lower) + ' and ' + text(upper) + ' (gap ' + text(upper - lower) + '); the search could not close it, so it is not proven.'));
+  else if (out.trust === 'enclosed' && adrift(M, out.x)) out.trust = 'unproven';
   else if (out.trust === 'enclosed') assumption(M, [M.obj.ast], out);
 }
 
