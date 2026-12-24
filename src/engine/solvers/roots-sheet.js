@@ -40,6 +40,14 @@ function cells(box) {
   return out;
 }
 
+const searched = new WeakMap();
+
+export function takeRoots(M) {
+  const last = searched.get(M);
+  searched.delete(M);
+  return last;
+}
+
 export function findRoots(M, budget) {
   const problem = rootProblem(M);
   if (!problem) return null;
@@ -60,10 +68,12 @@ export function findRoots(M, budget) {
     limit = limit || out.limit;
   }
   const boxes = found.map(b => grown(b, problem.lo, problem.hi));
+  const roots = found.map(b => b.map(mid));
+  searched.set(M, { roots, complete: unresolved.length === 0 });
   return {
     coverage: unresolved.length === 0 ? 'complete' : 'incomplete',
     limit,
-    roots: found.map(b => b.map(mid)),
+    roots,
     unresolved,
     certificate: boxes.length ? { kind: 'enclosure', boxes } : null
   };

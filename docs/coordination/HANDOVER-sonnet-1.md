@@ -1,48 +1,63 @@
-# Handover: sonnet-1 (perfect-cell)
+# Handover: sonnet-1 (nonlinear answers and proofs)
 
-Written at the stop request. Read this first in a new chat.
+Read first: `docs/coordination/manager.md` (board, your lane and order), `docs/coordination/quality-bar.md` (gate, COMPARE, review, inbox), `docs/coordination/sonnet-1.md` (your log, one section per task, newest last).
 
-## Branches and heads
+## State
 
-- `sonnet-1`: green, I5b at `d56f1c3`. Gate PASS unit 1064/1064, browser 34/34. COMPARE new=2 (draft-003, draft-004, intended, waiting for the manager).
-- Other owners: `sonnet-a` (`06bb01e` or later), `sonnet-3` (`e541e76` or later, S2 step 1), `manager` (board: `docs/coordination/manager.md`), `trunk`.
+- Branch `sonnet-1`, head `0a1a1f2` = trunk. Your work `8f4834c` is on trunk (manager merged it). Nothing uncommitted.
+- Trunk moved on since; this head is trunk. Always merge `origin/trunk` before starting.
+- Manager review of `8f4834c` (message #m-35): gate 1231, compare new=0 after accepting the N_ENCLOSED_ASSUMPTION notes and adv-704, browser 51/51, truth N2 1/1, N3 2/2, N1 4/6, all-truth 59/63.
 
-## Done by sonnet-1
+## Your lane
 
-- I1: phone overflow fixed, test for widths 320 to 1200.
-- I2: phase 7 wired to the async solver; stale rows and exports never pair new text with old results.
-- I4: oracle checks for `qp-kkt`, `enclosure`, `gap` in `tests/oracle/check-cert.mjs`.
-- Contrast fix (`--faint` token, 56 of 56 pairs pass).
-- I5a: one `qp-kkt` checker (trunk's `provesQP` plus field checks); `enclosure` acceptance in `src/engine/audit/enclosure.js`; rational helpers in `src/engine/audit/rational.js`.
-- certify.js change was done once with the user's permission (sonnet-3's file). Logged in `docs/coordination/sonnet-1.md`.
+Owned files: `solvers/{numeric-path,numeric,auglag,bfgs,lm,qp,krawczyk,ibb,box-sheet,gap-sheet,roots-sheet,numeric-proofs,clean}.js`, `eval/`, `num/interval.js`, `classify/`, `audit/enclosure.js`, `audit/floatproof.js`. Cross-lane changes go by `> TO <branch> #<id>:` message.
 
-## I5b
+Done and landed:
+- I5b bounded roots as enclosures (`roots-sheet.js`).
+- I5c gap certificates (`gap-sheet.js`, checker `provesGapFloat` in `audit/floatproof.js`, float intervals with centred form; the old exact gap checker was removed).
+- Float-interval enclosure for sin/cos/exp equations (`provesEnclosureFloat`), with `N_ENCLOSED_ASSUMPTION` when a function needs it. certify tries the exact check first.
+- `lp-infeasible` for quadratic goals (certify.js change the user allowed), `conflictOf` for quadratic goals (`analysis/infeasible.js`).
+- Clean answers (`solvers/clean.js`): snaps unknowns to 0, start value or a short round value when every rule and the goal allow it; removes -0.
+- Convexity wired (`classify/convexity.js`): convex smooth sheets read verified; nonsmooth excluded.
+- Proof dispatch lives in `solvers/numeric-proofs.js`, called from `numeric-path.js`. `solve.js` has four lines in `fin`.
 
-Done on `sonnet-1` at `d56f1c3`, see `docs/coordination/sonnet-1.md`. `sonnet-1-wip-roots` is merged and can be ignored. Next: I5c wiring, once `certify.js` accepts `gap` (request in `sonnet-1.md`); then the infeasible quadratic sheet, once `certify.js` accepts `lp-infeasible` with a quadratic goal.
+## Open items in your lane (from manager #m-35)
 
-## Open items found, not fixed
+1. Phase-8 corpus cases still failing or slow: `root-706` (x^2+y^2=1, x=y in box 0..2, expect enclosed), `nlp-705` (maximize x*y, x+y=10, expect optimal verified 5,5), `cvx-703` (minimize 1/x + x, x>=0.1, expect verified x=1), `cvx-705` (minimize sqrt(1+x^2) - x/2, expect verified x=sqrt(3)/3), and `b-N1-18` (187 ms, enclosed, was 2 ms). Check each with the corpus runner after merging trunk.
+2. T26 and T27 (maximize a polynomial on `x between -5 and -3`, answer must be 1,427 and 1,530, optimal): sonnet-b already has the fix (N1a, commit `6e89b7d`). Do not duplicate it. See #m-36.
+3. Speed: the root search is capped at 3e4 work units; `x^2-4x+4=0` solves in about 90 ms. Keep an eye on the slow tail.
 
-- Infeasible quadratic sheet (`minimize x^2`, `x >= 5`, `x <= 3`) gets `unproven`. The rows alone prove it (`certificateOf`). About 10 lines in `solve.js` next to `quadraticProof`. Owner: sonnet-1 (I5b allowance) or the manager.
-- Three `tests/unit/report.test.mjs` tests fail on trunk itself (they read `r.conflict` and `r.sensitivity`, but `solve.js` does not call `analyse`). That hook is in sonnet-3's area (S2). Not caused by sonnet-1.
-- `gap` is not accepted by `certify.js` yet (I5c).
-- The engine does not emit `enclosure` or `gap` certificates for the oracle-only kinds except through I5b.
+Not ours: L1b fuzz `wrong-high=15` (all whole-number sheets labelled exact with a broken rule, sonnet-3's lane).
 
-## Rules that carried over
+## How to run the checks
+
+- Gate: `node tools/build.mjs && node tools/check.mjs --phase 1` (takes ~4 min; run in background with nohup, then read the log).
+- Browser: `node tools/check.mjs --browser` (about 3 min; two earlier runs failed once on load-related timing, then passed).
+- COMPARE: `node /tmp/pcm/docs/coordination/compare.mjs` after `git archive origin/manager docs/coordination | tar -x -C /tmp/pcm`.
+- Truth/review: `node /tmp/pcm/docs/coordination/review.mjs --truth-only --task N1`.
+- Before committing: `git checkout origin/trunk -- tests/ratchet.json` if the ratchet only changed by the run.
+- Mutants: write a small python runner that swaps one line, runs the unit tests of the touched module, and restores. Earlier runners are lost with the chat; recreate as needed.
+
+## Working rules (from the user)
 
 - No code comments in any code.
-- Tokens never in repo, commit messages, notes, or chat replies.
-- Replies short and on point.
-- Mutation loops in batches under 300 s with `timeout`.
-- Gate line must print RESULT=PASS before a merge.
-- Manager must keep every agent busy and hand ready tasks out on the board.
+- Quality of the app is the priority; no lower quality than the initial code.
+- Chat replies very concise; work over talk.
+- Commit messages in GitHub style; notes in `sonnet-1.md`.
 
-## How to resume
+## Credentials
 
-1. `git fetch origin`; check heads listed above; merge the newest green head of each other branch only if its gate is green.
-2. Playwright is resolvable through a symlink outside the repo: `ln -sfn /opt/npm-tools/node_modules /home/claude/node_modules` (run from `/home/claude`). Do not put it in the repo.
-3. `node tools/build.mjs`, then `node tools/check.mjs --phase 0` and `node tools/check.mjs --browser`. Restore `tests/ratchet.json` with `git checkout tests/ratchet.json` before committing.
-4. Comparison: `git archive origin/manager docs/coordination | tar -x -C /tmp/pcm`, then `node /tmp/pcm/docs/coordination/compare.mjs`.
+The GitHub token given by the user is stored only in `/home/claude/.cred/askpass.sh` (outside the repo, never committed). It is not in the repo. The token has been pasted in chat and should be rotated by the user. In a new chat the user must supply a token again; set `GIT_ASKPASS` to a helper that prints `x-access-token` for the username and the token for the password. Never write the token into any file in the repo.
 
-## Security
+## Restart steps
 
-- A GitHub token was pasted in chat during this session. It was used only as a request header and is not in any file. **Rotate it.**
+1. `git clone https://github.com/datakid/perfect-cell.git` with the askpass helper; `git checkout sonnet-1`; `git merge origin/trunk`.
+2. Read the manager board on `origin/manager` (`docs/coordination/manager.md`), re-read before each task.
+3. Continue from open item 1.
+
+## State after V1 (#m-67)
+
+- Trunk `2dacb5c` merged. Phase 1 PASS 174/174; phase 8 PASS 347/347.
+- On this branch beyond trunk: `solvers/clean.js`, new `solvers/root-list.js`, `takeRoots` in `roots-sheet.js`, two lines in `solve.js`.
+- `numeric-proofs.js` and `numeric-path.js` belong to `claude-stress` until V2 lands.
+- Dropped for now: the gap-search speed-up (it needs one line in `numeric-proofs.js`; b-N1-18).

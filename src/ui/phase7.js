@@ -1,6 +1,6 @@
 import { createSheets } from './sheets.js';
 import { sheetLink, readSheetLink } from './share.js';
-import { exportCSV, resultRows, printDocument, downloadFile } from './export.js';
+import { exportCSV, resultRows, printDocument, printView, downloadFile } from './export.js';
 import { attachLineAnnouncements, createVerdictAnnouncer, verdictSummary } from './a11y.js';
 import { lineViews } from '../engine/view.js';
 import { toJSON } from '../engine/result.js';
@@ -263,6 +263,7 @@ export function initPhase7({ ed, seed, get, setText, toast, copy }) {
       frame.srcdoc = printDocument({ title: name, sheet: text, lines: linesFor(M, SOL), summary: summaryOf(M, SOL), format: fmt });
       document.body.append(frame);
     }
+    if (text !== ed.value) toast('Still solving: this holds the last solved sheet');
   };
 
   dropdown($('exportBtn'), $('exportMenu'), exportMenuHtml, exportAction);
@@ -280,7 +281,12 @@ export function initPhase7({ ed, seed, get, setText, toast, copy }) {
     const shared = readSheetLink(window.location.hash);
     if (shared === null) return false;
     flush();
-    report(sheets.openShared(shared));
+    const opened = sheets.openShared(shared);
+    if (opened.error === 'LIMIT_SHEETS') {
+      toast('Up to 50 sheets. Delete one, then open the link again');
+      return false;
+    }
+    report(opened);
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
     return true;
   };
@@ -297,6 +303,18 @@ export function initPhase7({ ed, seed, get, setText, toast, copy }) {
     if (document.readyState === 'complete') register();
     else window.addEventListener('load', register);
   }
+  let paper = null;
+  window.addEventListener('beforeprint', () => {
+    const { M, SOL } = get();
+    const text = ed.value;
+    const solved = get().text === text;
+    paper?.remove();
+    paper = printView(document, printDocument({ title: sheets.active.name, sheet: text, lines: solved ? linesFor(M, SOL) : [], summary: solved ? summaryOf(M, SOL) : null, format: fmt }));
+  });
+  window.addEventListener('afterprint', () => {
+    paper?.remove();
+    paper = null;
+  });
   window.addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flush());
 
