@@ -10,3 +10,16 @@ ties | orig: Maximum | trunk: Maximum | mine: Maximum | values 1 | ok
 degenerate | orig: Maximum | trunk: Maximum | mine: Maximum | values 1 | ok
 decimals | orig: Nothing to solve | trunk: Nothing to solve | mine: Nothing to solve | values 3 | ok
 whole | orig: Maximum | trunk: Maximum | mine: Maximum | values 1 | ok
+forty | orig: Maximum | trunk: Maximum | mine: Maximum | values 1 | ok
+twoRoots | orig: Solved | trunk: Solved | mine: Solved | values 0 | ok
+dates | orig: Empty | trunk: Empty | mine: Empty | values 0 | ok
+units | orig: Unconstrained | trunk: Nothing to solve | mine: Nothing to solve | values 3 | ok
+longName | orig: Nothing to solve | trunk: Nothing to solve | mine: Nothing to solve | values 2 | ok
+curve | orig: Minimum | trunk: Minimum | mine: Minimum | values 2 | ok
+TAB ORDER exBtn > specBtn > copyBtn > system > light > dark > sharp > soft > shBtn > exportBtn > shareBtn > ed > ▲ 4 > maximize … > minimize … > x = ? > between > at least > at most > is whole > by changing > 0 > 1 > body
+UNREACHED []
+MENU #exBtn arrow enters true focus after Escape exBtn
+MENU #shBtn arrow enters true focus after Escape shBtn
+MENU #exportBtn arrow enters true focus after Escape exportBtn
+SPEC {"open":true,"name":"Spec","focusInside":true,"scrolls":true} focus after Escape specBtn
+sheets 18 problems 0
