@@ -55,3 +55,14 @@ test('a sum of reciprocals is verified only at its minimum', () => {
   const r = run('minimize ' + terms.map(([a, b], i) => `${a} / x${i} + x${i} / ${b}`).join(' + ') + '\n' + terms.map((_, i) => `x${i} >= 0.1`).join('\n'));
   ok(r.trust !== 'verified' || Math.abs(r.f - least(terms)) < 1e-6 * r.f, r.trust + ' ' + r.f);
 });
+
+test('cleaning never trades a root of a large equation for zero or the start value', () => {
+  for (const [sheet, want] of [['x^2 = 1463132160000\nx >= 0', 1209600], ['x^3 = 68921000000', 4100], ['x^2 = 4 weeks^2\nx >= 0', 1209600]]) {
+    const x = run(sheet).x[0];
+    ok(Math.abs(x - want) < 1e-6 * want, sheet + ' ' + x);
+  }
+});
+
+test('cleaning keeps a tiny root', () => {
+  ok(Math.abs(run('x^2 = 1.681e-11\nx >= 0').x[0] - 4.1e-6) < 1e-8);
+});

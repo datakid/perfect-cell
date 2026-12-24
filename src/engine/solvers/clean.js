@@ -9,7 +9,9 @@ const NEAR = 1e-5;
 const BETWEEN = [0.381966, 0.5];
 
 function slackOf(c, E) {
-  return RESIDUAL * (1 + Math.abs(c.l(E)) + Math.abs(c.r(E)));
+  const l = c.l(E);
+  const r = c.r(E);
+  return RESIDUAL * ((l === 0 || r === 0 ? 1 : 0) + c.s * (Math.abs(l) + Math.abs(r)));
 }
 
 function holds(M, c, E) {
