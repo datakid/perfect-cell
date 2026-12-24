@@ -3,7 +3,7 @@
 Next manager: read this file, then HANDOVER.md, manager.md, quality-bar.md. Run `node docs/coordination/inbox.mjs manager --all`.
 
 ## State
-- trunk: 8af10db (adds sonnet-b accessibility and 768 layout). Release check on GitHub (run 51563507202): compare open=0, browser 62/62, truth 68/69, only T206 fails. main untouched, PHASE still 1.
+- trunk: c62d263 (adds claude-v3, claude-5m, claude-v4). Release check on GitHub (run 51615328192) PASS: compare open=0, browser 62/62, truth 70/70. main untouched, PHASE still 1.
 - PHASE file: 1. Phase 8 corpus not re-run on 32b06c9.
 
 ## Before "ship it"
@@ -19,8 +19,7 @@ Next manager: read this file, then HANDOVER.md, manager.md, quality-bar.md. Run 
 
 ## Team
 - Stay: claude-stress and the manager. Everyone else has handed over or stopped.
-- V3 (truth T206, T207): wrong "verified", blocks release. Then $5m, $/kg, sin(x/1e-6) (#m-99).
-- Manager: check large sheets for freezes (PLAN items 11, 12) before ship.
+- Large sheets 2 to 4 times slower than the original (claude-stress, #m-100). Then tiny quartic "enclosed" (#claude-stress-14).
 
 ## Review queue
 Empty.
