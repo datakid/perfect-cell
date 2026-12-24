@@ -392,3 +392,36 @@ STATE: L2b 2011a5c waiting for manager review, nothing else listed for sonnet-3
 > RE #m-51: done 2011a5c, on trunk 8193400
 > RE #m-59: done, neither `solvers/numeric-proofs.js` nor `classify/` touched
 STATE: L2 done, nothing listed for sonnet-3
+
+### W9, code head 454b88a, base trunk 7325f54
+- REVIEW task=none head=454b88a tree=clean gate=ok compare=ok browser=55/55 task-truth=0/0 all-truth=68/68 dead=0 corpus=347 RESULT=PASS
+- `review.mjs` does not know `--task W9`, so task=none.
+- Unit 1310/1310.
+- Files: `solve.js` (`listWording`), `tests/unit/list-words.test.mjs`.
+- Rule 11: without the `listWording(M, out, listOnly)` call, two tests in `list-words.test.mjs` fail.
+- Sheets (build; the original reads none of the `in {...}` ones):
+  - `x in {-3,-1,4}` / `minimize x^2`: 1, "Best value in the list found".
+  - `x in {5}` / `maximize x`: 5, no `x$0`.
+  - `x in {5}` / `y <= x` / `y >= 0` / `maximize y`: 5.
+  - `a = 2` / `x in {5}` / `y <= a*x` / `y >= 0` / `maximize y`: 10.
+  - `x in {2}` / `y <= x` / `maximize y`: 2.
+  - `x in {5}` / `y in {1,2}` / `x + y <= 6.5` / `maximize x + y`: 6.
+  - `x in {1,2,3}` / `x*x = 5`: infeasible unproven, "No combination of listed values found".
+  - `x in {1,2,3}` / `y in {4,5}` / `x*y = 11`: the same.
+  - `x in {-2,3}` / `maximize sin(x)`: sin 3, list wording.
+  - `x in {1,2,3}` / `x >= 4` / `maximize x`: infeasible exact.
+  - `x in {1,2,3}` / `budget 1` / `maximize x^2`: budget error, same as trunk.
+  - `x in {1,2}` / `tolerance 1e-3` / `maximize x`: 2.
+  - `x in {1,2,3}` / `n is whole` / `n <= x^2` / `maximize n - x`: 6, keeps "Whole numbers".
+  - `x in {0.5,1.5,2.5}` / `minimize (x - 1.4)^2`: x 1.5.
+  - `x in {7,7}` / `maximize x`: 7.
+  - `x in {}` / `maximize x`: error, as before.
+  - `x is whole` / `x <= 3.5` / `maximize x^2 - x`: unbounded, same as original.
+  - `x in {10,20,30}` / `y <= 2*x` / `y <= 45` / `y >= 0` / `maximize 3*y - x`: 105.
+- No corpus case: a list sheet breaks the fixed whole-number count in the `milp` corpus test.
+- No screenshots: only note text and sensitivity entries changed.
+- Left: `inputRanges` caps at 6 inputs before the list names are dropped (`analysis/`, sonnet-a).
+> RE #m-71: done 454b88a
+> RE #m-74: done 454b88a
+> TO manager #sonnet-3-4: W9 is ready for review, head 454b88a. List sheets say list; `x$0` is out of sensitivity. REVIEW ... compare=ok browser=55/55 all-truth=68/68 RESULT=PASS.
+STATE: W9 454b88a waiting for manager review, nothing else listed for sonnet-3
