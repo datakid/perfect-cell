@@ -2668,7 +2668,23 @@ function compile(tokens, S, line, known) {
 
 const expanded = p => ({ tokens: p.tokens && expandPhrases(p.tokens), expr: p.expr && expandPhrases(p.expr), rel: p.rel && expandPhrases(p.rel), guess: p.guess && expandPhrases(p.guess) });
 
-function survey(P, X, S) {
+function moneyRates(ast, currency, text) {
+  const out = [];
+  const beside = ([from, to], slash) => currency.some(c => (c.from >= from && c.to <= to) || (c.to <= from && !text.slice(c.to, from).trim()) || (c.from >= to && c.to <= slash && !text.slice(to, c.from).trim()));
+  const visit = n => {
+    if (!n || typeof n !== 'object') return;
+    if (n.t === 'div' && n.a.t === 'num' && n.b.t === 'name' && unitEntry(n.b.raw) && beside(n.a.s, n.b.s[0])) out.push({ name: n.b, lead: null });
+    if (n.t === 'call') n.args.forEach(visit);
+    else {
+      visit(n.a);
+      visit(n.b);
+    }
+  };
+  if (currency.length) visit(ast);
+  return out;
+}
+
+function survey(P, X, S, lines) {
   const parsed = [];
   P.forEach((p, i) => {
     const lists = p.k === 'rel' ? split(X[i].tokens).parts : p.k === 'obj' ? (p.rel ? split(X[i].rel).parts : [X[i].expr]) : p.k === 'ask' && p.guess ? [X[i].guess] : [];
@@ -2683,6 +2699,7 @@ function survey(P, X, S) {
   });
   const cand = new Map();
   for (const { ast } of parsed) for (const u of unitPositions(ast)) cand.set(unitKey(u.name), u);
+  const rates = parsed.flatMap(({ ast, line }) => moneyRates(ast, P[line].currency || [], lines[line]));
   const tally = skip => {
     const plain = new Map(), occ = [];
     const visit = (n, line) => {
@@ -2698,11 +2715,16 @@ function survey(P, X, S) {
     for (const { ast, line } of parsed) visit(ast, line);
     return { plain, occ };
   };
-  const other = tally(new Set(cand.keys())).plain;
+  const other = tally(new Set([...cand.keys(), ...rates.map(u => unitKey(u.name))])).plain;
   const accepted = new Map(), shadow = [];
   for (const [k, u] of cand) {
     if (other.has(u.name.key) || S.claimed.has(u.name.key)) shadow.push(u);
     else accepted.set(k, u);
+  }
+  const measured = [...accepted.values()].map(u => unitEntry(u.name.raw).dim);
+  for (const u of rates) {
+    const dim = unitEntry(u.name.raw).dim;
+    if (!other.has(u.name.key) && !S.claimed.has(u.name.key) && measured.some(d => dimEqual(d, dim))) accepted.set(unitKey(u.name), u);
   }
   const { plain, occ } = tally(new Set(accepted.keys()));
   const order = (a, b) => a.name.line - b.name.line || a.name.s[0] - b.name.s[0];
@@ -2736,7 +2758,7 @@ function core(text, hints) {
   });
   P.forEach(p => p.set && want.add(p.set.key));
   want.forEach(n => S.claimed.add(n));
-  const facts = survey(P, X, S);
+  const facts = survey(P, X, S, lines);
   const known = key => facts.plain.has(key) || S.claimed.has(key);
   known.units = facts.units;
   const note = d => { diagnostics.push(d); return d; };
@@ -9374,6 +9396,18 @@ function step(M, x, free, floor) {
   return { z, size, solved, far: z.reduce((s, v) => Math.max(s, Math.abs(v)), 0) };
 }
 
+const STARTS = 40;
+
+function searchBox(M, lo, hi) {
+  if (!M.unk.length || !lo.every((v, j) => Number.isFinite(v) && Number.isFinite(hi[j]) && hi[j] >= v)) return null;
+  for (let k = 1; k <= STARTS; k++) {
+    const start = lo.map((v, j) => v + (hi[j] - v) * ((k * Math.sqrt(2 * j + 3)) % 1));
+    const got = settleRoots(M, start);
+    if (got.settled && got.x.every((v, j) => v >= lo[j] && v <= hi[j]) && M.cons.every(c => M.holds(c, M.run(got.x)))) return Array.from(got.x);
+  }
+  return null;
+}
+
 function settleRoots(M, start) {
   const free = M.unk.map((_, j) => j).filter(j => !M.ints.includes(M.unk[j]));
   const floor = floorOf(M);
@@ -9389,7 +9423,7 @@ function settleRoots(M, start) {
   }
   return { x: start, settled: false };
 }
-return { settleRoots };
+return { searchBox, settleRoots };
 })();
 const __m_engine_solve = (() => {
 'use strict';
@@ -9410,7 +9444,8 @@ const { verifyBasis, verifyRay, verifyFarkas, solveHinted } = __m_engine_solvers
 const { simplex: floatSimplex } = __m_engine_solvers_lp_tableau;
 const { Q } = __m_engine_num_rational;
 const { analyse } = __m_engine_analysis_report;
-const { settleRoots } = __m_engine_solvers_settle_roots;
+const { settleRoots, searchBox } = __m_engine_solvers_settle_roots;
+const { boundsOf } = __m_engine_solvers_box_sheet;
 const EXACT_WORK = 3e7;
 const ANSWER_NOTES = new Set(['N_UNIQUE', 'N_MANY', 'N_UNDERDETERMINED', 'N_STARTS_AGREE', 'N_WHOLE_PROVEN', 'N_WHOLE_FOUND', 'N_WHOLE_CUT']);
 
@@ -9465,6 +9500,16 @@ function listWording(M, out, only) {
   const rules = out.sensitivity.rules.filter(r => !M.cons[r.row].gen);
   const inputs = out.sensitivity.inputs.filter(i => !/\$\d+$/.test(i.name));
   out.sensitivity = rules.length ? { rules, inputs } : null;
+}
+
+function searchInside(M) {
+  let bounds = null;
+  try {
+    bounds = boundsOf(M);
+  } catch (e) {
+    if (!(e instanceof RangeError)) throw e;
+  }
+  return bounds ? searchBox(M, bounds.lo, bounds.hi) : null;
 }
 
 function leafHinter(problem, { form, seen }, budget) {
@@ -9541,6 +9586,13 @@ function solve(M, options = {}) {
       R.cut = true;
       const none = status === 'infeasible' && !R.proof;
       R.notes.push(note(none ? 'N_BUDGET_NONE' : 'N_BUDGET', 'Stopped at the budget on line ' + (M.budget.line + 1) + ' in the ' + R.stopped + (none ? ' before any answer fit every rule. This does not show that none exists.' : '. The answer is the best found so far.')));
+    }
+    const inside = status === 'infeasible' && !M.obj && !M.ints.length && !R.proof && !linear(M) ? searchInside(M) : null;
+    if (inside) {
+      status = 'solved';
+      x = inside;
+      R.notes = R.notes.filter(k => !ANSWER_NOTES.has(k.code));
+      R.found = null;
     }
     const settled = status === 'solved' || status === 'optimal' || status === 'unbounded' ? settleStrict(M, status, x) : null;
     if (settled) {
