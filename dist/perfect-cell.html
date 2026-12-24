@@ -9096,6 +9096,10 @@ function exactProof(M, out, nodes, hint) {
     }
     const budget = new Budget(EXACT_WORK);
     const result = solveHinted(problem, budget, hint);
+    if (result.status === 'limit' && result.reason === 'budget' && hint) {
+      const rescued = basisProof(problem, hint, out.status === 'solved' ? 'optimal' : out.status);
+      if (rescued) return rescued;
+    }
     if (result.reason === 'bits') bits();
     return { problem, result, certificate: certificateOf(problem, result) };
   } catch (e) {
