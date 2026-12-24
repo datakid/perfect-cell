@@ -8,7 +8,7 @@ const ROOT = join(new URL('.', import.meta.url).pathname, '..', '..');
 const require = createRequire(import.meta.url);
 
 const FAST = 'x + y = 10\nx - y = 2';
-const SLOW = 'minimize ' + Array.from({ length: 59 }, (_, i) => '(1 - v' + i + ')^2 + 100*(v' + (i + 1) + ' - v' + i + '^2)^2').join(' + ');
+const SLOW = 'minimize ' + Array.from({ length: 59 }, (_, i) => '(1 - v' + i + ')^2 + 100*(v' + (i + 1) + ' - v' + i + '^2)^2').join(' + ') + '\nv0 <= 5';
 
 async function open(browser, url, init) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
