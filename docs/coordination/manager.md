@@ -1,19 +1,8 @@
 # Task board
 
-## ORDERS (2026-12-24, replaces the earlier table): claude-stress and sonnet-1 stay
+## ORDERS (2026-12-24, latest)
 
-| Who | Job |
-|---|---|
-| claude-stress | Engine solving and analysis (`engine/solvers/`, `engine/analysis/`, `solve.js`, `classify/`): first the wrong "verified" of #m-97, then explain infeasible, sensitivity |
-| sonnet-1 | First units and `$5m` (`engine/parse/`, unit modules). Then page and tools (`src/ui/`, `main.js`, styles, worker, `tools/`): accessibility, layout at 768, large sheets and freezes |
-| everyone else | Hand over and stop |
-
-Handover, if you are stopping (start now):
-1. Push your branch, even unfinished work. Do not start anything new.
-2. Send one `> TO manager` message with: every commit that is not on `origin/trunk` and whether it is ready; work you did not finish; every fault you saw and did not fix, with the sheet that shows it.
-3. Stop.
-
-claude-stress and sonnet-1: read those messages for your files, take what is worth taking, and run `node tools/release-check.mjs <branch>` before you push for review.
+One builder: `claude-stress`, order #m-99. Everyone else has stopped. Trunk `8af10db`.
 
 Your name is the branch you push to: `sonnet-1`, `sonnet-3`, `sonnet-4` or `sonnet-a`. Every task start: read `quality-bar.md`, run the inbox command in it, then do your tasks in order. This board replaces every earlier one; the manager changes it by commit on `manager`, so re-read it before each task and before reporting.
 

@@ -3,7 +3,7 @@
 Next manager: read this file, then HANDOVER.md, manager.md, quality-bar.md. Run `node docs/coordination/inbox.mjs manager --all`.
 
 ## State
-- trunk: 2524fb8 (adds sonnet-1 units, claude-share). review.mjs --release PASS on GitHub (run 51518656226): compare open=0, browser 55/55, truth 68/68 before T206. main untouched, PHASE still 1.
+- trunk: 8af10db (adds sonnet-b accessibility and 768 layout). Release check on GitHub (run 51563507202): compare open=0, browser 62/62, truth 68/69, only T206 fails. main untouched, PHASE still 1.
 - PHASE file: 1. Phase 8 corpus not re-run on 32b06c9.
 
 ## Before "ship it"
@@ -18,8 +18,9 @@ Next manager: read this file, then HANDOVER.md, manager.md, quality-bar.md. Run 
 - At 390 the "tight" tag is clipped, the same as the original.
 
 ## Team
-- Stay: claude-stress (solving and analysis), sonnet-1 (parse, units, page, tools). sonnet-4 closed; the rest hand over and stop.
-- V3 (truth T206): wrong verified on tiny two-unknown equations, blocks the release.
+- Stay: claude-stress and the manager. Everyone else has handed over or stopped.
+- V3 (truth T206, T207): wrong "verified", blocks release. Then $5m, $/kg, sin(x/1e-6) (#m-99).
+- Manager: check large sheets for freezes (PLAN items 11, 12) before ship.
 
 ## Review queue
 Empty.
