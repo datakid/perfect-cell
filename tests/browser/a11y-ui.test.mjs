@@ -76,7 +76,7 @@ test('text keeps 4.5 to 1 in every theme and style, out-of-date answers included
         localStorage.setItem('pc.skin', s);
       }, [theme, skin]);
       await page.reload();
-      for (const sheet of [RULES, CONFLICT, BROKEN]) {
+      for (const sheet of [RULES, CONFLICT, BROKEN, 'maximise x\nx <= 4 ;;']) {
         await type(page, sheet);
         bad.push(...(await page.evaluate(faint)).map(m => theme + ' ' + skin + ' ' + m));
       }
@@ -125,6 +125,10 @@ test('moving to a conflicting line says that it conflicts', () => withPage(1200,
   ok(said.startsWith('Line 1:') && said.includes('conflict'), said);
 }));
 
+test('the spec dialog has a name', () => withPage(1200, async page => {
+  ok((await page.getAttribute('#spec', 'aria-label')) || (await page.getAttribute('#spec', 'aria-labelledby')), 'no name');
+}));
+
 test('the plot has a text alternative with its key values', () => withPage(1200, async page => {
   await type(page, RULES);
   const label = await page.textContent('#plottext');
@@ -137,3 +141,18 @@ test('at 768 the plot is no wider than 480 and nothing passes the page edge', ()
   ok(size.plot <= 480, String(size.plot));
   eq(size.page, 768);
 }));
+
+test('every menu opens under its own button at 390, 768 and 900', async () => {
+  for (const width of [390, 768, 900]) {
+    await withPage(width, async page => {
+      for (const [button, menu] of [['#exBtn', '#exMenu'], ['#shBtn', '#shMenu'], ['#exportBtn', '#exportMenu']]) {
+        await page.click(button);
+        await page.waitForTimeout(150);
+        const [b, m] = await page.evaluate(ids => ids.map(id => document.querySelector(id).getBoundingClientRect()).map(r => [r.left, r.right]), [button, menu]);
+        ok(m[0] < b[1] && m[1] > b[0] && m[0] >= 0 && m[1] <= width, width + ' ' + menu + ' ' + m.join('-') + ' button ' + b.join('-'));
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(100);
+      }
+    });
+  }
+});

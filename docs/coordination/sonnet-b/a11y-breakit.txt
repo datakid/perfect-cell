@@ -1,0 +1,12 @@
+empty | orig: Empty | trunk: Empty | mine: Empty | values 0 | ok
+comments | orig: Nothing to solve | trunk: Nothing to solve | mine: Nothing to solve | values 0 | ok
+blankLines | orig: Nothing to solve | trunk: Nothing to solve | mine: Nothing to solve | values 1 | ok
+typo | orig: Empty | trunk: Empty | mine: Empty | values 0 | ok
+brokenFirst | orig: Empty | trunk: Empty | mine: Empty | values 0 | ok
+divideZero | orig: Nothing to solve | trunk: Nothing to solve | mine: Nothing to solve | values 2 | ok
+infeasible | orig: No solution | trunk: No solution | mine: No solution | values 1 | ok
+unbounded | orig: Unbounded | trunk: Unbounded | mine: Unbounded | values 1 | ok
+ties | orig: Maximum | trunk: Maximum | mine: Maximum | values 1 | ok
+degenerate | orig: Maximum | trunk: Maximum | mine: Maximum | values 1 | ok
+decimals | orig: Nothing to solve | trunk: Nothing to solve | mine: Nothing to solve | values 3 | ok
+whole | orig: Maximum | trunk: Maximum | mine: Maximum | values 1 | ok

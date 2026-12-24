@@ -3,6 +3,7 @@ import { $ } from './dom.js';
 export function initSpec(SPEC) {
   const built = SPEC.filter(s => s[0]).length;
   $('specBody').innerHTML = specHtml(SPEC, built);
+  $('spec').setAttribute('aria-label', 'Spec');
   $('specBtn').addEventListener('click', () => $('spec').showModal());
   $('spec').addEventListener('click', e => e.target === $('spec') && $('spec').close());
 }

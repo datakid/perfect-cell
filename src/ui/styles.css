@@ -199,6 +199,7 @@ footer span:before{content:"";display:inline-block;width:5px;height:5px;margin-r
 .acts{display:flex;align-self:center;gap:2px;margin:-9px -9px -9px 0}
 .acts .btn{padding:4px 8px;font-size:12px;line-height:18px}
 .acts .dd{position:static}
+.acts .menu{left:auto;right:0}
 .card:has(.menu.open){position:relative;z-index:21;overflow:visible}
 @media print{.acts{display:none}}
 .worth{margin-top:14px}
@@ -208,7 +209,7 @@ footer span:before{content:"";display:inline-block;width:5px;height:5px;margin-r
 .t.iv{color:var(--mute);background:var(--rule)}
 button.fix{display:block;margin-top:12px;font:500 12.5px var(--mono);color:var(--acc);background:var(--acc2);border:1px solid var(--acc);border-radius:2px;padding:7px 11px;cursor:pointer;text-align:left}
 button.fix:hover{background:var(--card)}
-.nofix{margin-top:8px;font-size:12.5px;color:var(--mute)}
+.nofix{margin-top:8px;font-size:12.5px;color:var(--ink)}
 .fixes{margin-top:14px}
 .fixrow{margin-bottom:10px}
 .fixline{display:block;font-size:12.5px;color:var(--mute)}
