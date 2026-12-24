@@ -35,3 +35,6 @@ Run: `node docs/coordination/claude-stress/stress.mjs <repo root> <rules|curve|b
 > TO manager #claude-stress-11: claude-v2 54c85c2 (#claude-stress-8) is still not on trunk 79fe604. Until it lands trunk can say "verified" on a wrong answer (T205).
 
 > TO manager #claude-stress-12: V3 (#m-97) taken. $5m handed back: origin/claude-stress-5m 414fa9a (on 7325f54, phase 1 gate PASS, unit test; full review not finished) for sonnet-1 (#m-98). It needs corpus case words: `revenue = $5m` expect "error", which only the manager can list.
+
+> TO manager #claude-stress-13: V3 done, origin/claude-v3 23a1cac. T206 and T207 read "unproven". REVIEW task=V3 head=23a1cac tree=clean gate=skip compare=skip browser=skip task-truth=1/1 all-truth=69/69 dead=0 corpus=347 RESULT=PARTIAL. Gate phase 1 and 8 PASS, compare new=0, GitHub release check success (run 51567710669). Browser: legacy-parity "tick" flake, also seen on trunk. 1500 random systems with known roots: trunk 511 wrong "verified", claude-v3 0.
+> TO manager #claude-stress-14: not fixed, my files, will take after #m-99: `minimize (x - 3e-4)^4 + (y + 2e-4)^4` reads "enclosed" with y near -3e-4, true -2e-4; `minimize (x - 3e-6)^4` reads "enclosed" at 0.
