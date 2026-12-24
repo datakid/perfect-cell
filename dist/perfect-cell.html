@@ -2666,7 +2666,23 @@ function compile(tokens, S, line, known) {
 
 const expanded = p => ({ tokens: p.tokens && expandPhrases(p.tokens), expr: p.expr && expandPhrases(p.expr), rel: p.rel && expandPhrases(p.rel), guess: p.guess && expandPhrases(p.guess) });
 
-function survey(P, X, S) {
+function moneyRates(ast, currency, text) {
+  const out = [];
+  const beside = ([from, to], slash) => currency.some(c => (c.from >= from && c.to <= to) || (c.to <= from && !text.slice(c.to, from).trim()) || (c.from >= to && c.to <= slash && !text.slice(to, c.from).trim()));
+  const visit = n => {
+    if (!n || typeof n !== 'object') return;
+    if (n.t === 'div' && n.a.t === 'num' && n.b.t === 'name' && unitEntry(n.b.raw) && beside(n.a.s, n.b.s[0])) out.push({ name: n.b, lead: null });
+    if (n.t === 'call') n.args.forEach(visit);
+    else {
+      visit(n.a);
+      visit(n.b);
+    }
+  };
+  if (currency.length) visit(ast);
+  return out;
+}
+
+function survey(P, X, S, lines) {
   const parsed = [];
   P.forEach((p, i) => {
     const lists = p.k === 'rel' ? split(X[i].tokens).parts : p.k === 'obj' ? (p.rel ? split(X[i].rel).parts : [X[i].expr]) : p.k === 'ask' && p.guess ? [X[i].guess] : [];
@@ -2681,6 +2697,7 @@ function survey(P, X, S) {
   });
   const cand = new Map();
   for (const { ast } of parsed) for (const u of unitPositions(ast)) cand.set(unitKey(u.name), u);
+  const rates = parsed.flatMap(({ ast, line }) => moneyRates(ast, P[line].currency || [], lines[line]));
   const tally = skip => {
     const plain = new Map(), occ = [];
     const visit = (n, line) => {
@@ -2696,11 +2713,16 @@ function survey(P, X, S) {
     for (const { ast, line } of parsed) visit(ast, line);
     return { plain, occ };
   };
-  const other = tally(new Set(cand.keys())).plain;
+  const other = tally(new Set([...cand.keys(), ...rates.map(u => unitKey(u.name))])).plain;
   const accepted = new Map(), shadow = [];
   for (const [k, u] of cand) {
     if (other.has(u.name.key) || S.claimed.has(u.name.key)) shadow.push(u);
     else accepted.set(k, u);
+  }
+  const measured = [...accepted.values()].map(u => unitEntry(u.name.raw).dim);
+  for (const u of rates) {
+    const dim = unitEntry(u.name.raw).dim;
+    if (!other.has(u.name.key) && !S.claimed.has(u.name.key) && measured.some(d => dimEqual(d, dim))) accepted.set(unitKey(u.name), u);
   }
   const { plain, occ } = tally(new Set(accepted.keys()));
   const order = (a, b) => a.name.line - b.name.line || a.name.s[0] - b.name.s[0];
@@ -2734,7 +2756,7 @@ function core(text, hints) {
   });
   P.forEach(p => p.set && want.add(p.set.key));
   want.forEach(n => S.claimed.add(n));
-  const facts = survey(P, X, S);
+  const facts = survey(P, X, S, lines);
   const known = key => facts.plain.has(key) || S.claimed.has(key);
   known.units = facts.units;
   const note = d => { diagnostics.push(d); return d; };
