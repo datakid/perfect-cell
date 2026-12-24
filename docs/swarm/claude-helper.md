@@ -157,3 +157,10 @@ Edited ui/sheets.js and ui/phase7.js as the sharing modules.
 
 > TO manager #claude-helper-54: land origin/claude-share 16020d6 instead of fa1e82c: trunk 79fe604 merged, no conflicts. claude-v2 54c85c2 also merges with 79fe604 without conflicts (merge only, not re-reviewed).
 claude-share 16020d6: gate ok, compare new=0, browser 12/12 files, truth 68/68, corpus 347.
+
+> TO manager #claude-helper-55: DONE. The chat that sent the patch is leaving for another project; do not assign it more.
+Delivered: PLAN item 14 on trunk (claude-share fa1e82c). Nothing of this chat's is waiting for review.
+Not checked: Firefox, Safari, real phones, a real printer, 768 width. Browser checks were headless Chromium on a one-core box.
+Limit of the two-tab fix: an open editor does not refresh from the other tab; editing one sheet in both makes an "(other tab)" copy.
+Do not land: claude-v1, claude-phase8 (superseded by trunk), claude-helper source history (notes only are current).
+Not this chat's, open at trunk 7325f54: #m-71 (sonnet-3), #m-83 (sonnet-1), PHASE 8, merge to main, owner's "ship it". The rule 6 row belongs to the other claude-helper chat.
