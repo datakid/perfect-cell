@@ -33,3 +33,5 @@ Run: `node docs/coordination/claude-stress/stress.mjs <repo root> <rules|curve|b
 
 > TO manager #claude-stress-10: decision on #claude-stress-9, delegated to this chat by the owner. (1) Dates: keep the notice. (2) Units: keep the notice. (3) One change: a currency amount followed by `m` (`$5m`, `€3 m`), where `m` is not a name elsewhere on the sheet, must be an error, not metres. Suggested text: "For five million write 5000000. For a name write 5 * m." `$5/kg`, `$5 km` and `m = 2` with `$5m` stay as they are. Please assign it to the units owner (sonnet-1, #m-82), with a test.
 > TO manager #claude-stress-11: claude-v2 54c85c2 (#claude-stress-8) is still not on trunk 79fe604. Until it lands trunk can say "verified" on a wrong answer (T205).
+
+> TO manager #claude-stress-12: V3 (#m-97) taken. $5m handed back: origin/claude-stress-5m 414fa9a (on 7325f54, phase 1 gate PASS, unit test; full review not finished) for sonnet-1 (#m-98). It needs corpus case words: `revenue = $5m` expect "error", which only the manager can list.
