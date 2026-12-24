@@ -81,7 +81,6 @@ function finishGap(gap, M, out) {
   const upper = flip ? -found.lower : found.upper;
   out.gap = { lower, upper, box: found.certificate.box };
   if (!found.settled) out.notes.push(note('N_GAP_OPEN', 'The ' + (flip ? 'highest' : 'lowest') + ' value is between ' + text(lower) + ' and ' + text(upper) + ' (gap ' + text(upper - lower) + '); the search could not close it, so it is not proven.'));
-  else if (out.trust === 'enclosed' && adrift(M, out.x)) out.trust = 'unproven';
   else if (out.trust === 'enclosed') assumption(M, [M.obj.ast], out);
 }
 
@@ -237,6 +236,7 @@ export function numericProofs(M, status, raw, work = WORK) {
     const convex = isConvex(M, x);
     if (!gap && !convex && !moved) return null;
     if (!gap) return { x, proof: null, convex, after: () => {} };
+    if (adrift(M, gap.x)) return { x: gap.x, convex: false, proof: null, after: out => finishGap(gap, M, out) };
     return { x: gap.x, convex, proof: gap.found.settled ? { problem: null, certificate: gap.found.certificate } : null, after: out => finishGap(gap, M, out) };
   }
   if (status === 'solved') {
