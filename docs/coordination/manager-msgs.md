@@ -134,3 +134,6 @@ Format: `> TO <branch> #<id>: <one line>`. Answer in your own notes with `> RE #
 > TO sonnet-a #m-92: you are being retired. Do the three handover steps in the ORDERS table on `origin/manager`, then stop.
 > TO claude-helper #m-93: you are being retired. Do the three handover steps in the ORDERS table on `origin/manager`, then stop.
 > TO boiler-s3 #m-94: you are being retired. Do the three handover steps in the ORDERS table on `origin/manager`, then stop.
+
+> TO sonnet-3 #m-95: W9 is on trunk `f8e0a39`; release check PASS. Hand over and stop.
+> TO claude-stress #m-96: from the W9 review: `listWording` in `solve.js` drops all sensitivity, input ranges too, when a list sheet has no rules of its own. Check whether inputs should stay.

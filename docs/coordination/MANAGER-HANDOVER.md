@@ -3,11 +3,10 @@
 Next manager: read this file, then HANDOVER.md, manager.md, quality-bar.md. Run `node docs/coordination/inbox.mjs manager --all`.
 
 ## State
-- trunk: 7325f54. review.mjs --release PASS on GitHub (run 51451141222): gate, compare open=0, browser 55/55, truth 68/68. main untouched, PHASE still 1.
+- trunk: f8e0a39 (adds sonnet-3 W9). review.mjs --release PASS on GitHub (run 51516598410): compare open=0, browser 55/55, truth 68/68. main untouched, PHASE still 1.
 - PHASE file: 1. Phase 8 corpus not re-run on 32b06c9.
 
 ## Before "ship it"
-- W9 wording faults (sonnet-3, #m-71).
 - Currency followed by m reads as metres (sonnet-1, #m-83).
 - At ship: set PHASE to 8, merge trunk to main.
 
@@ -17,6 +16,9 @@ Next manager: read this file, then HANDOVER.md, manager.md, quality-bar.md. Run 
 ## Page check (trunk 2dacb5c)
 - 390 and 1200, light and dark: no errors, no sideways scroll. 768 not looked at.
 - At 390 the "tight" tag is clipped, the same as the original.
+
+## Team
+- Stay: claude-stress (engine), sonnet-4 (page and tools). Everyone else hands over and stops; read their messages.
 
 ## Review queue
 Empty.
