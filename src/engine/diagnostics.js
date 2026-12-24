@@ -27,6 +27,7 @@ const CATALOGUE = {
   E_UNIT_FUNCTION: ['error', a => a.fn + ' needs a plain number, got ' + a.dim],
   E_UNIT_POWER: ['error', a => 'Cannot raise ' + (a.dim || 'a plain number') + ' to this power'],
   W_UNIT_SHADOWED: ['warning', a => a.u + ' is a name here, not a unit'],
+  W_UNIT_SPELLED: ['warning', a => a.u + ' is read as an unknown, not a unit. The unit is written ' + a.unit],
   I_UNIT_READ: ['info', a => a.u + ' read as ' + a.name + '. Write ' + a.num + ' * ' + a.u + ' to use it as a name'],
   E_TOLERANCE_TWICE: ['error', a => 'Tolerance already set on line ' + a.n],
   E_BUDGET_RANGE: ['error', () => 'Budget must be a number from 1e4 to 1e10'],
@@ -72,6 +73,7 @@ export const FIXES = {
 };
 
 export const NO_FIX = {
+  W_UNIT_SPELLED: 'The word may be a name the writer meant.',
   E_CURRENCY_METRE: 'Five million and five times m are both possible, so the writer chooses.',
   E_UNIT_FUNCTION: 'The argument has to lose its unit, and which way to do that is the writer’s choice.',
   E_UNIT_POWER: 'A dimensioned value cannot take this power, so the expression has to change.',

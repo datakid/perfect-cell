@@ -66,6 +66,7 @@ const UNFIXED = [
   ['E_UNIT_UNKNOWN', 'd = 5 km to xyz'],
   ['E_UNIT_FUNCTION', 'x = sin(3 m)'],
   ['E_CURRENCY_METRE', 'x = $5m'],
+  ['W_UNIT_SPELLED', 'x = 6 in'],
   ['E_UNIT_POWER', 'x = 2 ^ (3 m)'],
   ['W_UNIT_SHADOWED', 's = 4\nt = 3 s'],
   ['E_BAD_NUMBER', 'x = 2e+'],

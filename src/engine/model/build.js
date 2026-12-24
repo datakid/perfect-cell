@@ -7,7 +7,7 @@ import { parse, ParseError } from '../parse/parser.js';
 import { foldLists, tablesOf } from '../parse/lists.js';
 import { Q } from '../num/rational.js';
 import { children, resolveNames, walk } from '../parse/ast.js';
-import { unitPositions, unitKey, applyUnits } from './unit-scan.js';
+import { unitPositions, unitKey, applyUnits, wordsAfterNumbers } from './unit-scan.js';
 import { checkUnits, literalUnit } from './unit-check.js';
 import { unitEntry, unitSymbols, dimEqual, formatDim, parseUnit, UNITS } from './units.js';
 import { compileFloat } from '../eval/float.js';
@@ -135,8 +135,18 @@ function survey(P, X, S) {
     else accepted.set(k, u);
   }
   const { plain, occ } = tally(new Set(accepted.keys()));
+  const spelled = new Map();
+  for (const { ast } of parsed) {
+    for (const n of wordsAfterNumbers(ast)) {
+      if (!Object.hasOwn(UNIT_ALIAS, n.raw.toLowerCase())) continue;
+      const seen = spelled.get(n.key);
+      if (seen) seen.count++;
+      else spelled.set(n.key, { name: n, count: 1 });
+    }
+  }
+  const aliases = [...spelled].filter(([key, w]) => w.count === plain.get(key) && !S.claimed.has(key)).map(([, w]) => w.name);
   const order = (a, b) => a.name.line - b.name.line || a.name.s[0] - b.name.s[0];
-  return { plain, occ, units: new Set(accepted.keys()), unitNodes: [...accepted.values()].sort(order), shadow: shadow.sort(order) };
+  return { plain, occ, units: new Set(accepted.keys()), unitNodes: [...accepted.values()].sort(order), shadow: shadow.sort(order), aliases };
 }
 
 const codeEnd = line => {
@@ -385,6 +395,9 @@ function core(text, hints) {
   if (first) {
     const u = first.name, e = unitEntry(u.raw), num = first.lead ? lines[u.line].slice(first.lead.s[0], first.lead.s[1]) : '1';
     note(diag('I_UNIT_READ', u.line, u.s[0], u.s[1], { u: u.raw, name: e.name, num }, first.lead ? fix('Write ' + num + ' * ' + u.raw, u.line, first.lead.s[0], u.s[1], num + ' * ' + u.raw) : null));
+  }
+  for (const n of facts.aliases) {
+    if (!defs.has(S.idx.get(n.key))) note(diag('W_UNIT_SPELLED', n.line, n.s[0], n.s[1], { u: n.raw, unit: UNIT_ALIAS[n.raw.toLowerCase()] }));
   }
   for (const u of facts.shadow) note(diag('W_UNIT_SHADOWED', u.name.line, u.name.s[0], u.name.s[1], { u: u.name.raw }));
   const valSlots = new Map();

@@ -29,6 +29,20 @@ export function unitPositions(ast) {
   return out;
 }
 
+export function wordsAfterNumbers(ast) {
+  const out = [];
+  const visit = n => {
+    if (n.t === 'mul' && n.implicit && !n.callLike && n.after === 'num' && n.b.t === 'name') out.push(n.b);
+    if (n.t === 'call') n.args.forEach(visit);
+    else {
+      if (n.a) visit(n.a);
+      if (n.b) visit(n.b);
+    }
+  };
+  visit(ast);
+  return out;
+}
+
 export const unitKey = n => n.line + ':' + n.s[0];
 
 export function unitConstant(n) {

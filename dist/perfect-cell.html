@@ -303,6 +303,7 @@ const CATALOGUE = {
   E_UNIT_FUNCTION: ['error', a => a.fn + ' needs a plain number, got ' + a.dim],
   E_UNIT_POWER: ['error', a => 'Cannot raise ' + (a.dim || 'a plain number') + ' to this power'],
   W_UNIT_SHADOWED: ['warning', a => a.u + ' is a name here, not a unit'],
+  W_UNIT_SPELLED: ['warning', a => a.u + ' is read as an unknown, not a unit. The unit is written ' + a.unit],
   I_UNIT_READ: ['info', a => a.u + ' read as ' + a.name + '. Write ' + a.num + ' * ' + a.u + ' to use it as a name'],
   E_TOLERANCE_TWICE: ['error', a => 'Tolerance already set on line ' + a.n],
   E_BUDGET_RANGE: ['error', () => 'Budget must be a number from 1e4 to 1e10'],
@@ -348,6 +349,7 @@ const FIXES = {
 };
 
 const NO_FIX = {
+  W_UNIT_SPELLED: 'The word may be a name the writer meant.',
   E_CURRENCY_METRE: 'Five million and five times m are both possible, so the writer chooses.',
   E_UNIT_FUNCTION: 'The argument has to lose its unit, and which way to do that is the writer’s choice.',
   E_UNIT_POWER: 'A dimensioned value cannot take this power, so the expression has to change.',
@@ -1939,6 +1941,11 @@ function inferUnits(model) {
           return scaled;
         }
         if (node.fn === 'sign') return constantForm([...ZERO_DIM]);
+        if (node.fn === 'if$') {
+          same(args[1], args[2], node.line);
+          same(args[3], args[4], node.line);
+          return args[3];
+        }
         for (let i = 1; i < args.length; i++) same(args[0], args[i], node.line);
         return args[0];
       }
@@ -2071,7 +2078,7 @@ function literalUnit(ast) {
   const found = new Set();
   const visit = n => {
     if (n.unit) found.add(n.unit);
-    if (n.t === 'call') n.args.forEach(visit);
+    if (n.t === 'call') (n.fn === 'if$' ? n.args.slice(3) : n.args).forEach(visit);
     else {
       if (n.a) visit(n.a);
       if (n.b) visit(n.b);
@@ -2122,6 +2129,20 @@ function unitPositions(ast) {
   return out;
 }
 
+function wordsAfterNumbers(ast) {
+  const out = [];
+  const visit = n => {
+    if (n.t === 'mul' && n.implicit && !n.callLike && n.after === 'num' && n.b.t === 'name') out.push(n.b);
+    if (n.t === 'call') n.args.forEach(visit);
+    else {
+      if (n.a) visit(n.a);
+      if (n.b) visit(n.b);
+    }
+  };
+  visit(ast);
+  return out;
+}
+
 const unitKey = n => n.line + ':' + n.s[0];
 
 function unitConstant(n) {
@@ -2160,7 +2181,7 @@ function applyUnits(n, accepted) {
   if (n.b) out.b = applyUnits(n.b, accepted);
   return out;
 }
-return { baseName, unitPositions, unitKey, unitConstant, applyUnits };
+return { baseName, unitPositions, wordsAfterNumbers, unitKey, unitConstant, applyUnits };
 })();
 const __m_engine_eval_float = (() => {
 'use strict';
@@ -2581,7 +2602,7 @@ const { parse, ParseError } = __m_engine_parse_parser;
 const { foldLists, tablesOf } = __m_engine_parse_lists;
 const { Q } = __m_engine_num_rational;
 const { children, resolveNames, walk } = __m_engine_parse_ast;
-const { unitPositions, unitKey, applyUnits } = __m_engine_model_unit_scan;
+const { unitPositions, unitKey, applyUnits, wordsAfterNumbers } = __m_engine_model_unit_scan;
 const { checkUnits, literalUnit } = __m_engine_model_unit_check;
 const { unitEntry, unitSymbols, dimEqual, formatDim, parseUnit, UNITS } = __m_engine_model_units;
 const { compileFloat } = __m_engine_eval_float;
@@ -2708,8 +2729,18 @@ function survey(P, X, S) {
     else accepted.set(k, u);
   }
   const { plain, occ } = tally(new Set(accepted.keys()));
+  const spelled = new Map();
+  for (const { ast } of parsed) {
+    for (const n of wordsAfterNumbers(ast)) {
+      if (!Object.hasOwn(UNIT_ALIAS, n.raw.toLowerCase())) continue;
+      const seen = spelled.get(n.key);
+      if (seen) seen.count++;
+      else spelled.set(n.key, { name: n, count: 1 });
+    }
+  }
+  const aliases = [...spelled].filter(([key, w]) => w.count === plain.get(key) && !S.claimed.has(key)).map(([, w]) => w.name);
   const order = (a, b) => a.name.line - b.name.line || a.name.s[0] - b.name.s[0];
-  return { plain, occ, units: new Set(accepted.keys()), unitNodes: [...accepted.values()].sort(order), shadow: shadow.sort(order) };
+  return { plain, occ, units: new Set(accepted.keys()), unitNodes: [...accepted.values()].sort(order), shadow: shadow.sort(order), aliases };
 }
 
 const codeEnd = line => {
@@ -2958,6 +2989,9 @@ function core(text, hints) {
   if (first) {
     const u = first.name, e = unitEntry(u.raw), num = first.lead ? lines[u.line].slice(first.lead.s[0], first.lead.s[1]) : '1';
     note(diag('I_UNIT_READ', u.line, u.s[0], u.s[1], { u: u.raw, name: e.name, num }, first.lead ? fix('Write ' + num + ' * ' + u.raw, u.line, first.lead.s[0], u.s[1], num + ' * ' + u.raw) : null));
+  }
+  for (const n of facts.aliases) {
+    if (!defs.has(S.idx.get(n.key))) note(diag('W_UNIT_SPELLED', n.line, n.s[0], n.s[1], { u: n.raw, unit: UNIT_ALIAS[n.raw.toLowerCase()] }));
   }
   for (const u of facts.shadow) note(diag('W_UNIT_SHADOWED', u.name.line, u.name.s[0], u.name.s[1], { u: u.name.raw }));
   const valSlots = new Map();

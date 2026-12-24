@@ -109,3 +109,14 @@ test('a currency amount followed by m is an error, not metres', () => {
   for (const s of ['x = $5m', 'x = €3 m', 'x = £2.5m + 1', '$5m']) eq(first(s, 'E_CURRENCY_METRE').message, 'For five million write 5000000. For a name write 5 * m.');
   for (const s of ['x = $5/kg', 'x = $5 km', 'm = 2\nx = $5m', 'x = $5 mm', 'x = 5 m', 'x = $5 min', 'price = $5\nd = 3 m']) eq(first(s, 'E_CURRENCY_METRE'), undefined);
 });
+
+test('a comparison in if has its own units, apart from the two results', () => {
+  for (const s of ['y = if 2 > 1 then 2 m else 3 m', 'y = if 2 m > 1 m then 2 else 3', 'x = 5 kg\ny = if x > 1000 g then 2 m else 3 m']) eq(build(s).diagnostics.filter(d => d.severity === 'error'), []);
+  eq(shown('x = 5 kg\ny = if x > 1000 g then 2 else 3')[1], 2);
+  ok(first('y = if 2 m > 1 s then 2 else 3', 'E_UNIT_MISMATCH'));
+});
+
+test('a spelled out unit is warned about, a name is not', () => {
+  for (const s of ['x = 6 in', 'x = 4 ft + 6 in', 'x = 5 meters']) ok(first(s, 'W_UNIT_SPELLED'), s);
+  for (const s of ['hours = 3\nx = 2 hours', 'x = 2 hours\nmaximize hours\nhours <= 3', 'x in {1, 2}\nmaximize x', 'maximize 3 chairs\nchairs <= 2']) eq(first(s, 'W_UNIT_SPELLED'), undefined);
+});

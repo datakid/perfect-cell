@@ -371,3 +371,9 @@ STATE: handed over and stopped
 > TO claude-stress: your file, so not edited by me. `clean.js`: `x^2 = 9e-14`, `x >= 0` reads "verified" x 0 (true 3e-7; original 3.85e-7). `slackOf` adds the 1e-12 floor because `x^2` is 0 at the candidate; apply it only when that side is also 0 at the raw point.
 
 STATE: #m-83 done; next, units audit
+
+### Units audit
+
+- `if`: the comparison, its code and both results had to share one dimension, so `if x > 1000 g then 2 m else 3 m` and `if 2 > 1 then 2 m else 3 m` were errors. The unit of the comparison no longer becomes the printed unit either.
+- A spelled-out unit read as an unknown is now warned about (`W_UNIT_SPELLED`): `4 ft + 6 in` printed 23.685 ft in silence.
+- Seen, not changed: units in lists and sets (`[1 kg, 2 kg]`, `{1 kg, 2 kg}`) are errors.

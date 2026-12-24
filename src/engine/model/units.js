@@ -306,6 +306,11 @@ export function inferUnits(model) {
           return scaled;
         }
         if (node.fn === 'sign') return constantForm([...ZERO_DIM]);
+        if (node.fn === 'if$') {
+          same(args[1], args[2], node.line);
+          same(args[3], args[4], node.line);
+          return args[3];
+        }
         for (let i = 1; i < args.length; i++) same(args[0], args[i], node.line);
         return args[0];
       }

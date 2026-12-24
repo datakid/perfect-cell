@@ -70,7 +70,7 @@ export function literalUnit(ast) {
   const found = new Set();
   const visit = n => {
     if (n.unit) found.add(n.unit);
-    if (n.t === 'call') n.args.forEach(visit);
+    if (n.t === 'call') (n.fn === 'if$' ? n.args.slice(3) : n.args).forEach(visit);
     else {
       if (n.a) visit(n.a);
       if (n.b) visit(n.b);
