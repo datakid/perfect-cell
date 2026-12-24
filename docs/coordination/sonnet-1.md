@@ -345,3 +345,20 @@ STATE: #m-67 done at 4fd851b; waiting for review and the four NEW lines
 > REVIEW task=N2 head=f71db62 tree=clean gate=ok compare=ok browser=52/52 task-truth=1/1 all-truth=68/68 dead=0 corpus=347 RESULT=PASS (open=2 is L3).
 
 STATE: roots and first units pass at f71db62, waiting to land; next, more unit attacks
+
+> TO manager #sonnet-1-handover (#m-89). claude-stress: please read this too.
+>
+> Not on trunk, both ready: `950e126` (take first) and `f71db62`; the rest is notes. A trial merge with trunk `7325f54` has no conflict and passes phase 8 (347/347, unit 1310). Review N2 passed at `f71db62` on the older trunk. `release-check.mjs` not run.
+> - `950e126`: trunk answers x 0 for `x^2 = 1463132160000`, `x >= 0` (original 1209600), from my `clean.js`.
+> - `f71db62`: `round(1.26 km)` gave 1.26 km; `3 m^-1` read `m` as an unknown.
+>
+> Unfinished: gap-search speed-up for b-N1-18 (pass the known x to `findGap`, skip the rough pass; 1690 to 1159 regions). `#m-83` not started; it moved to claude-stress.
+>
+> Faults not fixed (trial merge):
+> 1. Mine, `clean.js`: `x^2 = 9e-14`, `x >= 0` reads "verified" x 0 (trunk too; original 3.85e-7; true 3e-7). The 1e-12 floor applies because `x^2` is 0 at the candidate. Likely fix: apply the floor only when that side is also 0 at the raw point.
+> 2. `x * y = 2e-12`, `x + y = 3e-6`: "verified" 9.48e-7, 2.05e-6; true 1e-6, 2e-6 (original too).
+> 3. `sin(x / 1e-6) = 0.5`, `x between 0 and 3e-6`: infeasible; 5.236e-7 works (original too).
+> 4. `minimize (x - 6000)^4 / 100 + (y - 5)^4 / 10`: y 6, true 5 (unproven; trunk too).
+> 5. `p = 2 $/kg`, `maximize w * p`, `w <= 500 g`, `w >= 0`: unbounded, because `kg` is read as an unknown once `$` is dropped. `15 $/h` does the same with `h`.
+
+STATE: handed over and stopped

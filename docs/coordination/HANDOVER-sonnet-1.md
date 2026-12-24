@@ -55,10 +55,7 @@ The GitHub token given by the user is stored only in `/home/claude/.cred/askpass
 2. Read the manager board on `origin/manager` (`docs/coordination/manager.md`), re-read before each task.
 3. Continue from open item 1.
 
-## State at f71db62
+## Lane retired (#m-89)
 
-- Review N2 PASS: compare ok, browser 52/52, truth 68/68, corpus 347. Waiting for the manager to land it.
-- Urgent: trunk answers x = 0 for `x^2 = 1463132160000`, `x >= 0`; fixed here in `clean.js`.
-- Current order: PLAN item 8, units (`model/unit*.js`). Two faults fixed; open: a unit after a currency sign (`15 $/h`) reads as an unknown.
-- `x * y = 2e-12`, `x + y = 3e-6` reads "verified" wrongly; sent to `claude-stress`.
-- Dropped until `numeric-proofs.js` is free: the gap-search speed-up (b-N1-18).
+- Everything to take over is in `sonnet-1.md`, block `#sonnet-1-handover`.
+- Not on trunk: `950e126` (urgent) and `f71db62`.
