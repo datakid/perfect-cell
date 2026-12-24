@@ -37,6 +37,70 @@ export function attachLineAnnouncements({ editor, region, resultForLine, delay =
   };
 }
 
+export function attachResultKeys(res) {
+  const doc = res.ownerDocument;
+  const list = () => [...res.querySelectorAll('[data-c]')];
+  let current = 0;
+  let inside = false;
+  const rest = () => {
+    if (inside) res.tabIndex = -1;
+    else if (list().length) res.tabIndex = 0;
+    else res.removeAttribute('tabindex');
+  };
+  const dress = () => {
+    const targets = list();
+    current = Math.max(0, Math.min(current, targets.length - 1));
+    targets.forEach((el, i) => {
+      const line = [...res.children].indexOf(el.closest('div')) + 1;
+      el.tabIndex = i === current ? 0 : -1;
+      el.setAttribute('role', 'button');
+      el.setAttribute('aria-label', 'Copy ' + el.textContent.replace(/^[→≈▲▼]\s*/, '') + ', line ' + line);
+    });
+    return targets[current];
+  };
+  const leave = () => {
+    inside = false;
+    for (const el of list()) for (const name of ['tabindex', 'role', 'aria-label']) el.removeAttribute(name);
+    rest();
+  };
+  res.setAttribute('role', 'group');
+  res.setAttribute('aria-label', 'Results. Arrow keys move, Enter copies.');
+  res.addEventListener('focus', () => {
+    if (!res.matches(':focus-visible') || !list().length) return;
+    inside = true;
+    rest();
+    dress().focus();
+  });
+  res.addEventListener('focusout', () => {
+    doc.defaultView.setTimeout(() => {
+      if (inside && !res.contains(doc.activeElement)) leave();
+    });
+  });
+  res.addEventListener('keydown', e => {
+    const targets = list();
+    const at = targets.indexOf(e.target);
+    if (at < 0) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      e.target.click();
+      return;
+    }
+    const to = { ArrowUp: at - 1, ArrowDown: at + 1, Home: 0, End: targets.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    current = Math.max(0, Math.min(to, targets.length - 1));
+    dress().focus();
+  });
+  new (doc.defaultView.MutationObserver)(() => {
+    rest();
+    if (inside && list().length) {
+      const next = dress();
+      if (doc.activeElement === doc.body) next.focus();
+    }
+  }).observe(res, { childList: true, subtree: true });
+  rest();
+}
+
 export function copyValueButton(document, { label, value, onCopy }) {
   const button = document.createElement('button');
   button.type = 'button';

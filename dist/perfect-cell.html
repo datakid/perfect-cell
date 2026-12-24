@@ -12,7 +12,7 @@
 :root{--bg:#f3f5f3;--card:#fcfdfc;--ink:#101615;--mute:#667370;--line:#d3dbd7;--rule:rgba(16,22,21,.055);--acc:#0a6b58;--acc2:rgba(10,107,88,.09);--key:#5a48c2;--bad:#b4371f;--bad2:rgba(180,55,31,.09);--warn:#8a5d00;--warn2:rgba(138,93,0,.1);--a1:rgba(150,130,255,.17);--a2:rgba(80,210,170,.17);--a3:rgba(255,185,135,.15);--shadow:0 1px 2px rgba(16,40,35,.05),0 14px 28px -20px rgba(16,40,35,.2),0 40px 70px -44px rgba(16,40,35,.42);--hi:rgba(255,255,255,.75);--mono:ui-monospace,"SF Mono","Cascadia Code","JetBrains Mono",Menlo,Consolas,"Liberation Mono",monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--faint:1;color-scheme:light}
 :root[data-theme=dark]{--bg:#0a0d0d;--card:#101514;--ink:#e3ebe8;--mute:#869490;--line:#232c2a;--rule:rgba(227,235,232,.05);--acc:#7fe6c8;--acc2:rgba(127,230,200,.09);--key:#b5a8ff;--bad:#ff8a73;--bad2:rgba(255,138,115,.1);--warn:#eec063;--warn2:rgba(238,192,99,.1);--a1:rgba(120,100,255,.15);--a2:rgba(50,190,150,.1);--a3:rgba(255,150,100,.06);--shadow:0 1px 2px rgba(0,0,0,.5),0 30px 60px -36px #000;--hi:rgba(255,255,255,.05);--faint:.88;color-scheme:dark}
 @media (prefers-color-scheme:dark){:root[data-theme=system]{--bg:#0a0d0d;--card:#101514;--ink:#e3ebe8;--mute:#869490;--line:#232c2a;--rule:rgba(227,235,232,.05);--acc:#7fe6c8;--acc2:rgba(127,230,200,.09);--key:#b5a8ff;--bad:#ff8a73;--bad2:rgba(255,138,115,.1);--warn:#eec063;--warn2:rgba(238,192,99,.1);--a1:rgba(120,100,255,.15);--a2:rgba(50,190,150,.1);--a3:rgba(255,150,100,.06);--shadow:0 1px 2px rgba(0,0,0,.5),0 30px 60px -36px #000;--hi:rgba(255,255,255,.05);--faint:.88;color-scheme:dark}}
-:root[data-skin=soft]{--bg:#f2efe6;--card:#fbfaf5;--ink:#161d18;--mute:#666e66;--line:#d8d3c4;--rule:rgba(22,29,24,.06);--acc:#0b7d43;--acc2:rgba(11,125,67,.1);--key:#6541c4;--bad:#b93822;--bad2:rgba(185,56,34,.1);--warn:#8f6206;--warn2:rgba(143,98,6,.12);--shadow:0 1px 2px rgba(50,60,35,.06),0 12px 24px -18px rgba(50,60,35,.22),0 30px 56px -36px rgba(50,60,35,.42)}
+:root[data-skin=soft]{--bg:#f2efe6;--card:#fbfaf5;--ink:#161d18;--mute:#616961;--line:#d8d3c4;--rule:rgba(22,29,24,.06);--acc:#096c3a;--acc2:rgba(9,108,58,.1);--key:#6541c4;--bad:#b93822;--bad2:rgba(185,56,34,.1);--warn:#845a05;--warn2:rgba(143,98,6,.12);--shadow:0 1px 2px rgba(50,60,35,.06),0 12px 24px -18px rgba(50,60,35,.22),0 30px 56px -36px rgba(50,60,35,.42)}
 :root[data-skin=soft][data-theme=dark]{--bg:#0a0e0b;--card:#111813;--ink:#e4ebe2;--mute:#8a978c;--line:#232e26;--rule:rgba(228,235,226,.05);--acc:#62e693;--acc2:rgba(98,230,147,.1);--key:#b9a4ff;--bad:#ff8870;--bad2:rgba(255,136,112,.1);--warn:#f1c35f;--warn2:rgba(241,195,95,.1);--shadow:0 26px 54px -30px #000}
 @media (prefers-color-scheme:dark){:root[data-skin=soft][data-theme=system]{--bg:#0a0e0b;--card:#111813;--ink:#e4ebe2;--mute:#8a978c;--line:#232e26;--rule:rgba(228,235,226,.05);--acc:#62e693;--acc2:rgba(98,230,147,.1);--key:#b9a4ff;--bad:#ff8870;--bad2:rgba(255,136,112,.1);--warn:#f1c35f;--warn2:rgba(241,195,95,.1);--shadow:0 26px 54px -30px #000}}
 .sw *,.sw *:before,.sw *:after{transition:none!important}
@@ -74,7 +74,8 @@ h1{font:600 15px/1 var(--sans);letter-spacing:-.01em;margin:0}h1 i{font-style:no
 #ed{position:absolute;inset:0;width:100%;height:100%;margin:0;border:0;padding:0 26px 0 6px;font:inherit;letter-spacing:inherit;font-variant-ligatures:none;line-height:var(--lh);white-space:pre;resize:none;background:transparent;color:transparent;caret-color:var(--acc);outline:0;overflow:hidden;appearance:none;-webkit-appearance:none;border-radius:0}
 .k{color:var(--key);font-weight:600}.u{color:var(--acc);font-weight:600}.c{color:var(--mute);font-style:italic}.op{color:var(--mute)}.f{font-style:italic}
 .res{border-left:1px solid var(--line);font-variant-numeric:tabular-nums;transition:opacity .12s}
-.res.stale{opacity:.5;transition:opacity .2s .2s}
+.res.stale *:not(.e){color:var(--mute);transition:color .2s .2s}
+.res [data-c]:focus-visible{outline-offset:-1px}
 .res>div{height:var(--lh);padding:0 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}
 .res [data-c]{cursor:copy;border-radius:2px;padding:2px 5px;margin:0 -5px;transition:background .15s}.res [data-c]:hover{background:var(--acc2)}
 .v{color:var(--mute)}.s{color:var(--acc);font-weight:700}.o{color:var(--key);font-weight:700}.ok{color:var(--acc)}.bad{color:var(--bad);font-weight:600}.e{color:var(--bad)}.m{color:var(--mute);font-size:12px;margin-left:8px}
@@ -85,7 +86,9 @@ h1{font:600 15px/1 var(--sans);letter-spacing:-.01em;margin:0}h1 i{font-style:no
 .verdict{padding:6px 0 0;position:sticky;top:20px}
 .notice{background:var(--bad2);color:var(--bad);border-radius:2px;padding:9px 12px;font-size:13px;margin-bottom:14px}
 .notice[hidden]{display:none}
-.verdict.stale #vbody{opacity:.4}
+.verdict.stale #vbody{filter:grayscale(1)}
+.verdict.stale #vbody *{color:var(--mute);background-color:transparent}
+.verdict.stale #vbody .big{border-color:var(--line);box-shadow:none}.verdict.stale #vbody .big:after{background:var(--line)}
 .vh{display:flex;justify-content:space-between;align-items:center;min-height:22px}
 .badge{font:500 11.5px/1 var(--mono);display:inline-flex;align-items:center;gap:7px;margin-right:10px}
 .badge:before{content:"";width:7px;height:7px;background:currentColor;flex:none}
@@ -195,6 +198,7 @@ footer span:before{content:"";display:inline-block;width:5px;height:5px;margin-r
 [data-skin=soft] .toast{border-radius:999px;font:500 13px var(--sans);padding:9px 15px}
 @media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);gap:26px;padding:0 14px}.top{padding:16px 14px 14px;gap:8px 2px}.verdict{position:static;padding:0 2px}.btn{padding:7px}.seg{margin-left:4px;padding-left:8px}.seg button{padding:7px 6px}.seg button.on:after{left:6px;right:6px}.rows{font-size:16px;grid-template-columns:34px minmax(0,1fr) minmax(118px,40%)}.sheet{max-height:52vh}.hint{display:none}footer{padding:22px 16px 24px}.menu{right:auto;left:0}[data-skin=soft] .wrap{grid-template-columns:minmax(0,1fr);gap:16px}[data-skin=soft] .top{column-gap:5px}[data-skin=soft] .tools{gap:5px}[data-skin=soft] .btn{padding:6px 8px}[data-skin=soft] .seg button{padding:4px 6px}}
 @media (max-width:700px){.dd{position:static}.tools{position:relative}.menu{max-width:100%}.brand{padding-right:0}.tools{order:1;width:100%}.tools .seg{margin-left:auto}.dd svg{display:none}[data-skin=sharp] .seg{padding-left:0;border-left:0}[data-skin=sharp] .tools{width:calc(100% + 13px);margin:0 -6px 0 -7px}[data-skin=sharp] .top>.seg{margin-right:-6px}}
+@media (max-width:900px){.plot svg{max-width:480px}}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
 .nums .wn{opacity:1;color:var(--warn);font-weight:700}
 .nums .wn:before{content:'!';margin-right:4px}
@@ -206,6 +210,7 @@ footer span:before{content:"";display:inline-block;width:5px;height:5px;margin-r
 .acts{display:flex;align-self:center;gap:2px;margin:-9px -9px -9px 0}
 .acts .btn{padding:4px 8px;font-size:12px;line-height:18px}
 .acts .dd{position:static}
+.acts .menu{left:auto;right:0}
 .card:has(.menu.open){position:relative;z-index:21;overflow:visible}
 @media print{.acts{display:none}}
 .worth{margin-top:14px}
@@ -215,7 +220,7 @@ footer span:before{content:"";display:inline-block;width:5px;height:5px;margin-r
 .t.iv{color:var(--mute);background:var(--rule)}
 button.fix{display:block;margin-top:12px;font:500 12.5px var(--mono);color:var(--acc);background:var(--acc2);border:1px solid var(--acc);border-radius:2px;padding:7px 11px;cursor:pointer;text-align:left}
 button.fix:hover{background:var(--card)}
-.nofix{margin-top:8px;font-size:12.5px;color:var(--mute)}
+.nofix{margin-top:8px;font-size:12.5px;color:var(--ink)}
 .fixes{margin-top:14px}
 .fixrow{margin-bottom:10px}
 .fixline{display:block;font-size:12.5px;color:var(--mute)}
@@ -2006,60 +2011,6 @@ function inferUnits(model) {
 }
 return { DIMENSIONS, ZERO_DIM, dimension, dimAdd, dimSub, dimScale, dimEqual, dimIsZero, formatDim, UNITS, unitSymbols, unitEntry, parseUnit, convertFactor, createDimensionSystem, inferUnits };
 })();
-const __m_engine_model_unit_scan = (() => {
-'use strict';
-const { UNITS, unitEntry } = __m_engine_model_units;
-const operand = n => (n.t === 'name' && UNITS.has(n.raw)) || (n.t === 'pow' && operand(n.a) && n.b.t === 'num' && Number.isInteger(n.b.v) && !n.b.date);
-
-const baseName = n => (n.t === 'pow' ? baseName(n.a) : n);
-
-const isUnitExpr = n => {
-  if (n.t === 'mul' && n.implicit && !n.callLike && (n.after === 'num' || n.after === 'paren') && operand(n.b)) return true;
-  if ((n.t === 'div' || (n.t === 'mul' && !n.implicit)) && isUnitExpr(n.a) && operand(n.b)) return true;
-  return false;
-};
-
-function unitPositions(ast) {
-  const out = [];
-  const visit = n => {
-    if (isUnitExpr(n)) out.push({ name: baseName(n.b), lead: n.t === 'mul' && n.implicit ? n.a : null });
-    if (n.t === 'call') n.args.forEach(visit);
-    else {
-      if (n.a) visit(n.a);
-      if (n.b) visit(n.b);
-    }
-  };
-  visit(ast);
-  return out;
-}
-
-const unitKey = n => n.line + ':' + n.s[0];
-
-function unitConstant(n) {
-  const e = unitEntry(n.raw);
-  return { t: 'num', s: n.s, line: n.line, v: Number(decimalText(e.factor)), text: decimalText(e.factor), unit: e.symbol, unitDim: e.dim };
-}
-
-function decimalText(factor) {
-  if (!factor.includes('/')) return factor;
-  const [a, b] = factor.split('/');
-  return String(Number(a) / Number(b));
-}
-
-function applyUnits(n, accepted) {
-  if (n.t === 'mul' && n.implicit && n.after === 'num' && n.a.t === 'div' && n.a.b.t === 'num' && !n.a.b.date && accepted.has(unitKey(baseName(n.b)))) {
-    const num = applyUnits(n.a.b, accepted);
-    return { ...n.a, ...(n.display ? { display: n.display } : {}), a: applyUnits(n.a.a, accepted), b: { t: 'mul', s: [n.a.b.s[0], n.b.s[1]], line: n.line, implicit: true, after: 'num', a: num, b: applyUnits(n.b, accepted) } };
-  }
-  if (n.t === 'name') return accepted.has(unitKey(n)) ? unitConstant(n) : n;
-  if (n.t === 'call') return { ...n, args: n.args.map(a => applyUnits(a, accepted)) };
-  const out = { ...n };
-  if (n.a) out.a = applyUnits(n.a, accepted);
-  if (n.b) out.b = applyUnits(n.b, accepted);
-  return out;
-}
-return { baseName, unitPositions, unitKey, unitConstant, applyUnits };
-})();
 const __m_engine_model_unit_check = (() => {
 'use strict';
 const { inferUnits, formatDim, dimEqual, unitEntry, parseUnit } = __m_engine_model_units;
@@ -2151,6 +2102,78 @@ function unitView(dim, symbol) {
   return text ? { unit: text, factor: 1 } : null;
 }
 return { factorOf, checkUnits, literalUnit, unitView };
+})();
+const __m_engine_model_unit_scan = (() => {
+'use strict';
+const { UNITS, unitEntry } = __m_engine_model_units;
+const { literalUnit, factorOf } = __m_engine_model_unit_check;
+const ROUNDING = new Set(['round', 'floor', 'ceil']);
+
+const wholeExponent = n => (n.t === 'neg' ? wholeExponent(n.a) : n.t === 'num' && Number.isInteger(n.v) && !n.date);
+
+const operand = n => (n.t === 'name' && UNITS.has(n.raw)) || (n.t === 'pow' && operand(n.a) && wholeExponent(n.b));
+
+const baseName = n => (n.t === 'pow' ? baseName(n.a) : n);
+
+const isUnitExpr = n => {
+  if (n.t === 'mul' && n.implicit && !n.callLike && (n.after === 'num' || n.after === 'paren') && operand(n.b)) return true;
+  if ((n.t === 'div' || (n.t === 'mul' && !n.implicit)) && isUnitExpr(n.a) && operand(n.b)) return true;
+  return false;
+};
+
+function unitPositions(ast) {
+  const out = [];
+  const visit = n => {
+    if (isUnitExpr(n)) out.push({ name: baseName(n.b), lead: n.t === 'mul' && n.implicit ? n.a : null });
+    if (n.t === 'call') n.args.forEach(visit);
+    else {
+      if (n.a) visit(n.a);
+      if (n.b) visit(n.b);
+    }
+  };
+  visit(ast);
+  return out;
+}
+
+const unitKey = n => n.line + ':' + n.s[0];
+
+function unitConstant(n) {
+  const e = unitEntry(n.raw);
+  return { t: 'num', s: n.s, line: n.line, v: Number(decimalText(e.factor)), text: decimalText(e.factor), unit: e.symbol, unitDim: e.dim };
+}
+
+function decimalText(factor) {
+  if (!factor.includes('/')) return factor;
+  const [a, b] = factor.split('/');
+  return String(Number(a) / Number(b));
+}
+
+function inShownUnit(call) {
+  const symbol = call.args.length && literalUnit(call.args[0]);
+  if (!symbol || factorOf(symbol) === 1) return call;
+  const at = { s: call.s, line: call.line };
+  const one = unitConstant({ ...at, raw: symbol });
+  const counted = { ...at, t: 'div', a: call.args[0], b: one };
+  const { display, ...plain } = call;
+  return { ...at, ...(display ? { display } : {}), t: 'mul', a: { ...plain, args: [counted, ...call.args.slice(1)] }, b: one };
+}
+
+function applyUnits(n, accepted) {
+  if (n.t === 'mul' && n.implicit && n.after === 'num' && n.a.t === 'div' && n.a.b.t === 'num' && !n.a.b.date && accepted.has(unitKey(baseName(n.b)))) {
+    const num = applyUnits(n.a.b, accepted);
+    return { ...n.a, ...(n.display ? { display: n.display } : {}), a: applyUnits(n.a.a, accepted), b: { t: 'mul', s: [n.a.b.s[0], n.b.s[1]], line: n.line, implicit: true, after: 'num', a: num, b: applyUnits(n.b, accepted) } };
+  }
+  if (n.t === 'name') return accepted.has(unitKey(n)) ? unitConstant(n) : n;
+  if (n.t === 'call') {
+    const out = { ...n, args: n.args.map(a => applyUnits(a, accepted)) };
+    return ROUNDING.has(n.fn) ? inShownUnit(out) : out;
+  }
+  const out = { ...n };
+  if (n.a) out.a = applyUnits(n.a, accepted);
+  if (n.b) out.b = applyUnits(n.b, accepted);
+  return out;
+}
+return { baseName, unitPositions, unitKey, unitConstant, applyUnits };
 })();
 const __m_engine_eval_float = (() => {
 'use strict';
@@ -3090,6 +3113,1164 @@ function core(text, hints) {
 }
 return { build };
 })();
+const __m_engine_num_interval = (() => {
+'use strict';
+const f64 = new Float64Array(1);
+const i64 = new BigInt64Array(f64.buffer);
+
+const ELEM_ULPS = 3;
+const TRIG_LIMIT = 1e5;
+const PHASE_EPS = 1e-9;
+const TWO_PI = 2 * Math.PI;
+
+function nextUp(x) {
+  if (x !== x || x === Infinity) return x;
+  if (x === 0) return 5e-324;
+  f64[0] = x;
+  i64[0] += x > 0 ? 1n : -1n;
+  return f64[0];
+}
+
+function nextDown(x) {
+  if (x !== x || x === -Infinity) return x;
+  if (x === 0) return -5e-324;
+  f64[0] = x;
+  i64[0] += x > 0 ? -1n : 1n;
+  return f64[0];
+}
+
+const PI_LO = Math.PI;
+const PI_HI = nextUp(Math.PI);
+
+const clean = x => (x === 0 ? 0 : x);
+
+function iv(lo, hi, d = false) {
+  if (!(lo <= hi)) throw new RangeError('interval bounds out of order');
+  return { lo: clean(lo), hi: clean(hi), d };
+}
+
+function point(x) {
+  return iv(x, x);
+}
+
+function entire(d = false) {
+  return { lo: -Infinity, hi: Infinity, d };
+}
+
+function down(x, k) {
+  for (let i = 0; i < k; i++) x = nextDown(x);
+  return x;
+}
+
+function up(x, k) {
+  for (let i = 0; i < k; i++) x = nextUp(x);
+  return x;
+}
+
+function widen(lo, hi, k, d) {
+  return iv(down(lo !== lo ? -Infinity : lo, k), up(hi !== hi ? Infinity : hi, k), d);
+}
+
+function elem(lo, hi, d) {
+  return widen(lo, hi, ELEM_ULPS, d);
+}
+
+function spread(values) {
+  let lo = Infinity, hi = -Infinity;
+  for (const v of values) {
+    if (v !== v) continue;
+    if (v < lo) lo = v;
+    if (v > hi) hi = v;
+  }
+  return lo <= hi ? [lo, hi] : [-Infinity, Infinity];
+}
+
+function withDoubt(r, d) {
+  return d && !r.d ? { lo: r.lo, hi: r.hi, d: true } : r;
+}
+
+function width(a) {
+  return a.hi - a.lo;
+}
+
+function mid(a) {
+  if (a.lo === -Infinity && a.hi === Infinity) return 0;
+  if (a.lo === -Infinity) return a.hi;
+  if (a.hi === Infinity) return a.lo;
+  return a.lo / 2 + a.hi / 2;
+}
+
+function contains(a, x) {
+  return a.lo <= x && x <= a.hi;
+}
+
+function containsZero(a) {
+  return a.lo <= 0 && a.hi >= 0;
+}
+
+function hull(a, b) {
+  return iv(Math.min(a.lo, b.lo), Math.max(a.hi, b.hi), a.d || b.d);
+}
+
+function intersect(a, b) {
+  const lo = Math.max(a.lo, b.lo), hi = Math.min(a.hi, b.hi);
+  return lo <= hi ? iv(lo, hi, a.d || b.d) : null;
+}
+
+function interior(a, b) {
+  return b.lo < a.lo && a.hi < b.hi;
+}
+
+function bisect(a) {
+  const m = mid(a);
+  return [iv(a.lo, m, a.d), iv(m, a.hi, a.d)];
+}
+
+function ivNeg(a) {
+  return iv(-a.hi, -a.lo, a.d);
+}
+
+function ivAdd(a, b) {
+  return widen(a.lo + b.lo, a.hi + b.hi, 1, a.d || b.d);
+}
+
+function ivSub(a, b) {
+  return widen(a.lo - b.hi, a.hi - b.lo, 1, a.d || b.d);
+}
+
+const prod = (x, y) => {
+  const p = x * y;
+  return p !== p ? 0 : p;
+};
+
+function ivMul(a, b) {
+  const [lo, hi] = spread([prod(a.lo, b.lo), prod(a.lo, b.hi), prod(a.hi, b.lo), prod(a.hi, b.hi)]);
+  return widen(lo, hi, 1, a.d || b.d);
+}
+
+function ivDiv(a, b) {
+  const d = a.d || b.d;
+  if (containsZero(b)) return entire(d);
+  const [lo, hi] = spread([a.lo / b.lo, a.lo / b.hi, a.hi / b.lo, a.hi / b.hi]);
+  return widen(lo, hi, 1, d);
+}
+
+function ivPct(a) {
+  return ivDiv(a, point(100));
+}
+
+function ivAbs(a) {
+  if (a.lo >= 0) return iv(a.lo, a.hi, a.d);
+  if (a.hi <= 0) return iv(-a.hi, -a.lo, a.d);
+  return iv(0, Math.max(-a.lo, a.hi), a.d);
+}
+
+function ivMin(a, b) {
+  return iv(Math.min(a.lo, b.lo), Math.min(a.hi, b.hi), a.d || b.d);
+}
+
+function ivMax(a, b) {
+  return iv(Math.max(a.lo, b.lo), Math.max(a.hi, b.hi), a.d || b.d);
+}
+
+function ivRound(a) {
+  return iv(Math.round(a.lo), Math.round(a.hi), a.d);
+}
+
+function ivFloor(a) {
+  return iv(Math.floor(a.lo), Math.floor(a.hi), a.d);
+}
+
+function ivCeil(a) {
+  return iv(Math.ceil(a.lo), Math.ceil(a.hi), a.d);
+}
+
+function ivSign(a) {
+  return iv(Math.sign(a.lo), Math.sign(a.hi), a.d);
+}
+
+function ivSqrt(a) {
+  if (a.hi < 0) return entire(true);
+  const lo = a.lo <= 0 ? 0 : Math.max(0, down(Math.sqrt(a.lo), ELEM_ULPS));
+  return iv(lo, up(Math.sqrt(a.hi), ELEM_ULPS), a.d || a.lo < 0);
+}
+
+function ivExp(a) {
+  return iv(Math.max(0, down(Math.exp(a.lo), ELEM_ULPS)), up(Math.exp(a.hi), ELEM_ULPS), a.d);
+}
+
+function logOf(a, f) {
+  if (a.hi <= 0) return entire(true);
+  const lo = a.lo <= 0 ? -Infinity : down(f(a.lo), ELEM_ULPS);
+  return iv(lo, up(f(a.hi), ELEM_ULPS), a.d || a.lo <= 0);
+}
+
+function ivLn(a) {
+  return logOf(a, Math.log);
+}
+
+function ivLog10(a) {
+  return logOf(a, Math.log10);
+}
+
+function ivAsin(a) {
+  if (a.lo > 1 || a.hi < -1) return entire(true);
+  const lo = Math.max(a.lo, -1), hi = Math.min(a.hi, 1);
+  return elem(Math.asin(lo), Math.asin(hi), a.d || a.lo < -1 || a.hi > 1);
+}
+
+function ivAcos(a) {
+  if (a.lo > 1 || a.hi < -1) return entire(true);
+  const lo = Math.max(a.lo, -1), hi = Math.min(a.hi, 1);
+  return elem(Math.acos(hi), Math.acos(lo), a.d || a.lo < -1 || a.hi > 1);
+}
+
+function ivAtan(a) {
+  return elem(Math.atan(a.lo), Math.atan(a.hi), a.d);
+}
+
+function hasPhase(lo, hi, phase) {
+  const k = Math.ceil((lo - PHASE_EPS - phase) / TWO_PI);
+  return phase + k * TWO_PI <= hi + PHASE_EPS;
+}
+
+function trig(a, f, maxPhase, minPhase) {
+  if (!(Math.abs(a.lo) <= TRIG_LIMIT && Math.abs(a.hi) <= TRIG_LIMIT) || a.hi - a.lo >= TWO_PI) return iv(-1, 1, a.d);
+  const x = f(a.lo), y = f(a.hi);
+  const lo = hasPhase(a.lo, a.hi, minPhase) ? -1 : Math.max(-1, down(Math.min(x, y), ELEM_ULPS));
+  const hi = hasPhase(a.lo, a.hi, maxPhase) ? 1 : Math.min(1, up(Math.max(x, y), ELEM_ULPS));
+  return iv(lo, hi, a.d);
+}
+
+function ivSin(a) {
+  return trig(a, Math.sin, Math.PI / 2, -Math.PI / 2);
+}
+
+function ivCos(a) {
+  return trig(a, Math.cos, 0, Math.PI);
+}
+
+function ivTan(a) {
+  if (!(Math.abs(a.lo) <= TRIG_LIMIT && Math.abs(a.hi) <= TRIG_LIMIT) || a.hi - a.lo >= Math.PI) return entire(a.d);
+  const k = Math.ceil((a.lo - PHASE_EPS - Math.PI / 2) / Math.PI);
+  if (Math.PI / 2 + k * Math.PI <= a.hi + PHASE_EPS) return entire(a.d);
+  return elem(Math.tan(a.lo), Math.tan(a.hi), a.d);
+}
+
+function ivPowInt(a, n) {
+  if (n === 0) return iv(1, 1, a.d);
+  if (n === 1) return a;
+  if (n < 0) return ivDiv(point(1), ivPowInt(a, -n));
+  const square = n === 2;
+  const k = square ? 1 : ELEM_ULPS;
+  const f = square ? x => x * x : x => Math.pow(x, n);
+  if (n % 2 === 1) return widen(f(a.lo), f(a.hi), k, a.d);
+  if (a.lo >= 0) return widen(f(a.lo), f(a.hi), k, a.d);
+  if (a.hi <= 0) return widen(f(a.hi), f(a.lo), k, a.d);
+  return iv(0, up(Math.max(f(a.lo), f(a.hi)), k), a.d);
+}
+
+function ivPow(a, b) {
+  const d = a.d || b.d;
+  if (b.lo === b.hi && Number.isInteger(b.lo) && Math.abs(b.lo) <= 1024) return withDoubt(ivPowInt(a, b.lo), d);
+  if (a.lo > 0) {
+    const [lo, hi] = spread([Math.pow(a.lo, b.lo), Math.pow(a.lo, b.hi), Math.pow(a.hi, b.lo), Math.pow(a.hi, b.hi)]);
+    return elem(lo, hi, d);
+  }
+  if (a.lo === 0 && b.lo > 0) return iv(0, up(Math.max(Math.pow(a.hi, b.lo), Math.pow(a.hi, b.hi)), ELEM_ULPS), d);
+  return entire(true);
+}
+return { ELEM_ULPS, TRIG_LIMIT, nextUp, nextDown, PI_LO, PI_HI, iv, point, entire, width, mid, contains, containsZero, hull, intersect, interior, bisect, ivNeg, ivAdd, ivSub, ivMul, ivDiv, ivPct, ivAbs, ivMin, ivMax, ivRound, ivFloor, ivCeil, ivSign, ivSqrt, ivExp, ivLn, ivLog10, ivAsin, ivAcos, ivAtan, ivSin, ivCos, ivTan, ivPowInt, ivPow };
+})();
+const __m_engine_solvers_box_sheet = (() => {
+'use strict';
+const { Q } = __m_engine_num_rational;
+const { nextUp, nextDown } = __m_engine_num_interval;
+function round(q, up) {
+  let d = Q.toNumber(q);
+  const c = Q.cmp(Q.fromDouble(d), q);
+  if (up ? c < 0 : c > 0) d = up ? nextUp(d) : nextDown(d);
+  return d;
+}
+
+function boundsOf(M, outward = false) {
+  const n = M.unk.length;
+  const lo = Array(n).fill(-Infinity);
+  const hi = Array(n).fill(Infinity);
+  const rest = [];
+  const slopeOf = (L, R) => j => Q.sub(L.coef.get(j) ?? Q.from(0), R.coef.get(j) ?? Q.from(0));
+  for (const k of M.cons) {
+    let L = null;
+    let R = null;
+    try {
+      L = M.affineExact(k.la);
+      R = M.affineExact(k.ra);
+    } catch (e) {
+      if (!(e instanceof Error)) throw e;
+    }
+    const slope = L && R ? slopeOf(L, R) : null;
+    const used = slope && k.op !== '=' ? Array.from({ length: n }, (_, j) => j).filter(j => !Q.isZero(slope(j))) : [];
+    if (used.length !== 1) {
+      rest.push(k);
+      continue;
+    }
+    const j = used[0];
+    const limit = Q.div(Q.sub(R.c0, L.c0), slope(j));
+    if ((Q.sign(slope(j)) > 0) === (k.op === '<')) hi[j] = Math.min(hi[j], round(limit, outward));
+    else lo[j] = Math.max(lo[j], round(limit, !outward));
+  }
+  return M.inexactInput() || lo.some((l, j) => !(l <= hi[j])) ? null : { lo, hi, rest };
+}
+
+function boxOf(M, outward = false) {
+  const found = boundsOf(M, outward);
+  if (!found || found.rest.some(k => k.op !== '=')) return null;
+  return found.lo.every((l, j) => Number.isFinite(l) && Number.isFinite(found.hi[j])) ? { lo: found.lo, hi: found.hi } : null;
+}
+return { boundsOf, boxOf };
+})();
+const __m_engine_solvers_clean = (() => {
+'use strict';
+const { boundsOf } = __m_engine_solvers_box_sheet;
+const DIGITS = 8;
+const EDGE = 1e-9;
+const RESIDUAL = 1e-12;
+const GOAL = 4e-16;
+const REPAIR = 16;
+const NEAR = 1e-5;
+const BETWEEN = [0.381966, 0.5];
+
+function slackOf(c, E) {
+  const l = c.l(E);
+  const r = c.r(E);
+  return RESIDUAL * ((l === 0 || r === 0 ? 1 : 0) + c.s * (Math.abs(l) + Math.abs(r)));
+}
+
+function holds(M, c, E) {
+  const d = (c.l(E) - c.r(E)) * c.s;
+  if (!Number.isFinite(d)) return false;
+  if (c.op === '=') return Math.abs(d) <= slackOf(c, E);
+  const v = c.op === '<' ? d : -d;
+  return c.strict && !c.tightened ? v < -Math.min(M.tol.audit, 1e-9) : v <= 0;
+}
+
+function rulesHold(M, z) {
+  const E = M.run(z);
+  return M.cons.every(c => holds(M, c, E));
+}
+
+function limitsHold(M, z) {
+  const E = M.run(z);
+  return M.cons.every(c => c.op === '=' || holds(M, c, E));
+}
+
+function breach(M, z) {
+  const E = M.run(z);
+  return M.cons.reduce((worst, c) => {
+    const d = (c.l(E) - c.r(E)) * c.s;
+    return Math.max(worst, c.op === '=' ? Math.abs(d) : c.op === '<' ? d : -d);
+  }, 0);
+}
+
+function edgesOf(M) {
+  try {
+    return boundsOf(M);
+  } catch (e) {
+    if (e instanceof RangeError) return null;
+    throw e;
+  }
+}
+
+function toEdges(M, x, goal) {
+  const edges = edgesOf(M);
+  let z = Array.from(x);
+  if (!edges) return z;
+  const moved = (j, v) => z.map((w, k) => (k === j ? v : w));
+  const inside = z.map((v, j) => {
+    const w = Math.min(edges.hi[j], Math.max(edges.lo[j], v));
+    return Math.abs(w - v) <= EDGE * (1 + Math.abs(w)) ? w : v;
+  });
+  if (inside.some((v, j) => v !== z[j]) && rulesHold(M, inside)) z = inside;
+  if (!M.obj) return z;
+  for (let j = 0; j < z.length; j++) {
+    for (const v of [edges.lo[j], edges.hi[j]]) {
+      if (!Number.isFinite(v) || Math.abs(v - z[j]) > NEAR * (1 + Math.abs(z[j]))) continue;
+      const next = moved(j, v);
+      const g = goal(next);
+      if (Number.isFinite(g) && g < goal(z) && rulesHold(M, next)) z = next;
+    }
+  }
+  return z;
+}
+
+function cleanPoint(M, x) {
+  const goal = z => (M.obj ? M.obj.sign * M.obj.f(M.run(z)) : 0);
+  const start = toEdges(M, x, goal);
+  const base = goal(start);
+  const limit = base + GOAL * Math.abs(base) + REPAIR * breach(M, start);
+  const acceptable = z => rulesHold(M, z) && Number.isFinite(goal(z)) && goal(z) <= limit;
+  let z = start.map(v => (v === 0 ? 0 : v));
+  const sameRoot = (j, v) => M.obj || Math.abs(v - z[j]) <= NEAR * (1 + Math.abs(z[j])) || BETWEEN.every(t => {
+    const p = z.slice();
+    p[j] += (v - z[j]) * t;
+    return rulesHold(M, p);
+  });
+  for (let j = 0; j < z.length; j++) {
+    const options = [0, M.g0[j], ...Array.from({ length: DIGITS }, (_, d) => Number(z[j].toPrecision(d + 1)))];
+    for (const v of options) {
+      if (v === z[j] || !Number.isFinite(v)) continue;
+      const next = z.slice();
+      next[j] = v;
+      if (acceptable(next) && sameRoot(j, v)) {
+        z = next;
+        break;
+      }
+    }
+  }
+  return z;
+}
+return { limitsHold, cleanPoint };
+})();
+const __m_engine_eval_interval = (() => {
+'use strict';
+const { iv, point, entire, nextUp, nextDown, PI_LO, PI_HI, ivNeg, ivAdd, ivSub, ivMul, ivDiv, ivPct, ivPow, ivPowInt, ivAbs, ivMin, ivMax, ivRound, ivFloor, ivCeil, ivSign, ivSqrt, ivExp, ivLn, ivLog10, ivSin, ivCos, ivTan, ivAsin, ivAcos, ivAtan } = __m_engine_num_interval;
+const UNARY = {
+  sqrt: ivSqrt, abs: ivAbs, sin: ivSin, cos: ivCos, tan: ivTan, asin: ivAsin, acos: ivAcos, atan: ivAtan,
+  ln: ivLn, log: ivLog10, exp: ivExp, round: ivRound, floor: ivFloor, ceil: ivCeil, sign: ivSign
+};
+
+const ASSUMED = new Set(['sqrt', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'ln', 'log', 'exp']);
+
+function literal(v) {
+  if (!Number.isFinite(v)) return entire(true);
+  return Number.isInteger(v) && Math.abs(v) <= 9007199254740992 ? point(v) : iv(nextDown(v), nextUp(v));
+}
+
+function constantEnclosure(key) {
+  if (key === 'pi') return iv(PI_LO, PI_HI);
+  if (key === 'e') return iv(Math.E, nextUp(Math.E));
+  throw new Error('Unknown constant ' + key);
+}
+
+function unknownIndex(model) {
+  return new Map(model.unk.map((slot, i) => [slot, i]));
+}
+
+function decided(code, a, b) {
+  const c = code.lo;
+  if (c === 1) return a.hi < b.lo ? true : a.lo >= b.hi ? false : null;
+  if (c === 2) return a.hi <= b.lo ? true : a.lo > b.hi ? false : null;
+  if (c === 3) return a.lo > b.hi ? true : a.hi <= b.lo ? false : null;
+  if (c === 4) return a.lo >= b.hi ? true : a.hi < b.lo ? false : null;
+  if (a.lo === a.hi && b.lo === b.hi) return a.lo === b.lo;
+  return a.hi < b.lo || a.lo > b.hi ? false : null;
+}
+
+function compileInterval(node, model) {
+  const index = unknownIndex(model);
+  const done = new Map();
+  const building = new Set();
+
+  const definition = slot => {
+    if (done.has(slot)) return done.get(slot);
+    if (building.has(slot)) throw new Error('Cyclic definition');
+    const def = model.defs.get(slot);
+    if (!def) throw new Error('Unknown definition slot ' + slot);
+    building.add(slot);
+    const fn = build(def.node);
+    building.delete(slot);
+    done.set(slot, fn);
+    return fn;
+  };
+
+  const build = n => {
+    switch (n.t) {
+      case 'num': {
+        const r = literal(n.v);
+        return () => r;
+      }
+      case 'konst': {
+        const r = constantEnclosure(n.key);
+        return () => r;
+      }
+      case 'var': {
+        if (!index.has(n.slot)) throw new Error('Slot ' + n.slot + ' is not an unknown');
+        const i = index.get(n.slot);
+        return box => box[i];
+      }
+      case 'ref': {
+        const slot = n.slot;
+        const fn = definition(slot);
+        return (box, cache) => {
+          if (cache.has(slot)) return cache.get(slot);
+          const r = fn(box, cache);
+          cache.set(slot, r);
+          return r;
+        };
+      }
+      case 'neg': {
+        const a = build(n.a);
+        return (box, c) => ivNeg(a(box, c));
+      }
+      case 'pct': {
+        const a = build(n.a);
+        return (box, c) => ivPct(a(box, c));
+      }
+      case 'add':
+      case 'sub':
+      case 'mul':
+      case 'div':
+      case 'pow': {
+        const op = { add: ivAdd, sub: ivSub, mul: ivMul, div: ivDiv, pow: ivPow }[n.t];
+        const a = build(n.a), b = build(n.b);
+        return (box, c) => op(a(box, c), b(box, c));
+      }
+      case 'call': {
+        const args = n.args.map(build);
+        if (!args.length) throw new Error('Function ' + n.fn + ' needs an argument');
+        if (n.fn === 'if$') {
+          return (box, c) => {
+            const t = args.map(f => f(box, c));
+            const sure = decided(t[0], t[1], t[2]);
+            return sure === true ? t[3] : sure === false ? t[4] : iv(ivMin(t[3], t[4]).lo, ivMax(t[3], t[4]).hi);
+          };
+        }
+        if (n.fn === 'min' || n.fn === 'max') {
+          const fold = n.fn === 'min' ? ivMin : ivMax;
+          return (box, c) => args.slice(1).reduce((acc, f) => fold(acc, f(box, c)), args[0](box, c));
+        }
+        if (!(n.fn in UNARY)) throw new Error('Unknown function ' + n.fn);
+        const f = UNARY[n.fn];
+        return (box, c) => f(args[0](box, c));
+      }
+      case 'name':
+        throw new Error('Unresolved name ' + n.raw);
+      default:
+        throw new Error('Unsupported node ' + n.t);
+    }
+  };
+
+  const fn = build(node);
+  return box => fn(box, new Map());
+}
+
+function assumedFunctions(node, model) {
+  const seen = new Set();
+  const used = new Set();
+  const index = unknownIndex(model);
+  const defs = definitionsOf(model);
+  const walk = given => {
+    const n = expanded(given, index, defs);
+    switch (n.t) {
+      case 'ref': {
+        if (seen.has(n.slot)) return;
+        seen.add(n.slot);
+        const def = defs && defs.get(n.slot);
+        if (def) walk(def.node);
+        return;
+      }
+      case 'neg':
+      case 'pct':
+        walk(n.a);
+        return;
+      case 'add':
+      case 'sub':
+      case 'mul':
+      case 'div':
+        walk(n.a);
+        walk(n.b);
+        return;
+      case 'pow': {
+        walk(n.a);
+        walk(n.b);
+        const exact = n.b.t === 'num' && Number.isInteger(n.b.v) && Math.abs(n.b.v) <= 2;
+        const negated = n.b.t === 'neg' && n.b.a.t === 'num' && Number.isInteger(n.b.a.v) && Math.abs(n.b.a.v) <= 2;
+        if (!exact && !negated) used.add('pow');
+        return;
+      }
+      case 'call':
+        if (ASSUMED.has(n.fn)) used.add(n.fn);
+        n.args.forEach(walk);
+        return;
+      default:
+    }
+  };
+  walk(node);
+  return [...used].sort();
+}
+
+const LN10 = iv(nextDown(Math.LN10), nextUp(Math.LN10));
+const ONE = point(1);
+const ZERO = point(0);
+const NONSMOOTH = new Set(['abs', 'min', 'max', 'round', 'floor', 'ceil', 'sign']);
+
+const DERIVATIVE = {
+  sqrt: u => ivDiv(ONE, ivMul(point(2), ivSqrt(u))),
+  sin: u => ivCos(u),
+  cos: u => ivNeg(ivSin(u)),
+  tan: u => ivAdd(ONE, ivPowInt(ivTan(u), 2)),
+  asin: u => ivDiv(ONE, ivSqrt(ivSub(ONE, ivPowInt(u, 2)))),
+  acos: u => ivNeg(ivDiv(ONE, ivSqrt(ivSub(ONE, ivPowInt(u, 2))))),
+  atan: u => ivDiv(ONE, ivAdd(ONE, ivPowInt(u, 2))),
+  ln: u => ivDiv(ONE, u),
+  log: u => ivDiv(ONE, ivMul(u, LN10)),
+  exp: u => ivExp(u)
+};
+
+const isZero = x => x.lo === 0 && x.hi === 0 && !x.d;
+const finiteIv = x => x && !x.d && Number.isFinite(x.lo) && Number.isFinite(x.hi);
+const gMul = (s, x) => (isZero(x) ? ZERO : ivMul(s, x));
+const gAdd = (x, y) => (isZero(x) ? y : isZero(y) ? x : ivAdd(x, y));
+const gSub = (x, y) => (isZero(y) ? x : isZero(x) ? ivNeg(y) : ivSub(x, y));
+
+function definitionsOf(model) {
+  if (!Array.isArray(model.defs)) return model.defs;
+  return new Map(model.defs.map(d => [d.slot, { node: d.ast }]));
+}
+
+const expanded = (node, index, defs) => (node.t === 'var' && !index.has(node.slot) && defs && defs.get(node.slot) ? { ...node, t: 'ref' } : node);
+
+function compileIntervalSystem(nodes, model) {
+  const n = model.unk.length;
+  const index = unknownIndex(model);
+  const defs = definitionsOf(model);
+  const zeros = Array.from({ length: n }, () => ZERO);
+  const constant = v => ({ v, g: zeros, c: true });
+  const done = new Map();
+  const building = new Set();
+  let cost = 0;
+
+  const definition = slot => {
+    if (done.has(slot)) return done.get(slot);
+    if (building.has(slot)) throw new Error('Cyclic definition');
+    const def = defs && defs.get(slot);
+    if (!def) throw new Error('Unknown definition slot ' + slot);
+    building.add(slot);
+    const fn = build(def.node);
+    building.delete(slot);
+    done.set(slot, fn);
+    return fn;
+  };
+
+  const mulD = (a, b) => {
+    const v = ivMul(a.v, b.v);
+    if (a.c && b.c) return constant(v);
+    if (a.c) return { v, g: b.g.map(x => gMul(a.v, x)), c: false };
+    if (b.c) return { v, g: a.g.map(x => gMul(b.v, x)), c: false };
+    return { v, g: a.g.map((x, j) => gAdd(gMul(b.v, x), gMul(a.v, b.g[j]))), c: false };
+  };
+
+  const divD = (a, b) => {
+    const v = ivDiv(a.v, b.v);
+    if (a.c && b.c) return constant(v);
+    if (b.c) return { v, g: a.g.map(x => (isZero(x) ? ZERO : ivDiv(x, b.v))), c: false };
+    const sq = ivPowInt(b.v, 2);
+    return { v, g: a.g.map((x, j) => ivDiv(gSub(gMul(b.v, x), gMul(a.v, b.g[j])), sq)), c: false };
+  };
+
+  const powD = (a, b) => {
+    if (a.c && b.c) return constant(ivPow(a.v, b.v));
+    if (b.c) {
+      const p = b.v;
+      if (p.lo === p.hi && Number.isInteger(p.lo) && Math.abs(p.lo) <= 1024) {
+        const k = p.lo;
+        const v = ivPowInt(a.v, k);
+        if (k === 0) return constant(v);
+        const factor = ivMul(point(k), ivPowInt(a.v, k - 1));
+        return { v, g: a.g.map(x => gMul(factor, x)), c: false };
+      }
+      const v = ivPow(a.v, p);
+      const factor = ivMul(p, ivPow(a.v, ivSub(p, ONE)));
+      return { v, g: a.g.map(x => gMul(factor, x)), c: false };
+    }
+    const v = ivPow(a.v, b.v);
+    const logA = ivLn(a.v);
+    return { v, g: a.g.map((x, j) => ivMul(v, gAdd(gMul(logA, b.g[j]), isZero(x) ? ZERO : ivMul(b.v, ivDiv(x, a.v))))), c: false };
+  };
+
+  const callD = (fn, args) => {
+    if (fn === 'min' || fn === 'max') {
+      const fold = fn === 'min' ? ivMin : ivMax;
+      const v = args.slice(1).reduce((acc, a) => fold(acc, a.v), args[0].v);
+      if (args.every(a => a.c)) return constant(v);
+      return { v, g: zeros.map(() => entire(true)), c: false };
+    }
+    const f = UNARY[fn];
+    const a = args[0];
+    const v = f(a.v);
+    if (a.c) return constant(v);
+    if (NONSMOOTH.has(fn)) return { v, g: zeros.map(() => entire(true)), c: false };
+    const factor = DERIVATIVE[fn](a.v);
+    return { v, g: a.g.map(x => gMul(factor, x)), c: false };
+  };
+
+  const build = given => {
+    const node = expanded(given, index, defs);
+    cost++;
+    switch (node.t) {
+      case 'num': {
+        const r = constant(literal(node.v));
+        return () => r;
+      }
+      case 'konst': {
+        const r = constant(constantEnclosure(node.key));
+        return () => r;
+      }
+      case 'var': {
+        if (!index.has(node.slot)) throw new Error('Slot ' + node.slot + ' is not an unknown');
+        const i = index.get(node.slot);
+        return box => ({ v: box[i], g: zeros.map((z, j) => (j === i ? ONE : z)), c: false });
+      }
+      case 'ref': {
+        const slot = node.slot;
+        const fn = definition(slot);
+        return (box, cache) => {
+          if (!cache.has(slot)) cache.set(slot, fn(box, cache));
+          return cache.get(slot);
+        };
+      }
+      case 'neg': {
+        const a = build(node.a);
+        return (box, c) => {
+          const x = a(box, c);
+          return { v: ivNeg(x.v), g: x.c ? zeros : x.g.map(g => (isZero(g) ? ZERO : ivNeg(g))), c: x.c };
+        };
+      }
+      case 'pct': {
+        const a = build(node.a);
+        return (box, c) => {
+          const x = a(box, c);
+          return { v: ivPct(x.v), g: x.c ? zeros : x.g.map(g => (isZero(g) ? ZERO : ivPct(g))), c: x.c };
+        };
+      }
+      case 'add':
+      case 'sub': {
+        const a = build(node.a), b = build(node.b);
+        const sub = node.t === 'sub';
+        return (box, c) => {
+          const x = a(box, c), y = b(box, c);
+          const v = sub ? ivSub(x.v, y.v) : ivAdd(x.v, y.v);
+          if (x.c && y.c) return constant(v);
+          return { v, g: x.g.map((g, j) => (sub ? gSub(g, y.g[j]) : gAdd(g, y.g[j]))), c: false };
+        };
+      }
+      case 'mul':
+      case 'div':
+      case 'pow': {
+        const a = build(node.a), b = build(node.b);
+        const op = { mul: mulD, div: divD, pow: powD }[node.t];
+        return (box, c) => op(a(box, c), b(box, c));
+      }
+      case 'call': {
+        const args = node.args.map(build);
+        if (!args.length) throw new Error('Function ' + node.fn + ' needs an argument');
+        if (node.fn !== 'min' && node.fn !== 'max' && !(node.fn in UNARY)) throw new Error('Unknown function ' + node.fn);
+        return (box, c) => callD(node.fn, args.map(a => a(box, c)));
+      }
+      case 'name':
+        throw new Error('Unresolved name ' + node.raw);
+      default:
+        throw new Error('Unsupported node ' + node.t);
+    }
+  };
+
+  const rows = nodes.map(build);
+  return {
+    cost,
+    values(box) {
+      if (box.length !== n || !box.every(finiteIv)) return null;
+      const cache = new Map();
+      const out = rows.map(r => r(box, cache).v);
+      return out.every(finiteIv) ? out : null;
+    },
+    evaluate(box) {
+      if (box.length !== n || !box.every(finiteIv)) return null;
+      const cache = new Map();
+      const out = rows.map(r => r(box, cache));
+      if (!out.every(r => finiteIv(r.v) && r.g.every(finiteIv))) return null;
+      return { values: out.map(r => r.v), jacobian: out.map(r => r.g) };
+    }
+  };
+}
+return { literal, compileInterval, assumedFunctions, compileIntervalSystem };
+})();
+const __m_engine_solvers_ibb = (() => {
+'use strict';
+const { nextUp, mid, point } = __m_engine_num_interval;
+const { compileInterval } = __m_engine_eval_interval;
+function splitBox(box) {
+  let k = -1, width = -1, cut;
+  for (let i = 0; i < box.length; i++) {
+    const { lo, hi } = box[i];
+    const m = mid(box[i]);
+    if (m > lo && m < hi && hi - lo > width) {
+      k = i;
+      width = hi - lo;
+      cut = m;
+    }
+  }
+  if (k < 0) return null;
+  const part = (lo, hi) => box.map((b, i) => (i === k ? { lo, hi, d: b.d } : b));
+  return [part(box[k].lo, cut), part(cut, box[k].hi)];
+}
+
+function push(heap, entry) {
+  heap.push(entry);
+  let i = heap.length - 1;
+  while (i > 0) {
+    const parent = (i - 1) >> 1;
+    if (before(heap[parent], heap[i])) break;
+    [heap[parent], heap[i]] = [heap[i], heap[parent]];
+    i = parent;
+  }
+}
+
+function before(a, b) {
+  return a.lower < b.lower || (a.lower === b.lower && a.seq < b.seq);
+}
+
+function pop(heap) {
+  const top = heap[0];
+  const last = heap.pop();
+  if (heap.length) {
+    heap[0] = last;
+    let i = 0;
+    for (;;) {
+      const l = 2 * i + 1, r = l + 1;
+      let m = i;
+      if (l < heap.length && before(heap[l], heap[m])) m = l;
+      if (r < heap.length && before(heap[r], heap[m])) m = r;
+      if (m === i) break;
+      [heap[m], heap[i]] = [heap[i], heap[m]];
+      i = m;
+    }
+  }
+  return top;
+}
+
+function boundMinimum(box, { lowerBound, candidate, spend, tolerance = 0, maxDoubtDepth = 14 }) {
+  const valid = box.length && box.every(b => Number.isFinite(b.lo) && Number.isFinite(b.hi) && b.lo <= b.hi);
+  if (!valid || !Number.isFinite(tolerance) || tolerance < 0) throw new RangeError('Invalid search domain');
+  let best = null, seq = 0;
+  const heap = [], unresolved = [];
+  const upper = () => (best ? best.upper : Infinity);
+  const gap = lower => (best ? nextUp(upper() - lower) : Infinity);
+  const admit = (region, inherited, depth) => {
+    if (!spend(1)) {
+      unresolved.push({ box: region, lower: inherited, depth });
+      return;
+    }
+    const report = lowerBound(region);
+    if (report && report.excluded) return;
+    const lower = report && typeof report.lower === 'number' && !Number.isNaN(report.lower) ? Math.max(inherited, report.lower) : inherited;
+    const probe = candidate(region);
+    if (probe && Number.isFinite(probe.upper) && probe.upper < upper()) best = probe;
+    push(heap, { box: region, lower, seq: seq++, depth });
+  };
+  admit(box, -Infinity, 0);
+  let settled = Infinity;
+  while (heap.length) {
+    const entry = pop(heap);
+    if (best && gap(entry.lower) <= tolerance) {
+      settled = entry.lower;
+      break;
+    }
+    const pair = entry.lower === -Infinity && entry.depth >= maxDoubtDepth ? null : splitBox(entry.box);
+    if (!pair) unresolved.push(entry);
+    else for (const part of pair) admit(part, entry.lower, entry.depth + 1);
+  }
+  const bound = unresolved.reduce((a, r) => Math.min(a, r.lower), Math.min(settled, upper()));
+  return { best, bound, gap: gap(bound), unresolved };
+}
+
+function minimizeGlobal(model, box, { spend, tolerance = 1e-6, maxDoubtDepth }) {
+  if (!model.obj) throw new RangeError('minimizeGlobal needs a goal');
+  const sign = model.obj.sign;
+  const goal = compileInterval(model.obj.node, model);
+  const rules = model.cons.map(con => ({ op: con.op, g: compileInterval({ t: 'sub', a: con.l, b: con.r, s: con.s, line: con.line }, model) }));
+  if (rules.some(r => r.op === '=')) throw new RangeError('minimizeGlobal does not take equations');
+  const value = f => (sign === 1 ? { lo: f.lo, hi: f.hi } : { lo: -f.hi, hi: -f.lo });
+  const violated = (op, g) => (op === '<' ? g.lo > 0 : g.hi < 0);
+  const holds = (op, g) => (op === '<' ? g.hi <= 0 : g.lo >= 0);
+  const lowerBound = b => {
+    const enclosures = rules.map(r => ({ op: r.op, g: r.g(b) }));
+    if (enclosures.some(e => !e.g.d && violated(e.op, e.g))) return { excluded: true };
+    const f = goal(b);
+    return { lower: f.d ? -Infinity : value(f).lo };
+  };
+  const candidate = b => {
+    const x = b.map(mid);
+    const p = x.map(point);
+    if (!rules.every(r => holds(r.op, r.g(p)))) return null;
+    const f = goal(p);
+    return { upper: value(f).hi, x };
+  };
+  const out = boundMinimum(box, { lowerBound, candidate, spend, tolerance, maxDoubtDepth });
+  const certificate = out.best ? { lower: out.bound, upper: out.best.upper, xUpper: out.best.x, box: { lo: box.map(b => b.lo), hi: box.map(b => b.hi) } } : null;
+  return { ...out, certificate };
+}
+return { splitBox, boundMinimum, minimizeGlobal };
+})();
+const __m_engine_solvers_krawczyk = (() => {
+'use strict';
+const { iv, point, mid, ivAdd, ivSub, ivMul } = __m_engine_num_interval;
+const { splitBox } = __m_engine_solvers_ibb;
+const finite = a => a && !a.d && Number.isFinite(a.lo) && Number.isFinite(a.hi) && a.lo <= a.hi;
+
+function sum(values) {
+  return values.reduce(ivAdd, point(0));
+}
+
+function valid(box, center, centerValue, jacobian, preconditioner) {
+  const n = box.length;
+  if (!n || center.length !== n || centerValue.length !== n || jacobian.length !== n || preconditioner.length !== n) return false;
+  if (!box.every(finite)) return false;
+  if (!center.every((c, i) => Number.isFinite(c) && c >= box[i].lo && c <= box[i].hi)) return false;
+  if (!jacobian.every(row => row.length === n && row.every(finite))) return false;
+  return preconditioner.every(row => row.length === n && row.every(Number.isFinite));
+}
+
+function krawczykImage(box, center, centerValue, jacobian, preconditioner) {
+  if (!valid(box, center, centerValue, jacobian, preconditioner)) return null;
+  const M = preconditioner.map((row, i) => row.map((_, j) => ivSub(point(i === j ? 1 : 0), sum(row.map((y, k) => ivMul(point(y), jacobian[k][j]))))));
+  const dx = box.map((b, i) => ivSub(b, point(center[i])));
+  const K = preconditioner.map((row, i) => ivAdd(ivSub(point(center[i]), sum(row.map((y, k) => ivMul(point(y), centerValue[k])))), sum(M[i].map((m, j) => ivMul(m, dx[j])))));
+  if (!K.every(finite)) return null;
+  const norm = Math.max(...M.map(row => sum(row.map(v => point(Math.max(Math.abs(v.lo), Math.abs(v.hi))))).hi));
+  return { K, M, norm };
+}
+
+function classifyBox(box, center, centerValue, jacobian, preconditioner) {
+  const image = krawczykImage(box, center, centerValue, jacobian, preconditioner);
+  if (!image) return 'unresolved';
+  const { K, norm } = image;
+  if (K.some((k, i) => k.hi < box[i].lo || k.lo > box[i].hi)) return 'excluded';
+  return norm < 1 && K.every((k, i) => k.lo > box[i].lo && k.hi < box[i].hi) ? 'unique' : 'unresolved';
+}
+
+function inverse(A) {
+  const n = A.length;
+  const M = A.map((row, i) => [...row, ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0))]);
+  for (let j = 0; j < n; j++) {
+    let p = j;
+    for (let k = j + 1; k < n; k++) if (Math.abs(M[k][j]) > Math.abs(M[p][j])) p = k;
+    [M[p], M[j]] = [M[j], M[p]];
+    const d = M[j][j];
+    for (let k = j; k < 2 * n; k++) M[j][k] /= d;
+    for (let i = 0; i < n; i++) {
+      if (i === j) continue;
+      const a = M[i][j];
+      for (let k = j; k < 2 * n; k++) M[i][k] -= a * M[j][k];
+    }
+  }
+  return M.map(row => row.slice(n));
+}
+
+function step(system, box) {
+  const values = system.values(box);
+  if (values && values.some(v => v.lo > 0 || v.hi < 0)) return { verdict: 'excluded' };
+  const enclosure = system.evaluate(box);
+  if (!enclosure) return { verdict: 'unresolved', doubt: values === null };
+  const center = box.map(mid);
+  const sampled = system.evaluate(center.map(point));
+  if (!sampled) return { verdict: 'unresolved' };
+  const R = inverse(sampled.jacobian.map(row => row.map(mid)));
+  const image = krawczykImage(box, center, sampled.values, enclosure.jacobian, R);
+  return { verdict: classifyBox(box, center, sampled.values, enclosure.jacobian, R), image };
+}
+
+function tighten(system, box, spend) {
+  let current = box;
+  for (let k = 0; k < 40; k++) {
+    if (!spend(2 * system.cost)) break;
+    const { image } = step(system, current);
+    if (!image) break;
+    const next = current.map((b, i) => iv(Math.max(b.lo, image.K[i].lo), Math.min(b.hi, image.K[i].hi)));
+    const shrunk = next.some((b, i) => b.lo > current[i].lo || b.hi < current[i].hi);
+    current = next;
+    if (!shrunk) break;
+  }
+  return current;
+}
+
+function compress(boxes, limit) {
+  if (boxes.length <= limit) return boxes;
+  const order = boxes.slice().sort((a, b) => a[0].lo - b[0].lo || a[0].hi - b[0].hi);
+  const size = Math.ceil(order.length / limit);
+  const out = [];
+  for (let i = 0; i < order.length; i += size) {
+    const group = order.slice(i, i + size);
+    out.push(group[0].map((_, k) => ({ lo: Math.min(...group.map(b => b[k].lo)), hi: Math.max(...group.map(b => b[k].hi)), d: group.some(b => b[k].d) })));
+  }
+  return out;
+}
+
+function isolateRoots(system, box, { spend, maxDepth = 60, maxDoubtDepth = 12, maxBoxes = 20000, report = 32 }) {
+  const n = box.length;
+  if (!n || typeof spend !== 'function' || !box.every(b => Number.isFinite(b.lo) && Number.isFinite(b.hi) && b.lo <= b.hi && !b.d)) throw new RangeError('Root isolation needs a bounded box and a budget');
+  const main = [{ box, depth: 0 }], later = [], list = [], unresolved = [];
+  let boxes = 0, limit = false;
+  while (main.length || later.length) {
+    const deferred = main.length === 0;
+    const entry = deferred ? later.pop() : main.pop();
+    if (!deferred) {
+      if (boxes >= maxBoxes || !spend(2 * system.cost)) {
+        main.push(entry);
+        limit = true;
+        break;
+      }
+      boxes++;
+      const { verdict, doubt } = step(system, entry.box);
+      if (verdict === 'excluded') continue;
+      if (verdict === 'unique') {
+        list.push(tighten(system, entry.box, spend));
+        continue;
+      }
+      if (doubt) {
+        later.push(entry);
+        continue;
+      }
+    }
+    const pair = entry.depth < (deferred ? maxDoubtDepth : maxDepth) ? splitBox(entry.box) : null;
+    if (!pair) {
+      unresolved.push(entry.box);
+      continue;
+    }
+    main.push({ box: pair[1], depth: entry.depth + 1 });
+    main.push({ box: pair[0], depth: entry.depth + 1 });
+  }
+  for (const entry of main) unresolved.push(entry.box);
+  for (const entry of later) unresolved.push(entry.box);
+  return { list, unresolved: compress(unresolved, report), coverage: unresolved.length === 0 ? 'complete' : 'incomplete', limit, boxes };
+}
+return { krawczykImage, classifyBox, isolateRoots };
+})();
+const __m_engine_solvers_roots_sheet = (() => {
+'use strict';
+const { iv, mid } = __m_engine_num_interval;
+const { compileIntervalSystem } = __m_engine_eval_interval;
+const { isolateRoots } = __m_engine_solvers_krawczyk;
+const { boxOf } = __m_engine_solvers_box_sheet;
+const MAX_UNKNOWNS = 6;
+const GROW = 1e-9;
+const CUT = 0.3819660112501051;
+
+function rootProblem(M) {
+  const n = M.unk.length;
+  if (!n || n > MAX_UNKNOWNS || M.err >= 0 || M.obj || M.ints.length) return null;
+  const equations = M.cons.filter(k => k.op === '=');
+  if (equations.length !== n) return null;
+  try {
+    const box = boxOf(M);
+    if (!box) return null;
+    return { n, lo: box.lo, hi: box.hi, nodes: equations.map(k => ({ t: 'sub', a: k.la, b: k.ra })) };
+  } catch (e) {
+    if (e instanceof RangeError) return null;
+    throw e;
+  }
+}
+
+function grown(box, lo, hi) {
+  const widen = (v, j, up) => {
+    const room = GROW * (1 + Math.abs(v));
+    return up ? Math.min(hi[j], v + room) : Math.max(lo[j], v - room);
+  };
+  return { lo: box.map((b, j) => widen(b.lo, j, false)), hi: box.map((b, j) => widen(b.hi, j, true)) };
+}
+
+function cells(box) {
+  let out = [box];
+  box.forEach((b, j) => {
+    const at = b.lo + CUT * (b.hi - b.lo);
+    if (!(at > b.lo && at < b.hi)) return;
+    out = out.flatMap(c => [c.map((v, k) => (k === j ? iv(v.lo, at) : v)), c.map((v, k) => (k === j ? iv(at, v.hi) : v))]);
+  });
+  return out;
+}
+
+const searched = new WeakMap();
+
+function takeRoots(M) {
+  const last = searched.get(M);
+  searched.delete(M);
+  return last;
+}
+
+function findRoots(M, budget) {
+  const problem = rootProblem(M);
+  if (!problem) return null;
+  let system;
+  try {
+    system = compileIntervalSystem(problem.nodes, M);
+  } catch (e) {
+    if (e instanceof Error) return null;
+    throw e;
+  }
+  const found = [];
+  const unresolved = [];
+  let limit = false;
+  for (const cell of cells(problem.lo.map((l, j) => iv(l, problem.hi[j])))) {
+    const out = isolateRoots(system, cell, { spend: units => budget.charge(units) });
+    found.push(...out.list);
+    unresolved.push(...out.unresolved);
+    limit = limit || out.limit;
+  }
+  const boxes = found.map(b => grown(b, problem.lo, problem.hi));
+  const roots = found.map(b => b.map(mid));
+  searched.set(M, { roots, complete: unresolved.length === 0 });
+  return {
+    coverage: unresolved.length === 0 ? 'complete' : 'incomplete',
+    limit,
+    roots,
+    unresolved,
+    certificate: boxes.length ? { kind: 'enclosure', boxes } : null
+  };
+}
+return { rootProblem, takeRoots, findRoots };
+})();
+const __m_engine_notes = (() => {
+'use strict';
+function note(code, text, line) {
+  return line === undefined ? { code, text } : { code, text, line };
+}
+return { note };
+})();
+const __m_engine_solvers_root_list = (() => {
+'use strict';
+const { cleanPoint, limitsHold } = __m_engine_solvers_clean;
+const { takeRoots } = __m_engine_solvers_roots_sheet;
+const { note } = __m_engine_notes;
+const SHOWN = 40;
+const KEPT = 5;
+const SAME = 1e-9;
+const CLOSE = 1e-6;
+
+const apart = (a, b, tol) => a.some((v, i) => Math.abs(v - b[i]) > tol * (1 + Math.abs(v)));
+const distance = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+
+function listRoots(M, out) {
+  const proof = takeRoots(M);
+  const x = Array.from(out.x);
+  const roots = proof?.roots ?? [];
+  const complete = Boolean(proof?.complete);
+  const shown = roots.reduce((best, r, i) => (best < 0 || distance(r, x) < distance(roots[best], x) ? i : best), -1);
+  const kept = [];
+  const add = (r, tol) => {
+    if (limitsHold(M, r) && apart(r, x, tol) && kept.every(o => apart(o, r, tol))) kept.push(r);
+  };
+  roots.forEach((r, i) => {
+    if (i === shown && !apart(x, r, CLOSE)) return;
+    const tidy = cleanPoint(M, r);
+    add(apart(tidy, x, SAME) && kept.every(o => apart(o, tidy, SAME)) ? tidy : r, SAME);
+  });
+  const found = out.alts.length;
+  if (complete) kept.sort((a, b) => a[0] - b[0]);
+  else for (const a of out.alts) add(cleanPoint(M, a.x), CLOSE);
+  out.alts = kept.slice(0, SHOWN).map(r => ({ x: r }));
+  if (kept.length > SHOWN || (!complete && found >= KEPT)) out.notes.push(note('N_ANSWERS_CUT', 'Only some of the other answers are listed.'));
+}
+return { listRoots };
+})();
 const __m_engine_audit_evaluate = (() => {
 'use strict';
 const holdsCode = (code, a, b) => (code === 0 ? a === b : code === 1 ? a < b : code === 2 ? a <= b : code === 3 ? a > b : a >= b);
@@ -3553,626 +4734,6 @@ function rowBox(M, n) {
 }
 return { boxesOf, provesEnclosure, rowBox };
 })();
-const __m_engine_num_interval = (() => {
-'use strict';
-const f64 = new Float64Array(1);
-const i64 = new BigInt64Array(f64.buffer);
-
-const ELEM_ULPS = 3;
-const TRIG_LIMIT = 1e5;
-const PHASE_EPS = 1e-9;
-const TWO_PI = 2 * Math.PI;
-
-function nextUp(x) {
-  if (x !== x || x === Infinity) return x;
-  if (x === 0) return 5e-324;
-  f64[0] = x;
-  i64[0] += x > 0 ? 1n : -1n;
-  return f64[0];
-}
-
-function nextDown(x) {
-  if (x !== x || x === -Infinity) return x;
-  if (x === 0) return -5e-324;
-  f64[0] = x;
-  i64[0] += x > 0 ? -1n : 1n;
-  return f64[0];
-}
-
-const PI_LO = Math.PI;
-const PI_HI = nextUp(Math.PI);
-
-const clean = x => (x === 0 ? 0 : x);
-
-function iv(lo, hi, d = false) {
-  if (!(lo <= hi)) throw new RangeError('interval bounds out of order');
-  return { lo: clean(lo), hi: clean(hi), d };
-}
-
-function point(x) {
-  return iv(x, x);
-}
-
-function entire(d = false) {
-  return { lo: -Infinity, hi: Infinity, d };
-}
-
-function down(x, k) {
-  for (let i = 0; i < k; i++) x = nextDown(x);
-  return x;
-}
-
-function up(x, k) {
-  for (let i = 0; i < k; i++) x = nextUp(x);
-  return x;
-}
-
-function widen(lo, hi, k, d) {
-  return iv(down(lo !== lo ? -Infinity : lo, k), up(hi !== hi ? Infinity : hi, k), d);
-}
-
-function elem(lo, hi, d) {
-  return widen(lo, hi, ELEM_ULPS, d);
-}
-
-function spread(values) {
-  let lo = Infinity, hi = -Infinity;
-  for (const v of values) {
-    if (v !== v) continue;
-    if (v < lo) lo = v;
-    if (v > hi) hi = v;
-  }
-  return lo <= hi ? [lo, hi] : [-Infinity, Infinity];
-}
-
-function withDoubt(r, d) {
-  return d && !r.d ? { lo: r.lo, hi: r.hi, d: true } : r;
-}
-
-function width(a) {
-  return a.hi - a.lo;
-}
-
-function mid(a) {
-  if (a.lo === -Infinity && a.hi === Infinity) return 0;
-  if (a.lo === -Infinity) return a.hi;
-  if (a.hi === Infinity) return a.lo;
-  return a.lo / 2 + a.hi / 2;
-}
-
-function contains(a, x) {
-  return a.lo <= x && x <= a.hi;
-}
-
-function containsZero(a) {
-  return a.lo <= 0 && a.hi >= 0;
-}
-
-function hull(a, b) {
-  return iv(Math.min(a.lo, b.lo), Math.max(a.hi, b.hi), a.d || b.d);
-}
-
-function intersect(a, b) {
-  const lo = Math.max(a.lo, b.lo), hi = Math.min(a.hi, b.hi);
-  return lo <= hi ? iv(lo, hi, a.d || b.d) : null;
-}
-
-function interior(a, b) {
-  return b.lo < a.lo && a.hi < b.hi;
-}
-
-function bisect(a) {
-  const m = mid(a);
-  return [iv(a.lo, m, a.d), iv(m, a.hi, a.d)];
-}
-
-function ivNeg(a) {
-  return iv(-a.hi, -a.lo, a.d);
-}
-
-function ivAdd(a, b) {
-  return widen(a.lo + b.lo, a.hi + b.hi, 1, a.d || b.d);
-}
-
-function ivSub(a, b) {
-  return widen(a.lo - b.hi, a.hi - b.lo, 1, a.d || b.d);
-}
-
-const prod = (x, y) => {
-  const p = x * y;
-  return p !== p ? 0 : p;
-};
-
-function ivMul(a, b) {
-  const [lo, hi] = spread([prod(a.lo, b.lo), prod(a.lo, b.hi), prod(a.hi, b.lo), prod(a.hi, b.hi)]);
-  return widen(lo, hi, 1, a.d || b.d);
-}
-
-function ivDiv(a, b) {
-  const d = a.d || b.d;
-  if (containsZero(b)) return entire(d);
-  const [lo, hi] = spread([a.lo / b.lo, a.lo / b.hi, a.hi / b.lo, a.hi / b.hi]);
-  return widen(lo, hi, 1, d);
-}
-
-function ivPct(a) {
-  return ivDiv(a, point(100));
-}
-
-function ivAbs(a) {
-  if (a.lo >= 0) return iv(a.lo, a.hi, a.d);
-  if (a.hi <= 0) return iv(-a.hi, -a.lo, a.d);
-  return iv(0, Math.max(-a.lo, a.hi), a.d);
-}
-
-function ivMin(a, b) {
-  return iv(Math.min(a.lo, b.lo), Math.min(a.hi, b.hi), a.d || b.d);
-}
-
-function ivMax(a, b) {
-  return iv(Math.max(a.lo, b.lo), Math.max(a.hi, b.hi), a.d || b.d);
-}
-
-function ivRound(a) {
-  return iv(Math.round(a.lo), Math.round(a.hi), a.d);
-}
-
-function ivFloor(a) {
-  return iv(Math.floor(a.lo), Math.floor(a.hi), a.d);
-}
-
-function ivCeil(a) {
-  return iv(Math.ceil(a.lo), Math.ceil(a.hi), a.d);
-}
-
-function ivSign(a) {
-  return iv(Math.sign(a.lo), Math.sign(a.hi), a.d);
-}
-
-function ivSqrt(a) {
-  if (a.hi < 0) return entire(true);
-  const lo = a.lo <= 0 ? 0 : Math.max(0, down(Math.sqrt(a.lo), ELEM_ULPS));
-  return iv(lo, up(Math.sqrt(a.hi), ELEM_ULPS), a.d || a.lo < 0);
-}
-
-function ivExp(a) {
-  return iv(Math.max(0, down(Math.exp(a.lo), ELEM_ULPS)), up(Math.exp(a.hi), ELEM_ULPS), a.d);
-}
-
-function logOf(a, f) {
-  if (a.hi <= 0) return entire(true);
-  const lo = a.lo <= 0 ? -Infinity : down(f(a.lo), ELEM_ULPS);
-  return iv(lo, up(f(a.hi), ELEM_ULPS), a.d || a.lo <= 0);
-}
-
-function ivLn(a) {
-  return logOf(a, Math.log);
-}
-
-function ivLog10(a) {
-  return logOf(a, Math.log10);
-}
-
-function ivAsin(a) {
-  if (a.lo > 1 || a.hi < -1) return entire(true);
-  const lo = Math.max(a.lo, -1), hi = Math.min(a.hi, 1);
-  return elem(Math.asin(lo), Math.asin(hi), a.d || a.lo < -1 || a.hi > 1);
-}
-
-function ivAcos(a) {
-  if (a.lo > 1 || a.hi < -1) return entire(true);
-  const lo = Math.max(a.lo, -1), hi = Math.min(a.hi, 1);
-  return elem(Math.acos(hi), Math.acos(lo), a.d || a.lo < -1 || a.hi > 1);
-}
-
-function ivAtan(a) {
-  return elem(Math.atan(a.lo), Math.atan(a.hi), a.d);
-}
-
-function hasPhase(lo, hi, phase) {
-  const k = Math.ceil((lo - PHASE_EPS - phase) / TWO_PI);
-  return phase + k * TWO_PI <= hi + PHASE_EPS;
-}
-
-function trig(a, f, maxPhase, minPhase) {
-  if (!(Math.abs(a.lo) <= TRIG_LIMIT && Math.abs(a.hi) <= TRIG_LIMIT) || a.hi - a.lo >= TWO_PI) return iv(-1, 1, a.d);
-  const x = f(a.lo), y = f(a.hi);
-  const lo = hasPhase(a.lo, a.hi, minPhase) ? -1 : Math.max(-1, down(Math.min(x, y), ELEM_ULPS));
-  const hi = hasPhase(a.lo, a.hi, maxPhase) ? 1 : Math.min(1, up(Math.max(x, y), ELEM_ULPS));
-  return iv(lo, hi, a.d);
-}
-
-function ivSin(a) {
-  return trig(a, Math.sin, Math.PI / 2, -Math.PI / 2);
-}
-
-function ivCos(a) {
-  return trig(a, Math.cos, 0, Math.PI);
-}
-
-function ivTan(a) {
-  if (!(Math.abs(a.lo) <= TRIG_LIMIT && Math.abs(a.hi) <= TRIG_LIMIT) || a.hi - a.lo >= Math.PI) return entire(a.d);
-  const k = Math.ceil((a.lo - PHASE_EPS - Math.PI / 2) / Math.PI);
-  if (Math.PI / 2 + k * Math.PI <= a.hi + PHASE_EPS) return entire(a.d);
-  return elem(Math.tan(a.lo), Math.tan(a.hi), a.d);
-}
-
-function ivPowInt(a, n) {
-  if (n === 0) return iv(1, 1, a.d);
-  if (n === 1) return a;
-  if (n < 0) return ivDiv(point(1), ivPowInt(a, -n));
-  const square = n === 2;
-  const k = square ? 1 : ELEM_ULPS;
-  const f = square ? x => x * x : x => Math.pow(x, n);
-  if (n % 2 === 1) return widen(f(a.lo), f(a.hi), k, a.d);
-  if (a.lo >= 0) return widen(f(a.lo), f(a.hi), k, a.d);
-  if (a.hi <= 0) return widen(f(a.hi), f(a.lo), k, a.d);
-  return iv(0, up(Math.max(f(a.lo), f(a.hi)), k), a.d);
-}
-
-function ivPow(a, b) {
-  const d = a.d || b.d;
-  if (b.lo === b.hi && Number.isInteger(b.lo) && Math.abs(b.lo) <= 1024) return withDoubt(ivPowInt(a, b.lo), d);
-  if (a.lo > 0) {
-    const [lo, hi] = spread([Math.pow(a.lo, b.lo), Math.pow(a.lo, b.hi), Math.pow(a.hi, b.lo), Math.pow(a.hi, b.hi)]);
-    return elem(lo, hi, d);
-  }
-  if (a.lo === 0 && b.lo > 0) return iv(0, up(Math.max(Math.pow(a.hi, b.lo), Math.pow(a.hi, b.hi)), ELEM_ULPS), d);
-  return entire(true);
-}
-return { ELEM_ULPS, TRIG_LIMIT, nextUp, nextDown, PI_LO, PI_HI, iv, point, entire, width, mid, contains, containsZero, hull, intersect, interior, bisect, ivNeg, ivAdd, ivSub, ivMul, ivDiv, ivPct, ivAbs, ivMin, ivMax, ivRound, ivFloor, ivCeil, ivSign, ivSqrt, ivExp, ivLn, ivLog10, ivAsin, ivAcos, ivAtan, ivSin, ivCos, ivTan, ivPowInt, ivPow };
-})();
-const __m_engine_eval_interval = (() => {
-'use strict';
-const { iv, point, entire, nextUp, nextDown, PI_LO, PI_HI, ivNeg, ivAdd, ivSub, ivMul, ivDiv, ivPct, ivPow, ivPowInt, ivAbs, ivMin, ivMax, ivRound, ivFloor, ivCeil, ivSign, ivSqrt, ivExp, ivLn, ivLog10, ivSin, ivCos, ivTan, ivAsin, ivAcos, ivAtan } = __m_engine_num_interval;
-const UNARY = {
-  sqrt: ivSqrt, abs: ivAbs, sin: ivSin, cos: ivCos, tan: ivTan, asin: ivAsin, acos: ivAcos, atan: ivAtan,
-  ln: ivLn, log: ivLog10, exp: ivExp, round: ivRound, floor: ivFloor, ceil: ivCeil, sign: ivSign
-};
-
-const ASSUMED = new Set(['sqrt', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'ln', 'log', 'exp']);
-
-function literal(v) {
-  if (!Number.isFinite(v)) return entire(true);
-  return Number.isInteger(v) && Math.abs(v) <= 9007199254740992 ? point(v) : iv(nextDown(v), nextUp(v));
-}
-
-function constantEnclosure(key) {
-  if (key === 'pi') return iv(PI_LO, PI_HI);
-  if (key === 'e') return iv(Math.E, nextUp(Math.E));
-  throw new Error('Unknown constant ' + key);
-}
-
-function unknownIndex(model) {
-  return new Map(model.unk.map((slot, i) => [slot, i]));
-}
-
-function decided(code, a, b) {
-  const c = code.lo;
-  if (c === 1) return a.hi < b.lo ? true : a.lo >= b.hi ? false : null;
-  if (c === 2) return a.hi <= b.lo ? true : a.lo > b.hi ? false : null;
-  if (c === 3) return a.lo > b.hi ? true : a.hi <= b.lo ? false : null;
-  if (c === 4) return a.lo >= b.hi ? true : a.hi < b.lo ? false : null;
-  if (a.lo === a.hi && b.lo === b.hi) return a.lo === b.lo;
-  return a.hi < b.lo || a.lo > b.hi ? false : null;
-}
-
-function compileInterval(node, model) {
-  const index = unknownIndex(model);
-  const done = new Map();
-  const building = new Set();
-
-  const definition = slot => {
-    if (done.has(slot)) return done.get(slot);
-    if (building.has(slot)) throw new Error('Cyclic definition');
-    const def = model.defs.get(slot);
-    if (!def) throw new Error('Unknown definition slot ' + slot);
-    building.add(slot);
-    const fn = build(def.node);
-    building.delete(slot);
-    done.set(slot, fn);
-    return fn;
-  };
-
-  const build = n => {
-    switch (n.t) {
-      case 'num': {
-        const r = literal(n.v);
-        return () => r;
-      }
-      case 'konst': {
-        const r = constantEnclosure(n.key);
-        return () => r;
-      }
-      case 'var': {
-        if (!index.has(n.slot)) throw new Error('Slot ' + n.slot + ' is not an unknown');
-        const i = index.get(n.slot);
-        return box => box[i];
-      }
-      case 'ref': {
-        const slot = n.slot;
-        const fn = definition(slot);
-        return (box, cache) => {
-          if (cache.has(slot)) return cache.get(slot);
-          const r = fn(box, cache);
-          cache.set(slot, r);
-          return r;
-        };
-      }
-      case 'neg': {
-        const a = build(n.a);
-        return (box, c) => ivNeg(a(box, c));
-      }
-      case 'pct': {
-        const a = build(n.a);
-        return (box, c) => ivPct(a(box, c));
-      }
-      case 'add':
-      case 'sub':
-      case 'mul':
-      case 'div':
-      case 'pow': {
-        const op = { add: ivAdd, sub: ivSub, mul: ivMul, div: ivDiv, pow: ivPow }[n.t];
-        const a = build(n.a), b = build(n.b);
-        return (box, c) => op(a(box, c), b(box, c));
-      }
-      case 'call': {
-        const args = n.args.map(build);
-        if (!args.length) throw new Error('Function ' + n.fn + ' needs an argument');
-        if (n.fn === 'if$') {
-          return (box, c) => {
-            const t = args.map(f => f(box, c));
-            const sure = decided(t[0], t[1], t[2]);
-            return sure === true ? t[3] : sure === false ? t[4] : iv(ivMin(t[3], t[4]).lo, ivMax(t[3], t[4]).hi);
-          };
-        }
-        if (n.fn === 'min' || n.fn === 'max') {
-          const fold = n.fn === 'min' ? ivMin : ivMax;
-          return (box, c) => args.slice(1).reduce((acc, f) => fold(acc, f(box, c)), args[0](box, c));
-        }
-        if (!(n.fn in UNARY)) throw new Error('Unknown function ' + n.fn);
-        const f = UNARY[n.fn];
-        return (box, c) => f(args[0](box, c));
-      }
-      case 'name':
-        throw new Error('Unresolved name ' + n.raw);
-      default:
-        throw new Error('Unsupported node ' + n.t);
-    }
-  };
-
-  const fn = build(node);
-  return box => fn(box, new Map());
-}
-
-function assumedFunctions(node, model) {
-  const seen = new Set();
-  const used = new Set();
-  const walk = n => {
-    switch (n.t) {
-      case 'ref': {
-        if (seen.has(n.slot)) return;
-        seen.add(n.slot);
-        const def = model.defs.get(n.slot);
-        if (def) walk(def.node);
-        return;
-      }
-      case 'neg':
-      case 'pct':
-        walk(n.a);
-        return;
-      case 'add':
-      case 'sub':
-      case 'mul':
-      case 'div':
-        walk(n.a);
-        walk(n.b);
-        return;
-      case 'pow': {
-        walk(n.a);
-        walk(n.b);
-        const exact = n.b.t === 'num' && Number.isInteger(n.b.v) && Math.abs(n.b.v) <= 2;
-        const negated = n.b.t === 'neg' && n.b.a.t === 'num' && Number.isInteger(n.b.a.v) && Math.abs(n.b.a.v) <= 2;
-        if (!exact && !negated) used.add('pow');
-        return;
-      }
-      case 'call':
-        if (ASSUMED.has(n.fn)) used.add(n.fn);
-        n.args.forEach(walk);
-        return;
-      default:
-    }
-  };
-  walk(node);
-  return [...used].sort();
-}
-
-const LN10 = iv(nextDown(Math.LN10), nextUp(Math.LN10));
-const ONE = point(1);
-const ZERO = point(0);
-const NONSMOOTH = new Set(['abs', 'min', 'max', 'round', 'floor', 'ceil', 'sign']);
-
-const DERIVATIVE = {
-  sqrt: u => ivDiv(ONE, ivMul(point(2), ivSqrt(u))),
-  sin: u => ivCos(u),
-  cos: u => ivNeg(ivSin(u)),
-  tan: u => ivAdd(ONE, ivPowInt(ivTan(u), 2)),
-  asin: u => ivDiv(ONE, ivSqrt(ivSub(ONE, ivPowInt(u, 2)))),
-  acos: u => ivNeg(ivDiv(ONE, ivSqrt(ivSub(ONE, ivPowInt(u, 2))))),
-  atan: u => ivDiv(ONE, ivAdd(ONE, ivPowInt(u, 2))),
-  ln: u => ivDiv(ONE, u),
-  log: u => ivDiv(ONE, ivMul(u, LN10)),
-  exp: u => ivExp(u)
-};
-
-const isZero = x => x.lo === 0 && x.hi === 0 && !x.d;
-const finiteIv = x => x && !x.d && Number.isFinite(x.lo) && Number.isFinite(x.hi);
-const gMul = (s, x) => (isZero(x) ? ZERO : ivMul(s, x));
-const gAdd = (x, y) => (isZero(x) ? y : isZero(y) ? x : ivAdd(x, y));
-const gSub = (x, y) => (isZero(y) ? x : isZero(x) ? ivNeg(y) : ivSub(x, y));
-
-function compileIntervalSystem(nodes, model) {
-  const n = model.unk.length;
-  const index = unknownIndex(model);
-  const zeros = Array.from({ length: n }, () => ZERO);
-  const constant = v => ({ v, g: zeros, c: true });
-  const done = new Map();
-  const building = new Set();
-  let cost = 0;
-
-  const definition = slot => {
-    if (done.has(slot)) return done.get(slot);
-    if (building.has(slot)) throw new Error('Cyclic definition');
-    const def = model.defs.get(slot);
-    if (!def) throw new Error('Unknown definition slot ' + slot);
-    building.add(slot);
-    const fn = build(def.node);
-    building.delete(slot);
-    done.set(slot, fn);
-    return fn;
-  };
-
-  const mulD = (a, b) => {
-    const v = ivMul(a.v, b.v);
-    if (a.c && b.c) return constant(v);
-    if (a.c) return { v, g: b.g.map(x => gMul(a.v, x)), c: false };
-    if (b.c) return { v, g: a.g.map(x => gMul(b.v, x)), c: false };
-    return { v, g: a.g.map((x, j) => gAdd(gMul(b.v, x), gMul(a.v, b.g[j]))), c: false };
-  };
-
-  const divD = (a, b) => {
-    const v = ivDiv(a.v, b.v);
-    if (a.c && b.c) return constant(v);
-    if (b.c) return { v, g: a.g.map(x => (isZero(x) ? ZERO : ivDiv(x, b.v))), c: false };
-    const sq = ivPowInt(b.v, 2);
-    return { v, g: a.g.map((x, j) => ivDiv(gSub(gMul(b.v, x), gMul(a.v, b.g[j])), sq)), c: false };
-  };
-
-  const powD = (a, b) => {
-    if (a.c && b.c) return constant(ivPow(a.v, b.v));
-    if (b.c) {
-      const p = b.v;
-      if (p.lo === p.hi && Number.isInteger(p.lo) && Math.abs(p.lo) <= 1024) {
-        const k = p.lo;
-        const v = ivPowInt(a.v, k);
-        if (k === 0) return constant(v);
-        const factor = ivMul(point(k), ivPowInt(a.v, k - 1));
-        return { v, g: a.g.map(x => gMul(factor, x)), c: false };
-      }
-      const v = ivPow(a.v, p);
-      const factor = ivMul(p, ivPow(a.v, ivSub(p, ONE)));
-      return { v, g: a.g.map(x => gMul(factor, x)), c: false };
-    }
-    const v = ivPow(a.v, b.v);
-    const logA = ivLn(a.v);
-    return { v, g: a.g.map((x, j) => ivMul(v, gAdd(gMul(logA, b.g[j]), isZero(x) ? ZERO : ivMul(b.v, ivDiv(x, a.v))))), c: false };
-  };
-
-  const callD = (fn, args) => {
-    if (fn === 'min' || fn === 'max') {
-      const fold = fn === 'min' ? ivMin : ivMax;
-      const v = args.slice(1).reduce((acc, a) => fold(acc, a.v), args[0].v);
-      if (args.every(a => a.c)) return constant(v);
-      return { v, g: zeros.map(() => entire(true)), c: false };
-    }
-    const f = UNARY[fn];
-    const a = args[0];
-    const v = f(a.v);
-    if (a.c) return constant(v);
-    if (NONSMOOTH.has(fn)) return { v, g: zeros.map(() => entire(true)), c: false };
-    const factor = DERIVATIVE[fn](a.v);
-    return { v, g: a.g.map(x => gMul(factor, x)), c: false };
-  };
-
-  const build = node => {
-    cost++;
-    switch (node.t) {
-      case 'num': {
-        const r = constant(literal(node.v));
-        return () => r;
-      }
-      case 'konst': {
-        const r = constant(constantEnclosure(node.key));
-        return () => r;
-      }
-      case 'var': {
-        if (!index.has(node.slot)) throw new Error('Slot ' + node.slot + ' is not an unknown');
-        const i = index.get(node.slot);
-        return box => ({ v: box[i], g: zeros.map((z, j) => (j === i ? ONE : z)), c: false });
-      }
-      case 'ref': {
-        const slot = node.slot;
-        const fn = definition(slot);
-        return (box, cache) => {
-          if (!cache.has(slot)) cache.set(slot, fn(box, cache));
-          return cache.get(slot);
-        };
-      }
-      case 'neg': {
-        const a = build(node.a);
-        return (box, c) => {
-          const x = a(box, c);
-          return { v: ivNeg(x.v), g: x.c ? zeros : x.g.map(g => (isZero(g) ? ZERO : ivNeg(g))), c: x.c };
-        };
-      }
-      case 'pct': {
-        const a = build(node.a);
-        return (box, c) => {
-          const x = a(box, c);
-          return { v: ivPct(x.v), g: x.c ? zeros : x.g.map(g => (isZero(g) ? ZERO : ivPct(g))), c: x.c };
-        };
-      }
-      case 'add':
-      case 'sub': {
-        const a = build(node.a), b = build(node.b);
-        const sub = node.t === 'sub';
-        return (box, c) => {
-          const x = a(box, c), y = b(box, c);
-          const v = sub ? ivSub(x.v, y.v) : ivAdd(x.v, y.v);
-          if (x.c && y.c) return constant(v);
-          return { v, g: x.g.map((g, j) => (sub ? gSub(g, y.g[j]) : gAdd(g, y.g[j]))), c: false };
-        };
-      }
-      case 'mul':
-      case 'div':
-      case 'pow': {
-        const a = build(node.a), b = build(node.b);
-        const op = { mul: mulD, div: divD, pow: powD }[node.t];
-        return (box, c) => op(a(box, c), b(box, c));
-      }
-      case 'call': {
-        const args = node.args.map(build);
-        if (!args.length) throw new Error('Function ' + node.fn + ' needs an argument');
-        if (node.fn !== 'min' && node.fn !== 'max' && !(node.fn in UNARY)) throw new Error('Unknown function ' + node.fn);
-        return (box, c) => callD(node.fn, args.map(a => a(box, c)));
-      }
-      case 'name':
-        throw new Error('Unresolved name ' + node.raw);
-      default:
-        throw new Error('Unsupported node ' + node.t);
-    }
-  };
-
-  const rows = nodes.map(build);
-  return {
-    cost,
-    values(box) {
-      if (box.length !== n || !box.every(finiteIv)) return null;
-      const cache = new Map();
-      const out = rows.map(r => r(box, cache).v);
-      return out.every(finiteIv) ? out : null;
-    },
-    evaluate(box) {
-      if (box.length !== n || !box.every(finiteIv)) return null;
-      const cache = new Map();
-      const out = rows.map(r => r(box, cache));
-      if (!out.every(r => finiteIv(r.v) && r.g.every(finiteIv))) return null;
-      return { values: out.map(r => r.v), jacobian: out.map(r => r.g) };
-    }
-  };
-}
-return { literal, compileInterval, assumedFunctions, compileIntervalSystem };
-})();
 const __m_engine_audit_floatproof = (() => {
 'use strict';
 const { compileInterval, compileIntervalSystem } = __m_engine_eval_interval;
@@ -4295,16 +4856,20 @@ function provesGapFloat(M, cert, maxBoxes = MAX_GAP_BOXES) {
   }
   const value = goal.system.values(at.map(point));
   if (!value || minimal(M, value[0]).hi > cert.upper) return false;
+  let middle = null;
   const bound = X => {
+    middle = null;
     if (rows.rest.some((k, i) => !pruners[i](X).d && (k.op === '<' ? pruners[i](X).lo > 0 : pruners[i](X).hi < 0))) return Infinity;
     const v = goal.natural(X);
     let best = v.d ? -Infinity : minimal(M, v).lo;
+    if (best >= cert.lower) return best;
     if (X.every(I => Number.isFinite(I.lo) && Number.isFinite(I.hi))) {
       const c = X.map(mid);
-      const centre = goal.system.evaluate(c.map(point));
+      const centre = goal.system.values(c.map(point));
+      middle = centre;
       const wide = goal.system.evaluate(X);
       if (centre && wide) {
-        let w = centre.values[0];
+        let w = centre[0];
         X.forEach((I, j) => {
           w = ivAdd(w, ivMul(wide.jacobian[0][j], ivSub(I, point(c[j]))));
         });
@@ -4320,7 +4885,7 @@ function provesGapFloat(M, cert, maxBoxes = MAX_GAP_BOXES) {
     if (++seen > maxBoxes) return false;
     if (bound(X) >= cert.lower) continue;
     const centre = X.map(I => point(mid(I)));
-    const m = goal.system.values(centre);
+    const m = middle || goal.system.values(centre);
     const free = !others || (() => { const r = others.values(centre); return r && rows.rest.every((k, i) => holds(k.op, r[i])); })();
     if (m && free && minimal(M, m[0]).hi < cert.lower) return false;
     let widest = -1;
@@ -4622,9 +5187,23 @@ function problemOf(M) {
   return { n, rows, c: goal, ints: M.ints, H };
 }
 
-const accumulate = (s, x, y) => (x.n === 0n || y.n === 0n ? s : add(s, mul(x, y)));
-
-const dot = (u, v) => u.reduce((s, x, j) => accumulate(s, x, v[j]), ZERO);
+function dot(u, v) {
+  let n = 0n;
+  let d = 1n;
+  for (let j = 0; j < u.length; j++) {
+    const x = u[j];
+    const y = v[j];
+    if (x.n === 0n || y.n === 0n) continue;
+    const den = x.d * y.d;
+    if (d % den !== 0n) {
+      const k = ratio(d, den).d;
+      n *= k;
+      d *= k;
+    }
+    n += x.n * y.n * (d / den);
+  }
+  return ratio(n, d);
+}
 
 const vector = (list, length) => {
   if (!Array.isArray(list) || list.length !== length) throw new Unsupported('vector length');
@@ -4641,7 +5220,7 @@ function sensible(rows, y) {
 }
 
 function combination(problem, weights) {
-  return Array.from({ length: problem.n }, (_, j) => weights.reduce((s, w, i) => accumulate(s, w, problem.rows[i].a[j]), ZERO));
+  return Array.from({ length: problem.n }, (_, j) => dot(weights, problem.rows.map(r => r.a[j])));
 }
 
 const vanishes = list => list.every(v => sign(v) === 0);
@@ -4679,7 +5258,18 @@ function contradiction(problem, box, proof) {
   return works(u, total) || works(u.map(neg), neg(total));
 }
 
-function noBetter(problem, box, proof, best) {
+function stepOf(problem, cert) {
+  if (cert.step === undefined) return null;
+  const step = parseRational(cert.step);
+  if (sign(step) <= 0) throw new Unsupported('step');
+  problem.c.forEach((v, j) => {
+    if (sign(v) === 0) return;
+    if (!problem.ints.includes(j) || div(v, step).d !== 1n) throw new Unsupported('step');
+  });
+  return step;
+}
+
+function noBetter(problem, box, proof, best, step) {
   const y = vector(proof.y, problem.rows.length);
   if (!sensible(problem.rows, y)) return false;
   const used = combination(problem, y);
@@ -4691,7 +5281,7 @@ function noBetter(problem, box, proof, best) {
     if (edge === null) return false;
     value = add(value, mul(reduced, ratio(edge)));
   }
-  return compare(value, best) >= 0;
+  return step ? compare(value, sub(best, step)) > 0 : compare(value, best) >= 0;
 }
 
 function covers(boxes, ints) {
@@ -4727,6 +5317,7 @@ function covers(boxes, ints) {
 function provesWhole(problem, cert) {
   if (!problem.ints.length || !Array.isArray(cert.leaves) || !cert.leaves.length || cert.leaves.length > MAX_LEAVES) return false;
   let best = null;
+  const step = stepOf(problem, cert);
   if (cert.x !== null) {
     const x = vector(cert.x, problem.n);
     if (!problem.rows.every(r => holds(r, x)) || !problem.ints.every(j => x[j].d === 1n)) return false;
@@ -4737,7 +5328,7 @@ function provesWhole(problem, cert) {
     if (!leaf || typeof leaf !== 'object') return false;
     const box = boxOf(leaf, problem);
     const proof = leaf.cert;
-    const sound = proof?.kind === 'lp-infeasible' ? contradiction(problem, box, proof) : proof?.kind === 'lp-optimal' && best !== null && noBetter(problem, box, proof, best);
+    const sound = proof?.kind === 'lp-infeasible' ? contradiction(problem, box, proof) : proof?.kind === 'lp-optimal' && best !== null && noBetter(problem, box, proof, best, step);
     if (!sound) return false;
     boxes.push(box);
   }
@@ -4843,13 +5434,6 @@ function certify(M, R, certificate, ctx) {
 }
 return { certify };
 })();
-const __m_engine_notes = (() => {
-'use strict';
-function note(code, text, line) {
-  return line === undefined ? { code, text } : { code, text, line };
-}
-return { note };
-})();
 const __m_engine_solvers_lp_tableau = (() => {
 'use strict';
 const { rank } = __m_engine_classify_classify;
@@ -4952,11 +5536,17 @@ function simplex(A, ops, b, c, feas = 1e-7, W = { work: 0 }) {
     if (sc[i] >= 0 && r[sc[i]] > 0) B.push(sc[i]); else { r[a0 + i] = 1; B.push(a0 + i); }
     T.push(r);
   }
+  const nz = new Int32Array(w + 1);
+  const eliminate = (row, f, r, count) => {
+    if (!Number.isFinite(f)) { for (let j = 0; j <= w; j++) row[j] -= f * r[j]; return; }
+    for (let k = 0; k < count; k++) { const j = nz[k]; row[j] -= f * r[j]; }
+  };
   const pivot = (l, e, z) => {
     const r = T[l], p = r[e];
-    for (let j = 0; j <= w; j++) r[j] /= p;
-    for (let i = 0; i < m; i++) if (i !== l) { const f = T[i][e]; if (f) for (let j = 0; j <= w; j++) T[i][j] -= f * r[j]; }
-    const f = z[e]; if (f) for (let j = 0; j <= w; j++) z[j] -= f * r[j];
+    let count = 0;
+    for (let j = 0; j <= w; j++) if (r[j] !== 0) { r[j] /= p; nz[count++] = j; }
+    for (let i = 0; i < m; i++) if (i !== l) { const f = T[i][e]; if (f) eliminate(T[i], f, r, count); }
+    const f = z[e]; if (f) eliminate(z, f, r, count);
     B[l] = e; W.work += m * w;
   };
   let entering = -1;
@@ -5756,40 +6346,102 @@ const __m_engine_solvers_milp = (() => {
 const { BUDGET } = __m_engine_constants;
 const { simplex } = __m_engine_solvers_lp_tableau;
 const DIVE = 16;
+const RETRY = 4e8;
 
-function milp(L, ints, R, tol = { feas: 1e-7, whole: 1e-6 }) {
-  const n = L.c.length; let best = null, cut = false, frac = false, unb = null;
+function nodeKey(lo, hi) {
+  return lo.join() + '|' + hi.join();
+}
+
+function keyOf(n, ex) {
+  const lo = Array(n).fill(null);
+  const hi = Array(n).fill(null);
+  for (const [u, op, v] of ex) {
+    const j = u.indexOf(1);
+    if (op === '>') lo[j] = lo[j] === null ? v : Math.max(lo[j], v);
+    else hi[j] = hi[j] === null ? v : Math.min(hi[j], v);
+  }
+  return nodeKey(lo, hi);
+}
+
+function milp(L, ints, R, tol = { feas: 1e-7, whole: 1e-6 }, step = 0, near = false) {
+  const first = branch(L, ints, R, tol, step, near, false, BUDGET.exact);
+  if (!step || R.stopped || !(first === null || first.cut)) return first;
+  R.nodes = 0;
+  return branch(L, ints, R, tol, step, near, true, R.work + RETRY) ?? first;
+}
+
+function branch(L, ints, R, tol, step, near, pruned, cap) {
+  const n = L.c.length; let best = null, cut = false, frac = false, unb = null, deep = false;
   R.work = R.work || 0;
+  R.seen = new Map();
   const go = ex => {
-    if (R.nodes++ > 3000 || R.work > BUDGET.exact || R.stopped) { cut = true; return; }
+    if (R.nodes++ > 3000 || R.work > cap || R.stopped) { cut = true; return; }
     const r = simplex(L.A.concat(ex.map(e => e[0])), L.ops.concat(ex.map(e => e[1])), L.b.concat(ex.map(e => e[2])), L.c, tol.feas, R);
     if (!r) { cut = true; return; }
+    R.seen.set(keyOf(n, ex), { ex, status: r.status, basis: r.basis });
     if (r.status === 'unbounded') { unb = r; return; }
     if (r.status !== 'optimal') return;
     frac = true;
-    if (best && r.f >= best.f - 1e-9) return;
+    if (best && r.f >= best.f - ((deep || pruned) && step ? step * 0.999 : 1e-9)) return;
     const i = ints.find(j => Math.abs(r.x[j] - Math.round(r.x[j])) > tol.whole);
     if (i === undefined) { ints.forEach(j => r.x[j] = Math.round(r.x[j])); best = r; return; }
     const fl = Math.floor(r.x[i]), u = Array(n).fill(0); u[i] = 1;
     const dn = ex.concat([[u, '<', fl]]), up = ex.concat([[u, '>', fl + 1]]);
     const order = r.x[i] - fl < .5 ? [dn, up] : [up, dn];
-    if (!best && ex.length >= DIVE) {
-      const bound = e => {
-        const q = simplex(L.A.concat(e.map(k => k[0])), L.ops.concat(e.map(k => k[1])), L.b.concat(e.map(k => k[2])), L.c, tol.feas, R);
-        return q && q.status === 'optimal' ? q.f : q ? Infinity : -Infinity;
-      };
-      const [a, b] = order.map(bound);
-      if (b < a) order.reverse();
-      else if (a === b) order.splice(0, 2, dn, up);
-    }
+    if (!best && ex.length >= DIVE) deep = true;
+    if (!best && ex.length >= DIVE) order.sort((p, q) => (r.x[i] > 0 ? p === dn : p === up) ? -1 : 1);
     for (const e of order) go(e);
   };
   go([]);
   if (unb) return unb;
+  if (best && near && (deep || pruned) && !cut && loose(L, ints, R, tol)) {
+    const closer = nearest(L, ints, R, tol, best, step);
+    if (closer) best = { ...best, x: closer };
+  }
   if (best) return { ...best, cut };
   return cut ? null : { status: 'infeasible', frac };
 }
-return { milp };
+
+function loose(L, ints, R, tol) {
+  const n = L.c.length;
+  for (const j of ints.slice(0, 12)) {
+    for (const sign of [1, -1]) {
+      const c = Array(n).fill(0);
+      c[j] = sign;
+      const q = simplex(L.A, L.ops, L.b, c, tol.feas, R);
+      if (q && q.status === 'unbounded') return true;
+    }
+  }
+  return false;
+}
+
+function nearest(L, ints, R, tol, best, step) {
+  const n = L.c.length, k = ints.length;
+  const pad = row => row.concat(Array(k).fill(0));
+  const A = L.A.map(pad), ops = L.ops.slice(), b = L.b.slice();
+  ints.forEach((j, m) => {
+    for (const sign of [-1, 1]) {
+      const row = Array(n + k).fill(0);
+      row[n + m] = 1;
+      row[j] = sign;
+      A.push(row);
+      ops.push('>');
+      b.push(0);
+    }
+  });
+  A.push(pad(L.c));
+  ops.push('<');
+  b.push(best.f + (step ? step * 0.001 : 1e-7));
+  const M2 = { A, ops, b, c: Array(n).fill(0).concat(Array(k).fill(1)) };
+  const R2 = { work: 0, nodes: 0, limit: R.limit, notes: [], stopped: null };
+  const found = milp(M2, ints, R2, tol);
+  R.work += R2.work;
+  if (!found || found.status !== 'optimal' || found.cut) return null;
+  const x = Array.from(found.x).slice(0, n);
+  ints.forEach(j => { x[j] = Math.round(x[j]); });
+  return x;
+}
+return { nodeKey, milp };
 })();
 const __m_engine_solvers_lp_exact = (() => {
 'use strict';
@@ -6138,7 +6790,7 @@ const OPERATOR = { '<': '<=', '>': '>=', '=': '=' };
 
 const WHOLE_LEAVES = 400;
 
-function proveWhole(problem, ints, point, budget, leaf = null, why = {}) {
+function proveWhole(problem, ints, point, budget, leaf = null, why = {}, step = null) {
   const split = v => {
     const [p, q = '1'] = Q.toString(v).split('/');
     const n = BigInt(p);
@@ -6166,7 +6818,7 @@ function proveWhole(problem, ints, point, budget, leaf = null, why = {}) {
     const node = { ...problem, lo, hi };
     const result = (leaf && leaf(node)) || solveExact(node, budget);
     if (result.status !== 'optimal' && result.status !== 'infeasible') return null;
-    if (result.status === 'infeasible' || (best !== null && !lt(dot(problem.c, result.x), best))) {
+    if (result.status === 'infeasible' || (best !== null && (step ? lt(Q.sub(best, step), dot(problem.c, result.x)) : !lt(dot(problem.c, result.x), best)))) {
       const cert = certificateOf(node, result);
       if (!cert) return null;
       leaves.push({ lo: edges(lo), hi: edges(hi), cert });
@@ -6181,7 +6833,7 @@ function proveWhole(problem, ints, point, budget, leaf = null, why = {}) {
     lower[j] = Q.from(at + 1);
     stack.push({ lo, hi: upper }, { lo: lower, hi });
   }
-  return { kind: 'milp', x: x && x.map(v => Q.toString(v)), leaves };
+  return { kind: 'milp', x: x && x.map(v => Q.toString(v)), leaves, ...(step && x ? { step: Q.toString(step) } : {}) };
 }
 
 function exactQuadratic(M) {
@@ -6231,7 +6883,25 @@ function exactProblem(M) {
     throw e;
   }
 }
-return { BIT_CAP, slackBounds, fromFloats, verifyFeasible, verifyOptimal, verifyInfeasible, verifyUnbounded, solveExact, certificateOf, proveWhole, exactQuadratic, exactProblem };
+
+function gcdQ(a, b) {
+  let x = a.n * b.d, y = b.n * a.d;
+  while (y) [x, y] = [y, x % y];
+  return Q.ratio(x < 0n ? -x : x, a.d * b.d);
+}
+
+function objectiveStep(problem, ints) {
+  let top = null;
+  for (let j = 0; j < problem.n; j++) {
+    const v = problem.c[j];
+    if (Q.isZero(v)) continue;
+    if (!ints.includes(j)) return null;
+    const m = Q.sign(v) < 0 ? Q.neg(v) : v;
+    top = top === null ? m : gcdQ(top, m);
+  }
+  return top;
+}
+return { BIT_CAP, slackBounds, fromFloats, verifyFeasible, verifyOptimal, verifyInfeasible, verifyUnbounded, solveExact, certificateOf, proveWhole, exactQuadratic, exactProblem, objectiveStep };
 })();
 const __m_engine_solvers_qp = (() => {
 'use strict';
@@ -6833,377 +7503,6 @@ function polish(C, x) {
 }
 return { polish };
 })();
-const __m_engine_solvers_ibb = (() => {
-'use strict';
-const { nextUp, mid, point } = __m_engine_num_interval;
-const { compileInterval } = __m_engine_eval_interval;
-function splitBox(box) {
-  let k = -1, width = -1, cut;
-  for (let i = 0; i < box.length; i++) {
-    const { lo, hi } = box[i];
-    const m = mid(box[i]);
-    if (m > lo && m < hi && hi - lo > width) {
-      k = i;
-      width = hi - lo;
-      cut = m;
-    }
-  }
-  if (k < 0) return null;
-  const part = (lo, hi) => box.map((b, i) => (i === k ? { lo, hi, d: b.d } : b));
-  return [part(box[k].lo, cut), part(cut, box[k].hi)];
-}
-
-function push(heap, entry) {
-  heap.push(entry);
-  let i = heap.length - 1;
-  while (i > 0) {
-    const parent = (i - 1) >> 1;
-    if (before(heap[parent], heap[i])) break;
-    [heap[parent], heap[i]] = [heap[i], heap[parent]];
-    i = parent;
-  }
-}
-
-function before(a, b) {
-  return a.lower < b.lower || (a.lower === b.lower && a.seq < b.seq);
-}
-
-function pop(heap) {
-  const top = heap[0];
-  const last = heap.pop();
-  if (heap.length) {
-    heap[0] = last;
-    let i = 0;
-    for (;;) {
-      const l = 2 * i + 1, r = l + 1;
-      let m = i;
-      if (l < heap.length && before(heap[l], heap[m])) m = l;
-      if (r < heap.length && before(heap[r], heap[m])) m = r;
-      if (m === i) break;
-      [heap[m], heap[i]] = [heap[i], heap[m]];
-      i = m;
-    }
-  }
-  return top;
-}
-
-function boundMinimum(box, { lowerBound, candidate, spend, tolerance = 0, maxDoubtDepth = 14 }) {
-  const valid = box.length && box.every(b => Number.isFinite(b.lo) && Number.isFinite(b.hi) && b.lo <= b.hi);
-  if (!valid || !Number.isFinite(tolerance) || tolerance < 0) throw new RangeError('Invalid search domain');
-  let best = null, seq = 0;
-  const heap = [], unresolved = [];
-  const upper = () => (best ? best.upper : Infinity);
-  const gap = lower => (best ? nextUp(upper() - lower) : Infinity);
-  const admit = (region, inherited, depth) => {
-    if (!spend(1)) {
-      unresolved.push({ box: region, lower: inherited, depth });
-      return;
-    }
-    const report = lowerBound(region);
-    if (report && report.excluded) return;
-    const lower = report && typeof report.lower === 'number' && !Number.isNaN(report.lower) ? Math.max(inherited, report.lower) : inherited;
-    const probe = candidate(region);
-    if (probe && Number.isFinite(probe.upper) && probe.upper < upper()) best = probe;
-    push(heap, { box: region, lower, seq: seq++, depth });
-  };
-  admit(box, -Infinity, 0);
-  let settled = Infinity;
-  while (heap.length) {
-    const entry = pop(heap);
-    if (best && gap(entry.lower) <= tolerance) {
-      settled = entry.lower;
-      break;
-    }
-    const pair = entry.lower === -Infinity && entry.depth >= maxDoubtDepth ? null : splitBox(entry.box);
-    if (!pair) unresolved.push(entry);
-    else for (const part of pair) admit(part, entry.lower, entry.depth + 1);
-  }
-  const bound = unresolved.reduce((a, r) => Math.min(a, r.lower), Math.min(settled, upper()));
-  return { best, bound, gap: gap(bound), unresolved };
-}
-
-function minimizeGlobal(model, box, { spend, tolerance = 1e-6, maxDoubtDepth }) {
-  if (!model.obj) throw new RangeError('minimizeGlobal needs a goal');
-  const sign = model.obj.sign;
-  const goal = compileInterval(model.obj.node, model);
-  const rules = model.cons.map(con => ({ op: con.op, g: compileInterval({ t: 'sub', a: con.l, b: con.r, s: con.s, line: con.line }, model) }));
-  if (rules.some(r => r.op === '=')) throw new RangeError('minimizeGlobal does not take equations');
-  const value = f => (sign === 1 ? { lo: f.lo, hi: f.hi } : { lo: -f.hi, hi: -f.lo });
-  const violated = (op, g) => (op === '<' ? g.lo > 0 : g.hi < 0);
-  const holds = (op, g) => (op === '<' ? g.hi <= 0 : g.lo >= 0);
-  const lowerBound = b => {
-    const enclosures = rules.map(r => ({ op: r.op, g: r.g(b) }));
-    if (enclosures.some(e => !e.g.d && violated(e.op, e.g))) return { excluded: true };
-    const f = goal(b);
-    return { lower: f.d ? -Infinity : value(f).lo };
-  };
-  const candidate = b => {
-    const x = b.map(mid);
-    const p = x.map(point);
-    if (!rules.every(r => holds(r.op, r.g(p)))) return null;
-    const f = goal(p);
-    return { upper: value(f).hi, x };
-  };
-  const out = boundMinimum(box, { lowerBound, candidate, spend, tolerance, maxDoubtDepth });
-  const certificate = out.best ? { lower: out.bound, upper: out.best.upper, xUpper: out.best.x, box: { lo: box.map(b => b.lo), hi: box.map(b => b.hi) } } : null;
-  return { ...out, certificate };
-}
-return { splitBox, boundMinimum, minimizeGlobal };
-})();
-const __m_engine_solvers_krawczyk = (() => {
-'use strict';
-const { iv, point, mid, ivAdd, ivSub, ivMul } = __m_engine_num_interval;
-const { splitBox } = __m_engine_solvers_ibb;
-const finite = a => a && !a.d && Number.isFinite(a.lo) && Number.isFinite(a.hi) && a.lo <= a.hi;
-
-function sum(values) {
-  return values.reduce(ivAdd, point(0));
-}
-
-function valid(box, center, centerValue, jacobian, preconditioner) {
-  const n = box.length;
-  if (!n || center.length !== n || centerValue.length !== n || jacobian.length !== n || preconditioner.length !== n) return false;
-  if (!box.every(finite)) return false;
-  if (!center.every((c, i) => Number.isFinite(c) && c >= box[i].lo && c <= box[i].hi)) return false;
-  if (!jacobian.every(row => row.length === n && row.every(finite))) return false;
-  return preconditioner.every(row => row.length === n && row.every(Number.isFinite));
-}
-
-function krawczykImage(box, center, centerValue, jacobian, preconditioner) {
-  if (!valid(box, center, centerValue, jacobian, preconditioner)) return null;
-  const M = preconditioner.map((row, i) => row.map((_, j) => ivSub(point(i === j ? 1 : 0), sum(row.map((y, k) => ivMul(point(y), jacobian[k][j]))))));
-  const dx = box.map((b, i) => ivSub(b, point(center[i])));
-  const K = preconditioner.map((row, i) => ivAdd(ivSub(point(center[i]), sum(row.map((y, k) => ivMul(point(y), centerValue[k])))), sum(M[i].map((m, j) => ivMul(m, dx[j])))));
-  if (!K.every(finite)) return null;
-  const norm = Math.max(...M.map(row => sum(row.map(v => point(Math.max(Math.abs(v.lo), Math.abs(v.hi))))).hi));
-  return { K, M, norm };
-}
-
-function classifyBox(box, center, centerValue, jacobian, preconditioner) {
-  const image = krawczykImage(box, center, centerValue, jacobian, preconditioner);
-  if (!image) return 'unresolved';
-  const { K, norm } = image;
-  if (K.some((k, i) => k.hi < box[i].lo || k.lo > box[i].hi)) return 'excluded';
-  return norm < 1 && K.every((k, i) => k.lo > box[i].lo && k.hi < box[i].hi) ? 'unique' : 'unresolved';
-}
-
-function inverse(A) {
-  const n = A.length;
-  const M = A.map((row, i) => [...row, ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0))]);
-  for (let j = 0; j < n; j++) {
-    let p = j;
-    for (let k = j + 1; k < n; k++) if (Math.abs(M[k][j]) > Math.abs(M[p][j])) p = k;
-    [M[p], M[j]] = [M[j], M[p]];
-    const d = M[j][j];
-    for (let k = j; k < 2 * n; k++) M[j][k] /= d;
-    for (let i = 0; i < n; i++) {
-      if (i === j) continue;
-      const a = M[i][j];
-      for (let k = j; k < 2 * n; k++) M[i][k] -= a * M[j][k];
-    }
-  }
-  return M.map(row => row.slice(n));
-}
-
-function step(system, box) {
-  const values = system.values(box);
-  if (values && values.some(v => v.lo > 0 || v.hi < 0)) return { verdict: 'excluded' };
-  const enclosure = system.evaluate(box);
-  if (!enclosure) return { verdict: 'unresolved', doubt: values === null };
-  const center = box.map(mid);
-  const sampled = system.evaluate(center.map(point));
-  if (!sampled) return { verdict: 'unresolved' };
-  const R = inverse(sampled.jacobian.map(row => row.map(mid)));
-  const image = krawczykImage(box, center, sampled.values, enclosure.jacobian, R);
-  return { verdict: classifyBox(box, center, sampled.values, enclosure.jacobian, R), image };
-}
-
-function tighten(system, box, spend) {
-  let current = box;
-  for (let k = 0; k < 40; k++) {
-    if (!spend(2 * system.cost)) break;
-    const { image } = step(system, current);
-    if (!image) break;
-    const next = current.map((b, i) => iv(Math.max(b.lo, image.K[i].lo), Math.min(b.hi, image.K[i].hi)));
-    const shrunk = next.some((b, i) => b.lo > current[i].lo || b.hi < current[i].hi);
-    current = next;
-    if (!shrunk) break;
-  }
-  return current;
-}
-
-function compress(boxes, limit) {
-  if (boxes.length <= limit) return boxes;
-  const order = boxes.slice().sort((a, b) => a[0].lo - b[0].lo || a[0].hi - b[0].hi);
-  const size = Math.ceil(order.length / limit);
-  const out = [];
-  for (let i = 0; i < order.length; i += size) {
-    const group = order.slice(i, i + size);
-    out.push(group[0].map((_, k) => ({ lo: Math.min(...group.map(b => b[k].lo)), hi: Math.max(...group.map(b => b[k].hi)), d: group.some(b => b[k].d) })));
-  }
-  return out;
-}
-
-function isolateRoots(system, box, { spend, maxDepth = 60, maxDoubtDepth = 12, maxBoxes = 20000, report = 32 }) {
-  const n = box.length;
-  if (!n || typeof spend !== 'function' || !box.every(b => Number.isFinite(b.lo) && Number.isFinite(b.hi) && b.lo <= b.hi && !b.d)) throw new RangeError('Root isolation needs a bounded box and a budget');
-  const main = [{ box, depth: 0 }], later = [], list = [], unresolved = [];
-  let boxes = 0, limit = false;
-  while (main.length || later.length) {
-    const deferred = main.length === 0;
-    const entry = deferred ? later.pop() : main.pop();
-    if (!deferred) {
-      if (boxes >= maxBoxes || !spend(2 * system.cost)) {
-        main.push(entry);
-        limit = true;
-        break;
-      }
-      boxes++;
-      const { verdict, doubt } = step(system, entry.box);
-      if (verdict === 'excluded') continue;
-      if (verdict === 'unique') {
-        list.push(tighten(system, entry.box, spend));
-        continue;
-      }
-      if (doubt) {
-        later.push(entry);
-        continue;
-      }
-    }
-    const pair = entry.depth < (deferred ? maxDoubtDepth : maxDepth) ? splitBox(entry.box) : null;
-    if (!pair) {
-      unresolved.push(entry.box);
-      continue;
-    }
-    main.push({ box: pair[1], depth: entry.depth + 1 });
-    main.push({ box: pair[0], depth: entry.depth + 1 });
-  }
-  for (const entry of main) unresolved.push(entry.box);
-  for (const entry of later) unresolved.push(entry.box);
-  return { list, unresolved: compress(unresolved, report), coverage: unresolved.length === 0 ? 'complete' : 'incomplete', limit, boxes };
-}
-return { krawczykImage, classifyBox, isolateRoots };
-})();
-const __m_engine_solvers_box_sheet = (() => {
-'use strict';
-const { Q } = __m_engine_num_rational;
-const { nextUp, nextDown } = __m_engine_num_interval;
-function round(q, up) {
-  let d = Q.toNumber(q);
-  const c = Q.cmp(Q.fromDouble(d), q);
-  if (up ? c < 0 : c > 0) d = up ? nextUp(d) : nextDown(d);
-  return d;
-}
-
-function boundsOf(M, outward = false) {
-  const n = M.unk.length;
-  const lo = Array(n).fill(-Infinity);
-  const hi = Array(n).fill(Infinity);
-  const rest = [];
-  const slopeOf = (L, R) => j => Q.sub(L.coef.get(j) ?? Q.from(0), R.coef.get(j) ?? Q.from(0));
-  for (const k of M.cons) {
-    let L = null;
-    let R = null;
-    try {
-      L = M.affineExact(k.la);
-      R = M.affineExact(k.ra);
-    } catch (e) {
-      if (!(e instanceof Error)) throw e;
-    }
-    const slope = L && R ? slopeOf(L, R) : null;
-    const used = slope && k.op !== '=' ? Array.from({ length: n }, (_, j) => j).filter(j => !Q.isZero(slope(j))) : [];
-    if (used.length !== 1) {
-      rest.push(k);
-      continue;
-    }
-    const j = used[0];
-    const limit = Q.div(Q.sub(R.c0, L.c0), slope(j));
-    if ((Q.sign(slope(j)) > 0) === (k.op === '<')) hi[j] = Math.min(hi[j], round(limit, outward));
-    else lo[j] = Math.max(lo[j], round(limit, !outward));
-  }
-  return M.inexactInput() || lo.some((l, j) => !(l <= hi[j])) ? null : { lo, hi, rest };
-}
-
-function boxOf(M, outward = false) {
-  const found = boundsOf(M, outward);
-  if (!found || found.rest.some(k => k.op !== '=')) return null;
-  return found.lo.every((l, j) => Number.isFinite(l) && Number.isFinite(found.hi[j])) ? { lo: found.lo, hi: found.hi } : null;
-}
-return { boundsOf, boxOf };
-})();
-const __m_engine_solvers_roots_sheet = (() => {
-'use strict';
-const { iv, mid } = __m_engine_num_interval;
-const { compileIntervalSystem } = __m_engine_eval_interval;
-const { isolateRoots } = __m_engine_solvers_krawczyk;
-const { boxOf } = __m_engine_solvers_box_sheet;
-const MAX_UNKNOWNS = 6;
-const GROW = 1e-9;
-const CUT = 0.3819660112501051;
-
-function rootProblem(M) {
-  const n = M.unk.length;
-  if (!n || n > MAX_UNKNOWNS || M.err >= 0 || M.obj || M.ints.length) return null;
-  const equations = M.cons.filter(k => k.op === '=');
-  if (equations.length !== n) return null;
-  try {
-    const box = boxOf(M);
-    if (!box) return null;
-    return { n, lo: box.lo, hi: box.hi, nodes: equations.map(k => ({ t: 'sub', a: k.la, b: k.ra })) };
-  } catch (e) {
-    if (e instanceof RangeError) return null;
-    throw e;
-  }
-}
-
-function grown(box, lo, hi) {
-  const widen = (v, j, up) => {
-    const room = GROW * (1 + Math.abs(v));
-    return up ? Math.min(hi[j], v + room) : Math.max(lo[j], v - room);
-  };
-  return { lo: box.map((b, j) => widen(b.lo, j, false)), hi: box.map((b, j) => widen(b.hi, j, true)) };
-}
-
-function cells(box) {
-  let out = [box];
-  box.forEach((b, j) => {
-    const at = b.lo + CUT * (b.hi - b.lo);
-    if (!(at > b.lo && at < b.hi)) return;
-    out = out.flatMap(c => [c.map((v, k) => (k === j ? iv(v.lo, at) : v)), c.map((v, k) => (k === j ? iv(at, v.hi) : v))]);
-  });
-  return out;
-}
-
-function findRoots(M, budget) {
-  const problem = rootProblem(M);
-  if (!problem) return null;
-  let system;
-  try {
-    system = compileIntervalSystem(problem.nodes, M);
-  } catch (e) {
-    if (e instanceof Error) return null;
-    throw e;
-  }
-  const found = [];
-  const unresolved = [];
-  let limit = false;
-  for (const cell of cells(problem.lo.map((l, j) => iv(l, problem.hi[j])))) {
-    const out = isolateRoots(system, cell, { spend: units => budget.charge(units) });
-    found.push(...out.list);
-    unresolved.push(...out.unresolved);
-    limit = limit || out.limit;
-  }
-  const boxes = found.map(b => grown(b, problem.lo, problem.hi));
-  return {
-    coverage: unresolved.length === 0 ? 'complete' : 'incomplete',
-    limit,
-    roots: found.map(b => b.map(mid)),
-    unresolved,
-    certificate: boxes.length ? { kind: 'enclosure', boxes } : null
-  };
-}
-return { rootProblem, findRoots };
-})();
 const __m_engine_solvers_gap_sheet = (() => {
 'use strict';
 const { iv, mid, point, ivAdd, ivSub, ivMul } = __m_engine_num_interval;
@@ -7265,10 +7564,10 @@ function findGap(M, budget) {
     let lower = f.d ? -Infinity : value(f).lo;
     if (b.every(I => Number.isFinite(I.lo) && Number.isFinite(I.hi))) {
       const c = b.map(mid);
-      const centre = system.evaluate(c.map(point));
+      const centre = system.values(c.map(point));
       const wide = system.evaluate(b);
       if (centre && wide) {
-        let w = centre.values[0];
+        let w = centre[0];
         b.forEach((I, j) => {
           w = ivAdd(w, ivMul(wide.jacobian[0][j], ivSub(I, point(c[j]))));
         });
@@ -7281,12 +7580,16 @@ function findGap(M, budget) {
     const v = system.values(x.map(point));
     return v && !v[0].d && rest.every((k, i) => holds(k.op, v[i + 1])) ? value(v[0]) : null;
   };
+  let top = Infinity;
+  const beaten = x => problem.sign * M.obj.f(M.run(x)) > top + ROUNDING * (1 + Math.abs(top));
   const candidate = b => {
     let best = null;
     for (const raw of corners(b)) {
       const x = raw.map((v, j) => Math.min(Math.max(v, problem.inner.lo[j]), problem.inner.hi[j]));
+      if (beaten(x)) continue;
       const v = feasible(x);
       if (v && Number.isFinite(v.hi) && (!best || v.hi < best.upper)) best = { upper: v.hi, x };
+      if (best && best.upper < top) top = best.upper;
     }
     return best;
   };
@@ -7298,6 +7601,7 @@ function findGap(M, budget) {
     if (!first) return null;
     const search = gapLimit => {
       let used = 0;
+      top = Infinity;
       return boundMinimum(box, { lowerBound, candidate, spend: units => used++ < MAX_REGIONS && budget.charge(units), tolerance: gapLimit });
     };
     const rough = search(ROUGH_GAP * (1 + Math.abs(first.upper)));
@@ -7333,65 +7637,13 @@ function refine(M, found, x) {
 }
 return { gapProblem, findGap, refine };
 })();
-const __m_engine_solvers_clean = (() => {
-'use strict';
-const DIGITS = 8;
-const RESIDUAL = 1e-12;
-const GOAL = 4e-16;
-const REPAIR = 16;
-
-function slackOf(c, E) {
-  return RESIDUAL * (1 + Math.abs(c.l(E)) + Math.abs(c.r(E)));
-}
-
-function rulesHold(M, z) {
-  const E = M.run(z);
-  return M.cons.every(c => {
-    const d = (c.l(E) - c.r(E)) * c.s;
-    if (!Number.isFinite(d)) return false;
-    if (c.op === '=') return Math.abs(d) <= slackOf(c, E);
-    const v = c.op === '<' ? d : -d;
-    return c.strict && !c.tightened ? v < -Math.min(M.tol.audit, 1e-9) : v <= 0;
-  });
-}
-
-function breach(M, z) {
-  const E = M.run(z);
-  return M.cons.reduce((worst, c) => {
-    const d = (c.l(E) - c.r(E)) * c.s;
-    return Math.max(worst, c.op === '=' ? Math.abs(d) : c.op === '<' ? d : -d);
-  }, 0);
-}
-
-function cleanPoint(M, x) {
-  const goal = z => (M.obj ? M.obj.sign * M.obj.f(M.run(z)) : 0);
-  const base = goal(x);
-  const limit = base + GOAL * (1 + Math.abs(base)) + REPAIR * breach(M, x);
-  const acceptable = z => rulesHold(M, z) && Number.isFinite(goal(z)) && goal(z) <= limit;
-  let z = Array.from(x, v => (v === 0 ? 0 : v));
-  for (let j = 0; j < z.length; j++) {
-    const options = [0, M.g0[j], ...Array.from({ length: DIGITS }, (_, d) => Number(z[j].toPrecision(d + 1)))];
-    for (const v of options) {
-      if (v === z[j] || !Number.isFinite(v)) continue;
-      const next = z.slice();
-      next[j] = v;
-      if (acceptable(next)) {
-        z = next;
-        break;
-      }
-    }
-  }
-  return z;
-}
-return { cleanPoint };
-})();
 const __m_engine_classify_convexity = (() => {
 'use strict';
 const { compileInterval } = __m_engine_eval_interval;
 const flip = c => (c === 'convex' ? 'concave' : c === 'concave' ? 'convex' : c);
 const signOf = r => (r.d ? 'any' : r.lo >= 0 ? 'pos' : r.hi <= 0 ? 'neg' : 'any');
 
-function analyse(node, model, box) {
+function analyse(node, model, box, { wide = false } = {}) {
   const memo = new Map();
   const constant = new Map();
 
@@ -7435,6 +7687,31 @@ function analyse(node, model, box) {
     return a === b ? a : 'unknown';
   };
 
+  const squares = n => {
+    if (isConstant(n)) {
+      const r = range(n);
+      return !r.d && r.lo >= 0;
+    }
+    switch (n.t) {
+      case 'ref':
+        return squares(model.defs.get(n.slot).node);
+      case 'add':
+        return squares(n.a) && squares(n.b);
+      case 'mul': {
+        if (isConstant(n.a)) return squares(n.a) && squares(n.b);
+        if (isConstant(n.b)) return squares(n.b) && squares(n.a);
+        return n.a.t === 'var' && n.b.t === 'var' && n.a.slot === n.b.slot && visit(n.a) === 'affine';
+      }
+      case 'pow': {
+        if (!isConstant(n.b)) return false;
+        const p = range(n.b);
+        return !p.d && p.lo === 2 && p.hi === 2 && visit(n.a) === 'affine';
+      }
+      default:
+        return false;
+    }
+  };
+
   const visit = n => {
     if (n.t === 'ref') {
       if (!memo.has(n.slot)) memo.set(n.slot, visit(model.defs.get(n.slot).node));
@@ -7457,7 +7734,7 @@ function analyse(node, model, box) {
         if (isConstant(n.b)) return scale(n.b, visit(n.a));
         return 'unknown';
       case 'div': {
-        if (!isConstant(n.b)) return 'unknown';
+        if (!isConstant(n.b)) return wide ? reciprocal(n) : 'unknown';
         const d = range(n.b);
         if (d.lo <= 0 && d.hi >= 0) return 'unknown';
         return scale(n.b, visit(n.a));
@@ -7469,6 +7746,16 @@ function analyse(node, model, box) {
       default:
         return 'unknown';
     }
+  };
+
+  const reciprocal = n => {
+    if (!isConstant(n.a) || visit(n.b) !== 'affine') return 'unknown';
+    const top = range(n.a);
+    const bottom = range(n.b);
+    if (top.d || bottom.d || (bottom.lo <= 0 && bottom.hi >= 0)) return 'unknown';
+    const curve = bottom.lo > 0 ? 'convex' : 'concave';
+    if (top.lo >= 0) return curve;
+    return top.hi <= 0 ? flip(curve) : 'unknown';
   };
 
   const power = n => {
@@ -7485,6 +7772,7 @@ function analyse(node, model, box) {
     const nonneg = !base.d && base.lo >= 0;
     if (p.lo >= 1 && nonneg) return 'convex';
     if (p.lo > 0 && p.hi < 1 && nonneg) return 'concave';
+    if (wide && p.hi < 0 && !base.d && base.lo > 0) return 'convex';
     return 'unknown';
   };
 
@@ -7499,6 +7787,7 @@ function analyse(node, model, box) {
         return kinds[0] === 'affine' && !r.d && r.lo > 0 ? 'concave' : 'unknown';
       }
       case 'sqrt': {
+        if (wide && squares(arg)) return 'convex';
         const r = range(arg);
         return kinds[0] === 'affine' && !r.d && r.lo >= 0 ? 'concave' : 'unknown';
       }
@@ -7517,16 +7806,16 @@ function analyse(node, model, box) {
   return { curv, sign: signOf(range(node)) };
 }
 
-function convexSheet(model, box) {
+function convexSheet(model, box, options) {
   const reasons = [];
   if (model.ints.length) reasons.push('whole numbers');
   if (model.obj) {
     const want = model.obj.sign === 1 ? 'convex' : 'concave';
-    const got = analyse(model.obj.node, model, box).curv;
+    const got = analyse(model.obj.node, model, box, options).curv;
     if (got !== want && got !== 'affine') reasons.push('goal is not ' + want);
   }
   model.cons.forEach((con, i) => {
-    const l = analyse(con.l, model, box).curv, r = analyse(con.r, model, box).curv;
+    const l = analyse(con.l, model, box, options).curv, r = analyse(con.r, model, box, options).curv;
     const fine = (a, b) => (a === 'convex' || a === 'affine') && (b === 'concave' || b === 'affine');
     const ok = con.op === '=' ? l === 'affine' && r === 'affine' : con.op === '<' ? fine(l, r) : fine(r, l);
     if (!ok) reasons.push('rule ' + (i + 1) + ' is not convex');
@@ -7545,16 +7834,23 @@ const { findGap, refine } = __m_engine_solvers_gap_sheet;
 const { cleanPoint } = __m_engine_solvers_clean;
 const { boundsOf } = __m_engine_solvers_box_sheet;
 const { convexSheet } = __m_engine_classify_convexity;
-const { iv } = __m_engine_num_interval;
-const { assumedFunctions } = __m_engine_eval_interval;
+const { iv, ivAdd, ivMul, ivNeg, ivSub } = __m_engine_num_interval;
+const { assumedFunctions, compileIntervalSystem } = __m_engine_eval_interval;
 const { provesEnclosure } = __m_engine_audit_enclosure;
 const { Unsupported } = __m_engine_audit_rational;
 const { note } = __m_engine_notes;
 const WORK = 3e7;
 const ROOTS_WORK = 3e4;
+const REACH = [1e-3, 1, 1e-6, 1e3];
+const SLACK = 1e-6;
+const CEILING = 1e-3;
+const EDGE = 1e-6;
+const ACTIVE = 1e-5;
+const RIM_WORK = 2e3;
+const BOXED_WORK = 1000;
 
-function gapProof(M, x) {
-  const found = findGap(M, new Budget(WORK));
+function gapProof(M, x, work) {
+  const found = findGap(M, new Budget(work));
   if (!found) return null;
   const goal = z => M.obj.sign * M.obj.f(M.run(z));
   const worse = goal(x) > found.upper + found.tolerance;
@@ -7607,17 +7903,129 @@ function finishRoots(M, proof, out) {
   }
 }
 
-function isConvex(M) {
+function isConvex(M, x) {
   if (M.classes.sheet === 'nonsmooth') return false;
   const bounds = guardedBounds(M);
-  const box = M.unk.map((_, j) => (bounds ? iv(bounds.lo[j], bounds.hi[j]) : iv(-Infinity, Infinity)));
+  if (!bounds) return false;
+  const box = M.unk.map((_, j) => iv(bounds.lo[j], bounds.hi[j]));
   const model = { ints: M.ints, unk: M.unk, defs: M.defs, obj: M.obj && { sign: M.obj.sign, node: M.obj.ast }, cons: M.cons.map(k => ({ op: k.op, l: k.la, r: k.ra })) };
   try {
-    return convexSheet(model, box).convex;
+    return convexSheet(model, box, { wide: true }).convex && within(M, x, bounds);
   } catch (e) {
     if (e instanceof Error) return false;
     throw e;
   }
+}
+
+function weights(rules, slope, free) {
+  let used = rules.map((_, i) => i).filter(i => rules[i].active);
+  const out = rules.map(() => 0);
+  while (used.length) {
+    const A = used.map(i => used.map(k => free.reduce((s, j) => s + rules[i].slope[j] * rules[k].slope[j], 0)));
+    const b = used.map(i => -free.reduce((s, j) => s + rules[i].slope[j] * slope[j], 0));
+    const got = leastSquares(A, b);
+    const bad = used.filter((i, p) => !rules[i].equal && got[p] < 0);
+    if (!bad.length) {
+      used.forEach((i, p) => { out[i] = got[p]; });
+      break;
+    }
+    used = used.filter(i => !bad.includes(i));
+  }
+  return out;
+}
+
+function leastSquares(A, b) {
+  const n = b.length;
+  const M = A.map((row, i) => [...row, b[i]]);
+  const pivots = [];
+  for (let col = 0; col < n; col++) {
+    const top = pivots.length;
+    let at = top;
+    for (let i = top + 1; i < n; i++) if (Math.abs(M[i][col]) > Math.abs(M[at][col])) at = i;
+    if (!(Math.abs(M[at][col]) > 1e-12 * (1 + Math.abs(A[col][col])))) continue;
+    [M[top], M[at]] = [M[at], M[top]];
+    for (let i = 0; i < n; i++) {
+      if (i === top) continue;
+      const factor = M[i][col] / M[top][col];
+      for (let j = col; j <= n; j++) M[i][j] -= factor * M[top][j];
+    }
+    pivots.push(col);
+  }
+  const x = Array(n).fill(0);
+  pivots.forEach((col, i) => { x[col] = M[i][n] / M[i][col]; });
+  return x;
+}
+
+const middleOf = a => a.lo + (a.hi - a.lo) / 2;
+
+function within(M, raw, bounds) {
+  const x = raw.map((v, j) => Math.min(Math.max(v, bounds.lo[j]), bounds.hi[j]));
+  const system = compileIntervalSystem([M.obj.ast, ...bounds.rest.flatMap(k => [k.la, k.ra])], M);
+  const read = box => {
+    const got = system.evaluate(box);
+    if (!got) return null;
+    const flip = (v, sign) => (sign > 0 ? v : ivNeg(v));
+    const goal = { value: flip(got.values[0], M.obj.sign), slope: got.jacobian[0].map(g => flip(g, M.obj.sign)) };
+    const rules = bounds.rest.map((k, i) => {
+      const [a, b] = k.op === '>' ? [2 + 2 * i, 1 + 2 * i] : [1 + 2 * i, 2 + 2 * i];
+      return { value: ivSub(got.values[a], got.values[b]), slope: got.jacobian[a].map((g, j) => ivSub(g, got.jacobian[b][j])), scale: 1 + Math.abs(middleOf(got.values[a])) };
+    });
+    return { goal, rules };
+  };
+  const point = v => v.map(c => iv(c, c));
+  const at = read(point(x));
+  const reported = read(point(raw));
+  if (!at || !reported) return false;
+  const overshoot = x.every((v, j) => v === raw[j]) ? 0 : Math.max(0, at.goal.value.hi - reported.goal.value.lo);
+  const free = x.map((v, j) => j).filter(j => x[j] - bounds.lo[j] > EDGE * (1 + Math.abs(x[j])) && bounds.hi[j] - x[j] > EDGE * (1 + Math.abs(x[j])));
+  const lambda = weights(
+    at.rules.map((r, i) => ({ equal: bounds.rest[i].op === '=', active: bounds.rest[i].op === '=' || middleOf(r.value) >= -ACTIVE * r.scale, slope: r.slope.map(middleOf) })),
+    at.goal.slope.map(middleOf),
+    free
+  );
+  const combined = got => got.rules.reduce((sum, r, i) => (lambda[i] === 0 ? sum : {
+    value: ivAdd(sum.value, ivMul(iv(lambda[i], lambda[i]), r.value)),
+    slope: sum.slope.map((g, j) => ivAdd(g, ivMul(iv(lambda[i], lambda[i]), r.slope[j])))
+  }), got.goal);
+  const here = combined(at);
+  const loose = at.rules.reduce((sum, r, i) => sum + Math.abs(lambda[i]) * Math.max(Math.abs(r.value.lo), Math.abs(r.value.hi)), overshoot);
+  const allowed = Math.min(CEILING, SLACK * (1 + Math.abs(at.goal.value.hi)));
+  const short = (lo, hi) => loose + x.reduce((sum, v, j) => {
+    const g = here.slope[j];
+    return sum + (g.hi > 0 ? g.hi * (v - lo[j]) : 0) + (g.lo < 0 ? -g.lo * (hi[j] - v) : 0);
+  }, 0);
+  if (short(bounds.lo, bounds.hi) <= allowed) return true;
+  let work = RIM_WORK;
+  const above = box => {
+    const face = read(box);
+    if (face && combined(face).value.lo > here.value.hi) return true;
+    const centre = box.map(middleOf);
+    const mid = read(point(centre));
+    if (!mid) return false;
+    const tangent = combined(mid);
+    if (tangent.value.hi <= here.value.lo) return false;
+    const floor = tangent.slope.reduce((sum, g, j) => ivAdd(sum, ivMul(g, ivSub(box[j], iv(centre[j], centre[j])))), tangent.value);
+    if (floor.lo > here.value.hi) return true;
+    let wide = -1;
+    box.forEach((b, k) => {
+      if (b.hi > b.lo && (wide < 0 || b.hi - b.lo > box[wide].hi - box[wide].lo)) wide = k;
+    });
+    if (wide < 0 || --work < 0) return false;
+    const { lo, hi } = box[wide];
+    if (!(centre[wide] > lo && centre[wide] < hi)) return false;
+    return [iv(lo, centre[wide]), iv(centre[wide], hi)].every(half => above(box.map((b, k) => (k === wide ? half : b))));
+  };
+  return REACH.some(reach => {
+    const span = x.map(v => reach * Math.max(1, Math.abs(v)));
+    const lo = x.map((v, j) => Math.max(bounds.lo[j], v - span[j]));
+    const hi = x.map((v, j) => Math.min(bounds.hi[j], v + span[j]));
+    if (!(short(lo, hi) <= allowed)) return false;
+    const near = lo.map((v, j) => iv(v, hi[j]));
+    return x.every((v, j) => [v - span[j], v + span[j]].every(end => {
+      if (!(end > bounds.lo[j] && end < bounds.hi[j])) return true;
+      return above(near.map((b, k) => (k === j ? iv(end, end) : b)));
+    }));
+  });
 }
 
 function guardedBounds(M) {
@@ -7629,12 +8037,12 @@ function guardedBounds(M) {
   }
 }
 
-function numericProofs(M, status, raw) {
+function numericProofs(M, status, raw, work = WORK) {
   const x = status === 'optimal' || status === 'solved' ? cleanPoint(M, raw) : raw;
   const moved = x.some((v, j) => v !== raw[j]);
   if (status === 'optimal') {
-    const gap = gapProof(M, x);
-    const convex = isConvex(M);
+    const gap = gapProof(M, x, work);
+    const convex = isConvex(M, x);
     if (!gap && !convex && !moved) return null;
     if (!gap) return { x, proof: null, convex, after: () => {} };
     return { x: gap.x, convex, proof: gap.found.settled ? { problem: null, certificate: gap.found.certificate } : null, after: out => finishGap(gap, M, out) };
@@ -7647,7 +8055,7 @@ function numericProofs(M, status, raw) {
   const proof = status === 'infeasible' ? quadraticInfeasible(M) : null;
   return proof && { x: raw, proof, after: () => {} };
 }
-return { numericProofs };
+return { BOXED_WORK, numericProofs };
 })();
 const __m_engine_solvers_box_search = (() => {
 'use strict';
@@ -7700,7 +8108,7 @@ function continuousOver(M, box) {
 
 function boxedAnswer(M, R) {
   const box = boxOf(M);
-  if (!box || M.cons.some(c => c.strict) || !continuousOver(M, box)) return null;
+  if (!box || (M.cons.some(c => c.strict) && box.lo.some((l, i) => !(l < box.hi[i]))) || !continuousOver(M, box)) return null;
   const { lo, hi } = box, n = lo.length, sz = M.names.length + M.cons.length + 1;
   const over = () => R.work > R.limit;
   const clamp = z => z.map((v, i) => Math.min(hi[i], Math.max(lo[i], v)));
@@ -7776,7 +8184,7 @@ const { BUDGET } = __m_engine_constants;
 const { auglag, viol } = __m_engine_solvers_auglag;
 const { lm } = __m_engine_solvers_lm;
 const { polish } = __m_engine_solvers_numeric;
-const { numericProofs } = __m_engine_solvers_numeric_proofs;
+const { numericProofs, BOXED_WORK } = __m_engine_solvers_numeric_proofs;
 const { boxedAnswer } = __m_engine_solvers_box_search;
 function numericPath(M, R, fin) {
   const n = M.unk.length, T = M.tol, sz = M.names.length + M.cons.length + 1;
@@ -7910,7 +8318,7 @@ function numericPath(M, R, fin) {
     R.method = 'projected gradient inside the box';
     R.notes = R.notes.filter(n => n.code !== 'N_STARTS_AGREE');
     R.notes.push(note('N_STARTS_AGREE', boxed.agree + ' of ' + boxed.tried + ' starting points reached this value.'));
-    R.found = () => numericProofs(M, 'optimal', boxed.x);
+    R.found = () => numericProofs(M, 'optimal', boxed.x, BOXED_WORK);
     return fin('optimal', boxed.x);
   }
   R.found = () => numericProofs(M, status, res.x);
@@ -8996,15 +9404,16 @@ return { analyse };
 })();
 const __m_engine_solve = (() => {
 'use strict';
+const { listRoots } = __m_engine_solvers_root_list;
 const { makeResult } = __m_engine_result;
 const { certify } = __m_engine_audit_certify;
 const { note } = __m_engine_notes;
 const { EXP } = __m_engine_constants;
 const { linear } = __m_engine_solvers_lp_tableau;
 const { simplex } = __m_engine_solvers_lp_core;
-const { milp } = __m_engine_solvers_milp;
+const { milp, nodeKey } = __m_engine_solvers_milp;
 const { meterWork, Budget } = __m_engine_budget;
-const { exactProblem, exactQuadratic, solveExact, certificateOf, proveWhole, verifyOptimal } = __m_engine_solvers_lp_exact;
+const { exactProblem, exactQuadratic, solveExact, certificateOf, proveWhole, verifyOptimal, objectiveStep } = __m_engine_solvers_lp_exact;
 const { solveQP } = __m_engine_solvers_qp;
 const { numericPath } = __m_engine_solvers_numeric_path;
 const { settleStrict } = __m_engine_solvers_strict;
@@ -9057,15 +9466,32 @@ function basisProof(problem, hint, status) {
   return { problem, result, certificate: certificateOf(problem, result) };
 }
 
-function leafHinter(problem, form, budget) {
+const LIST_WORDS = [['Whole numbers found', 'Best value in the list found'], ['Feasible with fractions. No whole-number answer', 'Feasible between the listed values. No combination of listed values'], ['whole numbers and audit', 'listed values and audit'], [' 1 sub-problems.', ' 1 sub-problem.']];
+const forList = text => LIST_WORDS.reduce((t, [from, to]) => t.replace(from, to), text);
+
+function listWording(M, out, only) {
+  if (only) out.notes = out.notes.map(n => ({ ...n, text: forList(n.text) }));
+  if (!out.sensitivity) return;
+  const rules = out.sensitivity.rules.filter(r => !M.cons[r.row].gen);
+  const inputs = out.sensitivity.inputs.filter(i => !/\$\d+$/.test(i.name));
+  out.sensitivity = rules.length ? { rules, inputs } : null;
+}
+
+function leafHinter(problem, { form, seen }, budget) {
   const n = problem.n, m = problem.rows.length;
   const unit = j => Array.from({ length: n }, (_, k) => (k === j ? 1 : 0));
   const unitQ = j => Array.from({ length: n }, (_, k) => (k === j ? Q.from(1) : Q.from(0)));
   return node => {
-    const extra = [];
-    node.lo.forEach((v, j) => { if (v !== null) extra.push({ j, op: '>=', v }); });
-    node.hi.forEach((v, j) => { if (v !== null) extra.push({ j, op: '<=', v }); });
-    const found = floatSimplex(form.A.concat(extra.map(e => unit(e.j))), form.ops.concat(extra.map(e => (e.op === '>=' ? '>' : '<'))), form.b.concat(extra.map(e => Q.toNumber(e.v))), form.c);
+    const number = v => (v === null ? null : Q.toNumber(v));
+    const known = seen && seen.get(nodeKey(node.lo.map(number), node.hi.map(number)));
+    let extra = [];
+    let found = known;
+    if (known) extra = known.ex.map(([u, op, v]) => ({ j: u.indexOf(1), op: op === '>' ? '>=' : '<=', v: Q.from(v) }));
+    else {
+      node.lo.forEach((v, j) => { if (v !== null) extra.push({ j, op: '>=', v }); });
+      node.hi.forEach((v, j) => { if (v !== null) extra.push({ j, op: '<=', v }); });
+      found = floatSimplex(form.A.concat(extra.map(e => unit(e.j))), form.ops.concat(extra.map(e => (e.op === '>=' ? '>' : '<'))), form.b.concat(extra.map(e => Q.toNumber(e.v))), form.c);
+    }
     if (!found || found.status !== 'optimal' || !found.basis) return null;
     const lifted = { ...problem, rows: problem.rows.concat(extra.map(e => ({ a: unitQ(e.j), op: e.op, b: e.v }))), lo: problem.lo.map(() => null), hi: problem.hi.map(() => null) };
     const exact = verifyBasis(lifted, found.basis, () => { if (budget.charge(1) === false) throw new RangeError('exact work'); });
@@ -9074,6 +9500,15 @@ function leafHinter(problem, form, budget) {
     if (!verifyOptimal(node, exact.x, y)) return null;
     return { status: 'optimal', x: exact.x, y, f: problem.c.reduce((sum, v, j) => (Q.isZero(v) ? sum : Q.add(sum, Q.mul(v, exact.x[j]))), Q.from(0)) };
   };
+}
+
+function floatStep(M, L) {
+  const problem = exactProblem(M);
+  if (!problem || problem.inexact) return 0;
+  const step = objectiveStep(problem, M.ints);
+  const at = problem.c.findIndex(v => !Q.isZero(v));
+  if (!step || at < 0 || !L.c[at]) return 0;
+  return Math.abs(Q.toNumber(step) * L.c[at] / Q.toNumber(problem.c[at]));
 }
 
 function exactProof(M, out, nodes, hint) {
@@ -9090,7 +9525,7 @@ function exactProof(M, out, nodes, hint) {
     }
     if (M.ints.length) {
       const budget = new Budget(WHOLE_WORK), why = {};
-      const certificate = proveWhole(problem, M.ints, out.status === 'infeasible' ? null : out.x, budget, hint && hint.form ? leafHinter(problem, hint.form, budget) : null, why);
+      const certificate = proveWhole(problem, M.ints, out.status === 'infeasible' ? null : out.x, budget, hint && hint.form ? leafHinter(problem, hint, budget) : null, why, objectiveStep(problem, M.ints));
       if (!certificate && (why.limit || budget.exhausted)) limit();
       return { problem, certificate };
     }
@@ -9112,6 +9547,7 @@ function exactProof(M, out, nodes, hint) {
 function solve(M, options = {}) {
   const t0 = performance.now(), n = M.unk.length, R = { alts: [], notes: [], nodes: 0, runs: 0, work: 0, limit: M.budget ? M.budget.value : Infinity, stopped: null }, T = M.tol, sz = M.names.length + M.cons.length + 1;
   if (options.onProgress) meterWork(R, options.onProgress);
+  const listOnly = M.setInts.length > 0 && M.ints.every(i => M.setInts.includes(M.unk[i]));
   if (T.set) R.notes.push(note('N_TOLERANCE_SET', 'Tolerance set: rules within ' + EXP(T.feas) + ', whole numbers and audit within ' + EXP(T.audit) + '.'));
   const audit = x => { const E = M.run(x); let v = 0; for (const c of M.cons) { const d = (c.l(E) - c.r(E)) * c.s; v = Math.max(v, c.op === '=' ? Math.abs(d) : c.op === '<' ? d : -d); } for (const i of M.ints) v = Math.max(v, Math.abs(x[i] - Math.round(x[i]))); return v; };
   const fin = (status, x) => {
@@ -9144,9 +9580,11 @@ function solve(M, options = {}) {
       out.notes.push(note('N_STRICT_APPROACHED', 'A strict rule is tight at this answer: approached, not reached.'));
     }
     if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
-    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: Boolean(found && found.convex), sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides });
+    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: Boolean(quad || (found && found.convex)), sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides });
     if (found) found.after(out);
+    if (out.status === 'solved') listRoots(M, out);
     if (proof) analyse(M, out, proof);
+    if (M.setInts.length) listWording(M, out, listOnly);
     return out;
   };
   if (!M.lines.some(l => l.trim())) return fin('empty', []);
@@ -9154,9 +9592,9 @@ function solve(M, options = {}) {
   if (!M.obj && !M.cons.length) return fin('free', M.g0);
   const L = linear(M);
   if (L) {
-    const r = M.ints.length ? milp(L, M.ints, R, T) : simplex(L.A, L.ops, L.b, L.c, T.feas, R);
+    const r = M.ints.length ? milp(L, M.ints, R, T, floatStep(M, L), true) : simplex(L.A, L.ops, L.b, L.c, T.feas, R);
     if (r && r.status !== 'infeasible' && (r.status === 'unbounded' || audit(r.x) <= T.audit)) {
-      R.hint = M.ints.length ? { form: L } : r.basis ?? null;
+      R.hint = M.ints.length ? { form: L, seen: R.seen } : r.basis ?? null;
       R.method = 'exact simplex' + (M.ints.length ? ' + branch & bound' : ''); R.legacy = r.cut || (M.ints.length && r.status === 'unbounded') ? 'local' : 'proven'; R.cut = !!r.cut; R.runs = 1;
       if (M.ints.length && r.status === 'optimal') R.notes.push(r.cut ? note('N_WHOLE_CUT', 'Search stopped early after ' + R.nodes + (R.nodes === 1 ? ' sub-problem' : ' sub-problems') + '. A better whole-number answer may exist.') : note('N_WHOLE_PROVEN', 'Whole numbers proven by branch and bound across ' + R.nodes + (R.nodes === 1 ? ' sub-problem.' : ' sub-problems.')));
       if (r.status === 'optimal' && !M.obj && !M.ints.length && n <= 8) {
@@ -9167,7 +9605,7 @@ function solve(M, options = {}) {
       }
       return fin(r.status === 'unbounded' ? 'unbounded' : M.obj ? 'optimal' : 'solved', r.x);
     }
-    if (r && r.status === 'infeasible') { R.hint = M.ints.length ? { form: L } : r.basis ?? null; R.legacy = 'proven'; R.proof = r.frac ? 'Feasible with fractions. No whole-number answer exists.' : 'These linear rules contradict each other.'; }
+    if (r && r.status === 'infeasible') { R.hint = M.ints.length ? { form: L, seen: R.seen } : r.basis ?? null; R.legacy = 'proven'; R.proof = r.frac ? 'Feasible with fractions. No whole-number answer exists.' : 'These linear rules contradict each other.'; }
     if (R.stopped) return fin('infeasible', M.g0);
     R.nodes = 0;
   }
@@ -9613,8 +10051,15 @@ const { fmt } = __m_ui_format;
 const W = 340;
 const H = 150;
 
+let drawn = null;
+
+function lastPlot() {
+  return drawn;
+}
+
 function plotHtml(P, M) {
   if (!P) return '';
+  drawn = P;
   const points = P.points, steps = points.length - 1, [a, b] = P.domain, x0 = P.x0, ys = P.y0;
   const finite = points.filter(p => isFinite(p.y));
   let low = Math.min(...finite.map(p => p.y)), high = Math.max(...finite.map(p => p.y));
@@ -9649,7 +10094,7 @@ function plotHtml(P, M) {
     '<text x="8" y="' + (H - 6) + '">' + fmt(a) + '</text><text x="' + (W - 8) + '" y="' + (H - 6) + '" text-anchor="end">' + fmt(b) + '</text><text x="' + X(x0) + '" y="' + (H - 6) + '" text-anchor="middle" style="fill:var(--acc);font-weight:700">' + fmt(x0) + '</text></svg>' +
     (dNo ? '<div class="stat">dashed = breaks a rule</div>' : '') + '</div>';
 }
-return { plotHtml };
+return { lastPlot, plotHtml };
 })();
 const __m_ui_verdict = (() => {
 'use strict';
@@ -9960,6 +10405,7 @@ const { $ } = __m_ui_dom;
 function initSpec(SPEC) {
   const built = SPEC.filter(s => s[0]).length;
   $('specBody').innerHTML = specHtml(SPEC, built);
+  $('spec').setAttribute('aria-label', 'Spec');
   $('specBtn').addEventListener('click', () => $('spec').showModal());
   $('spec').addEventListener('click', e => e.target === $('spec') && $('spec').close());
 }
@@ -10047,6 +10493,9 @@ function createSheets(storage, { now = Date.now, makeId } = {}) {
 
   let sheets = [], active = null, dirty = false;
   const histories = new Map();
+  const seen = new Map();
+  const gone = new Set();
+  const tab = Math.random().toString(36).slice(2, 8);
 
   const uniqueName = (base, skip) => {
     const taken = new Set(sheets.filter(s => s.id !== skip).map(s => s.name.toLowerCase()));
@@ -10073,8 +10522,52 @@ function createSheets(storage, { now = Date.now, makeId } = {}) {
     return histories.get(sheet.id);
   };
 
+  const remember = s => seen.set(s.id, { text: s.text, name: s.name });
+
+  const keepOther = (mine, theirs) => {
+    const id = mine.id + '~' + tab;
+    const copy = find(id);
+    if (copy) copy.text = theirs.text;
+    else if (!gone.has(id) && sheets.length < LIMITS.sheets) sheets.push({ id, name: uniqueName(clean(mine.name + ' (other tab)', 'Sheet')), text: theirs.text, updated: now() });
+  };
+
+  const adopt = (mine, theirs) => {
+    mine.text = theirs.text;
+    mine.updated = theirs.updated;
+    if (histories.has(mine.id)) histories.get(mine.id).push(theirs.text);
+  };
+
+  const merge = () => {
+    const held = new Map();
+    const data = safe(() => JSON.parse(storage.getItem(KEY)), null);
+    if (!valid(data)) return held;
+    if (Array.isArray(data.gone)) data.gone.forEach(id => typeof id === 'string' && gone.add(id));
+    gone.delete(active);
+    sheets = sheets.filter(s => !gone.has(s.id));
+    for (const theirs of data.sheets) {
+      if (gone.has(theirs.id)) continue;
+      const mine = find(theirs.id);
+      if (!mine) {
+        const added = { id: theirs.id, name: clean(theirs.name, 'Sheet'), text: theirs.text, updated: theirs.updated };
+        sheets.push(added);
+        remember(added);
+        continue;
+      }
+      const base = seen.get(mine.id);
+      if (!base) continue;
+      if (theirs.name !== base.name && mine.name === base.name) mine.name = clean(theirs.name, mine.name);
+      if (theirs.text === base.text || theirs.text === mine.text) continue;
+      if (mine.text !== base.text) keepOther(mine, theirs);
+      else if (mine.id !== active) adopt(mine, theirs);
+      else held.set(mine.id, theirs);
+    }
+    return held;
+  };
+
   const persist = () => {
-    const payload = JSON.stringify({ v: 1, active, sheets });
+    const held = merge();
+    const written = sheets.map(s => (held.has(s.id) ? { ...s, text: held.get(s.id).text, updated: held.get(s.id).updated } : s));
+    const payload = JSON.stringify({ v: 1, active, sheets: written, gone: [...gone].slice(-200) });
     if (payload.length > LIMITS.totalLength) {
       dirty = true;
       return { ok: false, error: 'TOO_LARGE' };
@@ -10085,6 +10578,7 @@ function createSheets(storage, { now = Date.now, makeId } = {}) {
       dirty = true;
       return { ok: false, error: 'STORAGE' };
     }
+    written.forEach(s => held.has(s.id) || remember(s));
     dirty = false;
     return { ok: true };
   };
@@ -10098,6 +10592,8 @@ function createSheets(storage, { now = Date.now, makeId } = {}) {
       if (valid(data)) {
         sheets = data.sheets.map(s => ({ id: s.id, name: clean(s.name, 'Sheet'), text: s.text, updated: Number.isFinite(s.updated) ? s.updated : 0 }));
         active = data.active;
+        sheets.forEach(remember);
+        if (Array.isArray(data.gone)) data.gone.forEach(id => typeof id === 'string' && gone.add(id));
         return;
       }
       safe(() => storage.setItem(BAD_KEY, raw), null);
@@ -10127,6 +10623,7 @@ function createSheets(storage, { now = Date.now, makeId } = {}) {
       return sheets.map(s => ({ id: s.id, name: s.name, updated: s.updated, length: s.text.length, active: s.id === active }));
     },
     select(id) {
+      persist();
       const s = find(id);
       if (!s) return null;
       active = id;
@@ -10197,6 +10694,7 @@ function createSheets(storage, { now = Date.now, makeId } = {}) {
       if (i < 0) return { ok: false, error: 'NOT_FOUND' };
       sheets.splice(i, 1);
       histories.delete(id);
+      gone.add(id);
       if (!sheets.length) sheets.push(make('Sheet 1', ''));
       if (!find(active)) active = sheets[Math.min(i, sheets.length - 1)].id;
       return persist();
@@ -10278,6 +10776,24 @@ function printDocument({ title = 'Perfect Cell', sheet, lines, summary, format =
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>' + escapeHtml(title) + '</title><style>body{font:14px/1.45 system-ui,sans-serif;margin:24px;color:#000;background:#fff}h1{font-size:20px}h2{font-size:16px;margin-top:24px}table{border-collapse:collapse;width:100%;font-family:ui-monospace,Consolas,monospace}td{border-bottom:1px solid #bbb;padding:2px 8px;vertical-align:top;white-space:pre-wrap}td.n{color:#555;width:2.5em;text-align:right}td.r{text-align:right;white-space:nowrap}.head{font-weight:700}@media print{body{margin:0}}</style></head><body><h1>' + escapeHtml(title) + '</h1><table>' + rows + '</table>' + verdict + '</body></html>';
 }
 
+const PAGE_PRINT = '#pcPrint{display:none}@media print{html,body{height:auto!important;overflow:visible!important;margin:0!important;padding:0!important;background:#fff!important}body::before,body::after{display:none!important}body>*:not(#pcPrint){display:none!important}#pcPrint{display:block!important}}';
+
+function printView(document, html) {
+  const Parser = document.defaultView.DOMParser;
+  const page = new Parser().parseFromString(html, 'text/html');
+  const host = document.createElement('div');
+  host.id = 'pcPrint';
+  const style = document.createElement('style');
+  style.textContent = PAGE_PRINT;
+  const shadow = host.attachShadow({ mode: 'open' });
+  const inner = document.createElement('style');
+  inner.textContent = page.querySelector('style').textContent.replace(/\bbody\{/g, ':host{');
+  shadow.append(inner, ...page.body.childNodes);
+  host.append(style);
+  document.body.append(host);
+  return host;
+}
+
 function downloadFile(document, { name, type, text }, urlApi = URL) {
   const url = urlApi.createObjectURL(new Blob([text], { type }));
   const a = document.createElement('a');
@@ -10290,7 +10806,7 @@ function downloadFile(document, { name, type, text }, urlApi = URL) {
   setTimeout(() => urlApi.revokeObjectURL(url), 0);
   return url;
 }
-return { exportCSV, RESULT_HEADER, resultRows, printDocument, downloadFile };
+return { exportCSV, RESULT_HEADER, resultRows, printDocument, printView, downloadFile };
 })();
 const __m_ui_a11y = (() => {
 'use strict';
@@ -10331,6 +10847,70 @@ function attachLineAnnouncements({ editor, region, resultForLine, delay = 180 })
       editor.ownerDocument.removeEventListener('selectionchange', onSelection);
     }
   };
+}
+
+function attachResultKeys(res) {
+  const doc = res.ownerDocument;
+  const list = () => [...res.querySelectorAll('[data-c]')];
+  let current = 0;
+  let inside = false;
+  const rest = () => {
+    if (inside) res.tabIndex = -1;
+    else if (list().length) res.tabIndex = 0;
+    else res.removeAttribute('tabindex');
+  };
+  const dress = () => {
+    const targets = list();
+    current = Math.max(0, Math.min(current, targets.length - 1));
+    targets.forEach((el, i) => {
+      const line = [...res.children].indexOf(el.closest('div')) + 1;
+      el.tabIndex = i === current ? 0 : -1;
+      el.setAttribute('role', 'button');
+      el.setAttribute('aria-label', 'Copy ' + el.textContent.replace(/^[→≈▲▼]\s*/, '') + ', line ' + line);
+    });
+    return targets[current];
+  };
+  const leave = () => {
+    inside = false;
+    for (const el of list()) for (const name of ['tabindex', 'role', 'aria-label']) el.removeAttribute(name);
+    rest();
+  };
+  res.setAttribute('role', 'group');
+  res.setAttribute('aria-label', 'Results. Arrow keys move, Enter copies.');
+  res.addEventListener('focus', () => {
+    if (!res.matches(':focus-visible') || !list().length) return;
+    inside = true;
+    rest();
+    dress().focus();
+  });
+  res.addEventListener('focusout', () => {
+    doc.defaultView.setTimeout(() => {
+      if (inside && !res.contains(doc.activeElement)) leave();
+    });
+  });
+  res.addEventListener('keydown', e => {
+    const targets = list();
+    const at = targets.indexOf(e.target);
+    if (at < 0) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      e.target.click();
+      return;
+    }
+    const to = { ArrowUp: at - 1, ArrowDown: at + 1, Home: 0, End: targets.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    current = Math.max(0, Math.min(to, targets.length - 1));
+    dress().focus();
+  });
+  new (doc.defaultView.MutationObserver)(() => {
+    rest();
+    if (inside && list().length) {
+      const next = dress();
+      if (doc.activeElement === doc.body) next.focus();
+    }
+  }).observe(res, { childList: true, subtree: true });
+  rest();
 }
 
 function copyValueButton(document, { label, value, onCopy }) {
@@ -10437,14 +11017,16 @@ function plotDescription(plot, { format = String } = {}) {
   if (alts) parts.push(alts + (alts === 1 ? ' other solution is marked.' : ' other solutions are marked.'));
   return parts.join(' ');
 }
-return { attachLineAnnouncements, copyValueButton, verdictSummary, createVerdictAnnouncer, makeActivatable, plotDescription };
+return { attachLineAnnouncements, attachResultKeys, copyValueButton, verdictSummary, createVerdictAnnouncer, makeActivatable, plotDescription };
 })();
 const __m_ui_phase7 = (() => {
 'use strict';
 const { createSheets } = __m_ui_sheets;
 const { sheetLink, readSheetLink } = __m_ui_share;
-const { exportCSV, resultRows, printDocument, downloadFile } = __m_ui_export;
-const { attachLineAnnouncements, createVerdictAnnouncer, verdictSummary } = __m_ui_a11y;
+const { exportCSV, resultRows, printDocument, printView, downloadFile } = __m_ui_export;
+const { attachLineAnnouncements, attachResultKeys, createVerdictAnnouncer, plotDescription, verdictSummary } = __m_ui_a11y;
+const { lastPlot } = __m_ui_plot;
+const { fmt: shortly } = __m_ui_format;
 const { lineViews } = __m_engine_view;
 const { toJSON } = __m_engine_result;
 const { esc } = __m_ui_dom;
@@ -10564,11 +11146,13 @@ function initPhase7({ ed, seed, get, setText, toast, copy }) {
     resultForLine: i => {
       const el = $('res').children[i];
       if ($('res').classList.contains('stale') && !(el && el.querySelector('.e'))) return null;
-      const t = el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
+      const tags = el ? [...el.querySelectorAll('[data-tag]')].map(n => n.dataset.tag) : [];
+      const t = el ? [el.textContent.replace(/\s+/g, ' ').trim(), ...tags].filter(Boolean).join(', ') : '';
       return t || null;
     }
   });
   const verdictAnnouncer = createVerdictAnnouncer({ region: vlive });
+  attachResultKeys($('res'));
   $('verdict').setAttribute('aria-live', 'off');
 
   const mark = () => {
@@ -10588,7 +11172,18 @@ function initPhase7({ ed, seed, get, setText, toast, copy }) {
     if (next && document.activeElement !== next) next.focus();
   };
 
+  const told = document.createElement('p');
+  told.className = 'sr';
+  told.id = 'plottext';
+  $('verdict').append(told);
+  const describe = () => {
+    const plot = $('vbody').querySelector('.plot svg') && lastPlot();
+    const text = plot ? plotDescription(plot, { format: shortly }) : '';
+    if (told.textContent !== text) told.textContent = text;
+  };
+
   new MutationObserver(() => {
+    describe();
     mark();
     refocus();
   }).observe($('vbody'), { childList: true, subtree: true });
@@ -10705,6 +11300,7 @@ function initPhase7({ ed, seed, get, setText, toast, copy }) {
       frame.srcdoc = printDocument({ title: name, sheet: text, lines: linesFor(M, SOL), summary: summaryOf(M, SOL), format: fmt });
       document.body.append(frame);
     }
+    if (text !== ed.value) toast('Still solving: this holds the last solved sheet');
   };
 
   dropdown($('exportBtn'), $('exportMenu'), exportMenuHtml, exportAction);
@@ -10722,7 +11318,12 @@ function initPhase7({ ed, seed, get, setText, toast, copy }) {
     const shared = readSheetLink(window.location.hash);
     if (shared === null) return false;
     flush();
-    report(sheets.openShared(shared));
+    const opened = sheets.openShared(shared);
+    if (opened.error === 'LIMIT_SHEETS') {
+      toast('Up to 50 sheets. Delete one, then open the link again');
+      return false;
+    }
+    report(opened);
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
     return true;
   };
@@ -10739,6 +11340,18 @@ function initPhase7({ ed, seed, get, setText, toast, copy }) {
     if (document.readyState === 'complete') register();
     else window.addEventListener('load', register);
   }
+  let paper = null;
+  window.addEventListener('beforeprint', () => {
+    const { M, SOL } = get();
+    const text = ed.value;
+    const solved = get().text === text;
+    paper?.remove();
+    paper = printView(document, printDocument({ title: sheets.active.name, sheet: text, lines: solved ? linesFor(M, SOL) : [], summary: solved ? summaryOf(M, SOL) : null, format: fmt }));
+  });
+  window.addEventListener('afterprint', () => {
+    paper?.remove();
+    paper = null;
+  });
   window.addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flush());
 
@@ -10830,13 +11443,13 @@ function run() {
 }
 
 function update(now) {
-  const text = ed.value; store.set('pc.sheet', text); p7.changed(text);
+  const at = performance.now(), text = ed.value; store.set('pc.sheet', text); p7.changed(text);
   M = build(text); sheet = text;
   $('hl').innerHTML = highlightHtml(M);
   $('nums').innerHTML = numbersHtml(M);
   $('res').classList.add('stale'); caret();
   clearTimeout(timer);
-  now ? run() : timer = setTimeout(run, 150);
+  now ? run() : timer = setTimeout(run, Math.max(0, 150 - (performance.now() - at)));
 }
 function load(text) { ed.value = text; ed.setSelectionRange(text.length, text.length); pv = 0; update(true); }
 function setLook(k, v) { const r = document.documentElement; r.classList.add('sw'); r.dataset[k] = v; tint(); [...$(k).children].forEach(b => { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); }); void r.offsetWidth; r.classList.remove('sw'); store.set('pc.' + k, v); }

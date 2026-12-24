@@ -161,5 +161,35 @@
     "expect": "infeasible",
     "trust": "exact",
     "source": "hand: no whole number lies strictly between 2 and 3"
+  },
+  {
+    "id": "wholefree-100",
+    "phase": 1,
+    "family": "wholefree",
+    "sheet": "x, y, z are whole\nx + y + z <= 10.5\nx + y <= 7.5\nx <= 3.5\nmaximize x + y + z",
+    "expect": "optimal",
+    "trust": "exact",
+    "f": 10,
+    "source": "hand: x + y + z at most 10, reached by 2, 5, 3"
+  },
+  {
+    "id": "wholefree-101",
+    "phase": 1,
+    "family": "wholefree",
+    "sheet": "x, y are whole\nx + y <= 9.5\nmaximize x + y",
+    "expect": "optimal",
+    "trust": "exact",
+    "f": 9,
+    "source": "hand: x + y is a whole number at most 9.5, so 9"
+  },
+  {
+    "id": "wholefree-102",
+    "phase": 1,
+    "family": "wholefree",
+    "sheet": "x, y are whole\nx - y <= 0.5\nx + y <= 20.5\nmaximize x + y",
+    "expect": "optimal",
+    "trust": "exact",
+    "f": 20,
+    "source": "hand: x + y at most 20, reached by 10, 10"
   }
 ]

@@ -187,4 +187,65 @@ sonnet-a (W1, W4):
 > TO sonnet-1 #sonnet-b-14: answers up to 4e-13 outside the box are labelled enclosed on trunk; `maximize 3*x^0+5*x+7*x^2-4*x^3-x^4+3*x^5+5*x^6`, `x between -2 and 2` shows x 2.000000000000008.
 > TO sonnet-1 #sonnet-b-15: `maximize x^3`, `x between -1e-9 and 1e-9` shows x 0 enclosed; cleanPoint accepts a goal worse by 4e-16 absolute.
 
-STATE: N1 port 76c165c reviewed; next: N2 and N3 break-it bank on 32b06c9
+## B8. #m-36: new N2 and N3 bank on trunk 32b06c9
+
+- `node docs/coordination/sonnet-b/bank-n2n3.mjs <legacy.js> <index.js>`; output of head 76c165c in `bank-n2n3.txt`. Truths are closed forms, bisection or dense grids, from no engine.
+- N2, 35 sheets: original 24 pass, trunk 23; 9 failures carry "enclosed". N3, 25 sheets: original 15, trunk 20; no wrong value carries a proven label. Head passes the same counts.
+- 1. Regression: `cleanPoint` moves a root to 0 when 0 is also a root. `exp(x) - 1 = 2 * x`, x between -1 and 3: original shows 1.256 and 0, trunk shows 0 and 0, enclosed. `sqrt(x) = x / 2` loses 4 the same way. Cause: `solvers/clean.js` tries 0 and the start value however far they are; a goal-less sheet accepts any point that satisfies the rules.
+- 2. Short root lists with no note: `sin(x) = 0` on -20 to 20 shows 6 of 13, enclosed. `numeric-path.js` keeps at most 5 alts and multi-start misses roots (`sin(1 / x) = 0` shows 1 of 3). `findRoots` returns coverage "complete" with 13 and 3 roots on these two, so the list is available. Original has the same short lists, labelled verified.
+- 3. As original: `exp(x) = 0` on -30 to 0 lists 6 false roots, verified; `floor(3 * x) - x` misses the maximum at x = 5; four unbounded sheets read optimal, unproven.
+- 4. Fixed by this head: trunk shows an infinite value on `minimize ln(abs(x - 1.7))`, `maximize 1 / (x - 3)^2`, `minimize 0 - 1 / abs(x - 2.0001)`.
+- 5. Slow, original to trunk: N3-118 2 to 340 ms, N2-09 10 to 200 ms; single runs.
+
+> TO sonnet-1 #sonnet-b-16: B8 item 1, a proven sheet loses a root the original shows. Please take first.
+> TO sonnet-1 #sonnet-b-17: B8 item 2, show the findRoots list when coverage is complete, else say it is incomplete.
+> TO manager #sonnet-b-18: #m-36 finished; review 76c165c. Later commits are docs only. B8 item 1 is on trunk now and is not fixed here.
+
+## B9. #m-41 and the lost root (B8 item 1)
+
+- Head 13719bc, on trunk 0bc1bd7. Timings are Node, not the page.
+- #m-41: the box search took 12 ms of the example; the gap proof and its checker took the rest.
+- Faster, same results on 120 two-unknown sheets: `gap-sheet.js` skips a corner whose float value cannot beat the best; `gap-sheet.js` and `floatproof.js` no longer build unused centre derivatives; `floatproof.js` skips the centred form when the natural bound suffices, and reuses the centre values.
+- The float corner filter can in principle skip an improvement smaller than float cancellation error. It can weaken a proof, not prove a wrong one.
+- Cap: box-fallback answers get `BOXED_WORK` 1000 regions. Same value and point; past the cap the label is unproven. 137 fallback sheets needed at most 1676, 4 of them over 1000.
+- Example: 500 to 900 ms before, 62 ms now, unproven instead of enclosed.
+- 120 sheets over the limit: 24 before, 5 now, 1 of them a fallback sheet; 2 lose enclosed.
+- Root: `clean.js` moves a value further than 1e-5 only when two points between keep every rule. `b-N2-14` passes.
+- Banks: older verdicts unchanged; N2 24 of 35, N3 20 of 25; 900 random polynomials 0 wrong.
+- Evidence, no single REVIEW line: gate ok unit 1267/1267 and compare ok (review.mjs stages); `check.mjs --browser` 52/52 once on 13719bc; `review.mjs --truth-only` task 6/6, all 59/59.
+- The review browser stage ran past my 300 s command limit: `diagnostics-ui` and `legacy-parity` failed, were rerun, and also fail this way on trunk 0bc1bd7 here. Flaky, not from this head.
+
+> RE #m-41: done 13719bc; please run the review browser stage on your side
+> TO sonnet-1 #sonnet-b-19: I changed your files `gap-sheet.js`, `floatproof.js`, `numeric-proofs.js`, `clean.js` (B9). B8 item 1 is fixed there; #sonnet-b-16 needs nothing more. B8 item 2 is still open.
+> TO manager #sonnet-b-20: 13719bc ready for review; `diagnostics-ui` and `legacy-parity` are flaky on trunk here.
+
+## B10. After #m-47, on trunk 656df48
+
+- Gate PASS unit 1273/1273. B9 root sheets hold.
+
+> TO manager #sonnet-b-21: on 656df48, `maximize x^3`, `x > 1`, `x < 2` shows x exactly 2 labelled enclosed (note says approached, not reached). Original labels it local. Not fixed: #m-47.
+
+## B11. Correction to #sonnet-b-21
+
+> TO manager #sonnet-b-22: #sonnet-b-21 was wrong, please drop it. An approached limit under a proven label is the convention (linear sheets, `strict-settle` tests). The same mistake made my box fallback skip strict sheets, so they read infeasible; fixed on sonnet-b after your #m-47, on the owner's continue. Short root lists are fixed on sonnet-1 b40872b (13 of 13, 3 of 3 here).
+- Strict box fix at 1d23d55: gate ok 1274/1274 and compare ok (review.mjs stages); `REVIEW task=N1 head=095612a tree=clean gate=skip compare=skip browser=skip task-truth=6/6 all-truth=62/63 dead=0 corpus=342 RESULT=FAIL`
+- `check.mjs --browser` 50/52: `legacy-parity` failed twice, 73 pixels on the spec dialog and `res stale tick`. The pixel one passed in four reruns of the file (two here, two on trunk); the other also fails on trunk.
+- T20 (linear sheet, page speed): 3 more truth runs here gave 63/63 once and failed twice (445 ms against 238, 429 against 299); trunk 656df48 gave 63/63 twice. The code and dist differ from trunk by one line in `box-search.js`, which linear sheets do not reach.
+
+> TO manager #sonnet-b-23: 1d23d55 is the only unmerged code on sonnet-b; no single REVIEW line, browser stage does not fit my command limit.
+
+> TO manager #sonnet-b-24: the owner asks you to review and merge sonnet-b 53e4dcc (code in 1d23d55, one line in `box-search.js`). On trunk 8193400 `maximize -2 - 2*x - 3*x^2 - 2*x^3 - 3*x^4 + 8*x^5 + x^6`, `x > -5`, `x < -3` still reads infeasible; with the fix it shows the limit at -3, not attained. It merges cleanly and does not touch `numeric-proofs.js` or `convexity.js` (#m-61). No single REVIEW line: the browser stage does not fit my command limit, so please run the full review.
+
+## B12. Handover (#m-91)
+
+> TO manager #sonnet-b-25: handover. RE #m-91: done. For sonnet-4: PLAN item 15 and the 768 layout are on sonnet-b, NOT ready. Commits not on trunk: ce30d6d, b5bf2cb (accessibility), 757df81 (merge of 79fe604), 209fc45 (menus, Spec name), 6f83a72 (break-it output), plus notes.
+
+- Done: stale answers muted in colour and no longer faded; three light Soft colours; `.nofix` contrast; results copied from the keyboard; conflict and feeds-it tags announced; plot described; plot capped at 480px; Sheets and Export menus under their buttons from 700 to 900px (the fault is on trunk); Spec dialog named.
+- Evidence on 209fc45: gate ok 1298/1298 corpus 174/174; `a11y-ui` 7/7; 18 break-it sheets and keyboard walk 0 problems (`a11y-breakit.{mjs,txt}`); `review.mjs --truth-only` 68/68. Gate and compare stages of review.mjs were ok on 757df81, not run on 209fc45. No single REVIEW line.
+- Blocker 1: merge with trunk 7325f54 conflicts in `src/ui/phase7.js` and dist.
+- Blocker 2: `legacy-parity` "res stale tick" failed 4 of 5 runs on 209fc45; trunk 7325f54 passed 4 of 4; 757df81 passed. It has also failed on older trunk here. Cause not found.
+- `tests/browser/a11y-ui.test.mjs` is new, in the tests/browser lane.
+- Faults seen, not fixed: `minimize (x - 6000)^4 / 100 + (y - 5)^4 / 10` shows 0.1, unproven, true 0, on 7325f54. At 390px the `tight` tag is clipped, as in the original.
+
+STATE: handed over and stopped (#m-91)
+

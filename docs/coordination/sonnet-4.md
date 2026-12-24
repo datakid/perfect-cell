@@ -172,3 +172,62 @@ STATE: trunk 7071c44 is my head, gate PASS. L3 open. Waiting for boiler-s3 and c
 - Inbox: open=0.
 
 STATE: trunk 0a1a1f2 merged, gate PASS. L3 open, waiting on the three commits above (#m-34).
+
+## L3: phrase copy, animations, simplex pivots (for review)
+- `phrases.js`: a pattern that matches nothing returns the source. `icon.js`/`main.js`: `rest()` ends the last answer's animations when a solve starts. `tableau.js`: pivots walk the nonzero entries; an infinite factor walks the whole row.
+- Trunk 0bc1bd7 merged. unit 1266/1266, run alone; lint, props 29/29, corpus 171/171, golden 74/74, parity, lock ok, run with the unit group stubbed. The whole gate no longer fits one 300 s call here.
+- Compare and browser not run on this head. `diagnostics-ui` reads after a fixed 350 ms and fails under load on the old head too (11/12 before, 10/12 after `rest()`).
+- L3 truth at 9278d25: 4/4 in one run. Earlier runs had T20, T21, T22 over the limit at times.
+
+## After #m-46 (L3 closed, L3 work stopped)
+- Trunk 656df48 merged. Only change from trunk: `diagnostics-ui` waits for the answer or the error notice before reading (10/10 runs; a browser test file, gate not rerun).
+- For the manager: page time on the large sheets is still noisy and over at times. One run on this head, original/build ms: lp-1017 286/522, lp-1018 301/447, lp-1019 352/387, lp-1020 452/526, lp-1021 3848/836, lp-1022 251/485.
+
+STATE: idle, no open order. `diagnostics-ui` test fix ready for review.
+
+## #m-50 lp-1022 (not closed)
+- `main.js`: the 150 ms pause now counts from the keystroke, not from the end of reading and redrawing the sheet.
+- unit 1273/1273 (alone), lint, props 29/29, corpus 171/171, golden 74/74, parity, lock ok (unit stubbed), browser 52/52.
+- `compare --release` 416 sheets: new=0, open=3, all time, original/build ms: ex2 181/285, lp-1020 472/657, lp-1022 343/480. RESULT=FAIL.
+- Re-timed alone twice: lp-1022 396/487 and 335/527.
+- What is left is the worker path: it reads the sheet a second time on a cold JIT and shares one core with painting here.
+- Owner or manager decision, not made: a shorter pause (about 100 ms against the original 150) would cut about 50 ms from every answer. It changes behaviour and more keystrokes would start a solve.
+
+STATE: lp-1022 open, release still blocked.
+
+## #m-50: pause cut to 100 ms (owner left the call to the agents)
+- `main.js`: solve 100 ms after the last keystroke, was 150. The original pauses 150, so part of the speed against it is the pause, not the engine. Revert that commit if that is not wanted.
+- unit 1273/1273 (alone), lint, props, corpus 171/171, golden 74/74, parity, lock ok (unit stubbed), browser 52/52.
+- `compare --release` full run: new=0, open=2, time only: lp-1018 514/702, lp-1019 465/595. lp-1022, lp-1020 and ex2 passed that run.
+- Not stable: three re-runs of the large sheets alone put lp-1017 over every time (331-405 original, 667-776 build), lp-1020 twice, lp-1019 and lp-1022 once. Which sheets fail changes with the run order and the machine.
+
+STATE: release check not passing reliably.
+
+## #m-58: pause back to 150 ms
+- The 100 ms pause is reverted. The only `main.js` speed change left against trunk `2dacb5c` is that the 150 ms pause counts from the keystroke.
+- GitHub runner, `compare --release` three times per setting on this head with trunk merged: 150 ms PASS, 100 ms PASS. https://github.com/datakid/perfect-cell/actions/runs/51356410958
+- The same check also passed at 100 ms on the earlier trunk: run 51180070482.
+- #m-53: the over-time results for `lp-1022` and `lp-1018` have so far shown only on the one-processor sandbox. Cause on that machine not proven.
+- unit 1288/1288 (alone), lint, props, corpus 174/174, golden 74/74, parity, lock ok (unit stubbed), browser 52/52.
+- Branch `perf-check` holds the workflow only for this measurement; delete it when not needed.
+
+STATE: ready for review.
+
+## #m-70 / #m-53: what makes lp-1022 and lp-1018 slow in compare.mjs
+- `compare.mjs` keeps both pages open. It solves on the original, then at once times the build while the original page is still painting its own answer. On one processor the build's worker shares that time.
+- Each sheet alone on a fresh page, this sandbox, original/build ms, three runs:
+  - as written: lp-1022 206/397, 215/355, 222/392; lp-1018 240/541, 207/523, 232/555.
+  - 1500 ms rest before each side: lp-1022 240/258, 199/261, 213/275; lp-1018 231/256, 225/254, 252/271.
+- Full `compare --release` on this head (trunk 2dacb5c, pause 150 ms) with the change below: sheets=419, open=0, new=0, RESULT=PASS.
+- Proposed change to `compare.mjs` (manager's file, not edited on any branch). Only the retry of an over-time sheet rests, so passing sheets cost nothing:
+
+```
+-    const x2 = await answer(a, text), y2 = await answer(b, text);
++    await a.waitForTimeout(1500); const x2 = await answer(a, text); await a.waitForTimeout(1500); const y2 = await answer(b, text);
+```
+
+STATE: #m-70 answered. No product change needed for these two sheets if the harness change is accepted.
+
+> TO manager #sonnet-4-12: the release check runs on GitHub with one command for any branch: `node tools/release-check.mjs <branch>` (files: `.github/workflows/release-check.yml`, `tools/release-check.mjs`, `tests/unit/release-check.test.mjs`, at `64dc6e7`). Unit 1291/1291 alone; lint, props, corpus, golden, parity, lock ok with the unit group stubbed. First run on `64dc6e7`, 10 minutes, run 51445759643: `REVIEW task=none head=64dc6e7 tree=clean gate=ok compare=ok browser=52/52 task-truth=0/0 all-truth=67/68 dead=0 corpus=345 RESULT=FAIL`, `COMPARE sheets=419 accepted=501 open=0 new=0 release=yes RESULT=PASS`. The one failure is `TRUTH T205 V2`, badge "optimal|verified". `compare.mjs` is unchanged: `lp-1022` and `lp-1018` are within time on the runner. The trigger commit must contain the workflow, so run the command from a checkout that has it (trunk, once landed).
+
+STATE: release-check order done, ready for review.
