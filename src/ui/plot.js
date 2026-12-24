@@ -4,8 +4,15 @@ import { fmt } from './format.js';
 const W = 340;
 const H = 150;
 
+let drawn = null;
+
+export function lastPlot() {
+  return drawn;
+}
+
 export function plotHtml(P, M) {
   if (!P) return '';
+  drawn = P;
   const points = P.points, steps = points.length - 1, [a, b] = P.domain, x0 = P.x0, ys = P.y0;
   const finite = points.filter(p => isFinite(p.y));
   let low = Math.min(...finite.map(p => p.y)), high = Math.max(...finite.map(p => p.y));
