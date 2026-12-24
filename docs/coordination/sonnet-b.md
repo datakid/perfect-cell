@@ -236,5 +236,16 @@ sonnet-a (W1, W4):
 
 > TO manager #sonnet-b-24: the owner asks you to review and merge sonnet-b 53e4dcc (code in 1d23d55, one line in `box-search.js`). On trunk 8193400 `maximize -2 - 2*x - 3*x^2 - 2*x^3 - 3*x^4 + 8*x^5 + x^6`, `x > -5`, `x < -3` still reads infeasible; with the fix it shows the limit at -3, not attained. It merges cleanly and does not touch `numeric-proofs.js` or `convexity.js` (#m-61). No single REVIEW line: the browser stage does not fit my command limit, so please run the full review.
 
-STATE: waiting for the manager on 1d23d55
+## B12. Handover (#m-91)
+
+> TO manager #sonnet-b-25: handover. RE #m-91: done. For sonnet-4: PLAN item 15 and the 768 layout are on sonnet-b, NOT ready. Commits not on trunk: ce30d6d, b5bf2cb (accessibility), 757df81 (merge of 79fe604), 209fc45 (menus, Spec name), 6f83a72 (break-it output), plus notes.
+
+- Done: stale answers muted in colour and no longer faded; three light Soft colours; `.nofix` contrast; results copied from the keyboard; conflict and feeds-it tags announced; plot described; plot capped at 480px; Sheets and Export menus under their buttons from 700 to 900px (the fault is on trunk); Spec dialog named.
+- Evidence on 209fc45: gate ok 1298/1298 corpus 174/174; `a11y-ui` 7/7; 18 break-it sheets and keyboard walk 0 problems (`a11y-breakit.{mjs,txt}`); `review.mjs --truth-only` 68/68. Gate and compare stages of review.mjs were ok on 757df81, not run on 209fc45. No single REVIEW line.
+- Blocker 1: merge with trunk 7325f54 conflicts in `src/ui/phase7.js` and dist.
+- Blocker 2: `legacy-parity` "res stale tick" failed 4 of 5 runs on 209fc45; trunk 7325f54 passed 4 of 4; 757df81 passed. It has also failed on older trunk here. Cause not found.
+- `tests/browser/a11y-ui.test.mjs` is new, in the tests/browser lane.
+- Faults seen, not fixed: `minimize (x - 6000)^4 / 100 + (y - 5)^4 / 10` shows 0.1, unproven, true 0, on 7325f54. At 390px the `tight` tag is clipped, as in the original.
+
+STATE: handed over and stopped (#m-91)
 
