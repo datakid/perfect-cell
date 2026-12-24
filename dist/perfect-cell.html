@@ -310,6 +310,7 @@ const CATALOGUE = {
   W_NAME_USED_ONCE: ['warning', a => a.name + ' appears only once'],
   W_REDEFINED_AS_RULE: ['warning', a => a.name + ' already has a value on line ' + a.n + '; this line is a rule'],
   W_GOAL_SUPERSEDED: ['warning', a => 'Replaced by the goal on line ' + a.n],
+  E_CURRENCY_METRE: ['error', () => 'For five million write 5000000. For a name write 5 * m.'],
   W_CURRENCY_IGNORED: ['warning', () => 'Currency symbol ignored until units are on'],
   I_STRICT_INTEGER: ['info', a => 'Strict < and > on whole numbers are tightened: “' + a.rule + '” is read as “' + a.reading + '”.'],
   I_STRICT_AS_NONSTRICT: ['info', () => 'Strict < and > are treated as ≤ and ≥.'],
@@ -347,6 +348,7 @@ const FIXES = {
 };
 
 const NO_FIX = {
+  E_CURRENCY_METRE: 'Five million and five times m are both possible, so the writer chooses.',
   E_UNIT_FUNCTION: 'The argument has to lose its unit, and which way to do that is the writer’s choice.',
   E_UNIT_POWER: 'A dimensioned value cannot take this power, so the expression has to change.',
   W_UNIT_SHADOWED: 'Renaming the name or reading it as a unit both change the meaning.',
@@ -2626,6 +2628,14 @@ function firstCall(n, unknown) {
 }
 
 const UNIT_ALIAS = { mile: 'mi', miles: 'mi', metre: 'm', meter: 'm', metres: 'm', meters: 'm', kilometre: 'km', kilometer: 'km', kilometres: 'km', kilometers: 'km', in: 'inch', inches: 'inch', feet: 'ft', foot: 'ft', yard: 'yd', yards: 'yd', gram: 'g', grams: 'g', kilogram: 'kg', kilograms: 'kg', pound: 'lb', pounds: 'lb', lbs: 'lb', ounce: 'oz', ounces: 'oz', second: 's', seconds: 's', sec: 's', minute: 'min', minutes: 'min', hour: 'h', hours: 'h', litre: 'L', liter: 'L', litres: 'L', liters: 'L' };
+const MONEY_METRE = /^([$€£]\s*(?:\d[\d,]*(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?\s*)m(?![\p{L}\p{N}_])/u;
+const moneyMetre = (text, currency, line, units) => {
+  for (const c of currency) {
+    const m = MONEY_METRE.exec(text.slice(c.from));
+    if (m && units.has(line + ':' + (c.from + m[1].length))) return [c.from, c.from + m[0].length];
+  }
+  return null;
+};
 const unitList = () => unitSymbols().filter(w => /^[A-Za-z]/.test(w)).join(', ');
 const nearestUnit = w => {
   const same = unitSymbols().filter(u => u.toLowerCase() === w.toLowerCase());
@@ -2875,6 +2885,8 @@ function core(text, hints) {
     (p.currency || []).forEach(c => note(diag('W_CURRENCY_IGNORED', i, c.from, c.to, {}, fix('Delete ' + lines[i].slice(c.from, c.to), i, c.from, c.to, ''))));
     try {
       if (p.fail) throw p.fail;
+      const money = moneyMetre(lines[i], p.currency || [], i, facts.units);
+      if (money) throw new ParseError('E_CURRENCY_METRE', money, {});
       (p.vary || []).forEach(n => S.slot(n, n));
       if (p.k === 'int') { R = { k: 'decl', tag: 'whole' }; p.names.forEach(n => ints.add(S.slot(n, n))); }
       else if (p.set) R = declareSet(p, i);

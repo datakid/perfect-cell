@@ -19,5 +19,19 @@
   "values": {
    "x": 1e-09
   }
+ },
+ {
+  "id": "units-460",
+  "phase": 6,
+  "family": "units",
+  "sheet": "x = $5m",
+  "expect": "error",
+  "diagnostics": [
+   {
+    "code": "E_CURRENCY_METRE",
+    "line": 1
+   }
+  ],
+  "source": "decision #m-83"
  }
 ]

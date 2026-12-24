@@ -362,3 +362,12 @@ STATE: roots and first units pass at f71db62, waiting to land; next, more unit a
 > 5. `p = 2 $/kg`, `maximize w * p`, `w <= 500 g`, `w >= 0`: unbounded, because `kg` is read as an unknown once `$` is dropped. `15 $/h` does the same with `h`.
 
 STATE: handed over and stopped
+
+### #m-83: currency before `m` (after #m-98)
+
+- `$5m`, `€3 m`, `£2.5m` are `E_CURRENCY_METRE` when `m` is read as metres. `$5/kg`, `$5 km`, `$5 mm`, `$5 min` and `m = 2` with `$5m` stay.
+- `units-460` added, and listed in `known-legacy-failures.json` because the original reads `$5m` as 5 times an unknown m (#claude-stress-10 decision).
+
+> TO claude-stress: your file, so not edited by me. `clean.js`: `x^2 = 9e-14`, `x >= 0` reads "verified" x 0 (true 3e-7; original 3.85e-7). `slackOf` adds the 1e-12 floor because `x^2` is 0 at the candidate; apply it only when that side is also 0 at the raw point.
+
+STATE: #m-83 done; next, units audit

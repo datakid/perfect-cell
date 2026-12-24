@@ -34,6 +34,7 @@ const CATALOGUE = {
   W_NAME_USED_ONCE: ['warning', a => a.name + ' appears only once'],
   W_REDEFINED_AS_RULE: ['warning', a => a.name + ' already has a value on line ' + a.n + '; this line is a rule'],
   W_GOAL_SUPERSEDED: ['warning', a => 'Replaced by the goal on line ' + a.n],
+  E_CURRENCY_METRE: ['error', () => 'For five million write 5000000. For a name write 5 * m.'],
   W_CURRENCY_IGNORED: ['warning', () => 'Currency symbol ignored until units are on'],
   I_STRICT_INTEGER: ['info', a => 'Strict < and > on whole numbers are tightened: “' + a.rule + '” is read as “' + a.reading + '”.'],
   I_STRICT_AS_NONSTRICT: ['info', () => 'Strict < and > are treated as ≤ and ≥.'],
@@ -71,6 +72,7 @@ export const FIXES = {
 };
 
 export const NO_FIX = {
+  E_CURRENCY_METRE: 'Five million and five times m are both possible, so the writer chooses.',
   E_UNIT_FUNCTION: 'The argument has to lose its unit, and which way to do that is the writer’s choice.',
   E_UNIT_POWER: 'A dimensioned value cannot take this power, so the expression has to change.',
   W_UNIT_SHADOWED: 'Renaming the name or reading it as a unit both change the meaning.',

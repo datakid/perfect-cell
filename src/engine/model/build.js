@@ -55,6 +55,14 @@ function firstCall(n, unknown) {
 }
 
 const UNIT_ALIAS = { mile: 'mi', miles: 'mi', metre: 'm', meter: 'm', metres: 'm', meters: 'm', kilometre: 'km', kilometer: 'km', kilometres: 'km', kilometers: 'km', in: 'inch', inches: 'inch', feet: 'ft', foot: 'ft', yard: 'yd', yards: 'yd', gram: 'g', grams: 'g', kilogram: 'kg', kilograms: 'kg', pound: 'lb', pounds: 'lb', lbs: 'lb', ounce: 'oz', ounces: 'oz', second: 's', seconds: 's', sec: 's', minute: 'min', minutes: 'min', hour: 'h', hours: 'h', litre: 'L', liter: 'L', litres: 'L', liters: 'L' };
+const MONEY_METRE = /^([$€£]\s*(?:\d[\d,]*(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?\s*)m(?![\p{L}\p{N}_])/u;
+const moneyMetre = (text, currency, line, units) => {
+  for (const c of currency) {
+    const m = MONEY_METRE.exec(text.slice(c.from));
+    if (m && units.has(line + ':' + (c.from + m[1].length))) return [c.from, c.from + m[0].length];
+  }
+  return null;
+};
 const unitList = () => unitSymbols().filter(w => /^[A-Za-z]/.test(w)).join(', ');
 const nearestUnit = w => {
   const same = unitSymbols().filter(u => u.toLowerCase() === w.toLowerCase());
@@ -304,6 +312,8 @@ function core(text, hints) {
     (p.currency || []).forEach(c => note(diag('W_CURRENCY_IGNORED', i, c.from, c.to, {}, fix('Delete ' + lines[i].slice(c.from, c.to), i, c.from, c.to, ''))));
     try {
       if (p.fail) throw p.fail;
+      const money = moneyMetre(lines[i], p.currency || [], i, facts.units);
+      if (money) throw new ParseError('E_CURRENCY_METRE', money, {});
       (p.vary || []).forEach(n => S.slot(n, n));
       if (p.k === 'int') { R = { k: 'decl', tag: 'whole' }; p.names.forEach(n => ints.add(S.slot(n, n))); }
       else if (p.set) R = declareSet(p, i);

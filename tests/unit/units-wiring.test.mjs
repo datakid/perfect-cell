@@ -104,3 +104,8 @@ test('to with an unknown unit or another dimension is an error on its line', () 
   eq(first('d = 5 kg to m', 'E_UNIT_MISMATCH').message, 'Cannot combine kg and m');
   eq(build('d = 5 to m').err, 0);
 });
+
+test('a currency amount followed by m is an error, not metres', () => {
+  for (const s of ['x = $5m', 'x = €3 m', 'x = £2.5m + 1', '$5m']) eq(first(s, 'E_CURRENCY_METRE').message, 'For five million write 5000000. For a name write 5 * m.');
+  for (const s of ['x = $5/kg', 'x = $5 km', 'm = 2\nx = $5m', 'x = $5 mm', 'x = 5 m', 'x = $5 min', 'price = $5\nd = 3 m']) eq(first(s, 'E_CURRENCY_METRE'), undefined);
+});
