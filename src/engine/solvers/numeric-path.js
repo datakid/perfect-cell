@@ -30,7 +30,7 @@ export function numericPath(M, R, fin) {
     E.d = x => {
       R.work += 2 * n * sz;
       if (R.work >= R.next) R.beat();
-      const c = C(x), J = jacobian(M, x), dh = [], dg = [], unit = (i, k) => { const e = new Array(n).fill(0); e[i] = k; return e; };
+      const c = C(x), J = M.cons.length ? jacobian(M, x) : null, dh = [], dg = [], unit = (i, k) => { const e = new Array(n).fill(0); e[i] = k; return e; };
       for (const k of M.cons) { const r = J.row(k.la, k.ra, k.s); if (k.op === '=') dh.push(Array.from(r.g)); else dg.push(Array.from(r.g, v => (k.op === '<' ? v : -v))); }
       for (let i = 0; i < n; i++) { if (lo[i] > -Infinity) dg.push(unit(i, -1)); if (hi[i] < Infinity) dg.push(unit(i, 1)); }
       const df = M.obj ? gradient(M, x, M.obj.ast).g.map(v => v * M.obj.sign * M.sf) : new Array(n).fill(0);
