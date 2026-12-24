@@ -5390,6 +5390,7 @@ function certify(M, R, certificate, ctx) {
   if (ctx.budgetHit && (R.status === 'infeasible' || R.status === 'optimal')) trust = cap(trust, 'unproven');
   if (ctx.inexactInput) trust = cap(trust, 'verified');
   if (ctx.userTolOverride) trust = cap(trust, 'verified');
+  if (ctx.looseRoot && R.status === 'solved') trust = cap(trust, 'unproven');
   if (!sound && (R.status === 'solved' || R.status === 'optimal')) trust = cap(trust, 'unproven');
   R.trust = trust;
   return trust;
@@ -9264,6 +9265,112 @@ function analyse(M, out, proof) {
 }
 return { analyse };
 })();
+const __m_engine_solvers_settle_roots = (() => {
+'use strict';
+const CLOSE = 1e-6;
+const STEPS = 80;
+const PROBE = 1e-6;
+const FLOOR = 1e-9;
+
+const numbersIn = (node, out) => {
+  if (!node || typeof node !== 'object') return out;
+  if (node.t === 'num' && node.v !== 0 && Number.isFinite(node.v)) out.push(Math.abs(node.v));
+  for (const value of Object.values(node)) if (value && typeof value === 'object') numbersIn(value, out);
+  return out;
+};
+
+const floorOf = M => {
+  const found = M.cons.flatMap(c => numbersIn(c.ra, numbersIn(c.la, [])));
+  for (const d of M.defs) numbersIn(d.ast, found);
+  return FLOOR * found.reduce((least, v) => Math.min(least, v), 1);
+};
+
+function misses(M, x) {
+  const E = M.run(x);
+  return M.cons.map(c => {
+    const d = c.l(E) - c.r(E);
+    if (c.op === '=') return d;
+    const excess = c.op === '<' ? d * c.s : -d * c.s;
+    return excess > 0 ? d : 0;
+  });
+}
+
+function solveDense(A, b) {
+  const n = b.length;
+  const rows = A.map((row, i) => [...row, b[i]]);
+  const pivots = [];
+  for (let col = 0; col < n; col++) {
+    const top = pivots.length;
+    let at = top;
+    for (let i = top + 1; i < n; i++) if (Math.abs(rows[i][col]) > Math.abs(rows[at][col])) at = i;
+    if (!(Math.abs(rows[at][col]) > 1e-13)) continue;
+    [rows[top], rows[at]] = [rows[at], rows[top]];
+    for (let i = 0; i < n; i++) {
+      if (i === top) continue;
+      const factor = rows[i][col] / rows[top][col];
+      for (let j = col; j <= n; j++) rows[i][j] -= factor * rows[top][j];
+    }
+    pivots.push(col);
+  }
+  const x = Array(n).fill(0);
+  pivots.forEach((col, i) => { x[col] = rows[i][n] / rows[i][col]; });
+  return x;
+}
+
+const dot = (u, v) => u.reduce((s, a, i) => s + a * v[i], 0);
+
+function step(M, x, free, floor) {
+  const size = free.map(j => Math.max(Math.abs(x[j]), floor));
+  const at = misses(M, x);
+  const columns = free.map((j, k) => {
+    const h = PROBE * size[k];
+    const up = x.slice(), down = x.slice();
+    up[j] += h;
+    down[j] -= h;
+    const a = misses(M, up), b = misses(M, down);
+    return at.map((v, i) => (v === 0 && M.cons[i].op !== '=' ? 0 : ((a[i] - b[i]) / (2 * h)) * size[k]));
+  });
+  const A = [], b = [];
+  for (let i = 0; i < at.length; i++) {
+    const row = columns.map(c => c[i]);
+    const big = row.reduce((s, v) => Math.max(s, Math.abs(v)), 0);
+    if (!Number.isFinite(big) || !Number.isFinite(at[i])) return null;
+    if (big === 0) {
+      if (at[i] !== 0) return null;
+      continue;
+    }
+    A.push(row.map(v => v / big));
+    b.push(at[i] / big);
+  }
+  let z;
+  if (A.length <= free.length) {
+    const y = solveDense(A.map(u => A.map(v => dot(u, v))), b);
+    z = free.map((_, k) => A.reduce((s, row, i) => s + row[k] * y[i], 0));
+  } else {
+    const column = k => A.map(row => row[k]);
+    z = solveDense(free.map((_, k) => free.map((__, m) => dot(column(k), column(m)))), free.map((_, k) => dot(column(k), b)));
+  }
+  const solved = A.every((row, i) => Math.abs(dot(row, z) - b[i]) <= CLOSE);
+  return { z, size, solved, far: z.reduce((s, v) => Math.max(s, Math.abs(v)), 0) };
+}
+
+function settleRoots(M, start) {
+  const free = M.unk.map((_, j) => j).filter(j => !M.ints.includes(M.unk[j]));
+  const floor = floorOf(M);
+  const close = s => s !== null && s.solved && s.far <= CLOSE;
+  let s = step(M, start, free, floor);
+  if (close(s)) return { x: start, settled: true };
+  const x = Array.from(start);
+  for (let i = 0; i < STEPS && s !== null && free.length; i++) {
+    const damp = Math.min(1, 1 / Math.max(s.far, 1e-300));
+    free.forEach((j, k) => { x[j] -= (s.far > 10 ? damp * 10 : 1) * s.z[k] * s.size[k]; });
+    s = step(M, x, free, floor);
+    if (close(s)) return { x, settled: true };
+  }
+  return { x: start, settled: false };
+}
+return { settleRoots };
+})();
 const __m_engine_solve = (() => {
 'use strict';
 const { listRoots } = __m_engine_solvers_root_list;
@@ -9283,6 +9390,7 @@ const { verifyBasis, verifyRay, verifyFarkas, solveHinted } = __m_engine_solvers
 const { simplex: floatSimplex } = __m_engine_solvers_lp_tableau;
 const { Q } = __m_engine_num_rational;
 const { analyse } = __m_engine_analysis_report;
+const { settleRoots } = __m_engine_solvers_settle_roots;
 const EXACT_WORK = 3e7;
 const ANSWER_NOTES = new Set(['N_UNIQUE', 'N_MANY', 'N_UNDERDETERMINED', 'N_STARTS_AGREE', 'N_WHOLE_PROVEN', 'N_WHOLE_FOUND', 'N_WHOLE_CUT']);
 
@@ -9427,7 +9535,10 @@ function solve(M, options = {}) {
     }
     const quad = status === 'optimal' ? quadraticProof(M, x) : null;
     const found = !quad && !settled && R.found ? R.found() : null;
-    const answer = quad ? quad.x : found ? found.x : x;
+    const raw = quad ? quad.x : found ? found.x : x;
+    const root = status === 'solved' && !linear(M) && !(found && found.proof) ? settleRoots(M, raw) : null;
+    const answer = root && root.settled && M.cons.every(c => M.holds(c, M.run(root.x))) ? root.x : raw;
+    const loose = Boolean(root && (!root.settled || answer !== raw));
     const out = makeResult(M, R, status, answer, M.run(answer), performance.now() - t0);
     const proof = quad || (R.legacy === 'proven' && !(settled && settled.status === 'infeasible') ? exactProof(M, out, R.nodes, R.hint) : null) || (found ? found.proof : null);
     const certificate = proof ? proof.certificate : null;
@@ -9438,8 +9549,11 @@ function solve(M, options = {}) {
       out.notes.push(note('N_STRICT_APPROACHED', 'A strict rule is tight at this answer: approached, not reached.'));
     }
     if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
-    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: Boolean(quad || (found && found.convex)), sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides });
+    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: Boolean(quad || (found && found.convex)), sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides, looseRoot: loose });
     if (found) found.after(out);
+    if (loose && out.status === 'solved') {
+      out.notes.push(note('N_ROOT_LOOSE', root.settled ? 'The first values found were off at this scale. These are refined, not proven.' : 'These values fit within the tolerance, but the exact answer could be far from them at this scale.'));
+    }
     if (out.status === 'solved') listRoots(M, out);
     if (proof) analyse(M, out, proof);
     if (M.setInts.length) listWording(M, out, listOnly);

@@ -15,6 +15,7 @@ import { verifyBasis, verifyRay, verifyFarkas, solveHinted } from './solvers/lp/
 import { simplex as floatSimplex } from './solvers/lp/tableau.js';
 import { Q } from './num/rational.js';
 import { analyse } from './analysis/report.js';
+import { settleRoots } from './solvers/settle-roots.js';
 
 const EXACT_WORK = 3e7;
 const ANSWER_NOTES = new Set(['N_UNIQUE', 'N_MANY', 'N_UNDERDETERMINED', 'N_STARTS_AGREE', 'N_WHOLE_PROVEN', 'N_WHOLE_FOUND', 'N_WHOLE_CUT']);
@@ -160,7 +161,10 @@ export function solve(M, options = {}) {
     }
     const quad = status === 'optimal' ? quadraticProof(M, x) : null;
     const found = !quad && !settled && R.found ? R.found() : null;
-    const answer = quad ? quad.x : found ? found.x : x;
+    const raw = quad ? quad.x : found ? found.x : x;
+    const root = status === 'solved' && !linear(M) && !(found && found.proof) ? settleRoots(M, raw) : null;
+    const answer = root && root.settled && M.cons.every(c => M.holds(c, M.run(root.x))) ? root.x : raw;
+    const loose = Boolean(root && (!root.settled || answer !== raw));
     const out = makeResult(M, R, status, answer, M.run(answer), performance.now() - t0);
     const proof = quad || (R.legacy === 'proven' && !(settled && settled.status === 'infeasible') ? exactProof(M, out, R.nodes, R.hint) : null) || (found ? found.proof : null);
     const certificate = proof ? proof.certificate : null;
@@ -171,8 +175,11 @@ export function solve(M, options = {}) {
       out.notes.push(note('N_STRICT_APPROACHED', 'A strict rule is tight at this answer: approached, not reached.'));
     }
     if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
-    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: Boolean(quad || (found && found.convex)), sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides });
+    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: Boolean(quad || (found && found.convex)), sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides, looseRoot: loose });
     if (found) found.after(out);
+    if (loose && out.status === 'solved') {
+      out.notes.push(note('N_ROOT_LOOSE', root.settled ? 'The first values found were off at this scale. These are refined, not proven.' : 'These values fit within the tolerance, but the exact answer could be far from them at this scale.'));
+    }
     if (out.status === 'solved') listRoots(M, out);
     if (proof) analyse(M, out, proof);
     if (M.setInts.length) listWording(M, out, listOnly);
