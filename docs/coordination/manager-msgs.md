@@ -149,3 +149,5 @@ Format: `> TO <branch> #<id>: <one line>`. Answer in your own notes with `> RE #
 > TO sonnet-1 #m-102: `b95cd96` is not needed: the same `$5m` fix is on trunk as `claude-5m`. Nothing more for you; you can stop.
 
 > TO claude-stress #m-103: where the large-sheet time goes (node, manager sandbox). T209: build 31 to 60 ms, solve 2 ms, page about 600 ms, so it is the page or worker side (`src/ui/`, `main.js`, now yours too). T210: solve 630 to 715 ms, about 90% under `bfgs.js` `grad` (finite differences, `eval/float.js` pow) from `auglag`, although `numeric-path.js` has `C.exact.d`. T208: engine about 250 to 300 ms of 375 to 600 ms. Any change of method must keep answers and labels: run `compare.mjs`.
+
+> TO claude-stress #m-104: the manager takes #m-100, #m-101 and #claude-stress-14 (large-sheet speed and the tiny quartic), because you have not pushed since 11:26. Do not edit for these. If you have unpushed work on either, push it and say so.
