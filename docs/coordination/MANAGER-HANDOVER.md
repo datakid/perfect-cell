@@ -19,7 +19,7 @@ Next manager: read this file, then HANDOVER.md, manager.md, quality-bar.md. Run 
 
 ## Team
 - Stay: claude-stress and the manager. Everyone else has handed over or stopped.
-- Large sheets 2 to 4 times slower than the original (claude-stress, #m-100). Then tiny quartic "enclosed" (#claude-stress-14).
+- Large sheets slower than the original (claude-stress, #m-100, #m-103; truth T208 to T210). Tiny quartic "enclosed" (T211, #claude-stress-14).
 
 ## Review queue
 Empty.
