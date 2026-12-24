@@ -15,7 +15,7 @@ import { verifyBasis, verifyRay, verifyFarkas, solveHinted } from './solvers/lp/
 import { simplex as floatSimplex } from './solvers/lp/tableau.js';
 import { Q } from './num/rational.js';
 import { analyse } from './analysis/report.js';
-import { settleRoots, searchBox } from './solvers/settle-roots.js';
+import { settleRoots, searchBox, betterNearby } from './solvers/settle-roots.js';
 import { boundsOf } from './solvers/box-sheet.js';
 
 const EXACT_WORK = 3e7;
@@ -183,6 +183,7 @@ export function solve(M, options = {}) {
     const root = status === 'solved' && !linear(M) && !(found && found.proof) ? settleRoots(M, raw) : null;
     const answer = root && root.settled && M.cons.every(c => M.holds(c, M.run(root.x))) ? root.x : raw;
     const loose = Boolean(root && (!root.settled || answer !== raw));
+    const beaten = status === 'optimal' && !linear(M) && !quad && betterNearby(M, answer);
     const out = makeResult(M, R, status, answer, M.run(answer), performance.now() - t0);
     const proof = quad || (R.legacy === 'proven' && !(settled && settled.status === 'infeasible') ? exactProof(M, out, R.nodes, R.hint) : null) || (found ? found.proof : null);
     const certificate = proof ? proof.certificate : null;
@@ -193,8 +194,9 @@ export function solve(M, options = {}) {
       out.notes.push(note('N_STRICT_APPROACHED', 'A strict rule is tight at this answer: approached, not reached.'));
     }
     if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
-    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: Boolean(quad || (found && found.convex)), sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides, looseRoot: loose });
+    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: Boolean(quad || (found && found.convex)), sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides, looseRoot: loose, beaten });
     if (found) found.after(out);
+    if (beaten && out.status === 'optimal') out.notes.push(note('N_BETTER_NEARBY', 'A point close to this one gives a better value, so these values are not the best.'));
     if (loose && out.status === 'solved') {
       out.notes.push(note('N_ROOT_LOOSE', root.settled ? 'The first values found were off at this scale. These are refined, not proven.' : 'These values fit within the tolerance, but the exact answer could be far from them at this scale.'));
     }

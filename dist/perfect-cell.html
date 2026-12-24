@@ -5433,6 +5433,7 @@ function certify(M, R, certificate, ctx) {
   if (ctx.inexactInput) trust = cap(trust, 'verified');
   if (ctx.userTolOverride) trust = cap(trust, 'verified');
   if (ctx.looseRoot && R.status === 'solved') trust = cap(trust, 'unproven');
+  if (ctx.beaten && R.status === 'optimal') trust = cap(trust, 'unproven');
   if (!sound && (R.status === 'solved' || R.status === 'optimal')) trust = cap(trust, 'unproven');
   R.trust = trust;
   return trust;
@@ -9397,6 +9398,26 @@ function step(M, x, free, floor) {
 }
 
 const STARTS = 40;
+const NUDGES = [0.05, 0.005, 0.0005];
+const GAIN = 1e-9;
+
+function betterNearby(M, x) {
+  if (M.cons.some(c => c.op === '=')) return false;
+  const floor = numbersIn(M.obj.ast, [floorOf(M) / FLOOR]).reduce((least, v) => Math.min(least, v));
+  const value = p => {
+    const E = M.run(p);
+    const inside = M.cons.every(c => (c.op === '<') === (c.s > 0) ? c.l(E) <= c.r(E) : c.l(E) >= c.r(E));
+    return inside ? M.obj.sign * M.obj.f(E) : NaN;
+  };
+  const here = value(x);
+  if (!Number.isFinite(here)) return false;
+  const least = here - GAIN * Math.abs(here);
+  return M.unk.some((slot, j) => !M.ints.includes(slot) && NUDGES.some(share => [-1, 1].some(side => {
+    const p = Array.from(x);
+    p[j] += side * share * Math.max(Math.abs(p[j]), floor);
+    return value(p) < least;
+  })));
+}
 
 function searchBox(M, lo, hi) {
   if (!M.unk.length || !lo.every((v, j) => Number.isFinite(v) && Number.isFinite(hi[j]) && hi[j] >= v)) return null;
@@ -9423,7 +9444,7 @@ function settleRoots(M, start) {
   }
   return { x: start, settled: false };
 }
-return { searchBox, settleRoots };
+return { betterNearby, searchBox, settleRoots };
 })();
 const __m_engine_solve = (() => {
 'use strict';
@@ -9444,7 +9465,7 @@ const { verifyBasis, verifyRay, verifyFarkas, solveHinted } = __m_engine_solvers
 const { simplex: floatSimplex } = __m_engine_solvers_lp_tableau;
 const { Q } = __m_engine_num_rational;
 const { analyse } = __m_engine_analysis_report;
-const { settleRoots, searchBox } = __m_engine_solvers_settle_roots;
+const { settleRoots, searchBox, betterNearby } = __m_engine_solvers_settle_roots;
 const { boundsOf } = __m_engine_solvers_box_sheet;
 const EXACT_WORK = 3e7;
 const ANSWER_NOTES = new Set(['N_UNIQUE', 'N_MANY', 'N_UNDERDETERMINED', 'N_STARTS_AGREE', 'N_WHOLE_PROVEN', 'N_WHOLE_FOUND', 'N_WHOLE_CUT']);
@@ -9611,6 +9632,7 @@ function solve(M, options = {}) {
     const root = status === 'solved' && !linear(M) && !(found && found.proof) ? settleRoots(M, raw) : null;
     const answer = root && root.settled && M.cons.every(c => M.holds(c, M.run(root.x))) ? root.x : raw;
     const loose = Boolean(root && (!root.settled || answer !== raw));
+    const beaten = status === 'optimal' && !linear(M) && !quad && betterNearby(M, answer);
     const out = makeResult(M, R, status, answer, M.run(answer), performance.now() - t0);
     const proof = quad || (R.legacy === 'proven' && !(settled && settled.status === 'infeasible') ? exactProof(M, out, R.nodes, R.hint) : null) || (found ? found.proof : null);
     const certificate = proof ? proof.certificate : null;
@@ -9621,8 +9643,9 @@ function solve(M, options = {}) {
       out.notes.push(note('N_STRICT_APPROACHED', 'A strict rule is tight at this answer: approached, not reached.'));
     }
     if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
-    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: Boolean(quad || (found && found.convex)), sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides, looseRoot: loose });
+    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: Boolean(quad || (found && found.convex)), sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides, looseRoot: loose, beaten });
     if (found) found.after(out);
+    if (beaten && out.status === 'optimal') out.notes.push(note('N_BETTER_NEARBY', 'A point close to this one gives a better value, so these values are not the best.'));
     if (loose && out.status === 'solved') {
       out.notes.push(note('N_ROOT_LOOSE', root.settled ? 'The first values found were off at this scale. These are refined, not proven.' : 'These values fit within the tolerance, but the exact answer could be far from them at this scale.'));
     }

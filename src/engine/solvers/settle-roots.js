@@ -86,6 +86,26 @@ function step(M, x, free, floor) {
 }
 
 const STARTS = 40;
+const NUDGES = [0.05, 0.005, 0.0005];
+const GAIN = 1e-9;
+
+export function betterNearby(M, x) {
+  if (M.cons.some(c => c.op === '=')) return false;
+  const floor = numbersIn(M.obj.ast, [floorOf(M) / FLOOR]).reduce((least, v) => Math.min(least, v));
+  const value = p => {
+    const E = M.run(p);
+    const inside = M.cons.every(c => (c.op === '<') === (c.s > 0) ? c.l(E) <= c.r(E) : c.l(E) >= c.r(E));
+    return inside ? M.obj.sign * M.obj.f(E) : NaN;
+  };
+  const here = value(x);
+  if (!Number.isFinite(here)) return false;
+  const least = here - GAIN * Math.abs(here);
+  return M.unk.some((slot, j) => !M.ints.includes(slot) && NUDGES.some(share => [-1, 1].some(side => {
+    const p = Array.from(x);
+    p[j] += side * share * Math.max(Math.abs(p[j]), floor);
+    return value(p) < least;
+  })));
+}
 
 export function searchBox(M, lo, hi) {
   if (!M.unk.length || !lo.every((v, j) => Number.isFinite(v) && Number.isFinite(hi[j]) && hi[j] >= v)) return null;

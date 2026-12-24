@@ -26,3 +26,8 @@ test('a root far inside narrow limits is found', () => {
 test('a sheet with no root inside its limits stays infeasible', () => {
   eq(run('sin(x / 1e-6) = 2\nx between 0 and 3e-6').status, 'infeasible');
 });
+
+test('a best value shown at the wrong point is not called proven', () => {
+  for (const sheet of ['minimize (x - 3e-4) ^ 4 + (y + 2e-4) ^ 4', 'minimize (x - 3e-6) ^ 4']) eq(run(sheet).trust, 'unproven');
+  eq(run('minimize (x - 3) ^ 4 + (y + 2) ^ 4').trust, 'verified');
+});
