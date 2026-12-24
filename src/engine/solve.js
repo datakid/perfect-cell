@@ -61,6 +61,17 @@ function basisProof(problem, hint, status) {
   return { problem, result, certificate: certificateOf(problem, result) };
 }
 
+const LIST_WORDS = [['Whole numbers found', 'Best value in the list found'], ['Feasible with fractions. No whole-number answer', 'Feasible between the listed values. No combination of listed values'], ['whole numbers and audit', 'listed values and audit'], [' 1 sub-problems.', ' 1 sub-problem.']];
+const forList = text => LIST_WORDS.reduce((t, [from, to]) => t.replace(from, to), text);
+
+function listWording(M, out, only) {
+  if (only) out.notes = out.notes.map(n => ({ ...n, text: forList(n.text) }));
+  if (!out.sensitivity) return;
+  const rules = out.sensitivity.rules.filter(r => !M.cons[r.row].gen);
+  const inputs = out.sensitivity.inputs.filter(i => !/\$\d+$/.test(i.name));
+  out.sensitivity = rules.length ? { rules, inputs } : null;
+}
+
 function leafHinter(problem, { form, seen }, budget) {
   const n = problem.n, m = problem.rows.length;
   const unit = j => Array.from({ length: n }, (_, k) => (k === j ? 1 : 0));
@@ -127,6 +138,7 @@ function exactProof(M, out, nodes, hint) {
 export function solve(M, options = {}) {
   const t0 = performance.now(), n = M.unk.length, R = { alts: [], notes: [], nodes: 0, runs: 0, work: 0, limit: M.budget ? M.budget.value : Infinity, stopped: null }, T = M.tol, sz = M.names.length + M.cons.length + 1;
   if (options.onProgress) meterWork(R, options.onProgress);
+  const listOnly = M.setInts.length > 0 && M.ints.every(i => M.setInts.includes(M.unk[i]));
   if (T.set) R.notes.push(note('N_TOLERANCE_SET', 'Tolerance set: rules within ' + EXP(T.feas) + ', whole numbers and audit within ' + EXP(T.audit) + '.'));
   const audit = x => { const E = M.run(x); let v = 0; for (const c of M.cons) { const d = (c.l(E) - c.r(E)) * c.s; v = Math.max(v, c.op === '=' ? Math.abs(d) : c.op === '<' ? d : -d); } for (const i of M.ints) v = Math.max(v, Math.abs(x[i] - Math.round(x[i]))); return v; };
   const fin = (status, x) => {
@@ -163,6 +175,7 @@ export function solve(M, options = {}) {
     if (found) found.after(out);
     if (out.status === 'solved') listRoots(M, out);
     if (proof) analyse(M, out, proof);
+    if (M.setInts.length) listWording(M, out, listOnly);
     return out;
   };
   if (!M.lines.some(l => l.trim())) return fin('empty', []);
