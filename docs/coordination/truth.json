@@ -1,5 +1,6 @@
 {
  "cases": [
+  {"id": "T207", "task": "V3", "sheet": "x^2 = 9e-14\nx >= 0", "badge": "^(?!.*verified)"},
   {"id": "T206", "task": "V3", "sheet": "x * y = 2e-12\nx + y = 3e-6", "badge": "^(?!.*verified)"},
   {"id": "T205", "task": "V2", "sheet": "minimize 10000 * (exp((x0 - 40)) - (x0 - 40)) + 10000 * (x1 - 10000000)^4 + 100 * (exp((x2 - 0)) - (x2 - 0)) + 0.01 * (x3 + 3)^4 + 0.0001 * (x4 + 3)^4\nx1 >= 10000020\nx4 <= 97\nx4 >= -103", "badge": "^(?!.*verified)"},
   {"id": "T204", "task": "V1", "sheet": "minimize 1 / x0 + x0 / 1 + 5 / x1 + x1 / 10 + 0.0001 * (x2 - 6000) ^ 4\nx0 >= 0.1\nx1 >= 0.1", "badge": "^(?!.*verified)"},
