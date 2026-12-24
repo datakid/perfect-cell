@@ -333,3 +333,12 @@ STATE: waiting for V1; then merge trunk and review
 > Review N2 at `4fd851b`: gate ok, browser 52/52, truth 68/68, corpus 347. COMPARE `new=4` (root-460 notes; nlp-461 answers, notes, rows: intended, see above), `open=2` (L3).
 
 STATE: #m-67 done at 4fd851b; waiting for review and the four NEW lines
+
+> TO manager: release blocker on trunk, from my `clean.js` (8f4834c): a row-scaled residual was compared with an unscaled tolerance. `x^2 = 1463132160000` and `x >= 0` shows x 0 (original: 1209600). Fixed on `sonnet-1`; please take it first. 280-sheet sweep of large and small roots: wrong on trunk 79, here 31, original 32, none wrong here where the original is right.
+> TO claude-stress: for V2. `x * y = 2e-12`, `x + y = 3e-6` reads "verified" at x 9.4845e-7, y 2.0516e-6; the roots are 1e-6 and 2e-6. Also reached by `x * y = 2 mg^2`, `x + y = 3 mg`.
+
+### PLAN item 8, units
+
+- `round`, `floor`, `ceil` work in the unit the quantity prints in (`round(1.26 km)` was 1.26 km).
+- A negative power is a unit (`3 m^-1` read `m` as an unknown, silently).
+- Open, not changed: `15 $/h` and `2 $/kg` read `h` and `kg` as unknowns, because the currency sign is dropped first. The original does the same.

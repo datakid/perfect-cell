@@ -1,5 +1,7 @@
 import { test, eq, ok, throws } from '../lib/t.mjs';
 import { ZERO_DIM, dimAdd, convertFactor, inferUnits } from '../../src/engine/model/units.js';
+import { build, solve } from '../../src/engine/index.js';
+import { lineViews } from '../../src/engine/view.js';
 
 const at = { s: [0, 0] };
 const num = (v, line = 1) => ({ t: 'num', v, line, ...at });
@@ -36,4 +38,15 @@ test('an exponent built from plain numbers is read exactly', () => {
   const r = inferUnits(m);
   eq(r.error, null);
   eq(r.dims.get(0), ['1', '0', '0', '0', '0', '0']);
+});
+
+test('rounding a quantity rounds in the unit it prints in', () => {
+  const printed = text => {
+    const M = build(text);
+    return lineViews(M, solve(M)).map(v => v.shown + ' ' + v.unit);
+  };
+  eq(printed('x = round(1.26 km)'), ['1 km']);
+  eq(printed('x = floor(2.7 days)'), ['2 day']);
+  eq(printed('x = ceil(90 min) to h'), ['1.5 h']);
+  eq(printed('x = 3 m^-1'), ['3 1/m']);
 });

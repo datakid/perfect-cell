@@ -1,6 +1,11 @@
 import { UNITS, unitEntry } from './units.js';
+import { literalUnit, factorOf } from './unit-check.js';
 
-const operand = n => (n.t === 'name' && UNITS.has(n.raw)) || (n.t === 'pow' && operand(n.a) && n.b.t === 'num' && Number.isInteger(n.b.v) && !n.b.date);
+const ROUNDING = new Set(['round', 'floor', 'ceil']);
+
+const wholeExponent = n => (n.t === 'neg' ? wholeExponent(n.a) : n.t === 'num' && Number.isInteger(n.v) && !n.date);
+
+const operand = n => (n.t === 'name' && UNITS.has(n.raw)) || (n.t === 'pow' && operand(n.a) && wholeExponent(n.b));
 
 export const baseName = n => (n.t === 'pow' ? baseName(n.a) : n);
 
@@ -37,13 +42,26 @@ function decimalText(factor) {
   return String(Number(a) / Number(b));
 }
 
+function inShownUnit(call) {
+  const symbol = call.args.length && literalUnit(call.args[0]);
+  if (!symbol || factorOf(symbol) === 1) return call;
+  const at = { s: call.s, line: call.line };
+  const one = unitConstant({ ...at, raw: symbol });
+  const counted = { ...at, t: 'div', a: call.args[0], b: one };
+  const { display, ...plain } = call;
+  return { ...at, ...(display ? { display } : {}), t: 'mul', a: { ...plain, args: [counted, ...call.args.slice(1)] }, b: one };
+}
+
 export function applyUnits(n, accepted) {
   if (n.t === 'mul' && n.implicit && n.after === 'num' && n.a.t === 'div' && n.a.b.t === 'num' && !n.a.b.date && accepted.has(unitKey(baseName(n.b)))) {
     const num = applyUnits(n.a.b, accepted);
     return { ...n.a, ...(n.display ? { display: n.display } : {}), a: applyUnits(n.a.a, accepted), b: { t: 'mul', s: [n.a.b.s[0], n.b.s[1]], line: n.line, implicit: true, after: 'num', a: num, b: applyUnits(n.b, accepted) } };
   }
   if (n.t === 'name') return accepted.has(unitKey(n)) ? unitConstant(n) : n;
-  if (n.t === 'call') return { ...n, args: n.args.map(a => applyUnits(a, accepted)) };
+  if (n.t === 'call') {
+    const out = { ...n, args: n.args.map(a => applyUnits(a, accepted)) };
+    return ROUNDING.has(n.fn) ? inShownUnit(out) : out;
+  }
   const out = { ...n };
   if (n.a) out.a = applyUnits(n.a, accepted);
   if (n.b) out.b = applyUnits(n.b, accepted);
