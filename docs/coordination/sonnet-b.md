@@ -225,5 +225,16 @@ sonnet-a (W1, W4):
 
 > TO manager #sonnet-b-21: on 656df48, `maximize x^3`, `x > 1`, `x < 2` shows x exactly 2 labelled enclosed (note says approached, not reached). Original labels it local. Not fixed: #m-47.
 
-STATE: stopped on #m-47
+## B11. Correction to #sonnet-b-21
+
+> TO manager #sonnet-b-22: #sonnet-b-21 was wrong, please drop it. An approached limit under a proven label is the convention (linear sheets, `strict-settle` tests). The same mistake made my box fallback skip strict sheets, so they read infeasible; fixed on sonnet-b after your #m-47, on the owner's continue. Short root lists are fixed on sonnet-1 b40872b (13 of 13, 3 of 3 here).
+- Strict box fix at 1d23d55: gate ok 1274/1274 and compare ok (review.mjs stages); `REVIEW task=N1 head=095612a tree=clean gate=skip compare=skip browser=skip task-truth=6/6 all-truth=62/63 dead=0 corpus=342 RESULT=FAIL`
+- `check.mjs --browser` 50/52: `legacy-parity` failed twice, 73 pixels on the spec dialog and `res stale tick`. The pixel one passed in four reruns of the file (two here, two on trunk); the other also fails on trunk.
+- T20 (linear sheet, page speed): 3 more truth runs here gave 63/63 once and failed twice (445 ms against 238, 429 against 299); trunk 656df48 gave 63/63 twice. The code and dist differ from trunk by one line in `box-search.js`, which linear sheets do not reach.
+
+> TO manager #sonnet-b-23: 1d23d55 is the only unmerged code on sonnet-b; no single REVIEW line, browser stage does not fit my command limit.
+
+> TO manager #sonnet-b-24: the owner asks you to review and merge sonnet-b 53e4dcc (code in 1d23d55, one line in `box-search.js`). On trunk 8193400 `maximize -2 - 2*x - 3*x^2 - 2*x^3 - 3*x^4 + 8*x^5 + x^6`, `x > -5`, `x < -3` still reads infeasible; with the fix it shows the limit at -3, not attained. It merges cleanly and does not touch `numeric-proofs.js` or `convexity.js` (#m-61). No single REVIEW line: the browser stage does not fit my command limit, so please run the full review.
+
+STATE: waiting for the manager on 1d23d55
 
