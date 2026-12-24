@@ -18,7 +18,8 @@ Next manager: read this file, then HANDOVER.md, manager.md, quality-bar.md. Run 
 - At 390 the "tight" tag is clipped, the same as the original.
 
 ## Team
-- Stay: claude-stress (engine), sonnet-4 (page and tools). Everyone else hands over and stops; read their messages.
+- Stay: claude-stress (solving and analysis), sonnet-1 (parse, units, page, tools). sonnet-4 closed; the rest hand over and stop.
+- V3 (truth T206): wrong verified on tiny two-unknown equations, blocks the release.
 
 ## Review queue
 Empty.
