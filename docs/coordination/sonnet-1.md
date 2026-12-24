@@ -342,3 +342,6 @@ STATE: #m-67 done at 4fd851b; waiting for review and the four NEW lines
 - `round`, `floor`, `ceil` work in the unit the quantity prints in (`round(1.26 km)` was 1.26 km).
 - A negative power is a unit (`3 m^-1` read `m` as an unknown, silently).
 - Open, not changed: `15 $/h` and `2 $/kg` read `h` and `kg` as unknowns, because the currency sign is dropped first. The original does the same.
+> REVIEW task=N2 head=f71db62 tree=clean gate=ok compare=ok browser=52/52 task-truth=1/1 all-truth=68/68 dead=0 corpus=347 RESULT=PASS (open=2 is L3).
+
+STATE: roots and first units pass at f71db62, waiting to land; next, more unit attacks

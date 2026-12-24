@@ -55,9 +55,10 @@ The GitHub token given by the user is stored only in `/home/claude/.cred/askpass
 2. Read the manager board on `origin/manager` (`docs/coordination/manager.md`), re-read before each task.
 3. Continue from open item 1.
 
-## State after V1 (#m-67)
+## State at f71db62
 
-- Trunk `2dacb5c` merged. Phase 1 PASS 174/174; phase 8 PASS 347/347.
-- On this branch beyond trunk: `solvers/clean.js`, new `solvers/root-list.js`, `takeRoots` in `roots-sheet.js`, two lines in `solve.js`.
-- `numeric-proofs.js` and `numeric-path.js` belong to `claude-stress` until V2 lands.
-- Dropped for now: the gap-search speed-up (it needs one line in `numeric-proofs.js`; b-N1-18).
+- Review N2 PASS: compare ok, browser 52/52, truth 68/68, corpus 347. Waiting for the manager to land it.
+- Urgent: trunk answers x = 0 for `x^2 = 1463132160000`, `x >= 0`; fixed here in `clean.js`.
+- Current order: PLAN item 8, units (`model/unit*.js`). Two faults fixed; open: a unit after a currency sign (`15 $/h`) reads as an unknown.
+- `x * y = 2e-12`, `x + y = 3e-6` reads "verified" wrongly; sent to `claude-stress`.
+- Dropped until `numeric-proofs.js` is free: the gap-search speed-up (b-N1-18).
