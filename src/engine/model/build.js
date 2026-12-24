@@ -393,7 +393,20 @@ function core(text, hints) {
   let unk = S.names.map((_, s) => s).filter(s => !defs.has(s));
   unk = [...unk.filter(s => !hidden.has(s)), ...unk.filter(s => hidden.has(s))];
   const run = x => { const E = new Float64Array(N); for (let i = 0; i < unk.length; i++) E[unk[i]] = x[i]; for (const d of order) E[d.slot] = d.f(E); return E; };
-  const first = facts.unitNodes.find(u => u.lead) || facts.unitNodes[0];
+  const money = new Set();
+  for (const u of facts.unitNodes) {
+    if (u.name.raw !== 'm' || !u.lead) continue;
+    const i = u.name.line, text = lines[i], [from, to] = u.lead.s;
+    const sign = (P[i].currency || []).find(c => (c.from >= from && c.to <= to) || (c.to <= from && !text.slice(c.to, from).trim()) || (c.from >= u.name.s[1] && !text.slice(u.name.s[1], c.from).trim()));
+    if (!sign || money.has(i) || (out[i] && out[i].k === 'err')) continue;
+    const num = text.slice(from, to).replace(/[^\d.,_eE+-]/g, ''), full = Number(num.replace(/[,_]/g, '')) * 1e6;
+    const d = diag('E_MONEY_METRE', i, Math.min(sign.from, from), Math.max(sign.to, u.name.s[1]), { num, full: full.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 6 }) });
+    money.add(i);
+    note(d);
+    out[i] = errorRow(d);
+  }
+  const plain = facts.unitNodes.filter(u => !money.has(u.name.line));
+  const first = plain.find(u => u.lead) || plain[0];
   if (first) {
     const u = first.name, e = unitEntry(u.raw), num = first.lead ? lines[u.line].slice(first.lead.s[0], first.lead.s[1]) : '1';
     note(diag('I_UNIT_READ', u.line, u.s[0], u.s[1], { u: u.raw, name: e.name, num }, first.lead ? fix('Write ' + num + ' * ' + u.raw, u.line, first.lead.s[0], u.s[1], num + ' * ' + u.raw) : null));
@@ -404,14 +417,14 @@ function core(text, hints) {
   const withVals = new Map([...defs, ...[...valSlots].map(([k, slot]) => [slot, { ast: out[k].ast, line: k }])]);
   const found = checkUnits({ defs: withVals, cons, obj, unk });
   let units = null;
-  if (found && found.error) {
+  if (found && found.error && !money.has(found.error.line)) {
     const f = found.error;
     const right = f.code === 'E_UNIT_MISMATCH' ? facts.unitNodes.filter(u => u.name.line === f.line).pop() : null;
     const insertAt = right && right.lead && right.name.raw.length === 1 ? right : null;
     const d = diag(f.code, f.line, 0, codeEnd(lines[f.line]), f, insertAt ? fix('Insert *', f.line, insertAt.name.s[0], insertAt.name.s[0], '* ') : null);
     note(d);
     out[f.line] = errorRow(d);
-  } else if (found) {
+  } else if (found && !found.error) {
     units = { dims: found.dims, lit: new Map([...withVals].map(([slot, d]) => [slot, d.ast.display ? d.ast.display.unit : literalUnit(d.ast)])), val: valSlots };
     for (const [slot, d] of withVals) {
       if (!d.ast.display) continue;
