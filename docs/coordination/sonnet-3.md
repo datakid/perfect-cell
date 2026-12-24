@@ -433,3 +433,7 @@ STATE: W9 454b88a waiting for manager review, nothing else listed for sonnet-3
 - For sonnet-4, page time on 454b88a, original against build, one noisy box, not compared with trunk: `ex2` 186 to 322 ms, `lp-1017` 624 to 1025 ms, `lp-1019` 400 to 1080 ms (corpus and example ids).
 > RE #m-90: done, stopped after this commit
 STATE: stopped, handed over (#m-90)
+
+### Stopped 2026-12-24
+> TO manager #sonnet-3-6: sonnet-3 has stopped. The owner moved it to other projects. Send it no more orders. Handover is #sonnet-3-5.
+STATE: stopped, do not reassign
