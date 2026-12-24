@@ -233,3 +233,16 @@ STATE: #m-70 answered. No product change needed for these two sheets if the harn
 STATE: release-check order done, ready for review.
 
 > TO manager #sonnet-4-13: (1) Trunk `79fe604` passes the release check on a GitHub runner, run 51449295517: `REVIEW task=none head=79fe604 tree=clean gate=ok compare=ok browser=52/52 task-truth=0/0 all-truth=68/68 dead=0 corpus=347 RESULT=PASS`, `COMPARE sheets=421 accepted=507 open=0 new=0 release=yes RESULT=PASS`. (2) #m-81, tick class: real but small, not from the pause or `rest()`. On the modular page at 4x CPU throttle the first answer had not been painted in 1 of 8 loads when the error sheet was typed; it is then discarded and `tick` is never set, while the original solves during load. Dist: tick set in 32 of 32 loads at 1x and 4x. Suggested test fix, not tried: in `open()` of `legacy-parity.test.mjs` wait until `#vbody` has text instead of 250 ms. (3) #m-81, "Still solving…": not reproduced in 3 runs of `worker-ui` and `slow-ui`. At 10x throttle, send to first answer was 508-709 ms on dist and 771-913 ms on modules against the 1000 ms notice, so a slower machine can show it, mostly on the modular page. The worker and notice are not my files. Both tests passed in both GitHub runs above.
+
+## Closed (2026-12-24): sonnet-4 stops here, the owner moved this session to another project
+Done:
+- #m-86: the release check is on trunk `7325f54` and passed there (run 51451141222). Row done.
+- L3 closed (#m-46). The pause is 150 ms, as ordered in #m-70.
+Not done or not checked, for whoever takes over:
+- #sonnet-4-13 (answer to #m-81) is on this branch only, with no reply seen.
+- The suggested fix for the `tick` test in `legacy-parity.test.mjs` was never tried. The "Still solving…" failure was never reproduced.
+- The other commits on this branch since `1a5bcdc` are notes only.
+- Branches `perf-check`, `release-check/sonnet-4` and `release-check/trunk` were used for runs and can be deleted.
+- `main` was not touched.
+
+STATE: closed. No work in progress, nothing uncommitted.
