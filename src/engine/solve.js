@@ -15,6 +15,8 @@ import { verifyBasis, verifyRay, verifyFarkas, solveHinted } from './solvers/lp/
 import { simplex as floatSimplex } from './solvers/lp/tableau.js';
 import { Q } from './num/rational.js';
 import { analyse } from './analysis/report.js';
+import { settleRoots, searchBox } from './solvers/settle-roots.js';
+import { boundsOf } from './solvers/box-sheet.js';
 
 const EXACT_WORK = 3e7;
 const ANSWER_NOTES = new Set(['N_UNIQUE', 'N_MANY', 'N_UNDERDETERMINED', 'N_STARTS_AGREE', 'N_WHOLE_PROVEN', 'N_WHOLE_FOUND', 'N_WHOLE_CUT']);
@@ -70,6 +72,16 @@ function listWording(M, out, only) {
   const rules = out.sensitivity.rules.filter(r => !M.cons[r.row].gen);
   const inputs = out.sensitivity.inputs.filter(i => !/\$\d+$/.test(i.name));
   out.sensitivity = rules.length ? { rules, inputs } : null;
+}
+
+function searchInside(M) {
+  let bounds = null;
+  try {
+    bounds = boundsOf(M);
+  } catch (e) {
+    if (!(e instanceof RangeError)) throw e;
+  }
+  return bounds ? searchBox(M, bounds.lo, bounds.hi) : null;
 }
 
 function leafHinter(problem, { form, seen }, budget) {
@@ -147,6 +159,13 @@ export function solve(M, options = {}) {
       const none = status === 'infeasible' && !R.proof;
       R.notes.push(note(none ? 'N_BUDGET_NONE' : 'N_BUDGET', 'Stopped at the budget on line ' + (M.budget.line + 1) + ' in the ' + R.stopped + (none ? ' before any answer fit every rule. This does not show that none exists.' : '. The answer is the best found so far.')));
     }
+    const inside = status === 'infeasible' && !M.obj && !M.ints.length && !R.proof && !linear(M) ? searchInside(M) : null;
+    if (inside) {
+      status = 'solved';
+      x = inside;
+      R.notes = R.notes.filter(k => !ANSWER_NOTES.has(k.code));
+      R.found = null;
+    }
     const settled = status === 'solved' || status === 'optimal' || status === 'unbounded' ? settleStrict(M, status, x) : null;
     if (settled) {
       status = settled.status;
@@ -160,7 +179,10 @@ export function solve(M, options = {}) {
     }
     const quad = status === 'optimal' ? quadraticProof(M, x) : null;
     const found = !quad && !settled && R.found ? R.found() : null;
-    const answer = quad ? quad.x : found ? found.x : x;
+    const raw = quad ? quad.x : found ? found.x : x;
+    const root = status === 'solved' && !linear(M) && !(found && found.proof) ? settleRoots(M, raw) : null;
+    const answer = root && root.settled && M.cons.every(c => M.holds(c, M.run(root.x))) ? root.x : raw;
+    const loose = Boolean(root && (!root.settled || answer !== raw));
     const out = makeResult(M, R, status, answer, M.run(answer), performance.now() - t0);
     const proof = quad || (R.legacy === 'proven' && !(settled && settled.status === 'infeasible') ? exactProof(M, out, R.nodes, R.hint) : null) || (found ? found.proof : null);
     const certificate = proof ? proof.certificate : null;
@@ -171,8 +193,11 @@ export function solve(M, options = {}) {
       out.notes.push(note('N_STRICT_APPROACHED', 'A strict rule is tight at this answer: approached, not reached.'));
     }
     if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
-    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: Boolean(quad || (found && found.convex)), sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides });
+    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: Boolean(quad || (found && found.convex)), sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides, looseRoot: loose });
     if (found) found.after(out);
+    if (loose && out.status === 'solved') {
+      out.notes.push(note('N_ROOT_LOOSE', root.settled ? 'The first values found were off at this scale. These are refined, not proven.' : 'These values fit within the tolerance, but the exact answer could be far from them at this scale.'));
+    }
     if (out.status === 'solved') listRoots(M, out);
     if (proof) analyse(M, out, proof);
     if (M.setInts.length) listWording(M, out, listOnly);

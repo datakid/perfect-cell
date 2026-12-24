@@ -509,6 +509,7 @@ export function certify(M, R, certificate, ctx) {
   if (ctx.budgetHit && (R.status === 'infeasible' || R.status === 'optimal')) trust = cap(trust, 'unproven');
   if (ctx.inexactInput) trust = cap(trust, 'verified');
   if (ctx.userTolOverride) trust = cap(trust, 'verified');
+  if (ctx.looseRoot && R.status === 'solved') trust = cap(trust, 'unproven');
   if (!sound && (R.status === 'solved' || R.status === 'optimal')) trust = cap(trust, 'unproven');
   R.trust = trust;
   return trust;

@@ -12,7 +12,7 @@
 :root{--bg:#f3f5f3;--card:#fcfdfc;--ink:#101615;--mute:#667370;--line:#d3dbd7;--rule:rgba(16,22,21,.055);--acc:#0a6b58;--acc2:rgba(10,107,88,.09);--key:#5a48c2;--bad:#b4371f;--bad2:rgba(180,55,31,.09);--warn:#8a5d00;--warn2:rgba(138,93,0,.1);--a1:rgba(150,130,255,.17);--a2:rgba(80,210,170,.17);--a3:rgba(255,185,135,.15);--shadow:0 1px 2px rgba(16,40,35,.05),0 14px 28px -20px rgba(16,40,35,.2),0 40px 70px -44px rgba(16,40,35,.42);--hi:rgba(255,255,255,.75);--mono:ui-monospace,"SF Mono","Cascadia Code","JetBrains Mono",Menlo,Consolas,"Liberation Mono",monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--faint:1;color-scheme:light}
 :root[data-theme=dark]{--bg:#0a0d0d;--card:#101514;--ink:#e3ebe8;--mute:#869490;--line:#232c2a;--rule:rgba(227,235,232,.05);--acc:#7fe6c8;--acc2:rgba(127,230,200,.09);--key:#b5a8ff;--bad:#ff8a73;--bad2:rgba(255,138,115,.1);--warn:#eec063;--warn2:rgba(238,192,99,.1);--a1:rgba(120,100,255,.15);--a2:rgba(50,190,150,.1);--a3:rgba(255,150,100,.06);--shadow:0 1px 2px rgba(0,0,0,.5),0 30px 60px -36px #000;--hi:rgba(255,255,255,.05);--faint:.88;color-scheme:dark}
 @media (prefers-color-scheme:dark){:root[data-theme=system]{--bg:#0a0d0d;--card:#101514;--ink:#e3ebe8;--mute:#869490;--line:#232c2a;--rule:rgba(227,235,232,.05);--acc:#7fe6c8;--acc2:rgba(127,230,200,.09);--key:#b5a8ff;--bad:#ff8a73;--bad2:rgba(255,138,115,.1);--warn:#eec063;--warn2:rgba(238,192,99,.1);--a1:rgba(120,100,255,.15);--a2:rgba(50,190,150,.1);--a3:rgba(255,150,100,.06);--shadow:0 1px 2px rgba(0,0,0,.5),0 30px 60px -36px #000;--hi:rgba(255,255,255,.05);--faint:.88;color-scheme:dark}}
-:root[data-skin=soft]{--bg:#f2efe6;--card:#fbfaf5;--ink:#161d18;--mute:#666e66;--line:#d8d3c4;--rule:rgba(22,29,24,.06);--acc:#0b7d43;--acc2:rgba(11,125,67,.1);--key:#6541c4;--bad:#b93822;--bad2:rgba(185,56,34,.1);--warn:#8f6206;--warn2:rgba(143,98,6,.12);--shadow:0 1px 2px rgba(50,60,35,.06),0 12px 24px -18px rgba(50,60,35,.22),0 30px 56px -36px rgba(50,60,35,.42)}
+:root[data-skin=soft]{--bg:#f2efe6;--card:#fbfaf5;--ink:#161d18;--mute:#616961;--line:#d8d3c4;--rule:rgba(22,29,24,.06);--acc:#096c3a;--acc2:rgba(9,108,58,.1);--key:#6541c4;--bad:#b93822;--bad2:rgba(185,56,34,.1);--warn:#845a05;--warn2:rgba(143,98,6,.12);--shadow:0 1px 2px rgba(50,60,35,.06),0 12px 24px -18px rgba(50,60,35,.22),0 30px 56px -36px rgba(50,60,35,.42)}
 :root[data-skin=soft][data-theme=dark]{--bg:#0a0e0b;--card:#111813;--ink:#e4ebe2;--mute:#8a978c;--line:#232e26;--rule:rgba(228,235,226,.05);--acc:#62e693;--acc2:rgba(98,230,147,.1);--key:#b9a4ff;--bad:#ff8870;--bad2:rgba(255,136,112,.1);--warn:#f1c35f;--warn2:rgba(241,195,95,.1);--shadow:0 26px 54px -30px #000}
 @media (prefers-color-scheme:dark){:root[data-skin=soft][data-theme=system]{--bg:#0a0e0b;--card:#111813;--ink:#e4ebe2;--mute:#8a978c;--line:#232e26;--rule:rgba(228,235,226,.05);--acc:#62e693;--acc2:rgba(98,230,147,.1);--key:#b9a4ff;--bad:#ff8870;--bad2:rgba(255,136,112,.1);--warn:#f1c35f;--warn2:rgba(241,195,95,.1);--shadow:0 26px 54px -30px #000}}
 .sw *,.sw *:before,.sw *:after{transition:none!important}
@@ -74,7 +74,8 @@ h1{font:600 15px/1 var(--sans);letter-spacing:-.01em;margin:0}h1 i{font-style:no
 #ed{position:absolute;inset:0;width:100%;height:100%;margin:0;border:0;padding:0 26px 0 6px;font:inherit;letter-spacing:inherit;font-variant-ligatures:none;line-height:var(--lh);white-space:pre;resize:none;background:transparent;color:transparent;caret-color:var(--acc);outline:0;overflow:hidden;appearance:none;-webkit-appearance:none;border-radius:0}
 .k{color:var(--key);font-weight:600}.u{color:var(--acc);font-weight:600}.c{color:var(--mute);font-style:italic}.op{color:var(--mute)}.f{font-style:italic}
 .res{border-left:1px solid var(--line);font-variant-numeric:tabular-nums;transition:opacity .12s}
-.res.stale{opacity:.5;transition:opacity .2s .2s}
+.res.stale *:not(.e){color:var(--mute);transition:color .2s .2s}
+.res [data-c]:focus-visible{outline-offset:-1px}
 .res>div{height:var(--lh);padding:0 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}
 .res [data-c]{cursor:copy;border-radius:2px;padding:2px 5px;margin:0 -5px;transition:background .15s}.res [data-c]:hover{background:var(--acc2)}
 .v{color:var(--mute)}.s{color:var(--acc);font-weight:700}.o{color:var(--key);font-weight:700}.ok{color:var(--acc)}.bad{color:var(--bad);font-weight:600}.e{color:var(--bad)}.m{color:var(--mute);font-size:12px;margin-left:8px}
@@ -85,7 +86,9 @@ h1{font:600 15px/1 var(--sans);letter-spacing:-.01em;margin:0}h1 i{font-style:no
 .verdict{padding:6px 0 0;position:sticky;top:20px}
 .notice{background:var(--bad2);color:var(--bad);border-radius:2px;padding:9px 12px;font-size:13px;margin-bottom:14px}
 .notice[hidden]{display:none}
-.verdict.stale #vbody{opacity:.4}
+.verdict.stale #vbody{filter:grayscale(1)}
+.verdict.stale #vbody *{color:var(--mute);background-color:transparent}
+.verdict.stale #vbody .big{border-color:var(--line);box-shadow:none}.verdict.stale #vbody .big:after{background:var(--line)}
 .vh{display:flex;justify-content:space-between;align-items:center;min-height:22px}
 .badge{font:500 11.5px/1 var(--mono);display:inline-flex;align-items:center;gap:7px;margin-right:10px}
 .badge:before{content:"";width:7px;height:7px;background:currentColor;flex:none}
@@ -195,6 +198,7 @@ footer span:before{content:"";display:inline-block;width:5px;height:5px;margin-r
 [data-skin=soft] .toast{border-radius:999px;font:500 13px var(--sans);padding:9px 15px}
 @media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);gap:26px;padding:0 14px}.top{padding:16px 14px 14px;gap:8px 2px}.verdict{position:static;padding:0 2px}.btn{padding:7px}.seg{margin-left:4px;padding-left:8px}.seg button{padding:7px 6px}.seg button.on:after{left:6px;right:6px}.rows{font-size:16px;grid-template-columns:34px minmax(0,1fr) minmax(118px,40%)}.sheet{max-height:52vh}.hint{display:none}footer{padding:22px 16px 24px}.menu{right:auto;left:0}[data-skin=soft] .wrap{grid-template-columns:minmax(0,1fr);gap:16px}[data-skin=soft] .top{column-gap:5px}[data-skin=soft] .tools{gap:5px}[data-skin=soft] .btn{padding:6px 8px}[data-skin=soft] .seg button{padding:4px 6px}}
 @media (max-width:700px){.dd{position:static}.tools{position:relative}.menu{max-width:100%}.brand{padding-right:0}.tools{order:1;width:100%}.tools .seg{margin-left:auto}.dd svg{display:none}[data-skin=sharp] .seg{padding-left:0;border-left:0}[data-skin=sharp] .tools{width:calc(100% + 13px);margin:0 -6px 0 -7px}[data-skin=sharp] .top>.seg{margin-right:-6px}}
+@media (max-width:900px){.plot svg{max-width:480px}}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
 .nums .wn{opacity:1;color:var(--warn);font-weight:700}
 .nums .wn:before{content:'!';margin-right:4px}
@@ -206,6 +210,7 @@ footer span:before{content:"";display:inline-block;width:5px;height:5px;margin-r
 .acts{display:flex;align-self:center;gap:2px;margin:-9px -9px -9px 0}
 .acts .btn{padding:4px 8px;font-size:12px;line-height:18px}
 .acts .dd{position:static}
+.acts .menu{left:auto;right:0}
 .card:has(.menu.open){position:relative;z-index:21;overflow:visible}
 @media print{.acts{display:none}}
 .worth{margin-top:14px}
@@ -215,7 +220,7 @@ footer span:before{content:"";display:inline-block;width:5px;height:5px;margin-r
 .t.iv{color:var(--mute);background:var(--rule)}
 button.fix{display:block;margin-top:12px;font:500 12.5px var(--mono);color:var(--acc);background:var(--acc2);border:1px solid var(--acc);border-radius:2px;padding:7px 11px;cursor:pointer;text-align:left}
 button.fix:hover{background:var(--card)}
-.nofix{margin-top:8px;font-size:12.5px;color:var(--mute)}
+.nofix{margin-top:8px;font-size:12.5px;color:var(--ink)}
 .fixes{margin-top:14px}
 .fixrow{margin-bottom:10px}
 .fixline{display:block;font-size:12.5px;color:var(--mute)}
@@ -311,10 +316,10 @@ const CATALOGUE = {
   W_NAME_USED_ONCE: ['warning', a => a.name + ' appears only once'],
   W_REDEFINED_AS_RULE: ['warning', a => a.name + ' already has a value on line ' + a.n + '; this line is a rule'],
   W_GOAL_SUPERSEDED: ['warning', a => 'Replaced by the goal on line ' + a.n],
-  E_CURRENCY_METRE: ['error', () => 'For five million write 5000000. For a name write 5 * m.'],
   W_CURRENCY_IGNORED: ['warning', () => 'Currency symbol ignored until units are on'],
   I_STRICT_INTEGER: ['info', a => 'Strict < and > on whole numbers are tightened: “' + a.rule + '” is read as “' + a.reading + '”.'],
   I_STRICT_AS_NONSTRICT: ['info', () => 'Strict < and > are treated as ≤ and ≥.'],
+  E_MONEY_METRE: ['error', a => 'For ' + a.num + ' million write ' + a.full + '. For a name write ' + a.num + ' * m'],
   I_DATE_READ: ['info', a => a.text + ' read as a date'],
   I_AUTO_FREE: ['info', a => 'Nothing marked free. Moved ' + a.name + ', the only input involved.'],
   I_CYCLE_AS_EQUATION: ['info', () => 'Circular definition solved as an equation.']
@@ -349,8 +354,8 @@ const FIXES = {
 };
 
 const NO_FIX = {
+  E_MONEY_METRE: 'It can mean millions or a name, and which one is the writer’s choice.',
   W_UNIT_SPELLED: 'The word may be a name the writer meant.',
-  E_CURRENCY_METRE: 'Five million and five times m are both possible, so the writer chooses.',
   E_UNIT_FUNCTION: 'The argument has to lose its unit, and which way to do that is the writer’s choice.',
   E_UNIT_POWER: 'A dimensioned value cannot take this power, so the expression has to change.',
   W_UNIT_SHADOWED: 'Renaming the name or reading it as a unit both change the meaning.',
@@ -2649,14 +2654,6 @@ function firstCall(n, unknown) {
 }
 
 const UNIT_ALIAS = { mile: 'mi', miles: 'mi', metre: 'm', meter: 'm', metres: 'm', meters: 'm', kilometre: 'km', kilometer: 'km', kilometres: 'km', kilometers: 'km', in: 'inch', inches: 'inch', feet: 'ft', foot: 'ft', yard: 'yd', yards: 'yd', gram: 'g', grams: 'g', kilogram: 'kg', kilograms: 'kg', pound: 'lb', pounds: 'lb', lbs: 'lb', ounce: 'oz', ounces: 'oz', second: 's', seconds: 's', sec: 's', minute: 'min', minutes: 'min', hour: 'h', hours: 'h', litre: 'L', liter: 'L', litres: 'L', liters: 'L' };
-const MONEY_METRE = /^([$€£]\s*(?:\d[\d,]*(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?\s*)m(?![\p{L}\p{N}_])/u;
-const moneyMetre = (text, currency, line, units) => {
-  for (const c of currency) {
-    const m = MONEY_METRE.exec(text.slice(c.from));
-    if (m && units.has(line + ':' + (c.from + m[1].length))) return [c.from, c.from + m[0].length];
-  }
-  return null;
-};
 const unitList = () => unitSymbols().filter(w => /^[A-Za-z]/.test(w)).join(', ');
 const nearestUnit = w => {
   const same = unitSymbols().filter(u => u.toLowerCase() === w.toLowerCase());
@@ -2692,7 +2689,23 @@ function compile(tokens, S, line, known) {
 
 const expanded = p => ({ tokens: p.tokens && expandPhrases(p.tokens), expr: p.expr && expandPhrases(p.expr), rel: p.rel && expandPhrases(p.rel), guess: p.guess && expandPhrases(p.guess) });
 
-function survey(P, X, S) {
+function moneyRates(ast, currency, text) {
+  const out = [];
+  const beside = ([from, to], slash) => currency.some(c => (c.from >= from && c.to <= to) || (c.to <= from && !text.slice(c.to, from).trim()) || (c.from >= to && c.to <= slash && !text.slice(to, c.from).trim()));
+  const visit = n => {
+    if (!n || typeof n !== 'object') return;
+    if (n.t === 'div' && n.a.t === 'num' && n.b.t === 'name' && unitEntry(n.b.raw) && beside(n.a.s, n.b.s[0])) out.push({ name: n.b, lead: null });
+    if (n.t === 'call') n.args.forEach(visit);
+    else {
+      visit(n.a);
+      visit(n.b);
+    }
+  };
+  if (currency.length) visit(ast);
+  return out;
+}
+
+function survey(P, X, S, lines) {
   const parsed = [];
   P.forEach((p, i) => {
     const lists = p.k === 'rel' ? split(X[i].tokens).parts : p.k === 'obj' ? (p.rel ? split(X[i].rel).parts : [X[i].expr]) : p.k === 'ask' && p.guess ? [X[i].guess] : [];
@@ -2707,6 +2720,7 @@ function survey(P, X, S) {
   });
   const cand = new Map();
   for (const { ast } of parsed) for (const u of unitPositions(ast)) cand.set(unitKey(u.name), u);
+  const rates = parsed.flatMap(({ ast, line }) => moneyRates(ast, P[line].currency || [], lines[line]));
   const tally = skip => {
     const plain = new Map(), occ = [];
     const visit = (n, line) => {
@@ -2722,11 +2736,16 @@ function survey(P, X, S) {
     for (const { ast, line } of parsed) visit(ast, line);
     return { plain, occ };
   };
-  const other = tally(new Set(cand.keys())).plain;
+  const other = tally(new Set([...cand.keys(), ...rates.map(u => unitKey(u.name))])).plain;
   const accepted = new Map(), shadow = [];
   for (const [k, u] of cand) {
     if (other.has(u.name.key) || S.claimed.has(u.name.key)) shadow.push(u);
     else accepted.set(k, u);
+  }
+  const measured = [...accepted.values()].map(u => unitEntry(u.name.raw).dim);
+  for (const u of rates) {
+    const dim = unitEntry(u.name.raw).dim;
+    if (!other.has(u.name.key) && !S.claimed.has(u.name.key) && measured.some(d => dimEqual(d, dim))) accepted.set(unitKey(u.name), u);
   }
   const { plain, occ } = tally(new Set(accepted.keys()));
   const spelled = new Map();
@@ -2770,7 +2789,7 @@ function core(text, hints) {
   });
   P.forEach(p => p.set && want.add(p.set.key));
   want.forEach(n => S.claimed.add(n));
-  const facts = survey(P, X, S);
+  const facts = survey(P, X, S, lines);
   const known = key => facts.plain.has(key) || S.claimed.has(key);
   known.units = facts.units;
   const note = d => { diagnostics.push(d); return d; };
@@ -2916,8 +2935,6 @@ function core(text, hints) {
     (p.currency || []).forEach(c => note(diag('W_CURRENCY_IGNORED', i, c.from, c.to, {}, fix('Delete ' + lines[i].slice(c.from, c.to), i, c.from, c.to, ''))));
     try {
       if (p.fail) throw p.fail;
-      const money = moneyMetre(lines[i], p.currency || [], i, facts.units);
-      if (money) throw new ParseError('E_CURRENCY_METRE', money, {});
       (p.vary || []).forEach(n => S.slot(n, n));
       if (p.k === 'int') { R = { k: 'decl', tag: 'whole' }; p.names.forEach(n => ints.add(S.slot(n, n))); }
       else if (p.set) R = declareSet(p, i);
@@ -2985,7 +3002,20 @@ function core(text, hints) {
   let unk = S.names.map((_, s) => s).filter(s => !defs.has(s));
   unk = [...unk.filter(s => !hidden.has(s)), ...unk.filter(s => hidden.has(s))];
   const run = x => { const E = new Float64Array(N); for (let i = 0; i < unk.length; i++) E[unk[i]] = x[i]; for (const d of order) E[d.slot] = d.f(E); return E; };
-  const first = facts.unitNodes.find(u => u.lead) || facts.unitNodes[0];
+  const money = new Set();
+  for (const u of facts.unitNodes) {
+    if (u.name.raw !== 'm' || !u.lead) continue;
+    const i = u.name.line, text = lines[i], [from, to] = u.lead.s;
+    const sign = (P[i].currency || []).find(c => (c.from >= from && c.to <= to) || (c.to <= from && !text.slice(c.to, from).trim()) || (c.from >= u.name.s[1] && !text.slice(u.name.s[1], c.from).trim()));
+    if (!sign || money.has(i) || (out[i] && out[i].k === 'err')) continue;
+    const num = text.slice(from, to).replace(/[^\d.,_eE+-]/g, ''), full = Number(num.replace(/[,_]/g, '')) * 1e6;
+    const d = diag('E_MONEY_METRE', i, Math.min(sign.from, from), Math.max(sign.to, u.name.s[1]), { num, full: full.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 6 }) });
+    money.add(i);
+    note(d);
+    out[i] = errorRow(d);
+  }
+  const plain = facts.unitNodes.filter(u => !money.has(u.name.line));
+  const first = plain.find(u => u.lead) || plain[0];
   if (first) {
     const u = first.name, e = unitEntry(u.raw), num = first.lead ? lines[u.line].slice(first.lead.s[0], first.lead.s[1]) : '1';
     note(diag('I_UNIT_READ', u.line, u.s[0], u.s[1], { u: u.raw, name: e.name, num }, first.lead ? fix('Write ' + num + ' * ' + u.raw, u.line, first.lead.s[0], u.s[1], num + ' * ' + u.raw) : null));
@@ -2999,14 +3029,14 @@ function core(text, hints) {
   const withVals = new Map([...defs, ...[...valSlots].map(([k, slot]) => [slot, { ast: out[k].ast, line: k }])]);
   const found = checkUnits({ defs: withVals, cons, obj, unk });
   let units = null;
-  if (found && found.error) {
+  if (found && found.error && !money.has(found.error.line)) {
     const f = found.error;
     const right = f.code === 'E_UNIT_MISMATCH' ? facts.unitNodes.filter(u => u.name.line === f.line).pop() : null;
     const insertAt = right && right.lead && right.name.raw.length === 1 ? right : null;
     const d = diag(f.code, f.line, 0, codeEnd(lines[f.line]), f, insertAt ? fix('Insert *', f.line, insertAt.name.s[0], insertAt.name.s[0], '* ') : null);
     note(d);
     out[f.line] = errorRow(d);
-  } else if (found) {
+  } else if (found && !found.error) {
     units = { dims: found.dims, lit: new Map([...withVals].map(([slot, d]) => [slot, d.ast.display ? d.ast.display.unit : literalUnit(d.ast)])), val: valSlots };
     for (const [slot, d] of withVals) {
       if (!d.ast.display) continue;
@@ -5436,6 +5466,7 @@ function certify(M, R, certificate, ctx) {
   if (ctx.budgetHit && (R.status === 'infeasible' || R.status === 'optimal')) trust = cap(trust, 'unproven');
   if (ctx.inexactInput) trust = cap(trust, 'verified');
   if (ctx.userTolOverride) trust = cap(trust, 'verified');
+  if (ctx.looseRoot && R.status === 'solved') trust = cap(trust, 'unproven');
   if (!sound && (R.status === 'solved' || R.status === 'optimal')) trust = cap(trust, 'unproven');
   R.trust = trust;
   return trust;
@@ -9310,6 +9341,124 @@ function analyse(M, out, proof) {
 }
 return { analyse };
 })();
+const __m_engine_solvers_settle_roots = (() => {
+'use strict';
+const CLOSE = 1e-6;
+const STEPS = 80;
+const PROBE = 1e-6;
+const FLOOR = 1e-9;
+
+const numbersIn = (node, out) => {
+  if (!node || typeof node !== 'object') return out;
+  if (node.t === 'num' && node.v !== 0 && Number.isFinite(node.v)) out.push(Math.abs(node.v));
+  for (const value of Object.values(node)) if (value && typeof value === 'object') numbersIn(value, out);
+  return out;
+};
+
+const floorOf = M => {
+  const found = M.cons.flatMap(c => numbersIn(c.ra, numbersIn(c.la, [])));
+  for (const d of M.defs) numbersIn(d.ast, found);
+  return FLOOR * found.reduce((least, v) => Math.min(least, v), 1);
+};
+
+function misses(M, x) {
+  const E = M.run(x);
+  return M.cons.map(c => {
+    const d = c.l(E) - c.r(E);
+    if (c.op === '=') return d;
+    const excess = c.op === '<' ? d * c.s : -d * c.s;
+    return excess > 0 ? d : 0;
+  });
+}
+
+function solveDense(A, b) {
+  const n = b.length;
+  const rows = A.map((row, i) => [...row, b[i]]);
+  const pivots = [];
+  for (let col = 0; col < n; col++) {
+    const top = pivots.length;
+    let at = top;
+    for (let i = top + 1; i < n; i++) if (Math.abs(rows[i][col]) > Math.abs(rows[at][col])) at = i;
+    if (!(Math.abs(rows[at][col]) > 1e-13)) continue;
+    [rows[top], rows[at]] = [rows[at], rows[top]];
+    for (let i = 0; i < n; i++) {
+      if (i === top) continue;
+      const factor = rows[i][col] / rows[top][col];
+      for (let j = col; j <= n; j++) rows[i][j] -= factor * rows[top][j];
+    }
+    pivots.push(col);
+  }
+  const x = Array(n).fill(0);
+  pivots.forEach((col, i) => { x[col] = rows[i][n] / rows[i][col]; });
+  return x;
+}
+
+const dot = (u, v) => u.reduce((s, a, i) => s + a * v[i], 0);
+
+function step(M, x, free, floor) {
+  const size = free.map(j => Math.max(Math.abs(x[j]), floor));
+  const at = misses(M, x);
+  const columns = free.map((j, k) => {
+    const h = PROBE * size[k];
+    const up = x.slice(), down = x.slice();
+    up[j] += h;
+    down[j] -= h;
+    const a = misses(M, up), b = misses(M, down);
+    return at.map((v, i) => (v === 0 && M.cons[i].op !== '=' ? 0 : ((a[i] - b[i]) / (2 * h)) * size[k]));
+  });
+  const A = [], b = [];
+  for (let i = 0; i < at.length; i++) {
+    const row = columns.map(c => c[i]);
+    const big = row.reduce((s, v) => Math.max(s, Math.abs(v)), 0);
+    if (!Number.isFinite(big) || !Number.isFinite(at[i])) return null;
+    if (big === 0) {
+      if (at[i] !== 0) return null;
+      continue;
+    }
+    A.push(row.map(v => v / big));
+    b.push(at[i] / big);
+  }
+  let z;
+  if (A.length <= free.length) {
+    const y = solveDense(A.map(u => A.map(v => dot(u, v))), b);
+    z = free.map((_, k) => A.reduce((s, row, i) => s + row[k] * y[i], 0));
+  } else {
+    const column = k => A.map(row => row[k]);
+    z = solveDense(free.map((_, k) => free.map((__, m) => dot(column(k), column(m)))), free.map((_, k) => dot(column(k), b)));
+  }
+  const solved = A.every((row, i) => Math.abs(dot(row, z) - b[i]) <= CLOSE);
+  return { z, size, solved, far: z.reduce((s, v) => Math.max(s, Math.abs(v)), 0) };
+}
+
+const STARTS = 40;
+
+function searchBox(M, lo, hi) {
+  if (!M.unk.length || !lo.every((v, j) => Number.isFinite(v) && Number.isFinite(hi[j]) && hi[j] >= v)) return null;
+  for (let k = 1; k <= STARTS; k++) {
+    const start = lo.map((v, j) => v + (hi[j] - v) * ((k * Math.sqrt(2 * j + 3)) % 1));
+    const got = settleRoots(M, start);
+    if (got.settled && got.x.every((v, j) => v >= lo[j] && v <= hi[j]) && M.cons.every(c => M.holds(c, M.run(got.x)))) return Array.from(got.x);
+  }
+  return null;
+}
+
+function settleRoots(M, start) {
+  const free = M.unk.map((_, j) => j).filter(j => !M.ints.includes(M.unk[j]));
+  const floor = floorOf(M);
+  const close = s => s !== null && s.solved && s.far <= CLOSE;
+  let s = step(M, start, free, floor);
+  if (close(s)) return { x: start, settled: true };
+  const x = Array.from(start);
+  for (let i = 0; i < STEPS && s !== null && free.length; i++) {
+    const damp = Math.min(1, 1 / Math.max(s.far, 1e-300));
+    free.forEach((j, k) => { x[j] -= (s.far > 10 ? damp * 10 : 1) * s.z[k] * s.size[k]; });
+    s = step(M, x, free, floor);
+    if (close(s)) return { x, settled: true };
+  }
+  return { x: start, settled: false };
+}
+return { searchBox, settleRoots };
+})();
 const __m_engine_solve = (() => {
 'use strict';
 const { listRoots } = __m_engine_solvers_root_list;
@@ -9329,6 +9478,8 @@ const { verifyBasis, verifyRay, verifyFarkas, solveHinted } = __m_engine_solvers
 const { simplex: floatSimplex } = __m_engine_solvers_lp_tableau;
 const { Q } = __m_engine_num_rational;
 const { analyse } = __m_engine_analysis_report;
+const { settleRoots, searchBox } = __m_engine_solvers_settle_roots;
+const { boundsOf } = __m_engine_solvers_box_sheet;
 const EXACT_WORK = 3e7;
 const ANSWER_NOTES = new Set(['N_UNIQUE', 'N_MANY', 'N_UNDERDETERMINED', 'N_STARTS_AGREE', 'N_WHOLE_PROVEN', 'N_WHOLE_FOUND', 'N_WHOLE_CUT']);
 
@@ -9383,6 +9534,16 @@ function listWording(M, out, only) {
   const rules = out.sensitivity.rules.filter(r => !M.cons[r.row].gen);
   const inputs = out.sensitivity.inputs.filter(i => !/\$\d+$/.test(i.name));
   out.sensitivity = rules.length ? { rules, inputs } : null;
+}
+
+function searchInside(M) {
+  let bounds = null;
+  try {
+    bounds = boundsOf(M);
+  } catch (e) {
+    if (!(e instanceof RangeError)) throw e;
+  }
+  return bounds ? searchBox(M, bounds.lo, bounds.hi) : null;
 }
 
 function leafHinter(problem, { form, seen }, budget) {
@@ -9460,6 +9621,13 @@ function solve(M, options = {}) {
       const none = status === 'infeasible' && !R.proof;
       R.notes.push(note(none ? 'N_BUDGET_NONE' : 'N_BUDGET', 'Stopped at the budget on line ' + (M.budget.line + 1) + ' in the ' + R.stopped + (none ? ' before any answer fit every rule. This does not show that none exists.' : '. The answer is the best found so far.')));
     }
+    const inside = status === 'infeasible' && !M.obj && !M.ints.length && !R.proof && !linear(M) ? searchInside(M) : null;
+    if (inside) {
+      status = 'solved';
+      x = inside;
+      R.notes = R.notes.filter(k => !ANSWER_NOTES.has(k.code));
+      R.found = null;
+    }
     const settled = status === 'solved' || status === 'optimal' || status === 'unbounded' ? settleStrict(M, status, x) : null;
     if (settled) {
       status = settled.status;
@@ -9473,7 +9641,10 @@ function solve(M, options = {}) {
     }
     const quad = status === 'optimal' ? quadraticProof(M, x) : null;
     const found = !quad && !settled && R.found ? R.found() : null;
-    const answer = quad ? quad.x : found ? found.x : x;
+    const raw = quad ? quad.x : found ? found.x : x;
+    const root = status === 'solved' && !linear(M) && !(found && found.proof) ? settleRoots(M, raw) : null;
+    const answer = root && root.settled && M.cons.every(c => M.holds(c, M.run(root.x))) ? root.x : raw;
+    const loose = Boolean(root && (!root.settled || answer !== raw));
     const out = makeResult(M, R, status, answer, M.run(answer), performance.now() - t0);
     const proof = quad || (R.legacy === 'proven' && !(settled && settled.status === 'infeasible') ? exactProof(M, out, R.nodes, R.hint) : null) || (found ? found.proof : null);
     const certificate = proof ? proof.certificate : null;
@@ -9484,8 +9655,11 @@ function solve(M, options = {}) {
       out.notes.push(note('N_STRICT_APPROACHED', 'A strict rule is tight at this answer: approached, not reached.'));
     }
     if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
-    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: Boolean(quad || (found && found.convex)), sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides });
+    certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: Boolean(quad || (found && found.convex)), sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides, looseRoot: loose });
     if (found) found.after(out);
+    if (loose && out.status === 'solved') {
+      out.notes.push(note('N_ROOT_LOOSE', root.settled ? 'The first values found were off at this scale. These are refined, not proven.' : 'These values fit within the tolerance, but the exact answer could be far from them at this scale.'));
+    }
     if (out.status === 'solved') listRoots(M, out);
     if (proof) analyse(M, out, proof);
     if (M.setInts.length) listWording(M, out, listOnly);
@@ -9955,8 +10129,15 @@ const { fmt } = __m_ui_format;
 const W = 340;
 const H = 150;
 
+let drawn = null;
+
+function lastPlot() {
+  return drawn;
+}
+
 function plotHtml(P, M) {
   if (!P) return '';
+  drawn = P;
   const points = P.points, steps = points.length - 1, [a, b] = P.domain, x0 = P.x0, ys = P.y0;
   const finite = points.filter(p => isFinite(p.y));
   let low = Math.min(...finite.map(p => p.y)), high = Math.max(...finite.map(p => p.y));
@@ -9991,7 +10172,7 @@ function plotHtml(P, M) {
     '<text x="8" y="' + (H - 6) + '">' + fmt(a) + '</text><text x="' + (W - 8) + '" y="' + (H - 6) + '" text-anchor="end">' + fmt(b) + '</text><text x="' + X(x0) + '" y="' + (H - 6) + '" text-anchor="middle" style="fill:var(--acc);font-weight:700">' + fmt(x0) + '</text></svg>' +
     (dNo ? '<div class="stat">dashed = breaks a rule</div>' : '') + '</div>';
 }
-return { plotHtml };
+return { lastPlot, plotHtml };
 })();
 const __m_ui_verdict = (() => {
 'use strict';
@@ -10302,6 +10483,7 @@ const { $ } = __m_ui_dom;
 function initSpec(SPEC) {
   const built = SPEC.filter(s => s[0]).length;
   $('specBody').innerHTML = specHtml(SPEC, built);
+  $('spec').setAttribute('aria-label', 'Spec');
   $('specBtn').addEventListener('click', () => $('spec').showModal());
   $('spec').addEventListener('click', e => e.target === $('spec') && $('spec').close());
 }
@@ -10745,6 +10927,70 @@ function attachLineAnnouncements({ editor, region, resultForLine, delay = 180 })
   };
 }
 
+function attachResultKeys(res) {
+  const doc = res.ownerDocument;
+  const list = () => [...res.querySelectorAll('[data-c]')];
+  let current = 0;
+  let inside = false;
+  const rest = () => {
+    if (inside) res.tabIndex = -1;
+    else if (list().length) res.tabIndex = 0;
+    else res.removeAttribute('tabindex');
+  };
+  const dress = () => {
+    const targets = list();
+    current = Math.max(0, Math.min(current, targets.length - 1));
+    targets.forEach((el, i) => {
+      const line = [...res.children].indexOf(el.closest('div')) + 1;
+      el.tabIndex = i === current ? 0 : -1;
+      el.setAttribute('role', 'button');
+      el.setAttribute('aria-label', 'Copy ' + el.textContent.replace(/^[→≈▲▼]\s*/, '') + ', line ' + line);
+    });
+    return targets[current];
+  };
+  const leave = () => {
+    inside = false;
+    for (const el of list()) for (const name of ['tabindex', 'role', 'aria-label']) el.removeAttribute(name);
+    rest();
+  };
+  res.setAttribute('role', 'group');
+  res.setAttribute('aria-label', 'Results. Arrow keys move, Enter copies.');
+  res.addEventListener('focus', () => {
+    if (!res.matches(':focus-visible') || !list().length) return;
+    inside = true;
+    rest();
+    dress().focus();
+  });
+  res.addEventListener('focusout', () => {
+    doc.defaultView.setTimeout(() => {
+      if (inside && !res.contains(doc.activeElement)) leave();
+    });
+  });
+  res.addEventListener('keydown', e => {
+    const targets = list();
+    const at = targets.indexOf(e.target);
+    if (at < 0) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      e.target.click();
+      return;
+    }
+    const to = { ArrowUp: at - 1, ArrowDown: at + 1, Home: 0, End: targets.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    current = Math.max(0, Math.min(to, targets.length - 1));
+    dress().focus();
+  });
+  new (doc.defaultView.MutationObserver)(() => {
+    rest();
+    if (inside && list().length) {
+      const next = dress();
+      if (doc.activeElement === doc.body) next.focus();
+    }
+  }).observe(res, { childList: true, subtree: true });
+  rest();
+}
+
 function copyValueButton(document, { label, value, onCopy }) {
   const button = document.createElement('button');
   button.type = 'button';
@@ -10849,14 +11095,16 @@ function plotDescription(plot, { format = String } = {}) {
   if (alts) parts.push(alts + (alts === 1 ? ' other solution is marked.' : ' other solutions are marked.'));
   return parts.join(' ');
 }
-return { attachLineAnnouncements, copyValueButton, verdictSummary, createVerdictAnnouncer, makeActivatable, plotDescription };
+return { attachLineAnnouncements, attachResultKeys, copyValueButton, verdictSummary, createVerdictAnnouncer, makeActivatable, plotDescription };
 })();
 const __m_ui_phase7 = (() => {
 'use strict';
 const { createSheets } = __m_ui_sheets;
 const { sheetLink, readSheetLink } = __m_ui_share;
 const { exportCSV, resultRows, printDocument, printView, downloadFile } = __m_ui_export;
-const { attachLineAnnouncements, createVerdictAnnouncer, verdictSummary } = __m_ui_a11y;
+const { attachLineAnnouncements, attachResultKeys, createVerdictAnnouncer, plotDescription, verdictSummary } = __m_ui_a11y;
+const { lastPlot } = __m_ui_plot;
+const { fmt: shortly } = __m_ui_format;
 const { lineViews } = __m_engine_view;
 const { toJSON } = __m_engine_result;
 const { esc } = __m_ui_dom;
@@ -10976,11 +11224,13 @@ function initPhase7({ ed, seed, get, setText, toast, copy }) {
     resultForLine: i => {
       const el = $('res').children[i];
       if ($('res').classList.contains('stale') && !(el && el.querySelector('.e'))) return null;
-      const t = el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
+      const tags = el ? [...el.querySelectorAll('[data-tag]')].map(n => n.dataset.tag) : [];
+      const t = el ? [el.textContent.replace(/\s+/g, ' ').trim(), ...tags].filter(Boolean).join(', ') : '';
       return t || null;
     }
   });
   const verdictAnnouncer = createVerdictAnnouncer({ region: vlive });
+  attachResultKeys($('res'));
   $('verdict').setAttribute('aria-live', 'off');
 
   const mark = () => {
@@ -11000,7 +11250,18 @@ function initPhase7({ ed, seed, get, setText, toast, copy }) {
     if (next && document.activeElement !== next) next.focus();
   };
 
+  const told = document.createElement('p');
+  told.className = 'sr';
+  told.id = 'plottext';
+  $('verdict').append(told);
+  const describe = () => {
+    const plot = $('vbody').querySelector('.plot svg') && lastPlot();
+    const text = plot ? plotDescription(plot, { format: shortly }) : '';
+    if (told.textContent !== text) told.textContent = text;
+  };
+
   new MutationObserver(() => {
+    describe();
     mark();
     refocus();
   }).observe($('vbody'), { childList: true, subtree: true });

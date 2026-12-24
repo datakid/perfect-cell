@@ -55,14 +55,6 @@ function firstCall(n, unknown) {
 }
 
 const UNIT_ALIAS = { mile: 'mi', miles: 'mi', metre: 'm', meter: 'm', metres: 'm', meters: 'm', kilometre: 'km', kilometer: 'km', kilometres: 'km', kilometers: 'km', in: 'inch', inches: 'inch', feet: 'ft', foot: 'ft', yard: 'yd', yards: 'yd', gram: 'g', grams: 'g', kilogram: 'kg', kilograms: 'kg', pound: 'lb', pounds: 'lb', lbs: 'lb', ounce: 'oz', ounces: 'oz', second: 's', seconds: 's', sec: 's', minute: 'min', minutes: 'min', hour: 'h', hours: 'h', litre: 'L', liter: 'L', litres: 'L', liters: 'L' };
-const MONEY_METRE = /^([$€£]\s*(?:\d[\d,]*(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?\s*)m(?![\p{L}\p{N}_])/u;
-const moneyMetre = (text, currency, line, units) => {
-  for (const c of currency) {
-    const m = MONEY_METRE.exec(text.slice(c.from));
-    if (m && units.has(line + ':' + (c.from + m[1].length))) return [c.from, c.from + m[0].length];
-  }
-  return null;
-};
 const unitList = () => unitSymbols().filter(w => /^[A-Za-z]/.test(w)).join(', ');
 const nearestUnit = w => {
   const same = unitSymbols().filter(u => u.toLowerCase() === w.toLowerCase());
@@ -98,7 +90,23 @@ function compile(tokens, S, line, known) {
 
 const expanded = p => ({ tokens: p.tokens && expandPhrases(p.tokens), expr: p.expr && expandPhrases(p.expr), rel: p.rel && expandPhrases(p.rel), guess: p.guess && expandPhrases(p.guess) });
 
-function survey(P, X, S) {
+function moneyRates(ast, currency, text) {
+  const out = [];
+  const beside = ([from, to], slash) => currency.some(c => (c.from >= from && c.to <= to) || (c.to <= from && !text.slice(c.to, from).trim()) || (c.from >= to && c.to <= slash && !text.slice(to, c.from).trim()));
+  const visit = n => {
+    if (!n || typeof n !== 'object') return;
+    if (n.t === 'div' && n.a.t === 'num' && n.b.t === 'name' && unitEntry(n.b.raw) && beside(n.a.s, n.b.s[0])) out.push({ name: n.b, lead: null });
+    if (n.t === 'call') n.args.forEach(visit);
+    else {
+      visit(n.a);
+      visit(n.b);
+    }
+  };
+  if (currency.length) visit(ast);
+  return out;
+}
+
+function survey(P, X, S, lines) {
   const parsed = [];
   P.forEach((p, i) => {
     const lists = p.k === 'rel' ? split(X[i].tokens).parts : p.k === 'obj' ? (p.rel ? split(X[i].rel).parts : [X[i].expr]) : p.k === 'ask' && p.guess ? [X[i].guess] : [];
@@ -113,6 +121,7 @@ function survey(P, X, S) {
   });
   const cand = new Map();
   for (const { ast } of parsed) for (const u of unitPositions(ast)) cand.set(unitKey(u.name), u);
+  const rates = parsed.flatMap(({ ast, line }) => moneyRates(ast, P[line].currency || [], lines[line]));
   const tally = skip => {
     const plain = new Map(), occ = [];
     const visit = (n, line) => {
@@ -128,11 +137,16 @@ function survey(P, X, S) {
     for (const { ast, line } of parsed) visit(ast, line);
     return { plain, occ };
   };
-  const other = tally(new Set(cand.keys())).plain;
+  const other = tally(new Set([...cand.keys(), ...rates.map(u => unitKey(u.name))])).plain;
   const accepted = new Map(), shadow = [];
   for (const [k, u] of cand) {
     if (other.has(u.name.key) || S.claimed.has(u.name.key)) shadow.push(u);
     else accepted.set(k, u);
+  }
+  const measured = [...accepted.values()].map(u => unitEntry(u.name.raw).dim);
+  for (const u of rates) {
+    const dim = unitEntry(u.name.raw).dim;
+    if (!other.has(u.name.key) && !S.claimed.has(u.name.key) && measured.some(d => dimEqual(d, dim))) accepted.set(unitKey(u.name), u);
   }
   const { plain, occ } = tally(new Set(accepted.keys()));
   const spelled = new Map();
@@ -176,7 +190,7 @@ function core(text, hints) {
   });
   P.forEach(p => p.set && want.add(p.set.key));
   want.forEach(n => S.claimed.add(n));
-  const facts = survey(P, X, S);
+  const facts = survey(P, X, S, lines);
   const known = key => facts.plain.has(key) || S.claimed.has(key);
   known.units = facts.units;
   const note = d => { diagnostics.push(d); return d; };
@@ -322,8 +336,6 @@ function core(text, hints) {
     (p.currency || []).forEach(c => note(diag('W_CURRENCY_IGNORED', i, c.from, c.to, {}, fix('Delete ' + lines[i].slice(c.from, c.to), i, c.from, c.to, ''))));
     try {
       if (p.fail) throw p.fail;
-      const money = moneyMetre(lines[i], p.currency || [], i, facts.units);
-      if (money) throw new ParseError('E_CURRENCY_METRE', money, {});
       (p.vary || []).forEach(n => S.slot(n, n));
       if (p.k === 'int') { R = { k: 'decl', tag: 'whole' }; p.names.forEach(n => ints.add(S.slot(n, n))); }
       else if (p.set) R = declareSet(p, i);
@@ -391,7 +403,20 @@ function core(text, hints) {
   let unk = S.names.map((_, s) => s).filter(s => !defs.has(s));
   unk = [...unk.filter(s => !hidden.has(s)), ...unk.filter(s => hidden.has(s))];
   const run = x => { const E = new Float64Array(N); for (let i = 0; i < unk.length; i++) E[unk[i]] = x[i]; for (const d of order) E[d.slot] = d.f(E); return E; };
-  const first = facts.unitNodes.find(u => u.lead) || facts.unitNodes[0];
+  const money = new Set();
+  for (const u of facts.unitNodes) {
+    if (u.name.raw !== 'm' || !u.lead) continue;
+    const i = u.name.line, text = lines[i], [from, to] = u.lead.s;
+    const sign = (P[i].currency || []).find(c => (c.from >= from && c.to <= to) || (c.to <= from && !text.slice(c.to, from).trim()) || (c.from >= u.name.s[1] && !text.slice(u.name.s[1], c.from).trim()));
+    if (!sign || money.has(i) || (out[i] && out[i].k === 'err')) continue;
+    const num = text.slice(from, to).replace(/[^\d.,_eE+-]/g, ''), full = Number(num.replace(/[,_]/g, '')) * 1e6;
+    const d = diag('E_MONEY_METRE', i, Math.min(sign.from, from), Math.max(sign.to, u.name.s[1]), { num, full: full.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 6 }) });
+    money.add(i);
+    note(d);
+    out[i] = errorRow(d);
+  }
+  const plain = facts.unitNodes.filter(u => !money.has(u.name.line));
+  const first = plain.find(u => u.lead) || plain[0];
   if (first) {
     const u = first.name, e = unitEntry(u.raw), num = first.lead ? lines[u.line].slice(first.lead.s[0], first.lead.s[1]) : '1';
     note(diag('I_UNIT_READ', u.line, u.s[0], u.s[1], { u: u.raw, name: e.name, num }, first.lead ? fix('Write ' + num + ' * ' + u.raw, u.line, first.lead.s[0], u.s[1], num + ' * ' + u.raw) : null));
@@ -405,14 +430,14 @@ function core(text, hints) {
   const withVals = new Map([...defs, ...[...valSlots].map(([k, slot]) => [slot, { ast: out[k].ast, line: k }])]);
   const found = checkUnits({ defs: withVals, cons, obj, unk });
   let units = null;
-  if (found && found.error) {
+  if (found && found.error && !money.has(found.error.line)) {
     const f = found.error;
     const right = f.code === 'E_UNIT_MISMATCH' ? facts.unitNodes.filter(u => u.name.line === f.line).pop() : null;
     const insertAt = right && right.lead && right.name.raw.length === 1 ? right : null;
     const d = diag(f.code, f.line, 0, codeEnd(lines[f.line]), f, insertAt ? fix('Insert *', f.line, insertAt.name.s[0], insertAt.name.s[0], '* ') : null);
     note(d);
     out[f.line] = errorRow(d);
-  } else if (found) {
+  } else if (found && !found.error) {
     units = { dims: found.dims, lit: new Map([...withVals].map(([slot, d]) => [slot, d.ast.display ? d.ast.display.unit : literalUnit(d.ast)])), val: valSlots };
     for (const [slot, d] of withVals) {
       if (!d.ast.display) continue;

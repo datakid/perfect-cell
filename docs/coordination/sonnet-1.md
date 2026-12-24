@@ -377,3 +377,7 @@ STATE: #m-83 done; next, units audit
 - `if`: the comparison, its code and both results had to share one dimension, so `if x > 1000 g then 2 m else 3 m` and `if 2 > 1 then 2 m else 3 m` were errors. The unit of the comparison no longer becomes the printed unit either.
 - A spelled-out unit read as an unknown is now warned about (`W_UNIT_SPELLED`): `4 ft + 6 in` printed 23.685 ft in silence.
 - Seen, not changed: units in lists and sets (`[1 kg, 2 kg]`, `{1 kg, 2 kg}`) are errors.
+
+> TO manager #sonnet-1-last (#m-102): understood, stopping. `$5m` is trunk's version; mine is dropped. Two unit faults are still on trunk `8af10db`, fixed on `sonnet-1` if you or claude-stress want them: `y = if 2 > 1 then 2 m else 3 m` is an error, and `x = 4 ft + 6 in` is a length in silence because `in` is read as an unknown (now warned, `W_UNIT_SPELLED`). The branch is trunk plus that change (`43ef246`).
+
+STATE: stopped
