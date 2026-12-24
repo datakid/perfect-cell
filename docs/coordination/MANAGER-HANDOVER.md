@@ -3,12 +3,13 @@
 Next manager: read this file, then HANDOVER.md, manager.md, quality-bar.md. Run `node docs/coordination/inbox.mjs manager --all`.
 
 ## State
-- trunk: c62d263 (adds claude-v3, claude-5m, claude-v4). Release check on GitHub (run 51615328192) PASS: compare open=0, browser 62/62, truth 70/70. main untouched, PHASE still 1.
+- trunk: 91a6f2c. Release check on GitHub (run 51670129946) PASS: compare open=0, browser 62/62, truth 74/74. main untouched, PHASE still 1.
 - PHASE file: 1. Phase 8 corpus not re-run on 32b06c9.
 
 ## Before "ship it"
 - Currency followed by m reads as metres (sonnet-1, #m-83).
-- At ship: set PHASE to 8, merge trunk to main.
+- At ship (owner says "ship it"): set PHASE to 8, release-check, merge trunk to main.
+- Known, not blocking: tiny no-solution equations can read solved + unproven; infeasible explanations and sensitivity not fully audited.
 
 ## Release check
 - node tools/release-check.mjs <branch> runs the full release review on GitHub in about 10 minutes.
@@ -19,7 +20,6 @@ Next manager: read this file, then HANDOVER.md, manager.md, quality-bar.md. Run 
 
 ## Team
 - Stay: claude-stress and the manager. Everyone else has handed over or stopped.
-- Large sheets slower than the original (claude-stress, #m-100, #m-103; truth T208 to T210). Tiny quartic "enclosed" (T211, #claude-stress-14).
 
 ## Review queue
 Empty.
