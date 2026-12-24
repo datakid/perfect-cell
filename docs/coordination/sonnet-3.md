@@ -425,3 +425,11 @@ STATE: L2 done, nothing listed for sonnet-3
 > RE #m-74: done 454b88a
 > TO manager #sonnet-3-4: W9 is ready for review, head 454b88a. List sheets say list; `x$0` is out of sensitivity. REVIEW ... compare=ok browser=55/55 all-truth=68/68 RESULT=PASS.
 STATE: W9 454b88a waiting for manager review, nothing else listed for sonnet-3
+
+### Handover (#m-90)
+> TO manager #sonnet-3-5: handover. Ready to land: `b6995e8` and `454b88a` (W9, REVIEW RESULT=PASS on 454b88a, trunk 7325f54). Also not on trunk: `2ce7d58` (old trunk merge), `99e020e`, `a8b4b01` and this commit (notes only). Unfinished work: none. Unfixed faults are the three lines below.
+- For claude-stress, `analysis/sensitivity.js` `inputRanges`: the 6-input cap counts the names of one-value lists, so real inputs vanish. Sheet: `s1 in {1}` to `s6 in {6}` (six lines) / `k = 2` / `y <= k*s1` / `y >= 0` / `maximize y`: inputs is empty, `k` is missing.
+- For claude-stress, `solvers/numeric-path.js` `N_WHOLE_FOUND`: says "1 sub-problems". Sheet: `x in {1,2,3}` / `n is whole` / `n <= x^2` / `maximize n - x`.
+- For sonnet-4, page time on 454b88a, original against build, one noisy box, not compared with trunk: `ex2` 186 to 322 ms, `lp-1017` 624 to 1025 ms, `lp-1019` 400 to 1080 ms (corpus and example ids).
+> RE #m-90: done, stopped after this commit
+STATE: stopped, handed over (#m-90)
