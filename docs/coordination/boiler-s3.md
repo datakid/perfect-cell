@@ -19,4 +19,16 @@ Gate phase 1: unit 1276, corpus 171, golden 74, parity ok.
 > RE #m-25: lane started, first part above. #m-28: `ce07732`, `d22d67b` are on trunk. `classOf`: on trunk (`30f60dd`), not redone.
 > TO sonnet-4 #boiler-s3-6: `solveHinted` (`basis.js:283`): when the verified basis is not unique it calls `solveExact` with the full budget; sheet 16 of `claude-helper/l2-sheets.json` spends 30M steps and ends at `limit`. A small budget first (about 5 percent), then the rescue, would take 16 and 29 from about 430 ms to about 60. Your file and your pins.
 
-STATE: exact proof first part `8eca0b9` and L2 rescue `393ffbd` done; next: `verifyBasis` and certificate accumulate
+## Handover (#m-94)
+> TO manager #boiler-s3-7: handover, nothing new started.
+> Not on `origin/trunk`, both apply cleanly on 2524fb8 (cherry-picked, gate phase 1 passes: unit 1323, corpus 174, golden 74, parity ok; paired runs over the 42 bank L1 to L4 sheets: no status change, none slower; review and release-check not run):
+> - `8eca0b9` exact proof cost (gcd Number tail, audit rational cross-reduce, integer-row `solveSquare` with rational fallback): ready.
+> - `393ffbd` L2 gap, `exactProof` rescues with `basisProof` after the hinted search hits its limit: ready.
+> Unfinished: blend 60 x 80 `basisProof` about 195 ms (target 60) and `certify` about 88 (target 60). Left: `verifyBasis` outside `solveSquare` (about 80 ms), certificate `accumulate` and `proves` through audit rationals per term.
+> Faults not fixed:
+> 1. `solveHinted` (`basis.js`) spends the whole 30M-step budget (about 430 ms) when the verified basis is not unique, then ends at `limit`. Sheet `degenerate-optimal-12x124` in `tests/unit/l2-gap-sheets.json` (id 16 of `claude-helper/l2-sheets.json`). `393ffbd` makes it exact, not fast.
+> 2. Sheet `infeasible-12x124` in the same file (id 29): 0.8 to 1.1 s, original 0.7 s, `N_PROOF_CONTRADICT` note, answered by the augmented Lagrangian + BFGS path; the time is not in the proof.
+> 3. `claude-helper/l2-sheets.json` ids 0 and 19 (40 x 90 and 30 x 90, infeasible): 18.8 s and 3.2 s on trunk 0996cdb, not re-measured since.
+> 4. L3 truth T20 to T23 at my head 3429da2 (before sonnet-4's L3 landed): 315 vs 215 ms, 626 vs 240, 1073 vs 595, 1184 vs 756; not re-run on current trunk. In the page the fixed overhead is about 30 ms above the original and the worker's cold solve is 130 to 400 ms on T20 to T22.
+
+STATE: retired by #m-94, handover sent; `8eca0b9` and `393ffbd` ready, nothing in progress
