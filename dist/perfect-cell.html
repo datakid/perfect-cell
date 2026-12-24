@@ -274,7 +274,7 @@ const CONST = { pi: Math.PI, e: Math.E };
 const IDENT = /^[A-Za-z_]\w*$/;
 const RELRE = /(<=|>=|=<|=>|==|=|<|>)/;
 const NAMES = s => s.toLowerCase().split(/[\s,]+|\band\b/).filter(Boolean);
-const BUDGET = { start: 4e6, whole: 1.5e6, tree: 1.5e7, exact: 1.2e9 };
+const BUDGET = { start: 4e6, whole: 1.5e6, tree: 1.5e7, exact: 1.2e9, exactFrom: 10 };
 const EXP = v => (+v.toPrecision(3)).toExponential().replace('-', '−');
 return { holdsCode, FN, CONST, IDENT, RELRE, NAMES, BUDGET, EXP };
 })();
@@ -8191,9 +8191,13 @@ const { lm } = __m_engine_solvers_lm;
 const { polish } = __m_engine_solvers_numeric;
 const { numericProofs, BOXED_WORK } = __m_engine_solvers_numeric_proofs;
 const { boxedAnswer } = __m_engine_solvers_box_search;
+const ROUGH = new Set(['abs', 'min', 'max', 'floor', 'ceil', 'round', 'sign', 'if$']);
+const smooth = n => !n || typeof n !== 'object' || (!(n.t === 'call' && ROUGH.has(n.fn)) && [n.a, n.b, ...(n.args || [])].every(smooth));
+
 function numericPath(M, R, fin) {
   const n = M.unk.length, T = M.tol, sz = M.names.length + M.cons.length + 1;
   const nh = M.cons.filter(c => c.op === '=').length, cap = M.ints.length ? BUDGET.whole : BUDGET.start;
+  const steep = M.unk.length >= BUDGET.exactFrom && [M.obj?.ast, ...M.cons.flatMap(c => [c.la, c.ra]), ...M.defs.map(d => d.ast)].every(smooth);
   const mkC = (lo, hi) => {
     const C = x => {
       R.work += sz;
@@ -8243,7 +8247,7 @@ function numericPath(M, R, fin) {
         break;
       }
       R.runs++;
-      const q = attempt(C, s0), v = q ? q.v : Infinity;
+      const q = attempt(steep ? Cd : C, s0), v = q ? q.v : Infinity;
       if (v > T.feas) failed.push({ s0, v });
       if (!q) continue;
       if (!near || q.v < near.v) near = q;

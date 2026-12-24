@@ -9,9 +9,13 @@ import { polish } from './numeric.js';
 import { numericProofs, BOXED_WORK } from './numeric-proofs.js';
 import { boxedAnswer } from './box-search.js';
 
+const ROUGH = new Set(['abs', 'min', 'max', 'floor', 'ceil', 'round', 'sign', 'if$']);
+const smooth = n => !n || typeof n !== 'object' || (!(n.t === 'call' && ROUGH.has(n.fn)) && [n.a, n.b, ...(n.args || [])].every(smooth));
+
 export function numericPath(M, R, fin) {
   const n = M.unk.length, T = M.tol, sz = M.names.length + M.cons.length + 1;
   const nh = M.cons.filter(c => c.op === '=').length, cap = M.ints.length ? BUDGET.whole : BUDGET.start;
+  const steep = M.unk.length >= BUDGET.exactFrom && [M.obj?.ast, ...M.cons.flatMap(c => [c.la, c.ra]), ...M.defs.map(d => d.ast)].every(smooth);
   const mkC = (lo, hi) => {
     const C = x => {
       R.work += sz;
@@ -61,7 +65,7 @@ export function numericPath(M, R, fin) {
         break;
       }
       R.runs++;
-      const q = attempt(C, s0), v = q ? q.v : Infinity;
+      const q = attempt(steep ? Cd : C, s0), v = q ? q.v : Infinity;
       if (v > T.feas) failed.push({ s0, v });
       if (!q) continue;
       if (!near || q.v < near.v) near = q;
