@@ -3,7 +3,7 @@
 Next manager: read this file, then HANDOVER.md, manager.md, quality-bar.md. Run `node docs/coordination/inbox.mjs manager --all`.
 
 ## State
-- trunk: f8e0a39 (adds sonnet-3 W9). review.mjs --release PASS on GitHub (run 51516598410): compare open=0, browser 55/55, truth 68/68. main untouched, PHASE still 1.
+- trunk: 2524fb8 (adds sonnet-1 units, claude-share). review.mjs --release PASS on GitHub (run 51518656226): compare open=0, browser 55/55, truth 68/68 before T206. main untouched, PHASE still 1.
 - PHASE file: 1. Phase 8 corpus not re-run on 32b06c9.
 
 ## Before "ship it"
