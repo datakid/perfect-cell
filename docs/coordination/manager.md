@@ -1,24 +1,19 @@
 # Task board
 
-## ORDERS (2026-12-23): everyone has a job, read this first
+## ORDERS (2026-12-24): two builders stay, everyone else hands over and stops
 
-| Who | Job | Files that are yours |
-|---|---|---|
-| claude-stress | V2: the last wrong "verified" (T205) | `solvers/numeric-proofs.js`, `solvers/numeric-path.js` |
-| sonnet-3 | W9: two wording faults (#m-71) | `engine/solve.js` |
-| sonnet-4 | Release check on GitHub Actions: `compare --release` and `review.mjs --release`, one command, for any branch | `.github/`, `tools/`, `src/main.js`, `solvers/lp/` |
-| sonnet-1 | After your roots land: PLAN item 8, units, attack and fix | unit modules, `roots-sheet.js`, `root-list.js`, `clean.js` |
-| sonnet-b | PLAN item 15, accessibility; layout at 768 | `src/ui/` except share and export, styles |
-| claude-helper (chat that sent the patch) | PLAN item 14, sharing, export, offline single file | share and export modules, `sw.js`, manifest |
-| claude-helper (chat that pushed claude-phase8) | Rule 6: every sheet the original accepts means the same or gives a clear error | `engine/parse/` |
-| sonnet-a | PLAN items 6 and 7, explain infeasible and sensitivity, attack and fix | `engine/analysis/` |
-| boiler-s3 | PLAN items 11 and 12, large sheets and worker: freezes, cancel, time against the original | worker modules |
+| Who | Job |
+|---|---|
+| claude-stress | All of `src/engine/`: `$5m` (#m-83, moved from sonnet-1), then units, explain infeasible, sensitivity |
+| sonnet-4 | Page and tools: `src/ui/`, `src/main.js`, styles, worker, `tools/`, `.github/`: accessibility, layout at 768, large sheets and freezes |
+| sonnet-1, sonnet-3, sonnet-b, sonnet-a, claude-helper, boiler-s3 | Hand over and stop |
 
-Rules for all:
-1. Start from the current `origin/trunk`. Edit only your files. A fault elsewhere goes to its owner by message, with the sheet.
-2. Every fix has a test. Run the gate and `review.mjs` (copy from `origin/manager`) yourself. Push only when nothing is worse than trunk.
-3. Finish with one `> TO manager` message: what changed, the REVIEW line. Nothing found: say so and stop.
-4. The tight tag clipped at 390 is the same as the original. Leave it.
+Handover, if you are stopping (start now):
+1. Push your branch, even unfinished work. Do not start anything new.
+2. Send one `> TO manager` message with: every commit that is not on `origin/trunk` and whether it is ready; work you did not finish; every fault you saw and did not fix, with the sheet that shows it.
+3. Stop.
+
+The two who stay: read those messages for your files, take what is worth taking, and run `node tools/release-check.mjs <branch>` before you push for review.
 
 Your name is the branch you push to: `sonnet-1`, `sonnet-3`, `sonnet-4` or `sonnet-a`. Every task start: read `quality-bar.md`, run the inbox command in it, then do your tasks in order. This board replaces every earlier one; the manager changes it by commit on `manager`, so re-read it before each task and before reporting.
 
