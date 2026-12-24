@@ -16,3 +16,13 @@ test('roots far below the tolerance are refined and not called verified', () => 
 test('roots the solver already has stay verified', () => {
   for (const sheet of ['x * y = 2e12\nx + y = 3e6', '(x - 1) ^ 2 = 0', 'x ^ 2 - x = 0', 'exp(x) = 1 + 1e-9']) eq(run(sheet).trust, 'verified');
 });
+
+test('a root far inside narrow limits is found', () => {
+  const R = run('sin(x / 1e-6) = 0.5\nx between 0 and 3e-6');
+  eq(R.status, 'solved');
+  near(Math.sin(R.x[0] / 1e-6), 0.5, 1e-6);
+});
+
+test('a sheet with no root inside its limits stays infeasible', () => {
+  eq(run('sin(x / 1e-6) = 2\nx between 0 and 3e-6').status, 'infeasible');
+});

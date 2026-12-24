@@ -9354,6 +9354,18 @@ function step(M, x, free, floor) {
   return { z, size, solved, far: z.reduce((s, v) => Math.max(s, Math.abs(v)), 0) };
 }
 
+const STARTS = 40;
+
+function searchBox(M, lo, hi) {
+  if (!M.unk.length || !lo.every((v, j) => Number.isFinite(v) && Number.isFinite(hi[j]) && hi[j] >= v)) return null;
+  for (let k = 1; k <= STARTS; k++) {
+    const start = lo.map((v, j) => v + (hi[j] - v) * ((k * Math.sqrt(2 * j + 3)) % 1));
+    const got = settleRoots(M, start);
+    if (got.settled && got.x.every((v, j) => v >= lo[j] && v <= hi[j]) && M.cons.every(c => M.holds(c, M.run(got.x)))) return Array.from(got.x);
+  }
+  return null;
+}
+
 function settleRoots(M, start) {
   const free = M.unk.map((_, j) => j).filter(j => !M.ints.includes(M.unk[j]));
   const floor = floorOf(M);
@@ -9369,7 +9381,7 @@ function settleRoots(M, start) {
   }
   return { x: start, settled: false };
 }
-return { settleRoots };
+return { searchBox, settleRoots };
 })();
 const __m_engine_solve = (() => {
 'use strict';
@@ -9390,7 +9402,8 @@ const { verifyBasis, verifyRay, verifyFarkas, solveHinted } = __m_engine_solvers
 const { simplex: floatSimplex } = __m_engine_solvers_lp_tableau;
 const { Q } = __m_engine_num_rational;
 const { analyse } = __m_engine_analysis_report;
-const { settleRoots } = __m_engine_solvers_settle_roots;
+const { settleRoots, searchBox } = __m_engine_solvers_settle_roots;
+const { boundsOf } = __m_engine_solvers_box_sheet;
 const EXACT_WORK = 3e7;
 const ANSWER_NOTES = new Set(['N_UNIQUE', 'N_MANY', 'N_UNDERDETERMINED', 'N_STARTS_AGREE', 'N_WHOLE_PROVEN', 'N_WHOLE_FOUND', 'N_WHOLE_CUT']);
 
@@ -9445,6 +9458,16 @@ function listWording(M, out, only) {
   const rules = out.sensitivity.rules.filter(r => !M.cons[r.row].gen);
   const inputs = out.sensitivity.inputs.filter(i => !/\$\d+$/.test(i.name));
   out.sensitivity = rules.length ? { rules, inputs } : null;
+}
+
+function searchInside(M) {
+  let bounds = null;
+  try {
+    bounds = boundsOf(M);
+  } catch (e) {
+    if (!(e instanceof RangeError)) throw e;
+  }
+  return bounds ? searchBox(M, bounds.lo, bounds.hi) : null;
 }
 
 function leafHinter(problem, { form, seen }, budget) {
@@ -9521,6 +9544,13 @@ function solve(M, options = {}) {
       R.cut = true;
       const none = status === 'infeasible' && !R.proof;
       R.notes.push(note(none ? 'N_BUDGET_NONE' : 'N_BUDGET', 'Stopped at the budget on line ' + (M.budget.line + 1) + ' in the ' + R.stopped + (none ? ' before any answer fit every rule. This does not show that none exists.' : '. The answer is the best found so far.')));
+    }
+    const inside = status === 'infeasible' && !M.obj && !M.ints.length && !R.proof && !linear(M) ? searchInside(M) : null;
+    if (inside) {
+      status = 'solved';
+      x = inside;
+      R.notes = R.notes.filter(k => !ANSWER_NOTES.has(k.code));
+      R.found = null;
     }
     const settled = status === 'solved' || status === 'optimal' || status === 'unbounded' ? settleStrict(M, status, x) : null;
     if (settled) {

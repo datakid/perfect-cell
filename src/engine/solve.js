@@ -15,7 +15,8 @@ import { verifyBasis, verifyRay, verifyFarkas, solveHinted } from './solvers/lp/
 import { simplex as floatSimplex } from './solvers/lp/tableau.js';
 import { Q } from './num/rational.js';
 import { analyse } from './analysis/report.js';
-import { settleRoots } from './solvers/settle-roots.js';
+import { settleRoots, searchBox } from './solvers/settle-roots.js';
+import { boundsOf } from './solvers/box-sheet.js';
 
 const EXACT_WORK = 3e7;
 const ANSWER_NOTES = new Set(['N_UNIQUE', 'N_MANY', 'N_UNDERDETERMINED', 'N_STARTS_AGREE', 'N_WHOLE_PROVEN', 'N_WHOLE_FOUND', 'N_WHOLE_CUT']);
@@ -71,6 +72,16 @@ function listWording(M, out, only) {
   const rules = out.sensitivity.rules.filter(r => !M.cons[r.row].gen);
   const inputs = out.sensitivity.inputs.filter(i => !/\$\d+$/.test(i.name));
   out.sensitivity = rules.length ? { rules, inputs } : null;
+}
+
+function searchInside(M) {
+  let bounds = null;
+  try {
+    bounds = boundsOf(M);
+  } catch (e) {
+    if (!(e instanceof RangeError)) throw e;
+  }
+  return bounds ? searchBox(M, bounds.lo, bounds.hi) : null;
 }
 
 function leafHinter(problem, { form, seen }, budget) {
@@ -147,6 +158,13 @@ export function solve(M, options = {}) {
       R.cut = true;
       const none = status === 'infeasible' && !R.proof;
       R.notes.push(note(none ? 'N_BUDGET_NONE' : 'N_BUDGET', 'Stopped at the budget on line ' + (M.budget.line + 1) + ' in the ' + R.stopped + (none ? ' before any answer fit every rule. This does not show that none exists.' : '. The answer is the best found so far.')));
+    }
+    const inside = status === 'infeasible' && !M.obj && !M.ints.length && !R.proof && !linear(M) ? searchInside(M) : null;
+    if (inside) {
+      status = 'solved';
+      x = inside;
+      R.notes = R.notes.filter(k => !ANSWER_NOTES.has(k.code));
+      R.found = null;
     }
     const settled = status === 'solved' || status === 'optimal' || status === 'unbounded' ? settleStrict(M, status, x) : null;
     if (settled) {

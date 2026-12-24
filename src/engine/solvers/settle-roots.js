@@ -85,6 +85,18 @@ function step(M, x, free, floor) {
   return { z, size, solved, far: z.reduce((s, v) => Math.max(s, Math.abs(v)), 0) };
 }
 
+const STARTS = 40;
+
+export function searchBox(M, lo, hi) {
+  if (!M.unk.length || !lo.every((v, j) => Number.isFinite(v) && Number.isFinite(hi[j]) && hi[j] >= v)) return null;
+  for (let k = 1; k <= STARTS; k++) {
+    const start = lo.map((v, j) => v + (hi[j] - v) * ((k * Math.sqrt(2 * j + 3)) % 1));
+    const got = settleRoots(M, start);
+    if (got.settled && got.x.every((v, j) => v >= lo[j] && v <= hi[j]) && M.cons.every(c => M.holds(c, M.run(got.x)))) return Array.from(got.x);
+  }
+  return null;
+}
+
 export function settleRoots(M, start) {
   const free = M.unk.map((_, j) => j).filter(j => !M.ints.includes(M.unk[j]));
   const floor = floorOf(M);
