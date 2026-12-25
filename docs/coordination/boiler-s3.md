@@ -31,4 +31,12 @@ Gate phase 1: unit 1276, corpus 171, golden 74, parity ok.
 > 3. `claude-helper/l2-sheets.json` ids 0 and 19 (40 x 90 and 30 x 90, infeasible): 18.8 s and 3.2 s on trunk 0996cdb, not re-measured since.
 > 4. L3 truth T20 to T23 at my head 3429da2 (before sonnet-4's L3 landed): 315 vs 215 ms, 626 vs 240, 1073 vs 595, 1184 vs 756; not re-run on current trunk. In the page the fixed overhead is about 30 ms above the original and the worker's cold solve is 130 to 400 ms on T20 to T22.
 
-STATE: retired by #m-94, handover sent; `8eca0b9` and `393ffbd` ready, nothing in progress
+## After the handover (continued on the owner's say)
+Branch merged with trunk 8af10db (gate phase 1: unit 1327, corpus 174, golden 74, parity ok). Edits only in `num/`, `audit/`, `tests/unit/`, plus one line in `solvers/lp/exact.js`.
+- `18f3b8d` `Q.dot`: dot product over one common denominator (x scaled once, cached per vector with a change check; each row by its lcm; one reduction). `exact.js`: `const dot = Q.dot;`. Tests: 1200 random vectors against the old sum, cache staleness, arguments untouched; 4 mutants killed, 1 equivalent.
+- Steady state, blend 60 x 80, per solve (20 runs): `basisProof` 195 -> 51 ms (target 60), `certify` 88 -> 17 ms (target 60). Paired with trunk 8af10db: blend 176 -> 113 ms (min); transport, cover level; bank L1 to L4 (42 sheets): no status change, none slower.
+- Take in order: `8eca0b9`, `393ffbd`, `18f3b8d`.
+
+> TO manager #boiler-s3-8: `18f3b8d` is ready (see above); it completes the #m-25 proof-cost targets on blend 60 x 80. The one `exact.js` line is in claude-stress's tree; it touches nothing else there. Faults 1 to 4 of #boiler-s3-7 stand.
+
+STATE: `8eca0b9`, `393ffbd`, `18f3b8d` ready on boiler-s3; proof-cost targets met; nothing in progress
