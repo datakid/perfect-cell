@@ -1,3 +1,4 @@
+import { exactHtml } from './fractions.js';
 import { $, esc } from './dom.js';
 import { fmt, dayText } from './format.js';
 import { lineViews, unitFor } from '../engine/view.js';
@@ -88,6 +89,7 @@ export function verdict(M, SOL, pv, plot) {
   if (st === 'optimal') verdictHtml += '<div class="big"><span>' + esc(M.obj.label) + '</span><b>' + fmt(S.f) + '</b></div>';
   if (st === 'calc') { const i = M.out.map(r => r.k === 'def' || r.k === 'val').lastIndexOf(true); if (i >= 0) { const r = M.out[i]; verdictHtml += '<div class="big"><span>' + (r.k === 'def' ? esc(M.names[r.slot]) : 'line ' + (i + 1)) + '</span><b>' + (lineViews(M, S)[i].date ? dayText(r.k === 'def' ? S.E[r.slot] : r.f(S.E)) : withUnit(M, r.k === 'def' ? r.slot : M.units && M.units.val.has(i) ? M.units.val.get(i) : undefined, r.k === 'def' ? S.E[r.slot] : r.f(S.E))) + '</b></div>'; } }
   if (n && st !== 'ask' && !stop) verdictHtml += '<ul class="ans">' + M.unk.slice(0, Math.min(14, n)).map((s, i) => '<li><button class="arow' + (i === Math.min(pv, n - 1) && n > 1 && st !== 'free' ? ' on' : '') + '" data-v="' + i + '"><span>' + esc(M.names[s]) + '</span><b>' + (st === 'free' ? '?' : (good ? '' : '≈ ') + withUnit(M, s, S.x[i])) + (S.ranges && !S.unique ? '<small>' + fmt(S.ranges[i][0]) + ' to ' + fmt(S.ranges[i][1]) + '</small>' : '') + '</b></button></li>').join('') + '</ul>';
+  if (!stop) verdictHtml += exactHtml(M, S);
   if (S.alts.length) verdictHtml += '<div class="alts"><span class="cap">Also works</span>' + S.alts.map(a => '<span class="chip2">' + M.unk.slice(0, n).map((s, i) => esc(M.names[s]) + ' = ' + fmt(a.x[i])).join(', ') + '</span>').join('') + '</div>';
   if (!stop) verdictHtml += plotHtml(plot, M);
   if (S.sensitivity) verdictHtml += '<div class="worth"><span class="cap">What a rule is worth</span><ul class="notes">' + S.sensitivity.rules.map(r => '<li>' + esc(r.sentence) + '</li>').join('') + '</ul>' + (S.sensitivity.inputs.length ? '<span class="cap">How far an input can move, about</span><ul class="notes">' + S.sensitivity.inputs.map(r => '<li>' + esc(r.sentence) + '</li>').join('') + '</ul>' : '') + '</div>';

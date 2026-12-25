@@ -121,6 +121,7 @@ h2{font:500 27px/1.15 var(--sans);letter-spacing:-.025em;margin:16px 0 8px}
 dialog{border:1px solid var(--line);border-radius:3px;background:var(--card);color:var(--ink);padding:0;width:min(700px,92vw);max-height:84vh;box-shadow:var(--shadow)}
 dialog::backdrop{background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 dialog[open]{animation:din .2s cubic-bezier(.2,.8,.2,1)}dialog[open]::backdrop{animation:dbg .2s}
+.exact{margin:10px 0 0;font:12px var(--mono);color:var(--mute);overflow-wrap:anywhere}
 .ask{width:min(360px,92vw);padding:20px 22px}
 .ask h3{font:500 18px var(--sans);letter-spacing:-.01em;margin:0 0 14px}
 .ask p{margin:0;color:var(--mute);font-size:13.5px;overflow-wrap:anywhere}
@@ -9569,6 +9570,11 @@ function searchInside(M) {
   return bounds ? searchBox(M, bounds.lo, bounds.hi) : null;
 }
 
+function sameValue(text, value) {
+  const [top, bottom = '1'] = text.split('/');
+  return Math.abs(Number(top) / Number(bottom) - value) <= 1e-9 * Math.max(1, Math.abs(value));
+}
+
 function leafHinter(problem, { form, seen }, budget) {
   const n = problem.n, m = problem.rows.length;
   const unit = j => Array.from({ length: n }, (_, k) => (k === j ? 1 : 0));
@@ -9680,6 +9686,7 @@ function solve(M, options = {}) {
     if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
     certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: Boolean(quad || (found && found.convex)), sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides, looseRoot: loose });
     if (found) found.after(out);
+    if (out.trust === 'exact' && certificate && certificate.x && certificate.x.length === M.unk.length && certificate.x.every((t, j) => sameValue(t, answer[j]))) out.xq = certificate.x.slice();
     if (loose && out.status === 'solved') {
       out.notes.push(note('N_ROOT_LOOSE', root.settled ? 'The first values found were off at this scale. These are refined, not proven.' : 'These values fit within the tolerance, but the exact answer could be far from them at this scale.'));
     }
@@ -10145,6 +10152,37 @@ function rowsHtml(rowsH) {
 }
 return { row, rowsHtml };
 })();
+const __m_ui_fractions = (() => {
+'use strict';
+const { esc } = __m_ui_dom;
+const LONGEST = 24;
+
+function repeats(text) {
+  if (!text || text.length > LONGEST || !text.includes('/')) return false;
+  let bottom = BigInt(text.split('/')[1]);
+  for (const factor of [2n, 5n]) while (bottom % factor === 0n) bottom /= factor;
+  return bottom > 1n;
+}
+
+function calculated(M) {
+  const last = M.out.map(r => r.k === 'def').lastIndexOf(true);
+  if (last < 0) return [];
+  const slot = M.out[last].slot;
+  const def = M.defs.find(d => d.slot === slot);
+  const value = def && M.affineExact(def.ast);
+  if (!value || value.coef.size) return [];
+  const { n, d } = value.c0;
+  return [[M.names[slot], d === 1n ? String(n) : n + '/' + d]];
+}
+
+function exactHtml(M, result) {
+  if (M.units) return '';
+  const pairs = result.status === 'calc' ? calculated(M) : (result.xq || []).slice(0, 14).map((q, i) => [M.names[M.unk[i]], q]);
+  const shown = pairs.filter(([, q]) => repeats(q));
+  return shown.length ? '<p class="exact">Exact: ' + shown.map(([name, q]) => esc(name + ' = ' + q)).join(', ') + '</p>' : '';
+}
+return { exactHtml };
+})();
 const __m_ui_plot = (() => {
 'use strict';
 const { esc } = __m_ui_dom;
@@ -10199,6 +10237,7 @@ return { lastPlot, plotHtml };
 })();
 const __m_ui_verdict = (() => {
 'use strict';
+const { exactHtml } = __m_ui_fractions;
 const { $, esc } = __m_ui_dom;
 const { fmt, dayText } = __m_ui_format;
 const { lineViews, unitFor } = __m_engine_view;
@@ -10288,6 +10327,7 @@ function verdict(M, SOL, pv, plot) {
   if (st === 'optimal') verdictHtml += '<div class="big"><span>' + esc(M.obj.label) + '</span><b>' + fmt(S.f) + '</b></div>';
   if (st === 'calc') { const i = M.out.map(r => r.k === 'def' || r.k === 'val').lastIndexOf(true); if (i >= 0) { const r = M.out[i]; verdictHtml += '<div class="big"><span>' + (r.k === 'def' ? esc(M.names[r.slot]) : 'line ' + (i + 1)) + '</span><b>' + (lineViews(M, S)[i].date ? dayText(r.k === 'def' ? S.E[r.slot] : r.f(S.E)) : withUnit(M, r.k === 'def' ? r.slot : M.units && M.units.val.has(i) ? M.units.val.get(i) : undefined, r.k === 'def' ? S.E[r.slot] : r.f(S.E))) + '</b></div>'; } }
   if (n && st !== 'ask' && !stop) verdictHtml += '<ul class="ans">' + M.unk.slice(0, Math.min(14, n)).map((s, i) => '<li><button class="arow' + (i === Math.min(pv, n - 1) && n > 1 && st !== 'free' ? ' on' : '') + '" data-v="' + i + '"><span>' + esc(M.names[s]) + '</span><b>' + (st === 'free' ? '?' : (good ? '' : '≈ ') + withUnit(M, s, S.x[i])) + (S.ranges && !S.unique ? '<small>' + fmt(S.ranges[i][0]) + ' to ' + fmt(S.ranges[i][1]) + '</small>' : '') + '</b></button></li>').join('') + '</ul>';
+  if (!stop) verdictHtml += exactHtml(M, S);
   if (S.alts.length) verdictHtml += '<div class="alts"><span class="cap">Also works</span>' + S.alts.map(a => '<span class="chip2">' + M.unk.slice(0, n).map((s, i) => esc(M.names[s]) + ' = ' + fmt(a.x[i])).join(', ') + '</span>').join('') + '</div>';
   if (!stop) verdictHtml += plotHtml(plot, M);
   if (S.sensitivity) verdictHtml += '<div class="worth"><span class="cap">What a rule is worth</span><ul class="notes">' + S.sensitivity.rules.map(r => '<li>' + esc(r.sentence) + '</li>').join('') + '</ul>' + (S.sensitivity.inputs.length ? '<span class="cap">How far an input can move, about</span><ul class="notes">' + S.sensitivity.inputs.map(r => '<li>' + esc(r.sentence) + '</li>').join('') + '</ul>' : '') + '</div>';

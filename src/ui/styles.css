@@ -110,6 +110,7 @@ h2{font:500 27px/1.15 var(--sans);letter-spacing:-.025em;margin:16px 0 8px}
 dialog{border:1px solid var(--line);border-radius:3px;background:var(--card);color:var(--ink);padding:0;width:min(700px,92vw);max-height:84vh;box-shadow:var(--shadow)}
 dialog::backdrop{background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 dialog[open]{animation:din .2s cubic-bezier(.2,.8,.2,1)}dialog[open]::backdrop{animation:dbg .2s}
+.exact{margin:10px 0 0;font:12px var(--mono);color:var(--mute);overflow-wrap:anywhere}
 .ask{width:min(360px,92vw);padding:20px 22px}
 .ask h3{font:500 18px var(--sans);letter-spacing:-.01em;margin:0 0 14px}
 .ask p{margin:0;color:var(--mute);font-size:13.5px;overflow-wrap:anywhere}

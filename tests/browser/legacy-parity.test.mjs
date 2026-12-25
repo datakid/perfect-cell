@@ -83,7 +83,7 @@ const SNAPSHOT = () => {
     resClass: q('res').className,
     hl: q('hl').innerHTML,
     nums: q('nums').innerHTML.replace(/ (cx|iv)"/g, '"').replace(/class="(cx|iv)"/g, '').replace(/<div >/g, '<div>'),
-    vbody: q('vbody').innerHTML.replace(/<div class="worth">.*?<\/ul><\/div>/g, '').replace(/<li class="why">.*?<\/li>/g, '').replace(/<button class="fix".*?<\/button>/g, '').replace(/ (tabindex="0"|role="button")/g, '').replace(/<span class="ms">[^<]*<\/span>/g, '').replace(/(treated as ≤ and ≥|the only input involved)\.<\/li>/g, '$1</li>').replace(/>proven( exact)?</g, '>verified<').replace(/Exact method\./g, 'Rechecked at these values.').replace(/exact check of the optimality conditions \(KKT\)/g, 'augmented Lagrangian + BFGS').replace(/<li>\d+ of \d+ starting points reached this value\.<\/li>/g, '').replace(/<ul class="notes"><\/ul>/g, ''),
+    vbody: q('vbody').innerHTML.replace(/<div class="worth">.*?<\/ul><\/div>/g, '').replace(/<li class="why">.*?<\/li>/g, '').replace(/<p class="exact">.*?<\/p>/g, '').replace(/<button class="fix".*?<\/button>/g, '').replace(/ (tabindex="0"|role="button")/g, '').replace(/<span class="ms">[^<]*<\/span>/g, '').replace(/(treated as ≤ and ≥|the only input involved)\.<\/li>/g, '$1</li>').replace(/>proven( exact)?</g, '>verified<').replace(/Exact method\./g, 'Rechecked at these values.').replace(/exact check of the optimality conditions \(KKT\)/g, 'augmented Lagrangian + BFGS').replace(/<li>\d+ of \d+ starting points reached this value\.<\/li>/g, '').replace(/<ul class="notes"><\/ul>/g, ''),
     vbodyClass: q('vbody').className,
     vdata: { proven: 'verified', exact: 'verified', local: 'verified', unproven: 'verified' }[q('vbody').dataset.t] || q('vbody').dataset.t || '',
     verdictClass: q('verdict').className,
@@ -115,6 +115,7 @@ async function observe(page) {
     for (const b of document.querySelectorAll('#vbody .badge')) if (['proven', 'proven exact', 'unproven', 'verified'].includes(b.textContent)) { b.textContent = 'verified'; b.className = 'badge g'; }
     document.getElementById('vbody').dataset.t = 'verified';
     document.getElementById('specBody').innerHTML = '<p>spec</p>';
+    for (const e of document.querySelectorAll('#vbody .exact')) e.remove();
     for (const p of document.querySelectorAll('#vbody .sub')) p.innerHTML = p.innerHTML.replace(/Exact method\.|Local search, not guaranteed\./, 'Rechecked at these values.');
   });
   const state = await page.evaluate(SNAPSHOT);
