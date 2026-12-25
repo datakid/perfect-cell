@@ -35,7 +35,9 @@ An offline, single-file solver that reads plain lines: equations, goals and limi
 - `localStorage` only: `pc.sheet`, `pc.prev`, `pc.theme`, `pc.skin`.
 
 ## Not built yet
-- The 14 items marked "next" inside the in-app Spec dialog.
-- Splitting `index.html` into modules.
-- Determinism has only been compared run against run in one browser, and no test sheet reaches a work budget yet.
-- Internal constants outside the three named tolerances (pivot epsilon, the "tight" label, range uniqueness, alternative-answer distance) are still fixed.
+The in-app Spec dialog marks five items "next":
+- AST and exact derivatives: the first starts of the numeric path still estimate slopes on many sheets.
+- Exact arithmetic: linear answers are computed exactly but print as decimals, so 1/3 shows as 0.3333333.
+- Proven nonlinear optimum: convex sheets read "verified", not "proven".
+- Scale: 500 unknowns and 2000 rules take about 12 s, against a target of 200 ms.
+- Test corpus: the sheets exist, but there is no in-app ?selftest and no CI run on main.
