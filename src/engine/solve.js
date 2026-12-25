@@ -200,7 +200,7 @@ export function solve(M, options = {}) {
     if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
     certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: Boolean(quad || (found && found.convex)), sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides, looseRoot: loose });
     if (found) found.after(out);
-    if (out.trust === 'exact' && certificate && certificate.x && certificate.x.length === M.unk.length && certificate.x.every((t, j) => sameValue(t, answer[j]))) out.xq = certificate.x.slice();
+    if (out.trust === 'exact' && certificate && certificate.x && certificate.x.length === M.unk.length && certificate.x.some(t => t.includes('/')) && certificate.x.every((t, j) => sameValue(t, answer[j]))) out.xq = certificate.x.slice();
     if (loose && out.status === 'solved') {
       out.notes.push(note('N_ROOT_LOOSE', root.settled ? 'The first values found were off at this scale. These are refined, not proven.' : 'These values fit within the tolerance, but the exact answer could be far from them at this scale.'));
     }
