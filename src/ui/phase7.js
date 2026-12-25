@@ -7,6 +7,7 @@ import { fmt as shortly } from './format.js';
 import { lineViews } from '../engine/view.js';
 import { toJSON } from '../engine/result.js';
 import { esc } from './dom.js';
+import { ask } from './ask.js';
 
 const SAVE_DELAY = 500;
 const fmt = v => String(+Number(v).toPrecision(10));
@@ -213,7 +214,7 @@ export function initPhase7({ ed, seed, get, setText, toast, copy }) {
     return rows + '<button role="menuitem" class="act sep" data-a="new"><b>New sheet</b><span>Start from an empty sheet</span></button><button role="menuitem" class="act" data-a="rename"><b>Rename</b><span>This sheet</span></button><button role="menuitem" class="act" data-a="duplicate"><b>Duplicate</b><span>Keep a copy of this sheet</span></button><button role="menuitem" class="act" data-a="delete"><b>Delete</b><span>This sheet</span></button>';
   };
 
-  const sheetsAction = b => {
+  const sheetsAction = async b => {
     flush();
     const a = b.dataset.a;
     const now = sheets.active;
@@ -232,7 +233,7 @@ export function initPhase7({ ed, seed, get, setText, toast, copy }) {
         toast('New sheet');
       }
     } else if (a === 'rename') {
-      const name = window.prompt('Sheet name', now.name);
+      const name = await ask({ title: 'Rename sheet', value: now.name, action: 'Rename' });
       if (name != null) report(sheets.rename(now.id, name));
     } else if (a === 'duplicate') {
       const r = sheets.duplicate(now.id);
@@ -243,7 +244,7 @@ export function initPhase7({ ed, seed, get, setText, toast, copy }) {
         toast('Duplicated as ' + sheets.active.name);
       }
     } else if (a === 'delete') {
-      if (window.confirm('Delete "' + now.name + '"?')) {
+      if (await ask({ title: 'Delete sheet', text: now.name, action: 'Delete', danger: true })) {
         report(sheets.remove(now.id));
         setText(sheets.active.text);
         toast('Deleted');

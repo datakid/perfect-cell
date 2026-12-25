@@ -110,6 +110,18 @@ h2{font:500 27px/1.15 var(--sans);letter-spacing:-.025em;margin:16px 0 8px}
 dialog{border:1px solid var(--line);border-radius:3px;background:var(--card);color:var(--ink);padding:0;width:min(700px,92vw);max-height:84vh;box-shadow:var(--shadow)}
 dialog::backdrop{background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 dialog[open]{animation:din .2s cubic-bezier(.2,.8,.2,1)}dialog[open]::backdrop{animation:dbg .2s}
+.ask{width:min(360px,92vw);padding:20px 22px}
+.ask h3{font:500 18px var(--sans);letter-spacing:-.01em;margin:0 0 14px}
+.ask p{margin:0;color:var(--mute);font-size:13.5px;overflow-wrap:anywhere}
+.ask input{width:100%;font:14px var(--mono);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:2px;padding:9px 11px;caret-color:var(--acc)}
+.ask input::selection{background:var(--acc2);color:var(--ink)}
+.ask div{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.ask .btn{border:1px solid var(--line)}
+.ask .go,.ask .go:hover{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.ask .go.danger,.ask .go.danger:hover{background:var(--bad);border-color:var(--bad)}
+.ask .go:hover{opacity:.88}
+[data-skin=soft] .ask input{border-radius:9px}
+[data-skin=soft] .ask h3{font:600 20px var(--serif)}
 @keyframes din{from{opacity:0;transform:translateY(10px)}}@keyframes dbg{from{opacity:0}}
 .sp{padding:0}
 .sh{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px 16px;background:var(--card)}
