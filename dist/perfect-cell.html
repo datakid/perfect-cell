@@ -9288,6 +9288,19 @@ function conflictText(c) {
   return who + ' cannot all hold together' + (c.involved.length ? ', using the values from ' + from : '') + '. Change or remove one of them.';
 }
 
+function asWritten(M, rule, p) {
+  const left = M.affineExact(rule.la), right = M.affineExact(rule.ra);
+  const bare = side => [...side.coef.values()].every(Q.isZero);
+  const [low, high] = p.range;
+  const along = (v, f) => (v === null ? null : f(v));
+  if (bare(left) && !bare(right)) {
+    const mirror = v => Q.sub(right.c0, v);
+    return { price: Q.neg(p.price), down: Q.neg(p.up), up: Q.neg(p.down), range: [along(high, mirror), along(low, mirror)] };
+  }
+  const shift = v => Q.add(v, left.c0);
+  return { price: p.price, down: p.down, up: p.up, range: [along(low, shift), along(high, shift)] };
+}
+
 function sensitivityOf(M, problem, result) {
   const found = rulePrices(problem, result, { budget: new Budget(WORK) });
   if (!found) return null;
@@ -9295,18 +9308,19 @@ function sensitivityOf(M, problem, result) {
   const flip = M.obj.sign < 0 ? -1 : 1;
   const rules = [];
   for (const p of found.prices) {
-    const change = Q.toNumber(p.price) * flip;
+    const written = asWritten(M, M.cons[p.row], p);
+    const change = Q.toNumber(written.price) * flip;
     if (change === 0) continue;
     const line = M.cons[p.row].line;
     rules.push({
       line,
       row: p.row,
       price: change,
-      priceQ: Q.toString(p.price),
-      down: Q.toNumber(p.down),
-      up: Q.toNumber(p.up),
-      range: [p.range[0] === null ? null : Q.toNumber(p.range[0]), p.range[1] === null ? null : Q.toNumber(p.range[1])],
-      sentence: 'One more on line ' + (line + 1) + (change > 0 ? ' adds ' : ' removes ') + shown(Math.abs(change)) + (plain ? ' ' + M.obj.label : change > 0 ? ' to the goal' : ' from the goal') + '. Holds from ' + edge(p.range[0], '−∞') + ' to ' + edge(p.range[1], '∞')
+      priceQ: Q.toString(written.price),
+      down: Q.toNumber(written.down),
+      up: Q.toNumber(written.up),
+      range: written.range.map(q => (q === null ? null : Q.toNumber(q))),
+      sentence: 'One more on line ' + (line + 1) + (change > 0 ? ' adds ' : ' removes ') + shown(Math.abs(change)) + (plain ? ' ' + M.obj.label : change > 0 ? ' to the goal' : ' from the goal') + '. Holds from ' + edge(written.range[0], '−∞') + ' to ' + edge(written.range[1], '∞')
     });
   }
   const inputs = rules.length ? inputRanges(M, problem, result, { work: WORK }) : [];
