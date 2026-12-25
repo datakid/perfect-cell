@@ -9313,6 +9313,14 @@ function asWritten(M, rule, p) {
   return { price: p.price, down: p.down, up: p.up, range: [along(low, shift), along(high, shift)] };
 }
 
+function limitName(M, row) {
+  const rule = M.cons[row];
+  const where = 'line ' + (rule.line + 1);
+  if (M.cons.filter(c => c.line === rule.line).length < 2) return where;
+  const number = [rule.la, rule.ra].map(side => M.affineExact(side)).find(a => a && a.coef.size === 0);
+  return number ? 'the ' + shown(Q.toNumber(number.c0)) + ' on ' + where : where;
+}
+
 function sensitivityOf(M, problem, result) {
   const found = rulePrices(problem, result, { budget: new Budget(WORK) });
   if (!found) return null;
@@ -9332,7 +9340,7 @@ function sensitivityOf(M, problem, result) {
       down: Q.toNumber(written.down),
       up: Q.toNumber(written.up),
       range: written.range.map(q => (q === null ? null : Q.toNumber(q))),
-      sentence: 'One more on line ' + (line + 1) + (change > 0 ? ' adds ' : ' removes ') + shown(Math.abs(change)) + (plain ? ' ' + M.obj.label : change > 0 ? ' to the goal' : ' from the goal') + '. Holds from ' + edge(written.range[0], '−∞') + ' to ' + edge(written.range[1], '∞')
+      sentence: 'One more on ' + limitName(M, p.row) + (change > 0 ? ' adds ' : ' removes ') + shown(Math.abs(change)) + (plain ? ' ' + M.obj.label : change > 0 ? ' to the goal' : ' from the goal') + '. Holds from ' + edge(written.range[0], '−∞') + ' to ' + edge(written.range[1], '∞')
     });
   }
   const inputs = rules.length ? inputRanges(M, problem, result, { work: WORK }) : [];
