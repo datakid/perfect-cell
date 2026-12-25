@@ -105,7 +105,7 @@ h2{font:500 27px/1.15 var(--sans);letter-spacing:-.025em;margin:16px 0 8px}
 .notes li{padding:5px 0 5px 14px;position:relative}.notes li:before{content:"";position:absolute;left:0;top:13px;width:5px;height:5px;background:var(--mute)}
 .stat{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font:11.5px/1.6 var(--mono);color:var(--mute)}
 .plot .stat{margin-top:8px;padding:0;border:0}
-.arow small{display:block;font:400 11px var(--mono);color:var(--mute);letter-spacing:0}
+.arow small,.big b small{display:block;font:400 11px var(--mono);color:var(--mute);letter-spacing:0}
 .bs{display:flex;gap:6px;flex-wrap:wrap}
 dialog{border:1px solid var(--line);border-radius:3px;background:var(--card);color:var(--ink);padding:0;width:min(700px,92vw);max-height:84vh;box-shadow:var(--shadow)}
 dialog::backdrop{background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
@@ -143,7 +143,7 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;back
 .nums .on{opacity:1;color:var(--ink)}.nums .er{opacity:1;color:var(--bad);font-weight:700}
 #ed::placeholder{color:var(--mute);opacity:var(--faint)}
 h2,.sub{text-wrap:balance}
-.ms,.nums,.stat,.arow small{font-variant-numeric:tabular-nums}
+.ms,.nums,.stat,.arow small,.big b small{font-variant-numeric:tabular-nums}
 .ans li:only-child .arow{cursor:default;background:none}
 @keyframes tick{from{opacity:0;transform:translateY(.14em)}}
 .tick .big b,.tick .arow b{animation:tick .3s cubic-bezier(.2,.8,.2,1)}

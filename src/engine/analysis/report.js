@@ -68,8 +68,38 @@ function sensitivityOf(M, problem, result) {
   return rules.length ? { rules, inputs } : null;
 }
 
+const LONGEST = 1000000n;
+
+function fraction(q) {
+  let rest = q.d;
+  while (rest % 2n === 0n) rest /= 2n;
+  while (rest % 5n === 0n) rest /= 5n;
+  const top = q.n < 0n ? -q.n : q.n;
+  if (rest === 1n || q.d > LONGEST || top > LONGEST * LONGEST) return null;
+  return (q.n < 0n ? '−' : '') + top + '/' + q.d;
+}
+
+function exactText(M, out, proof) {
+  const exact = proof && proof.result && proof.result.x;
+  if (out.trust !== 'exact' || !exact || (out.status !== 'optimal' && out.status !== 'solved') || exact.length !== out.x.length) return;
+  if (!exact.every((q, i) => Math.abs(Q.toNumber(q) - out.x[i]) <= 1e-9 * Math.max(1, Math.abs(out.x[i])))) return;
+  const parts = exact.map(fraction);
+  if (parts.some(Boolean)) out.xq = parts;
+  if (!M.obj) return;
+  const goal = M.affineExact(M.obj.ast);
+  let total = goal.c0;
+  for (const [slot, c] of goal.coef) {
+    if (Q.isZero(c)) continue;
+    const i = M.unk.indexOf(slot);
+    if (i < 0) return;
+    total = Q.add(total, Q.mul(c, exact[i]));
+  }
+  out.fq = fraction(total);
+}
+
 export function analyse(M, out, proof) {
   try {
+    exactText(M, out, proof);
     if (out.status === 'infeasible' && !M.ints.length) {
       const big = proof.problem.n * proof.problem.rows.length > 2500;
       const conflict = conflictOf(M, { budget: new Budget(big ? WORK / 50 : WORK) });
