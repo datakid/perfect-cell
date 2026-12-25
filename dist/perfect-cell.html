@@ -9288,6 +9288,13 @@ function conflictText(c) {
   return who + ' cannot all hold together' + (c.involved.length ? ', using the values from ' + from : '') + '. Change or remove one of them.';
 }
 
+function typedLimit(M, row) {
+  const left = M.affineExact(M.cons[row].la);
+  const right = M.affineExact(M.cons[row].ra);
+  const mirrored = left.coef.size === 0 && right.coef.size > 0;
+  return { mirrored, at: v => (v === null ? null : mirrored ? Q.sub(right.c0, v) : Q.add(v, left.c0)) };
+}
+
 function sensitivityOf(M, problem, result) {
   const found = rulePrices(problem, result, { budget: new Budget(WORK) });
   if (!found) return null;
@@ -9295,18 +9302,21 @@ function sensitivityOf(M, problem, result) {
   const flip = M.obj.sign < 0 ? -1 : 1;
   const rules = [];
   for (const p of found.prices) {
-    const change = Q.toNumber(p.price) * flip;
+    const limit = typedLimit(M, p.row);
+    const price = limit.mirrored ? Q.neg(p.price) : p.price;
+    const change = Q.toNumber(price) * flip;
     if (change === 0) continue;
     const line = M.cons[p.row].line;
+    const ends = limit.mirrored ? [limit.at(p.range[1]), limit.at(p.range[0])] : [limit.at(p.range[0]), limit.at(p.range[1])];
     rules.push({
       line,
       row: p.row,
       price: change,
-      priceQ: Q.toString(p.price),
-      down: Q.toNumber(p.down),
-      up: Q.toNumber(p.up),
-      range: [p.range[0] === null ? null : Q.toNumber(p.range[0]), p.range[1] === null ? null : Q.toNumber(p.range[1])],
-      sentence: 'One more on line ' + (line + 1) + (change > 0 ? ' adds ' : ' removes ') + shown(Math.abs(change)) + (plain ? ' ' + M.obj.label : change > 0 ? ' to the goal' : ' from the goal') + '. Holds from ' + edge(p.range[0], '−∞') + ' to ' + edge(p.range[1], '∞')
+      priceQ: Q.toString(price),
+      down: Q.toNumber(limit.mirrored ? p.up : p.down),
+      up: Q.toNumber(limit.mirrored ? p.down : p.up),
+      range: ends.map(v => (v === null ? null : Q.toNumber(v))),
+      sentence: 'One more on line ' + (line + 1) + (change > 0 ? ' adds ' : ' removes ') + shown(Math.abs(change)) + (plain ? ' ' + M.obj.label : change > 0 ? ' to the goal' : ' from the goal') + '. Holds from ' + edge(ends[0], '−∞') + ' to ' + edge(ends[1], '∞')
     });
   }
   const inputs = rules.length ? inputRanges(M, problem, result, { work: WORK }) : [];
