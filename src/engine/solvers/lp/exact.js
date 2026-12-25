@@ -8,7 +8,7 @@ const BIT_LIMIT = 1n << BigInt(BIT_CAP);
 
 const eq = (a, b) => Q.cmp(a, b) === 0;
 const lt = (a, b) => Q.cmp(a, b) < 0;
-const dot = (a, x) => a.reduce((s, v, j) => (Q.isZero(v) ? s : Q.add(s, Q.mul(v, x[j]))), ZERO);
+const dot = Q.dot;
 
 export function slackBounds(op) {
   return op === '<=' ? { lo: ZERO, hi: null } : op === '>=' ? { lo: null, hi: ZERO } : { lo: ZERO, hi: ZERO };

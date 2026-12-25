@@ -194,12 +194,44 @@ function toNumber(q) {
 
 export const gcdBig = gcd;
 
+const scaledVectors = new WeakMap();
+
+function scaledVector(x) {
+  const hit = scaledVectors.get(x);
+  if (hit && hit.items.length === x.length && hit.items.every((v, j) => v === x[j])) return hit;
+  let D = 1n;
+  for (const v of x) if (v.n !== 0n && D % v.d !== 0n) D = (D / gcd(D, v.d)) * v.d;
+  const scaled = { items: x.slice(), D, X: x.map(v => (v.n === 0n ? 0n : v.n * (D / v.d))) };
+  scaledVectors.set(x, scaled);
+  return scaled;
+}
+
+function dot(a, x) {
+  const { D, X } = scaledVector(x);
+  let L = 1n;
+  let any = false;
+  for (let j = 0; j < a.length; j++) {
+    const v = a[j];
+    if (v.n === 0n || X[j] === 0n) continue;
+    any = true;
+    if (L % v.d !== 0n) L = (L / gcd(L, v.d)) * v.d;
+  }
+  if (!any) return ratio(0n, 1n);
+  let sum = 0n;
+  for (let j = 0; j < a.length; j++) {
+    const v = a[j];
+    if (v.n !== 0n && X[j] !== 0n) sum += v.n * (L / v.d) * X[j];
+  }
+  return ratio(sum, L * D);
+}
+
 export const Q = {
   from,
   fromDecimal,
   fromDouble,
   ratio,
   add,
+  dot,
   sub,
   mul,
   div,
