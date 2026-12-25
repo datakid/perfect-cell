@@ -12,6 +12,6 @@ main = trunk = a7ae226, released on the owner's "ship it". Release check on GitH
 Branch from trunk, `node tools/release-check.mjs <branch>`, merge only on PASS. The token is passed per command and never written; the owner revokes it.
 
 ## Added after release (2026-12-25)
-- Spec dialog: 20 built, 4 next (AST and derivatives, exact arithmetic display, proven nonlinear optimum, scale, test corpus selftest). See README.
+- Spec dialog: 19 built, 5 next (AST and derivatives, exact arithmetic display, proven nonlinear optimum, scale, test corpus selftest). See README.
 - T209 (600-line sheet) is at its time limit: one release run failed it at 313 ms (limit 294), the rerun passed.
 - Old branches deleted; unreleased ones kept as tags archive/<name>.
