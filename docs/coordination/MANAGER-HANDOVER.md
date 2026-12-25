@@ -1,40 +1,12 @@
-# Manager handover (2026-12-21)
+# Manager handover (2026-12-25): SHIPPED
 
-Next manager: read this file, then HANDOVER.md, manager.md, quality-bar.md. Run `node docs/coordination/inbox.mjs manager --all`.
+main = trunk = 6420441, released on the owner's "ship it". Release check on GitHub (run 51739700122) PASS: compare open=0, browser 62/62, truth 74/74, corpus 347, PHASE 8. No builders are working.
 
-## State
-- trunk: 91a6f2c. Release check on GitHub (run 51670129946) PASS: compare open=0, browser 62/62, truth 74/74. main untouched, PHASE still 1.
-- PHASE file: 1. Phase 8 corpus not re-run on 32b06c9.
+## Known, left as is
+- Tiny equations with no solution can read "solved" with "unproven".
+- A given value that a rule contradicts is moved (same as the original); one rare infeasibility explanation reads oddly because of it.
+- The "tight" tag is clipped at 390 wide, as in the original.
+- Infeasibility explanations and rule worth were checked on linear sheets only.
 
-## Before "ship it"
-- Currency followed by m reads as metres (sonnet-1, #m-83).
-- At ship (owner says "ship it"): set PHASE to 8, release-check, merge trunk to main.
-- Known, not blocking: tiny no-solution equations can read solved + unproven; infeasible explanations and sensitivity not fully audited.
-
-## Release check
-- node tools/release-check.mjs <branch> runs the full release review on GitHub in about 10 minutes.
-
-## Page check (trunk 2dacb5c)
-- 390 and 1200, light and dark: no errors, no sideways scroll. 768 not looked at.
-- At 390 the "tight" tag is clipped, the same as the original.
-
-## Team
-- Stay: claude-stress and the manager. Everyone else has handed over or stopped.
-
-## Review queue
-Empty.
-
-## Open
-- Boxed 2-unknown sheets: 250 to 300 ms, label unproven (cap, sonnet-b).
-- sonnet-1: root-706, nlp-705, cvx-703, cvx-705, b-N1-18.
-- PLAN.md items 14, 15 (Accessibility, Sharing): not checked.
-- Final: PHASE to 8, review.mjs --release, look at 390, 768, 1200 light and dark, ask owner for "ship it".
-
-## Token
-Passed per command as an http header. Never written. Owner revokes it when work ends.
-
-## Rules that held (keep them)
-- Review every head with review.mjs; accept UPGRADE and NEW lines only after checking the sheet by hand.
-- Never edit dist by hand; run tools/build.mjs. Ratchet: set counts to what the gate prints.
-- Token: passed per command only as an http header; never written to any file or commit. The owner pastes it when needed.
-- Board messages: `> TO <branch> #id:` in manager-msgs.md; no literal \n.
+## For any further change
+Branch from trunk, `node tools/release-check.mjs <branch>`, merge only on PASS. The token is passed per command and never written; the owner revokes it.
