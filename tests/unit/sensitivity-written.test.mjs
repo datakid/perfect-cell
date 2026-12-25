@@ -14,3 +14,10 @@ test('a number on the left of a rule is the one that moves', () => {
   eq(told('x >= 0\n100 >= x + 5\nmaximize x'), '1,5,');
   eq(told('x >= 0\n30 <= x + 5\nminimize x'), '1,5,');
 });
+
+test('a line with two limits says which number it means', () => {
+  const said = sheet => solve(build(sheet)).sensitivity.rules[0].sentence.split(' adds ')[0];
+  eq(said('x between 1 and 5\nmaximize x'), 'One more on the 5 on line 1');
+  eq(said('x between 1 and 5\nminimize x'), 'One more on the 1 on line 1');
+  eq(said('x <= 5\nmaximize x'), 'One more on line 1');
+});
