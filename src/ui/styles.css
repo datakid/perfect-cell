@@ -111,6 +111,8 @@ dialog{border:1px solid var(--line);border-radius:3px;background:var(--card);col
 dialog::backdrop{background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 dialog[open]{animation:din .2s cubic-bezier(.2,.8,.2,1)}dialog[open]::backdrop{animation:dbg .2s}
 .ask{width:min(360px,92vw);padding:20px 22px}
+.selftest ul{margin:10px 0 0;padding:0;list-style:none;font:12px var(--mono);max-height:40vh;overflow:auto}
+.selftest ul:empty{display:none}
 .ask h3{font:500 18px var(--sans);letter-spacing:-.01em;margin:0 0 14px}
 .ask p{margin:0;color:var(--mute);font-size:13.5px;overflow-wrap:anywhere}
 .ask input{width:100%;font:14px var(--mono);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:2px;padding:9px 11px;caret-color:var(--acc)}

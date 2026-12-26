@@ -9,6 +9,7 @@ import { menu } from './ui/menus.js';
 import { createSolverClient, makeWorker, FALLBACK_NOTE, FALLBACK_TEXT } from './ui/solver-client.js';
 import { initSpec } from './ui/spec-dialog.js';
 import { initPhase7 } from './ui/phase7.js';
+import { runSelftest } from './ui/selftest.js';
 
 let M, RM, SOL, LV, PLOT, RT, pending, sheet, timer, p7, rowsH = [], pv = 0, notes = [];
 
@@ -101,4 +102,5 @@ p7 = initPhase7({ ed, seed: EX[0].t, get: () => (M.err >= 0 || !RM ? { M, SOL: n
 client.start();
 load(p7.start());
 initSpec(SPEC);
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('selftest')) runSelftest();
 window.PerfectCell = { build, solve, toJSON, fromJSON, version, examples: EX, spec: SPEC };

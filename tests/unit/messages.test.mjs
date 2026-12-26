@@ -30,9 +30,8 @@ test('rules made from a set are marked as generated and the user keeps one', () 
   eq(build('x between 0 and 10\ny >= 2').cons.filter(c => c.gen).length, 0);
 });
 
-test('spec item 10 is not built yet and item 18 is', () => {
-  eq([SPEC[9][0], SPEC[17][0]], [0, 1]);
-  eq([SPEC[9][1], SPEC[17][1]], ['AST and exact derivatives', 'Language']);
+test('the spec panel lists only large-sheet speed as not built', () => {
+  eq(SPEC.filter(s => !s[0]).map(s => s[1]), ['Scale']);
 });
 
 test('the sub-problem count is singular for one', async () => {
