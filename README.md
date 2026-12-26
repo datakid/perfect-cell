@@ -34,9 +34,11 @@ An offline, single-file solver that reads plain lines: equations, goals and limi
 ## Storage
 - `localStorage` only: `pc.sheet`, `pc.prev`, `pc.theme`, `pc.skin`.
 
+## Self-test
+Open `index.html?selftest` from a web server to run the test sheets in the page. The single-file build does not carry them. The gate also runs on every push to main.
+
 ## Not built yet
-The in-app Spec dialog marks four items "next":
+The in-app Spec dialog marks three items "next":
 - AST and exact derivatives: the first starts of the numeric path still estimate slopes on many sheets.
 - Proven nonlinear optimum: convex sheets read "verified", not "proven".
 - Scale: 500 unknowns and 2000 rules take about 12 s, against a target of 200 ms.
-- Test corpus: the sheets exist, but there is no in-app ?selftest and no CI run on main.

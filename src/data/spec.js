@@ -20,7 +20,7 @@ export const SPEC = [
   [1, 'Errors', 'Every unreadable line gets a caret position and one suggested fix. Never reinterpret silently. Warn on a name used once.'],
   [0, 'Scale', '500 unknowns and 2000 rules under 200 ms: bounded revised simplex with LU, best-bound search, cuts.'],
   [1, 'Worker', 'Engine in a worker, cancellable, with progress and a budget. Main thread never blocks.'],
-  [0, 'Test corpus', '300 sheets with known answers across LP, MILP, roots and nonlinear goals, runnable in CI and in-app with ?selftest.'],
+  [1, 'Test corpus', '300 sheets with known answers across LP, MILP, roots and nonlinear goals, runnable in CI and in-app with ?selftest.'],
   [1, 'Sharing', 'Sheet in the URL hash, CSV and JSON export, print view, installable offline, undo history per sheet.'],
   [1, 'Accessibility', 'Full keyboard use, results announced per line, contrast AA in both themes.']
 ];

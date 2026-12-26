@@ -102,3 +102,4 @@ client.start();
 load(p7.start());
 initSpec(SPEC);
 window.PerfectCell = { build, solve, toJSON, fromJSON, version, examples: EX, spec: SPEC };
+if (globalThis.location && new URLSearchParams(location.search).has('selftest')) import('./ui/selftest.js').then(m => m.selftest({ build, solve })).catch(() => toast('The self-test runs from index.html'));
