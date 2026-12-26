@@ -2,7 +2,7 @@
 
 ## SHIPPED (2026-12-25)
 
-`main` = `trunk` = `a7ae226`. No open orders. Stop.
+`main` = `trunk` = `8937b3d`. No open orders. Stop.
 
 Your name is the branch you push to: `sonnet-1`, `sonnet-3`, `sonnet-4` or `sonnet-a`. Every task start: read `quality-bar.md`, run the inbox command in it, then do your tasks in order. This board replaces every earlier one; the manager changes it by commit on `manager`, so re-read it before each task and before reporting.
 
