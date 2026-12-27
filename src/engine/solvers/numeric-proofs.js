@@ -224,36 +224,80 @@ function within(M, raw, bounds) {
   });
 }
 
+const REACHES = [Infinity, 1e-2, 1, 1e-4, 100];
+const MAX_EQUATIONS = 24;
+
+function equations(M, rules) {
+  return rules.filter(k => k.op === '=').map(k => {
+    const L = M.affineExact(k.la), R = M.affineExact(k.ra);
+    return { a: M.unk.map((_, j) => Q.sub(L.coef.get(j) ?? Q.from(0), R.coef.get(j) ?? Q.from(0))), b: Q.sub(R.c0, L.c0) };
+  });
+}
+
+function onto(rows, x) {
+  const exact = x.map(v => Q.fromDouble(v));
+  if (!rows.length) return exact;
+  const dot = (u, v) => u.reduce((s, a, j) => Q.add(s, Q.mul(a, v[j])), Q.from(0));
+  const table = rows.map(r => [...rows.map(q => dot(r.a, q.a)), Q.sub(r.b, dot(r.a, exact))]);
+  const n = rows.length, pivots = [];
+  for (let col = 0; col < n; col++) {
+    const top = pivots.length, at = table.findIndex((row, i) => i >= top && !Q.isZero(row[col]));
+    if (at < 0) continue;
+    [table[top], table[at]] = [table[at], table[top]];
+    table.forEach((row, i) => {
+      if (i === top || Q.isZero(row[col])) return;
+      const k = Q.div(row[col], table[top][col]);
+      table[i] = row.map((v, j) => Q.sub(v, Q.mul(k, table[top][j])));
+    });
+    pivots.push(col);
+  }
+  const weight = Array(n).fill(Q.from(0));
+  pivots.forEach((col, i) => { weight[col] = Q.div(table[i][n], table[i][col]); });
+  return exact.map((v, j) => rows.reduce((s, r, i) => Q.add(s, Q.mul(weight[i], r.a[j])), v));
+}
+
 function convexProof(M, x) {
   const bounds = guardedBounds(M);
-  if (!bounds || bounds.rest.some(k => k.op === '=') || ![...bounds.lo, ...bounds.hi].every(Number.isFinite)) return null;
+  if (!bounds) return null;
   try {
+    const fixed = equations(M, bounds.rest);
+    if (fixed.length > MAX_EQUATIONS) return null;
     const system = compileIntervalSystem([M.obj.ast, ...bounds.rest.flatMap(k => [k.la, k.ra])], M);
-    let at = x.map((v, j) => Math.min(Math.max(Number(v), bounds.lo[j]), bounds.hi[j]));
+    const clamp = (v, j) => Math.min(Math.max(v, bounds.lo[j]), bounds.hi[j]);
+    let at = x.map((v, j) => clamp(Number(v), j));
     for (let round = 0; round < 4; round++) {
-      const got = system.evaluate(at.map(v => iv(v, v)));
+      const exact = onto(fixed, at);
+      const near = exact.map(v => Q.toNumber(v));
+      const got = system.evaluate(near.map(v => iv(v, v)));
       if (!got) return null;
       const rules = bounds.rest.map((k, i) => {
         const [a, b] = k.op === '>' ? [2 + 2 * i, 1 + 2 * i] : [1 + 2 * i, 2 + 2 * i];
-        return { value: ivSub(got.values[a], got.values[b]), slope: got.jacobian[a].map((g, j) => middleOf(ivSub(g, got.jacobian[b][j]))) };
+        return { equal: k.op === '=', value: ivSub(got.values[a], got.values[b]), slope: got.jacobian[a].map((g, j) => middleOf(ivSub(g, got.jacobian[b][j]))) };
       });
-      const broken = rules.filter(r => r.value.hi > 0);
+      const broken = rules.filter(r => !r.equal && r.value.hi > 0);
       if (broken.length) {
         for (const r of broken) {
           const size = r.slope.reduce((s, g) => s + g * g, 0);
           if (!(size > 0)) return null;
           const step = (r.value.hi + 1e-11 * (1 + Math.abs(r.value.hi))) / size;
-          at = at.map((v, j) => Math.min(Math.max(v - step * r.slope[j], bounds.lo[j]), bounds.hi[j]));
+          at = at.map((v, j) => clamp(v - step * r.slope[j], j));
         }
         continue;
       }
       const goal = M.obj.sign > 0 ? got.values[0] : ivNeg(got.values[0]);
       const slope = got.jacobian[0].map(g => M.obj.sign * middleOf(g));
-      const free = at.map((_, j) => j).filter(j => at[j] - bounds.lo[j] > EDGE && bounds.hi[j] - at[j] > EDGE);
-      const lambda = weights(rules.map(r => ({ equal: false, active: middleOf(r.value) >= -ACTIVE, slope: r.slope })), slope, free);
-      const allowed = M.tol.audit * (1 + Math.abs(goal.hi));
-      const certificate = { kind: 'convex', lower: goal.hi - 0.9 * allowed, upper: goal.hi, xUpper: at, lambda, box: { lo: bounds.lo, hi: bounds.hi } };
-      return provesConvexFloat(M, certificate) ? certificate : null;
+      const free = near.map((_, j) => j).filter(j => near[j] - bounds.lo[j] > EDGE && bounds.hi[j] - near[j] > EDGE);
+      const lambda = weights(rules.map(r => ({ equal: r.equal, active: r.equal || middleOf(r.value) >= -ACTIVE, slope: r.slope })), slope, free);
+      const upper = goal.hi + 1e-12 * (1 + Math.abs(goal.hi));
+      const allowed = M.tol.audit * (1 + Math.abs(upper));
+      for (const reach of REACHES) {
+        const span = near.map(v => reach * Math.max(1, Math.abs(v)));
+        const inner = { lo: near.map((v, j) => Math.max(bounds.lo[j], v - span[j])), hi: near.map((v, j) => Math.min(bounds.hi[j], v + span[j])) };
+        if (![...inner.lo, ...inner.hi].every(Number.isFinite)) continue;
+        const certificate = { kind: 'convex', lower: upper - 0.9 * allowed, upper, xUpper: exact.map(v => Q.toString(v)), lambda, box: { lo: bounds.lo, hi: bounds.hi }, inner };
+        if (provesConvexFloat(M, certificate, fixed)) return { certificate, x: near };
+      }
+      return null;
     }
     return null;
   } catch (e) {
@@ -277,8 +321,8 @@ export function numericProofs(M, status, raw, work = WORK) {
   if (status === 'optimal') {
     const gap = gapProof(M, x, work);
     const convex = isConvex(M, x);
-    const certificate = convex && !(gap && gap.found.settled) ? convexProof(M, gap ? gap.x : x) : null;
-    if (certificate) return { x: certificate.xUpper, convex, proof: { problem: null, certificate }, after: out => { out.gap = convexGap(M, certificate); assumption(M, [M.obj.ast], out); } };
+    const proved = convex && !(gap && gap.found.settled) ? convexProof(M, gap ? gap.x : x) : null;
+    if (proved) return { x: proved.x, convex, proof: { problem: null, certificate: proved.certificate }, after: out => { out.gap = convexGap(M, proved.certificate); assumption(M, [M.obj.ast], out); } };
     if (!gap && !convex && !moved) return null;
     if (!gap) return { x, proof: null, convex, after: () => {} };
     if (adrift(M, gap.x)) return { x: gap.x, convex: false, proof: null, after: out => finishGap(gap, M, out) };

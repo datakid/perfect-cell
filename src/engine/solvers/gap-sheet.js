@@ -5,7 +5,7 @@ import { boundsOf } from './box-sheet.js';
 import { bfgs } from './bfgs.js';
 import { gradient } from '../eval/reverse.js';
 
-const MAX_UNKNOWNS = 4;
+const MAX_UNKNOWNS = 8;
 const MAX_REGIONS = 4000;
 const ROUGH_GAP = 1e-2;
 const ROUNDING = 1e-12;

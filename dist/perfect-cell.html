@@ -4941,12 +4941,12 @@ const __m_engine_audit_floatproof = (() => {
 'use strict';
 const { compileInterval, compileIntervalSystem } = __m_engine_eval_interval;
 const { iv, point, mid, ivAdd, ivSub, ivMul, ivNeg } = __m_engine_num_interval;
-const { compare, fromDouble } = __m_engine_audit_rational;
+const { compare, fromDouble, parseRational, add, mul, ZERO } = __m_engine_audit_rational;
 const { rowBox } = __m_engine_audit_enclosure;
 const { convexSheet } = __m_engine_classify_convexity;
 const MAX_UNKNOWNS = 8;
 const MAX_BOXES = 64;
-const MAX_GAP_UNKNOWNS = 4;
+const MAX_GAP_UNKNOWNS = 8;
 const MAX_GAP_BOXES = 6000;
 
 const isNumber = v => typeof v === 'number' && !Number.isNaN(v);
@@ -5119,36 +5119,73 @@ function gapAgreesFloat(M, x, cert, slack) {
   return v.hi >= cert.lower - room && v.lo <= cert.upper + room;
 }
 
-function provesConvexFloat(M, cert) {
-  const n = M.unk.length, { box, lambda, xUpper: at } = cert;
-  if (!n || !M.obj || M.ints.length || M.classes.sheet === 'nonsmooth' || !box) return false;
-  const finite = (v, size) => Array.isArray(v) && v.length === size && v.every(Number.isFinite);
+const RIM_BOXES = 2000;
+
+const around = q => {
+  const v = Number(q.n) / Number(q.d), e = Math.abs(v) * 1e-15;
+  return q.d === 1n && Number.isSafeInteger(v) ? point(v) : iv(v - e - 1e-300, v + e + 1e-300);
+};
+
+function provesConvexFloat(M, cert, equations = []) {
+  const n = M.unk.length, { box, inner, lambda } = cert;
+  if (!n || !M.obj || M.ints.length || M.classes.sheet === 'nonsmooth' || !box || !inner || !Array.isArray(cert.xUpper) || cert.xUpper.length !== n) return false;
+  const vector = (v, size) => Array.isArray(v) && v.length === size && v.every(isNumber);
   const rows = rowBox(M, n);
-  if (!finite(box.lo, n) || !finite(box.hi, n) || !finite(at, n) || !finite(lambda, rows.rest.length)) return false;
-  if (rows.rest.some(k => k.op === '=') || lambda.some(l => l < 0) || !Number.isFinite(cert.lower) || !Number.isFinite(cert.upper)) return false;
+  if (!vector(box.lo, n) || !vector(box.hi, n) || !vector(inner.lo, n) || !vector(inner.hi, n) || !vector(lambda, rows.rest.length)) return false;
+  if (![...inner.lo, ...inner.hi, ...lambda, cert.lower, cert.upper].every(Number.isFinite)) return false;
+  if (rows.rest.some((k, i) => k.op !== '=' && lambda[i] < 0) || rows.rest.filter(k => k.op === '=').length !== equations.length) return false;
+  const exact = cert.xUpper.map(parseRational);
   for (let j = 0; j < n; j++) {
-    if (rows.lo[j] !== null && compare(fromDouble(box.lo[j]), rows.lo[j]) > 0) return false;
-    if (rows.hi[j] !== null && compare(fromDouble(box.hi[j]), rows.hi[j]) < 0) return false;
-    if (rows.lo[j] !== null && compare(fromDouble(at[j]), rows.lo[j]) < 0) return false;
-    if (rows.hi[j] !== null && compare(fromDouble(at[j]), rows.hi[j]) > 0) return false;
+    if (rows.lo[j] !== null && (compare(fromDouble(box.lo[j]), rows.lo[j]) > 0 || compare(exact[j], rows.lo[j]) < 0)) return false;
+    if (rows.hi[j] !== null && (compare(fromDouble(box.hi[j]), rows.hi[j]) < 0 || compare(exact[j], rows.hi[j]) > 0)) return false;
+    if (rows.lo[j] === null && box.lo[j] !== -Infinity) return false;
+    if (rows.hi[j] === null && box.hi[j] !== Infinity) return false;
+    if (!(inner.lo[j] >= box.lo[j] && inner.hi[j] <= box.hi[j] && inner.lo[j] <= inner.hi[j])) return false;
   }
+  if (!equations.every(r => compare(r.a.reduce((s, a, j) => add(s, mul(a, exact[j])), ZERO), r.b) === 0)) return false;
   const region = box.lo.map((l, j) => iv(l, box.hi[j]));
   const model = { ints: M.ints, unk: M.unk, defs: M.defs, obj: { sign: M.obj.sign, node: M.obj.ast }, cons: rows.rest.map(k => ({ op: k.op, l: k.la, r: k.ra })) };
   const convex = guarded(() => convexSheet(model, region, { wide: true }).convex);
   const system = guarded(() => compileIntervalSystem([M.obj.ast, ...rows.rest.map(difference)], M));
-  const got = convex && system && system.evaluate(at.map(point));
-  if (!got || !rows.rest.every((k, i) => holds(k.op, got.values[i + 1]))) return false;
-  let low = minimal(M, got.values[0]);
-  if (low.d || low.hi > cert.upper) return false;
-  let slope = got.jacobian[0].map(g => minimal(M, g));
-  rows.rest.forEach((k, i) => {
-    const w = point(k.op === '<' ? lambda[i] : -lambda[i]);
-    if (!lambda[i]) return;
-    low = ivAdd(low, ivMul(w, got.values[i + 1]));
-    slope = slope.map((g, j) => ivAdd(g, ivMul(w, got.jacobian[i + 1][j])));
-  });
-  slope.forEach((g, j) => { low = ivAdd(low, ivMul(g, ivSub(region[j], point(at[j])))); });
-  return !low.d && low.lo >= cert.lower && cert.upper - cert.lower <= M.tol.audit * (1 + Math.abs(cert.upper));
+  if (!convex || !system) return false;
+  const at = exact.map(around);
+  const centre = at.map(I => point(mid(I)));
+  const tangent = where => {
+    const got = system.evaluate(where);
+    if (!got) return null;
+    let value = minimal(M, got.values[0]);
+    let slope = got.jacobian[0].map(g => minimal(M, g));
+    rows.rest.forEach((k, i) => {
+      if (!lambda[i]) return;
+      const w = point(k.op === '>' ? -lambda[i] : lambda[i]);
+      value = ivAdd(value, ivMul(w, got.values[i + 1]));
+      slope = slope.map((g, j) => ivAdd(g, ivMul(w, got.jacobian[i + 1][j])));
+    });
+    return { value, slope, goal: minimal(M, got.values[0]), rules: got.values.slice(1) };
+  };
+  const spread = (t, from, over) => t.slope.reduce((sum, g, j) => ivAdd(sum, ivMul(g, ivSub(over[j], from[j]))), t.value);
+  const reported = tangent(at);
+  if (!reported || reported.goal.d || reported.goal.hi > cert.upper) return false;
+  if (!rows.rest.every((k, i) => k.op === '=' || holds(k.op, reported.rules[i]))) return false;
+  const middle = tangent(centre);
+  if (!middle) return false;
+  const near = inner.lo.map((l, j) => iv(l, inner.hi[j]));
+  const low = spread(middle, centre, near);
+  if (low.d || !(low.lo >= cert.lower) || cert.upper - cert.lower > M.tol.audit * (1 + Math.abs(cert.upper))) return false;
+  let work = RIM_BOXES;
+  const above = face => {
+    const c = face.map(I => point(mid(I)));
+    const t = tangent(c);
+    if (!t || t.value.d) return false;
+    const floor = spread(t, c, face);
+    if (!floor.d && floor.lo > cert.upper) return true;
+    let wide = -1;
+    face.forEach((I, k) => { if (I.hi > I.lo && (wide < 0 || I.hi - I.lo > face[wide].hi - face[wide].lo)) wide = k; });
+    if (wide < 0 || --work < 0 || t.value.hi <= cert.upper) return false;
+    const { lo, hi } = face[wide], half = mid(face[wide]);
+    return [iv(lo, half), iv(half, hi)].every(part => above(face.map((I, k) => (k === wide ? part : I))));
+  };
+  return near.every((I, j) => [['lo', I.lo], ['hi', I.hi]].every(([side, end]) => end === box[side][j] || above(near.map((other, k) => (k === j ? point(end) : other)))));
 }
 return { provesEnclosureFloat, provesGapFloat, gapAgreesFloat, provesConvexFloat };
 })();
@@ -5635,10 +5672,18 @@ function agrees(M, R, cert) {
   });
 }
 
+function equationsOf(M) {
+  const read = affineReader(M);
+  return M.cons.filter(k => k.op === '=').map(k => {
+    const L = read(k.la), R = read(k.ra);
+    return { a: M.unk.map((_, j) => sub(L.a.get(j) ?? ZERO, R.a.get(j) ?? ZERO)), b: sub(R.c, L.c) };
+  });
+}
+
 function accepts(certificate, M, R) {
   if (!certificate || !(KINDS_OF[R.status] ?? []).includes(certificate.kind)) return false;
   try {
-    const proof = certificate.kind === 'enclosure' ? provesBoxes(M, certificate) : certificate.kind === 'gap' ? provesGapFloat(M, certificate) : certificate.kind === 'convex' ? provesConvexFloat(M, certificate) : proves(problemOf(M), certificate);
+    const proof = certificate.kind === 'enclosure' ? provesBoxes(M, certificate) : certificate.kind === 'gap' ? provesGapFloat(M, certificate) : certificate.kind === 'convex' ? provesConvexFloat(M, certificate, equationsOf(M)) : proves(problemOf(M), certificate);
     return proof && agrees(M, R, certificate);
   } catch (e) {
     if (e instanceof Unsupported || e instanceof SyntaxError || e instanceof RangeError) return false;
@@ -7748,7 +7793,7 @@ const { boundMinimum } = __m_engine_solvers_ibb;
 const { boundsOf } = __m_engine_solvers_box_sheet;
 const { bfgs } = __m_engine_solvers_bfgs;
 const { gradient } = __m_engine_eval_reverse;
-const MAX_UNKNOWNS = 4;
+const MAX_UNKNOWNS = 8;
 const MAX_REGIONS = 4000;
 const ROUGH_GAP = 1e-2;
 const ROUNDING = 1e-12;
@@ -8101,36 +8146,80 @@ function within(M, raw, bounds) {
   });
 }
 
+const REACHES = [Infinity, 1e-2, 1, 1e-4, 100];
+const MAX_EQUATIONS = 24;
+
+function equations(M, rules) {
+  return rules.filter(k => k.op === '=').map(k => {
+    const L = M.affineExact(k.la), R = M.affineExact(k.ra);
+    return { a: M.unk.map((_, j) => Q.sub(L.coef.get(j) ?? Q.from(0), R.coef.get(j) ?? Q.from(0))), b: Q.sub(R.c0, L.c0) };
+  });
+}
+
+function onto(rows, x) {
+  const exact = x.map(v => Q.fromDouble(v));
+  if (!rows.length) return exact;
+  const dot = (u, v) => u.reduce((s, a, j) => Q.add(s, Q.mul(a, v[j])), Q.from(0));
+  const table = rows.map(r => [...rows.map(q => dot(r.a, q.a)), Q.sub(r.b, dot(r.a, exact))]);
+  const n = rows.length, pivots = [];
+  for (let col = 0; col < n; col++) {
+    const top = pivots.length, at = table.findIndex((row, i) => i >= top && !Q.isZero(row[col]));
+    if (at < 0) continue;
+    [table[top], table[at]] = [table[at], table[top]];
+    table.forEach((row, i) => {
+      if (i === top || Q.isZero(row[col])) return;
+      const k = Q.div(row[col], table[top][col]);
+      table[i] = row.map((v, j) => Q.sub(v, Q.mul(k, table[top][j])));
+    });
+    pivots.push(col);
+  }
+  const weight = Array(n).fill(Q.from(0));
+  pivots.forEach((col, i) => { weight[col] = Q.div(table[i][n], table[i][col]); });
+  return exact.map((v, j) => rows.reduce((s, r, i) => Q.add(s, Q.mul(weight[i], r.a[j])), v));
+}
+
 function convexProof(M, x) {
   const bounds = guardedBounds(M);
-  if (!bounds || bounds.rest.some(k => k.op === '=') || ![...bounds.lo, ...bounds.hi].every(Number.isFinite)) return null;
+  if (!bounds) return null;
   try {
+    const fixed = equations(M, bounds.rest);
+    if (fixed.length > MAX_EQUATIONS) return null;
     const system = compileIntervalSystem([M.obj.ast, ...bounds.rest.flatMap(k => [k.la, k.ra])], M);
-    let at = x.map((v, j) => Math.min(Math.max(Number(v), bounds.lo[j]), bounds.hi[j]));
+    const clamp = (v, j) => Math.min(Math.max(v, bounds.lo[j]), bounds.hi[j]);
+    let at = x.map((v, j) => clamp(Number(v), j));
     for (let round = 0; round < 4; round++) {
-      const got = system.evaluate(at.map(v => iv(v, v)));
+      const exact = onto(fixed, at);
+      const near = exact.map(v => Q.toNumber(v));
+      const got = system.evaluate(near.map(v => iv(v, v)));
       if (!got) return null;
       const rules = bounds.rest.map((k, i) => {
         const [a, b] = k.op === '>' ? [2 + 2 * i, 1 + 2 * i] : [1 + 2 * i, 2 + 2 * i];
-        return { value: ivSub(got.values[a], got.values[b]), slope: got.jacobian[a].map((g, j) => middleOf(ivSub(g, got.jacobian[b][j]))) };
+        return { equal: k.op === '=', value: ivSub(got.values[a], got.values[b]), slope: got.jacobian[a].map((g, j) => middleOf(ivSub(g, got.jacobian[b][j]))) };
       });
-      const broken = rules.filter(r => r.value.hi > 0);
+      const broken = rules.filter(r => !r.equal && r.value.hi > 0);
       if (broken.length) {
         for (const r of broken) {
           const size = r.slope.reduce((s, g) => s + g * g, 0);
           if (!(size > 0)) return null;
           const step = (r.value.hi + 1e-11 * (1 + Math.abs(r.value.hi))) / size;
-          at = at.map((v, j) => Math.min(Math.max(v - step * r.slope[j], bounds.lo[j]), bounds.hi[j]));
+          at = at.map((v, j) => clamp(v - step * r.slope[j], j));
         }
         continue;
       }
       const goal = M.obj.sign > 0 ? got.values[0] : ivNeg(got.values[0]);
       const slope = got.jacobian[0].map(g => M.obj.sign * middleOf(g));
-      const free = at.map((_, j) => j).filter(j => at[j] - bounds.lo[j] > EDGE && bounds.hi[j] - at[j] > EDGE);
-      const lambda = weights(rules.map(r => ({ equal: false, active: middleOf(r.value) >= -ACTIVE, slope: r.slope })), slope, free);
-      const allowed = M.tol.audit * (1 + Math.abs(goal.hi));
-      const certificate = { kind: 'convex', lower: goal.hi - 0.9 * allowed, upper: goal.hi, xUpper: at, lambda, box: { lo: bounds.lo, hi: bounds.hi } };
-      return provesConvexFloat(M, certificate) ? certificate : null;
+      const free = near.map((_, j) => j).filter(j => near[j] - bounds.lo[j] > EDGE && bounds.hi[j] - near[j] > EDGE);
+      const lambda = weights(rules.map(r => ({ equal: r.equal, active: r.equal || middleOf(r.value) >= -ACTIVE, slope: r.slope })), slope, free);
+      const upper = goal.hi + 1e-12 * (1 + Math.abs(goal.hi));
+      const allowed = M.tol.audit * (1 + Math.abs(upper));
+      for (const reach of REACHES) {
+        const span = near.map(v => reach * Math.max(1, Math.abs(v)));
+        const inner = { lo: near.map((v, j) => Math.max(bounds.lo[j], v - span[j])), hi: near.map((v, j) => Math.min(bounds.hi[j], v + span[j])) };
+        if (![...inner.lo, ...inner.hi].every(Number.isFinite)) continue;
+        const certificate = { kind: 'convex', lower: upper - 0.9 * allowed, upper, xUpper: exact.map(v => Q.toString(v)), lambda, box: { lo: bounds.lo, hi: bounds.hi }, inner };
+        if (provesConvexFloat(M, certificate, fixed)) return { certificate, x: near };
+      }
+      return null;
     }
     return null;
   } catch (e) {
@@ -8154,8 +8243,8 @@ function numericProofs(M, status, raw, work = WORK) {
   if (status === 'optimal') {
     const gap = gapProof(M, x, work);
     const convex = isConvex(M, x);
-    const certificate = convex && !(gap && gap.found.settled) ? convexProof(M, gap ? gap.x : x) : null;
-    if (certificate) return { x: certificate.xUpper, convex, proof: { problem: null, certificate }, after: out => { out.gap = convexGap(M, certificate); assumption(M, [M.obj.ast], out); } };
+    const proved = convex && !(gap && gap.found.settled) ? convexProof(M, gap ? gap.x : x) : null;
+    if (proved) return { x: proved.x, convex, proof: { problem: null, certificate: proved.certificate }, after: out => { out.gap = convexGap(M, proved.certificate); assumption(M, [M.obj.ast], out); } };
     if (!gap && !convex && !moved) return null;
     if (!gap) return { x, proof: null, convex, after: () => {} };
     if (adrift(M, gap.x)) return { x: gap.x, convex: false, proof: null, after: out => finishGap(gap, M, out) };
@@ -10031,7 +10120,7 @@ const SPEC = [
   [1, 'AST and exact derivatives', 'Replace closures with an AST. Automatic differentiation, symbolic linear, quadratic and convex detection instead of numeric probing.'],
   [1, 'Exact arithmetic', 'BigInt rationals for linear sheets. 1/3 prints as 1/3. No rounding anywhere on the proven path.'],
   [1, 'Proven nonlinear roots', 'Interval Newton or Krawczyk: enclose each root, prove it exists, list all roots inside a stated box.'],
-  [0, 'Proven nonlinear optimum', 'Convex sheets promote to proven. Otherwise interval branch and bound with a budget and a reported gap.'],
+  [1, 'Proven nonlinear optimum', 'Convex sheets promote to proven. Otherwise interval branch and bound with a budget and a reported gap.'],
   [1, 'Quadratic goals', 'Dedicated QP solver for quadratic goal with linear rules. Proven when convex.'],
   [1, 'Explain infeasible', 'Linear sheets: smallest set of conflicting lines, highlighted, with the cheapest single change that fixes it.'],
   [1, 'Sensitivity', 'Linear sheets: shadow price for each tight rule and how far each input can move before the answer changes.'],

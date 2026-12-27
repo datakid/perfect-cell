@@ -4,7 +4,7 @@ import { build, solve } from '../../src/engine/index.js';
 test('a large smooth sheet without rules reaches the same minimum with exact slopes', () => {
   const r = solve(build('minimize ' + Array.from({ length: 20 }, (_, i) => '(v' + i + ' - ' + i + ')^4').join(' + ')));
   eq(r.status, 'optimal');
-  eq(r.trust, 'verified');
+  eq(r.trust, 'enclosed');
   r.x.forEach((v, i) => ok(Math.abs(Number(v) - i) < 0.02));
 });
 

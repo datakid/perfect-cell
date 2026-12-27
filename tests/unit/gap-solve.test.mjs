@@ -70,7 +70,7 @@ test('goals with exp are enclosed with the assumption note, and a search that ca
   eq(ring.trust, 'enclosed');
   ok(ring.gap.lower <= -Math.SQRT2 && -Math.SQRT2 <= ring.gap.upper && ring.gap.upper - ring.gap.lower < 1e-5);
   ok(ring.x[0] + ring.x[1] < -1.41);
-  eq(solve(build('minimize x^4 + x^2 - 3*x\nx >= -2')).gap, null);
+  ok(solve(build('minimize x^4 + x^2 - 3*x\nx >= -2')).gap.upper !== undefined);
 });
 
 test('certify takes a gap only when it is proven and the reported answer lies inside it', () => {
@@ -127,8 +127,8 @@ test('a convex goal over any region is verified because a local optimum is globa
     const r = solve(build(sheet));
     eq([r.status, r.trust === 'verified' || r.trust === 'enclosed' || r.trust === 'exact'], ['optimal', true], sheet);
   }
-  eq(solve(build('minimize exp(x) + x^2')).trust, 'verified');
-  eq(solve(build('minimize x^4 + x^2 - 3*x\nx >= -2')).trust, 'verified');
+  eq(solve(build('minimize exp(x) + x^2')).trust, 'enclosed');
+  eq(solve(build('minimize x^4 + x^2 - 3*x\nx >= -2')).trust, 'enclosed');
   const wavy = solve(build('minimize sin(x) + x^2/20'));
   eq(wavy.trust === 'verified' || wavy.trust === 'exact', false);
   eq(solve(build('minimize x^3 - 3*x\nx >= -1')).trust === 'verified', false);

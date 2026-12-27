@@ -5,8 +5,8 @@ import { solve } from '../../src/engine/solve.js';
 const trust = sheet => solve(build(sheet)).trust;
 
 test('a convex sheet with a minimum is verified', () => {
-  eq(trust('minimize 1 / x + x\nx >= 0.1'), 'verified');
-  eq(trust('minimize sqrt(1 + x^2) - x / 2'), 'verified');
+  eq(trust('minimize 1 / x + x\nx >= 0.1'), 'enclosed');
+  eq(trust('minimize sqrt(1 + x^2) - x / 2'), 'enclosed');
 });
 
 test('a convex goal whose lowest value is never reached stays unproven', () => {
@@ -33,7 +33,7 @@ test('a convex answer away from the minimum is not verified', () => {
 });
 
 test('a convex answer at the minimum under a rule is verified', () => {
-  eq(trust('minimize x ^ 4 + y ^ 4\nx + y = 2'), 'verified');
+  eq(trust('minimize x ^ 4 + y ^ 4\nx + y = 2'), 'enclosed');
 });
 
 test('a limit overshot by rounding does not cancel the shortfall of other names', () => {

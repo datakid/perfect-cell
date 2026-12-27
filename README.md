@@ -40,6 +40,8 @@ An offline, single-file solver that reads plain lines: equations, goals and limi
 Open `index.html?selftest` from a web server to run the test sheets in the page. The single-file build does not carry them. The gate also runs on every push to main.
 
 ## Not built yet
-The in-app Spec dialog marks two items "next":
-- Proven nonlinear optimum: convex sheets with finite limits on every unknown and no equations now read proven; other convex sheets still read "verified".
+The in-app Spec dialog marks one item "next":
+
 - Scale: 500 unknowns and 2000 rules take about 3 to 11 s, against a target of 200 ms. Sheets of that size read "verified", not "exact", and show no sensitivity.
+
+Limits of the built optimum proof: the interval search stops at 8 unknowns and takes no equations; convex proofs skip whole numbers and non-smooth sheets.

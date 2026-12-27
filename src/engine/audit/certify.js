@@ -480,10 +480,18 @@ function agrees(M, R, cert) {
   });
 }
 
+function equationsOf(M) {
+  const read = affineReader(M);
+  return M.cons.filter(k => k.op === '=').map(k => {
+    const L = read(k.la), R = read(k.ra);
+    return { a: M.unk.map((_, j) => sub(L.a.get(j) ?? ZERO, R.a.get(j) ?? ZERO)), b: sub(R.c, L.c) };
+  });
+}
+
 function accepts(certificate, M, R) {
   if (!certificate || !(KINDS_OF[R.status] ?? []).includes(certificate.kind)) return false;
   try {
-    const proof = certificate.kind === 'enclosure' ? provesBoxes(M, certificate) : certificate.kind === 'gap' ? provesGapFloat(M, certificate) : certificate.kind === 'convex' ? provesConvexFloat(M, certificate) : proves(problemOf(M), certificate);
+    const proof = certificate.kind === 'enclosure' ? provesBoxes(M, certificate) : certificate.kind === 'gap' ? provesGapFloat(M, certificate) : certificate.kind === 'convex' ? provesConvexFloat(M, certificate, equationsOf(M)) : proves(problemOf(M), certificate);
     return proof && agrees(M, R, certificate);
   } catch (e) {
     if (e instanceof Unsupported || e instanceof SyntaxError || e instanceof RangeError) return false;

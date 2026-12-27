@@ -26,7 +26,7 @@ const SHEETS = [
   ['minimize sin(5*x) + x^2/10\nx between -6 and 6', x => Math.sin(5 * x) + x * x / 10, -6, 6, 1]
 ];
 
-test('a goal with any rows but equalities is taken, with at most four unknowns, and open sides stay open', () => {
+test('a goal with any rows but equalities is taken, with at most eight unknowns, and open sides stay open', () => {
   const p = gapProblem(build('minimize x^4 + y\nx between 0 and 2\ny >= -1\ny <= 3'));
   eq([p.n, p.lo, p.hi, p.sign, p.rest.length], [2, [0, -1], [2, 3], 1, 0]);
   eq(gapProblem(build('maximize x^3\n-x >= -2\nx >= 0')).sign, -1);
@@ -35,7 +35,7 @@ test('a goal with any rows but equalities is taken, with at most four unknowns, 
   for (const sheet of ['x^2 = 2\nx between 0 and 2', 'minimize x^4\nx between 2 and 1', 'minimize x^4 + y^4\nx between 0 and 2\ny between 0 and 2\nx + y = 1', 'whole x\nminimize x^4\nx between 0 and 5', 'minimize x^4\nx between 0 and 2\n$$$', 'x + 1 = 2', 'minimize x^4 + y^4\nx between 0 and 2\ny between 0 and 2\n2*x = 2', 'x >= 0\nx <= 2', 'minimize x^4\nx between 0.1 and 0.10000000000000000001', '']) {
     eq(gapProblem(build(sheet)), null, sheet);
   }
-  const five = ['a', 'b', 'c', 'd', 'f'];
+  const five = ['a', 'b', 'c', 'd', 'f', 'g', 'h', 'k', 'm'];
   eq(gapProblem(build('minimize ' + five.map(v => v + '^4').join(' + ') + '\n' + five.map(v => v + ' between 0 and 1').join('\n'))), null);
   const four = five.slice(0, 4);
   eq(gapProblem(build('minimize ' + four.map(v => v + '^4').join(' + ') + '\n' + four.map(v => v + ' between 0 and 1').join('\n'))).n, 4);
@@ -185,12 +185,12 @@ test('corners are tried, so a mixed corner of two unknowns closes the gap with a
   eq(gap('minimize 0 + (x - 1)^2 + 100*(y - x^2)^2'), null);
 });
 
-test('the checker takes at most four unknowns', () => {
-  const names = ['a', 'b', 'c', 'd', 'f'];
+test('the checker takes at most eight unknowns', () => {
+  const names = ['a', 'b', 'c', 'd', 'f', 'g', 'h', 'k', 'm'];
   const sheet = k => 'minimize ' + names.slice(0, k).map(v => v + '^4').join(' + ') + '\n' + names.slice(0, k).map(v => v + ' between 0 and 1').join('\n');
   const cert = k => ({ kind: 'gap', lower: -1e-9, upper: 1e-9, xUpper: Array(k).fill(0), box: { lo: Array(k).fill(0), hi: Array(k).fill(1) } });
-  eq(proves(sheet(4), cert(4)), true);
-  eq(proves(sheet(5), cert(5)), false);
+  eq(proves(sheet(8), cert(8)), true);
+  eq(proves(sheet(9), cert(9)), false);
   eq(proves('x >= 0\nx <= 2', { ...cert(1), box: { lo: [0], hi: [2] } }), false);
 });
 
