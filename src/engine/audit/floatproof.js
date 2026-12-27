@@ -2,6 +2,7 @@ import { compileInterval, compileIntervalSystem } from '../eval/interval.js';
 import { iv, point, mid, ivAdd, ivSub, ivMul, ivNeg } from '../num/interval.js';
 import { compare, fromDouble } from './rational.js';
 import { rowBox } from './enclosure.js';
+import { convexSheet } from '../classify/convexity.js';
 
 const MAX_UNKNOWNS = 8;
 const MAX_BOXES = 64;
@@ -176,4 +177,36 @@ export function gapAgreesFloat(M, x, cert, slack) {
   const v = minimal(M, value[0]);
   const room = slack * (1 + Math.max(Math.abs(v.lo), Math.abs(v.hi)));
   return v.hi >= cert.lower - room && v.lo <= cert.upper + room;
+}
+
+export function provesConvexFloat(M, cert) {
+  const n = M.unk.length, { box, lambda, xUpper: at } = cert;
+  if (!n || !M.obj || M.ints.length || M.classes.sheet === 'nonsmooth' || !box) return false;
+  const finite = (v, size) => Array.isArray(v) && v.length === size && v.every(Number.isFinite);
+  const rows = rowBox(M, n);
+  if (!finite(box.lo, n) || !finite(box.hi, n) || !finite(at, n) || !finite(lambda, rows.rest.length)) return false;
+  if (rows.rest.some(k => k.op === '=') || lambda.some(l => l < 0) || !Number.isFinite(cert.lower) || !Number.isFinite(cert.upper)) return false;
+  for (let j = 0; j < n; j++) {
+    if (rows.lo[j] !== null && compare(fromDouble(box.lo[j]), rows.lo[j]) > 0) return false;
+    if (rows.hi[j] !== null && compare(fromDouble(box.hi[j]), rows.hi[j]) < 0) return false;
+    if (rows.lo[j] !== null && compare(fromDouble(at[j]), rows.lo[j]) < 0) return false;
+    if (rows.hi[j] !== null && compare(fromDouble(at[j]), rows.hi[j]) > 0) return false;
+  }
+  const region = box.lo.map((l, j) => iv(l, box.hi[j]));
+  const model = { ints: M.ints, unk: M.unk, defs: M.defs, obj: { sign: M.obj.sign, node: M.obj.ast }, cons: rows.rest.map(k => ({ op: k.op, l: k.la, r: k.ra })) };
+  const convex = guarded(() => convexSheet(model, region, { wide: true }).convex);
+  const system = guarded(() => compileIntervalSystem([M.obj.ast, ...rows.rest.map(difference)], M));
+  const got = convex && system && system.evaluate(at.map(point));
+  if (!got || !rows.rest.every((k, i) => holds(k.op, got.values[i + 1]))) return false;
+  let low = minimal(M, got.values[0]);
+  if (low.d || low.hi > cert.upper) return false;
+  let slope = got.jacobian[0].map(g => minimal(M, g));
+  rows.rest.forEach((k, i) => {
+    const w = point(k.op === '<' ? lambda[i] : -lambda[i]);
+    if (!lambda[i]) return;
+    low = ivAdd(low, ivMul(w, got.values[i + 1]));
+    slope = slope.map((g, j) => ivAdd(g, ivMul(w, got.jacobian[i + 1][j])));
+  });
+  slope.forEach((g, j) => { low = ivAdd(low, ivMul(g, ivSub(region[j], point(at[j])))); });
+  return !low.d && low.lo >= cert.lower && cert.upper - cert.lower <= M.tol.audit * (1 + Math.abs(cert.upper));
 }

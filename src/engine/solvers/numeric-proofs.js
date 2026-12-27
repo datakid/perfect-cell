@@ -10,6 +10,7 @@ import { convexSheet } from '../classify/convexity.js';
 import { iv, ivAdd, ivMul, ivNeg, ivSub } from '../num/interval.js';
 import { assumedFunctions, compileIntervalSystem } from '../eval/interval.js';
 import { provesEnclosure } from '../audit/enclosure.js';
+import { provesConvexFloat } from '../audit/floatproof.js';
 import { Unsupported } from '../audit/rational.js';
 import { note } from '../notes.js';
 
@@ -82,6 +83,10 @@ function finishGap(gap, M, out) {
   out.gap = { lower, upper, box: found.certificate.box };
   if (!found.settled) out.notes.push(note('N_GAP_OPEN', 'The ' + (flip ? 'highest' : 'lowest') + ' value is between ' + text(lower) + ' and ' + text(upper) + ' (gap ' + text(upper - lower) + '); the search could not close it, so it is not proven.'));
   else if (out.trust === 'enclosed') assumption(M, [M.obj.ast], out);
+}
+
+function convexGap(M, { lower, upper, box }) {
+  return M.obj.sign > 0 ? { lower, upper, box } : { lower: -upper, upper: -lower, box };
 }
 
 function finishRoots(M, proof, out) {
@@ -219,6 +224,44 @@ function within(M, raw, bounds) {
   });
 }
 
+function convexProof(M, x) {
+  const bounds = guardedBounds(M);
+  if (!bounds || bounds.rest.some(k => k.op === '=') || ![...bounds.lo, ...bounds.hi].every(Number.isFinite)) return null;
+  try {
+    const system = compileIntervalSystem([M.obj.ast, ...bounds.rest.flatMap(k => [k.la, k.ra])], M);
+    let at = x.map((v, j) => Math.min(Math.max(Number(v), bounds.lo[j]), bounds.hi[j]));
+    for (let round = 0; round < 4; round++) {
+      const got = system.evaluate(at.map(v => iv(v, v)));
+      if (!got) return null;
+      const rules = bounds.rest.map((k, i) => {
+        const [a, b] = k.op === '>' ? [2 + 2 * i, 1 + 2 * i] : [1 + 2 * i, 2 + 2 * i];
+        return { value: ivSub(got.values[a], got.values[b]), slope: got.jacobian[a].map((g, j) => middleOf(ivSub(g, got.jacobian[b][j]))) };
+      });
+      const broken = rules.filter(r => r.value.hi > 0);
+      if (broken.length) {
+        for (const r of broken) {
+          const size = r.slope.reduce((s, g) => s + g * g, 0);
+          if (!(size > 0)) return null;
+          const step = (r.value.hi + 1e-11 * (1 + Math.abs(r.value.hi))) / size;
+          at = at.map((v, j) => Math.min(Math.max(v - step * r.slope[j], bounds.lo[j]), bounds.hi[j]));
+        }
+        continue;
+      }
+      const goal = M.obj.sign > 0 ? got.values[0] : ivNeg(got.values[0]);
+      const slope = got.jacobian[0].map(g => M.obj.sign * middleOf(g));
+      const free = at.map((_, j) => j).filter(j => at[j] - bounds.lo[j] > EDGE && bounds.hi[j] - at[j] > EDGE);
+      const lambda = weights(rules.map(r => ({ equal: false, active: middleOf(r.value) >= -ACTIVE, slope: r.slope })), slope, free);
+      const allowed = M.tol.audit * (1 + Math.abs(goal.hi));
+      const certificate = { kind: 'convex', lower: goal.hi - 0.9 * allowed, upper: goal.hi, xUpper: at, lambda, box: { lo: bounds.lo, hi: bounds.hi } };
+      return provesConvexFloat(M, certificate) ? certificate : null;
+    }
+    return null;
+  } catch (e) {
+    if (e instanceof Error) return null;
+    throw e;
+  }
+}
+
 function guardedBounds(M) {
   try {
     return boundsOf(M, true);
@@ -234,6 +277,8 @@ export function numericProofs(M, status, raw, work = WORK) {
   if (status === 'optimal') {
     const gap = gapProof(M, x, work);
     const convex = isConvex(M, x);
+    const certificate = convex && !(gap && gap.found.settled) ? convexProof(M, gap ? gap.x : x) : null;
+    if (certificate) return { x: certificate.xUpper, convex, proof: { problem: null, certificate }, after: out => { out.gap = convexGap(M, certificate); assumption(M, [M.obj.ast], out); } };
     if (!gap && !convex && !moved) return null;
     if (!gap) return { x, proof: null, convex, after: () => {} };
     if (adrift(M, gap.x)) return { x: gap.x, convex: false, proof: null, after: out => finishGap(gap, M, out) };

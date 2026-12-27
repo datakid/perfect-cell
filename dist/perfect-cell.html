@@ -4750,12 +4750,200 @@ function rowBox(M, n) {
 }
 return { boxesOf, provesEnclosure, rowBox };
 })();
+const __m_engine_classify_convexity = (() => {
+'use strict';
+const { compileInterval } = __m_engine_eval_interval;
+const flip = c => (c === 'convex' ? 'concave' : c === 'concave' ? 'convex' : c);
+const signOf = r => (r.d ? 'any' : r.lo >= 0 ? 'pos' : r.hi <= 0 ? 'neg' : 'any');
+
+function analyse(node, model, box, { wide = false } = {}) {
+  const memo = new Map();
+  const constant = new Map();
+
+  const isConstant = n => {
+    switch (n.t) {
+      case 'num':
+      case 'konst':
+        return true;
+      case 'var':
+        return false;
+      case 'ref': {
+        if (!constant.has(n.slot)) constant.set(n.slot, isConstant(model.defs.get(n.slot).node));
+        return constant.get(n.slot);
+      }
+      case 'neg':
+      case 'pct':
+        return isConstant(n.a);
+      case 'call':
+        return n.args.every(isConstant);
+      default:
+        return isConstant(n.a) && isConstant(n.b);
+    }
+  };
+
+  const range = n => compileInterval(n, model)(box);
+
+  const scale = (c, x) => {
+    if (x === 'affine') return 'affine';
+    const r = range(c);
+    if (r.d) return 'unknown';
+    if (r.lo === 0 && r.hi === 0) return 'affine';
+    if (r.lo >= 0) return x;
+    if (r.hi <= 0) return flip(x);
+    return 'unknown';
+  };
+
+  const sum = (a, b) => {
+    if (a === 'unknown' || b === 'unknown') return 'unknown';
+    if (a === 'affine') return b;
+    if (b === 'affine') return a;
+    return a === b ? a : 'unknown';
+  };
+
+  const squares = n => {
+    if (isConstant(n)) {
+      const r = range(n);
+      return !r.d && r.lo >= 0;
+    }
+    switch (n.t) {
+      case 'ref':
+        return squares(model.defs.get(n.slot).node);
+      case 'add':
+        return squares(n.a) && squares(n.b);
+      case 'mul': {
+        if (isConstant(n.a)) return squares(n.a) && squares(n.b);
+        if (isConstant(n.b)) return squares(n.b) && squares(n.a);
+        return n.a.t === 'var' && n.b.t === 'var' && n.a.slot === n.b.slot && visit(n.a) === 'affine';
+      }
+      case 'pow': {
+        if (!isConstant(n.b)) return false;
+        const p = range(n.b);
+        return !p.d && p.lo === 2 && p.hi === 2 && visit(n.a) === 'affine';
+      }
+      default:
+        return false;
+    }
+  };
+
+  const visit = n => {
+    if (n.t === 'ref') {
+      if (!memo.has(n.slot)) memo.set(n.slot, visit(model.defs.get(n.slot).node));
+      return memo.get(n.slot);
+    }
+    if (isConstant(n)) return 'affine';
+    switch (n.t) {
+      case 'var':
+        return 'affine';
+      case 'neg':
+        return flip(visit(n.a));
+      case 'pct':
+        return visit(n.a);
+      case 'add':
+        return sum(visit(n.a), visit(n.b));
+      case 'sub':
+        return sum(visit(n.a), flip(visit(n.b)));
+      case 'mul':
+        if (isConstant(n.a)) return scale(n.a, visit(n.b));
+        if (isConstant(n.b)) return scale(n.b, visit(n.a));
+        return 'unknown';
+      case 'div': {
+        if (!isConstant(n.b)) return wide ? reciprocal(n) : 'unknown';
+        const d = range(n.b);
+        if (d.lo <= 0 && d.hi >= 0) return 'unknown';
+        return scale(n.b, visit(n.a));
+      }
+      case 'pow':
+        return power(n);
+      case 'call':
+        return n.fn === 'if$' ? 'unknown' : call(n);
+      default:
+        return 'unknown';
+    }
+  };
+
+  const reciprocal = n => {
+    if (!isConstant(n.a) || visit(n.b) !== 'affine') return 'unknown';
+    const top = range(n.a);
+    const bottom = range(n.b);
+    if (top.d || bottom.d || (bottom.lo <= 0 && bottom.hi >= 0)) return 'unknown';
+    const curve = bottom.lo > 0 ? 'convex' : 'concave';
+    if (top.lo >= 0) return curve;
+    return top.hi <= 0 ? flip(curve) : 'unknown';
+  };
+
+  const power = n => {
+    if (!isConstant(n.b)) return 'unknown';
+    const kind = visit(n.a);
+    const p = range(n.b);
+    if (p.d || p.hi - p.lo >= 1e-12) return 'unknown';
+    const whole = Number.isInteger(p.lo) && p.lo === p.hi;
+    if (whole && p.lo === 0) return 'affine';
+    if (whole && p.lo === 1) return kind;
+    if (kind !== 'affine') return 'unknown';
+    if (whole && p.lo >= 2 && p.lo % 2 === 0) return 'convex';
+    const base = range(n.a);
+    const nonneg = !base.d && base.lo >= 0;
+    if (p.lo >= 1 && nonneg) return 'convex';
+    if (p.lo > 0 && p.hi < 1 && nonneg) return 'concave';
+    if (wide && p.hi < 0 && !base.d && base.lo > 0) return 'convex';
+    return 'unknown';
+  };
+
+  const call = n => {
+    const kinds = n.args.map(visit);
+    const arg = n.args[0];
+    switch (n.fn) {
+      case 'exp':
+        return kinds[0] === 'affine' ? 'convex' : 'unknown';
+      case 'ln': {
+        const r = range(arg);
+        return kinds[0] === 'affine' && !r.d && r.lo > 0 ? 'concave' : 'unknown';
+      }
+      case 'sqrt': {
+        if (wide && squares(arg)) return 'convex';
+        const r = range(arg);
+        return kinds[0] === 'affine' && !r.d && r.lo >= 0 ? 'concave' : 'unknown';
+      }
+      case 'abs':
+        return kinds[0] === 'affine' ? 'convex' : 'unknown';
+      case 'max':
+        return kinds.every(k => k === 'convex' || k === 'affine') ? 'convex' : 'unknown';
+      case 'min':
+        return kinds.every(k => k === 'concave' || k === 'affine') ? 'concave' : 'unknown';
+      default:
+        return 'unknown';
+    }
+  };
+
+  const curv = visit(node);
+  return { curv, sign: signOf(range(node)) };
+}
+
+function convexSheet(model, box, options) {
+  const reasons = [];
+  if (model.ints.length) reasons.push('whole numbers');
+  if (model.obj) {
+    const want = model.obj.sign === 1 ? 'convex' : 'concave';
+    const got = analyse(model.obj.node, model, box, options).curv;
+    if (got !== want && got !== 'affine') reasons.push('goal is not ' + want);
+  }
+  model.cons.forEach((con, i) => {
+    const l = analyse(con.l, model, box, options).curv, r = analyse(con.r, model, box, options).curv;
+    const fine = (a, b) => (a === 'convex' || a === 'affine') && (b === 'concave' || b === 'affine');
+    const ok = con.op === '=' ? l === 'affine' && r === 'affine' : con.op === '<' ? fine(l, r) : fine(r, l);
+    if (!ok) reasons.push('rule ' + (i + 1) + ' is not convex');
+  });
+  return { convex: reasons.length === 0, reasons };
+}
+return { analyse, convexSheet };
+})();
 const __m_engine_audit_floatproof = (() => {
 'use strict';
 const { compileInterval, compileIntervalSystem } = __m_engine_eval_interval;
 const { iv, point, mid, ivAdd, ivSub, ivMul, ivNeg } = __m_engine_num_interval;
 const { compare, fromDouble } = __m_engine_audit_rational;
 const { rowBox } = __m_engine_audit_enclosure;
+const { convexSheet } = __m_engine_classify_convexity;
 const MAX_UNKNOWNS = 8;
 const MAX_BOXES = 64;
 const MAX_GAP_UNKNOWNS = 4;
@@ -4930,13 +5118,45 @@ function gapAgreesFloat(M, x, cert, slack) {
   const room = slack * (1 + Math.max(Math.abs(v.lo), Math.abs(v.hi)));
   return v.hi >= cert.lower - room && v.lo <= cert.upper + room;
 }
-return { provesEnclosureFloat, provesGapFloat, gapAgreesFloat };
+
+function provesConvexFloat(M, cert) {
+  const n = M.unk.length, { box, lambda, xUpper: at } = cert;
+  if (!n || !M.obj || M.ints.length || M.classes.sheet === 'nonsmooth' || !box) return false;
+  const finite = (v, size) => Array.isArray(v) && v.length === size && v.every(Number.isFinite);
+  const rows = rowBox(M, n);
+  if (!finite(box.lo, n) || !finite(box.hi, n) || !finite(at, n) || !finite(lambda, rows.rest.length)) return false;
+  if (rows.rest.some(k => k.op === '=') || lambda.some(l => l < 0) || !Number.isFinite(cert.lower) || !Number.isFinite(cert.upper)) return false;
+  for (let j = 0; j < n; j++) {
+    if (rows.lo[j] !== null && compare(fromDouble(box.lo[j]), rows.lo[j]) > 0) return false;
+    if (rows.hi[j] !== null && compare(fromDouble(box.hi[j]), rows.hi[j]) < 0) return false;
+    if (rows.lo[j] !== null && compare(fromDouble(at[j]), rows.lo[j]) < 0) return false;
+    if (rows.hi[j] !== null && compare(fromDouble(at[j]), rows.hi[j]) > 0) return false;
+  }
+  const region = box.lo.map((l, j) => iv(l, box.hi[j]));
+  const model = { ints: M.ints, unk: M.unk, defs: M.defs, obj: { sign: M.obj.sign, node: M.obj.ast }, cons: rows.rest.map(k => ({ op: k.op, l: k.la, r: k.ra })) };
+  const convex = guarded(() => convexSheet(model, region, { wide: true }).convex);
+  const system = guarded(() => compileIntervalSystem([M.obj.ast, ...rows.rest.map(difference)], M));
+  const got = convex && system && system.evaluate(at.map(point));
+  if (!got || !rows.rest.every((k, i) => holds(k.op, got.values[i + 1]))) return false;
+  let low = minimal(M, got.values[0]);
+  if (low.d || low.hi > cert.upper) return false;
+  let slope = got.jacobian[0].map(g => minimal(M, g));
+  rows.rest.forEach((k, i) => {
+    const w = point(k.op === '<' ? lambda[i] : -lambda[i]);
+    if (!lambda[i]) return;
+    low = ivAdd(low, ivMul(w, got.values[i + 1]));
+    slope = slope.map((g, j) => ivAdd(g, ivMul(w, got.jacobian[i + 1][j])));
+  });
+  slope.forEach((g, j) => { low = ivAdd(low, ivMul(g, ivSub(region[j], point(at[j])))); });
+  return !low.d && low.lo >= cert.lower && cert.upper - cert.lower <= M.tol.audit * (1 + Math.abs(cert.upper));
+}
+return { provesEnclosureFloat, provesGapFloat, gapAgreesFloat, provesConvexFloat };
 })();
 const __m_engine_audit_certify = (() => {
 'use strict';
 const { Unsupported, ZERO, ONE, ratio, add, sub, mul, div, neg, sign, abs, compare, parseDecimal, parseRational, fromDouble } = __m_engine_audit_rational;
 const { provesEnclosure, boxesOf } = __m_engine_audit_enclosure;
-const { provesEnclosureFloat, provesGapFloat, gapAgreesFloat } = __m_engine_audit_floatproof;
+const { provesEnclosureFloat, provesGapFloat, gapAgreesFloat, provesConvexFloat } = __m_engine_audit_floatproof;
 function provesBoxes(M, cert) {
   try {
     return provesEnclosure(M, cert);
@@ -4948,10 +5168,10 @@ function provesBoxes(M, cert) {
 
 const BLANK = new Set(['empty', 'calc', 'false', 'ask', 'free']);
 const EXACT_KINDS = new Set(['lp-optimal', 'lp-feasible', 'lp-infeasible', 'lp-unbounded', 'milp', 'qp-kkt']);
-const ENCLOSED_KINDS = new Set(['enclosure', 'gap']);
+const ENCLOSED_KINDS = new Set(['enclosure', 'gap', 'convex']);
 const RANK = { unproven: 1, verified: 2, enclosed: 3, exact: 4 };
 
-const KINDS_OF = { optimal: ['lp-optimal', 'milp', 'qp-kkt', 'gap'], solved: ['lp-feasible', 'lp-optimal', 'milp', 'enclosure'], infeasible: ['lp-infeasible', 'milp'], unbounded: ['lp-unbounded'] };
+const KINDS_OF = { optimal: ['lp-optimal', 'milp', 'qp-kkt', 'gap', 'convex'], solved: ['lp-feasible', 'lp-optimal', 'milp', 'enclosure'], infeasible: ['lp-infeasible', 'milp'], unbounded: ['lp-unbounded'] };
 const OPERATOR = { '<': '<=', '>': '>=', '=': '=' };
 const MAX_POWER = 512;
 const MAX_BITS = 20000;
@@ -5404,7 +5624,7 @@ function agrees(M, R, cert) {
       return compare(v, sub(l, slack)) >= 0 && compare(v, add(h, slack)) <= 0;
     }));
   }
-  if (cert.kind === 'gap') return gapAgreesFloat(M, R.x, cert, Number(AGREE.n) / Number(AGREE.d));
+  if (cert.kind === 'gap' || cert.kind === 'convex') return gapAgreesFloat(M, R.x, cert, Number(AGREE.n) / Number(AGREE.d));
   if (cert.kind === 'milp' && (R.status === 'infeasible') !== (cert.x === null)) return false;
   if (cert.kind === 'lp-infeasible' || R.status === 'infeasible') return true;
   if (!Array.isArray(R.x) && !(R.x instanceof Float64Array)) return false;
@@ -5418,7 +5638,7 @@ function agrees(M, R, cert) {
 function accepts(certificate, M, R) {
   if (!certificate || !(KINDS_OF[R.status] ?? []).includes(certificate.kind)) return false;
   try {
-    const proof = certificate.kind === 'enclosure' ? provesBoxes(M, certificate) : certificate.kind === 'gap' ? provesGapFloat(M, certificate) : proves(problemOf(M), certificate);
+    const proof = certificate.kind === 'enclosure' ? provesBoxes(M, certificate) : certificate.kind === 'gap' ? provesGapFloat(M, certificate) : certificate.kind === 'convex' ? provesConvexFloat(M, certificate) : proves(problemOf(M), certificate);
     return proof && agrees(M, R, certificate);
   } catch (e) {
     if (e instanceof Unsupported || e instanceof SyntaxError || e instanceof RangeError) return false;
@@ -7654,193 +7874,6 @@ function refine(M, found, x) {
 }
 return { gapProblem, findGap, refine };
 })();
-const __m_engine_classify_convexity = (() => {
-'use strict';
-const { compileInterval } = __m_engine_eval_interval;
-const flip = c => (c === 'convex' ? 'concave' : c === 'concave' ? 'convex' : c);
-const signOf = r => (r.d ? 'any' : r.lo >= 0 ? 'pos' : r.hi <= 0 ? 'neg' : 'any');
-
-function analyse(node, model, box, { wide = false } = {}) {
-  const memo = new Map();
-  const constant = new Map();
-
-  const isConstant = n => {
-    switch (n.t) {
-      case 'num':
-      case 'konst':
-        return true;
-      case 'var':
-        return false;
-      case 'ref': {
-        if (!constant.has(n.slot)) constant.set(n.slot, isConstant(model.defs.get(n.slot).node));
-        return constant.get(n.slot);
-      }
-      case 'neg':
-      case 'pct':
-        return isConstant(n.a);
-      case 'call':
-        return n.args.every(isConstant);
-      default:
-        return isConstant(n.a) && isConstant(n.b);
-    }
-  };
-
-  const range = n => compileInterval(n, model)(box);
-
-  const scale = (c, x) => {
-    if (x === 'affine') return 'affine';
-    const r = range(c);
-    if (r.d) return 'unknown';
-    if (r.lo === 0 && r.hi === 0) return 'affine';
-    if (r.lo >= 0) return x;
-    if (r.hi <= 0) return flip(x);
-    return 'unknown';
-  };
-
-  const sum = (a, b) => {
-    if (a === 'unknown' || b === 'unknown') return 'unknown';
-    if (a === 'affine') return b;
-    if (b === 'affine') return a;
-    return a === b ? a : 'unknown';
-  };
-
-  const squares = n => {
-    if (isConstant(n)) {
-      const r = range(n);
-      return !r.d && r.lo >= 0;
-    }
-    switch (n.t) {
-      case 'ref':
-        return squares(model.defs.get(n.slot).node);
-      case 'add':
-        return squares(n.a) && squares(n.b);
-      case 'mul': {
-        if (isConstant(n.a)) return squares(n.a) && squares(n.b);
-        if (isConstant(n.b)) return squares(n.b) && squares(n.a);
-        return n.a.t === 'var' && n.b.t === 'var' && n.a.slot === n.b.slot && visit(n.a) === 'affine';
-      }
-      case 'pow': {
-        if (!isConstant(n.b)) return false;
-        const p = range(n.b);
-        return !p.d && p.lo === 2 && p.hi === 2 && visit(n.a) === 'affine';
-      }
-      default:
-        return false;
-    }
-  };
-
-  const visit = n => {
-    if (n.t === 'ref') {
-      if (!memo.has(n.slot)) memo.set(n.slot, visit(model.defs.get(n.slot).node));
-      return memo.get(n.slot);
-    }
-    if (isConstant(n)) return 'affine';
-    switch (n.t) {
-      case 'var':
-        return 'affine';
-      case 'neg':
-        return flip(visit(n.a));
-      case 'pct':
-        return visit(n.a);
-      case 'add':
-        return sum(visit(n.a), visit(n.b));
-      case 'sub':
-        return sum(visit(n.a), flip(visit(n.b)));
-      case 'mul':
-        if (isConstant(n.a)) return scale(n.a, visit(n.b));
-        if (isConstant(n.b)) return scale(n.b, visit(n.a));
-        return 'unknown';
-      case 'div': {
-        if (!isConstant(n.b)) return wide ? reciprocal(n) : 'unknown';
-        const d = range(n.b);
-        if (d.lo <= 0 && d.hi >= 0) return 'unknown';
-        return scale(n.b, visit(n.a));
-      }
-      case 'pow':
-        return power(n);
-      case 'call':
-        return n.fn === 'if$' ? 'unknown' : call(n);
-      default:
-        return 'unknown';
-    }
-  };
-
-  const reciprocal = n => {
-    if (!isConstant(n.a) || visit(n.b) !== 'affine') return 'unknown';
-    const top = range(n.a);
-    const bottom = range(n.b);
-    if (top.d || bottom.d || (bottom.lo <= 0 && bottom.hi >= 0)) return 'unknown';
-    const curve = bottom.lo > 0 ? 'convex' : 'concave';
-    if (top.lo >= 0) return curve;
-    return top.hi <= 0 ? flip(curve) : 'unknown';
-  };
-
-  const power = n => {
-    if (!isConstant(n.b)) return 'unknown';
-    const kind = visit(n.a);
-    const p = range(n.b);
-    if (p.d || p.hi - p.lo >= 1e-12) return 'unknown';
-    const whole = Number.isInteger(p.lo) && p.lo === p.hi;
-    if (whole && p.lo === 0) return 'affine';
-    if (whole && p.lo === 1) return kind;
-    if (kind !== 'affine') return 'unknown';
-    if (whole && p.lo >= 2 && p.lo % 2 === 0) return 'convex';
-    const base = range(n.a);
-    const nonneg = !base.d && base.lo >= 0;
-    if (p.lo >= 1 && nonneg) return 'convex';
-    if (p.lo > 0 && p.hi < 1 && nonneg) return 'concave';
-    if (wide && p.hi < 0 && !base.d && base.lo > 0) return 'convex';
-    return 'unknown';
-  };
-
-  const call = n => {
-    const kinds = n.args.map(visit);
-    const arg = n.args[0];
-    switch (n.fn) {
-      case 'exp':
-        return kinds[0] === 'affine' ? 'convex' : 'unknown';
-      case 'ln': {
-        const r = range(arg);
-        return kinds[0] === 'affine' && !r.d && r.lo > 0 ? 'concave' : 'unknown';
-      }
-      case 'sqrt': {
-        if (wide && squares(arg)) return 'convex';
-        const r = range(arg);
-        return kinds[0] === 'affine' && !r.d && r.lo >= 0 ? 'concave' : 'unknown';
-      }
-      case 'abs':
-        return kinds[0] === 'affine' ? 'convex' : 'unknown';
-      case 'max':
-        return kinds.every(k => k === 'convex' || k === 'affine') ? 'convex' : 'unknown';
-      case 'min':
-        return kinds.every(k => k === 'concave' || k === 'affine') ? 'concave' : 'unknown';
-      default:
-        return 'unknown';
-    }
-  };
-
-  const curv = visit(node);
-  return { curv, sign: signOf(range(node)) };
-}
-
-function convexSheet(model, box, options) {
-  const reasons = [];
-  if (model.ints.length) reasons.push('whole numbers');
-  if (model.obj) {
-    const want = model.obj.sign === 1 ? 'convex' : 'concave';
-    const got = analyse(model.obj.node, model, box, options).curv;
-    if (got !== want && got !== 'affine') reasons.push('goal is not ' + want);
-  }
-  model.cons.forEach((con, i) => {
-    const l = analyse(con.l, model, box, options).curv, r = analyse(con.r, model, box, options).curv;
-    const fine = (a, b) => (a === 'convex' || a === 'affine') && (b === 'concave' || b === 'affine');
-    const ok = con.op === '=' ? l === 'affine' && r === 'affine' : con.op === '<' ? fine(l, r) : fine(r, l);
-    if (!ok) reasons.push('rule ' + (i + 1) + ' is not convex');
-  });
-  return { convex: reasons.length === 0, reasons };
-}
-return { analyse, convexSheet };
-})();
 const __m_engine_solvers_numeric_proofs = (() => {
 'use strict';
 const { gradient } = __m_engine_eval_reverse;
@@ -7855,6 +7888,7 @@ const { convexSheet } = __m_engine_classify_convexity;
 const { iv, ivAdd, ivMul, ivNeg, ivSub } = __m_engine_num_interval;
 const { assumedFunctions, compileIntervalSystem } = __m_engine_eval_interval;
 const { provesEnclosure } = __m_engine_audit_enclosure;
+const { provesConvexFloat } = __m_engine_audit_floatproof;
 const { Unsupported } = __m_engine_audit_rational;
 const { note } = __m_engine_notes;
 const WORK = 3e7;
@@ -7926,6 +7960,10 @@ function finishGap(gap, M, out) {
   out.gap = { lower, upper, box: found.certificate.box };
   if (!found.settled) out.notes.push(note('N_GAP_OPEN', 'The ' + (flip ? 'highest' : 'lowest') + ' value is between ' + text(lower) + ' and ' + text(upper) + ' (gap ' + text(upper - lower) + '); the search could not close it, so it is not proven.'));
   else if (out.trust === 'enclosed') assumption(M, [M.obj.ast], out);
+}
+
+function convexGap(M, { lower, upper, box }) {
+  return M.obj.sign > 0 ? { lower, upper, box } : { lower: -upper, upper: -lower, box };
 }
 
 function finishRoots(M, proof, out) {
@@ -8063,6 +8101,44 @@ function within(M, raw, bounds) {
   });
 }
 
+function convexProof(M, x) {
+  const bounds = guardedBounds(M);
+  if (!bounds || bounds.rest.some(k => k.op === '=') || ![...bounds.lo, ...bounds.hi].every(Number.isFinite)) return null;
+  try {
+    const system = compileIntervalSystem([M.obj.ast, ...bounds.rest.flatMap(k => [k.la, k.ra])], M);
+    let at = x.map((v, j) => Math.min(Math.max(Number(v), bounds.lo[j]), bounds.hi[j]));
+    for (let round = 0; round < 4; round++) {
+      const got = system.evaluate(at.map(v => iv(v, v)));
+      if (!got) return null;
+      const rules = bounds.rest.map((k, i) => {
+        const [a, b] = k.op === '>' ? [2 + 2 * i, 1 + 2 * i] : [1 + 2 * i, 2 + 2 * i];
+        return { value: ivSub(got.values[a], got.values[b]), slope: got.jacobian[a].map((g, j) => middleOf(ivSub(g, got.jacobian[b][j]))) };
+      });
+      const broken = rules.filter(r => r.value.hi > 0);
+      if (broken.length) {
+        for (const r of broken) {
+          const size = r.slope.reduce((s, g) => s + g * g, 0);
+          if (!(size > 0)) return null;
+          const step = (r.value.hi + 1e-11 * (1 + Math.abs(r.value.hi))) / size;
+          at = at.map((v, j) => Math.min(Math.max(v - step * r.slope[j], bounds.lo[j]), bounds.hi[j]));
+        }
+        continue;
+      }
+      const goal = M.obj.sign > 0 ? got.values[0] : ivNeg(got.values[0]);
+      const slope = got.jacobian[0].map(g => M.obj.sign * middleOf(g));
+      const free = at.map((_, j) => j).filter(j => at[j] - bounds.lo[j] > EDGE && bounds.hi[j] - at[j] > EDGE);
+      const lambda = weights(rules.map(r => ({ equal: false, active: middleOf(r.value) >= -ACTIVE, slope: r.slope })), slope, free);
+      const allowed = M.tol.audit * (1 + Math.abs(goal.hi));
+      const certificate = { kind: 'convex', lower: goal.hi - 0.9 * allowed, upper: goal.hi, xUpper: at, lambda, box: { lo: bounds.lo, hi: bounds.hi } };
+      return provesConvexFloat(M, certificate) ? certificate : null;
+    }
+    return null;
+  } catch (e) {
+    if (e instanceof Error) return null;
+    throw e;
+  }
+}
+
 function guardedBounds(M) {
   try {
     return boundsOf(M, true);
@@ -8078,6 +8154,8 @@ function numericProofs(M, status, raw, work = WORK) {
   if (status === 'optimal') {
     const gap = gapProof(M, x, work);
     const convex = isConvex(M, x);
+    const certificate = convex && !(gap && gap.found.settled) ? convexProof(M, gap ? gap.x : x) : null;
+    if (certificate) return { x: certificate.xUpper, convex, proof: { problem: null, certificate }, after: out => { out.gap = convexGap(M, certificate); assumption(M, [M.obj.ast], out); } };
     if (!gap && !convex && !moved) return null;
     if (!gap) return { x, proof: null, convex, after: () => {} };
     if (adrift(M, gap.x)) return { x: gap.x, convex: false, proof: null, after: out => finishGap(gap, M, out) };

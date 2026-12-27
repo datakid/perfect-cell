@@ -1,6 +1,8 @@
-# Perfect Cell
+# <img src="icons/icon.svg" width="40" alt="Perfect Cell logo" align="top"> Perfect Cell
 
 An offline, single-file solver that reads plain lines: equations, goals and limits in, answers out.
+
+![Perfect Cell solving a sheet](docs/screenshot.png)
 
 ## Entry
 - `dist/perfect-cell.html` is the whole app as one file (HTML, CSS and JS inline, no dependencies). It opens from disk. Rebuild it with `node tools/build.mjs`.
@@ -40,5 +42,5 @@ Open `index.html?selftest` from a web server to run the test sheets in the page.
 ## Not built yet
 The in-app Spec dialog marks three items "next":
 - AST and exact derivatives: the first starts of the numeric path still estimate slopes on many sheets.
-- Proven nonlinear optimum: convex sheets read "verified", not "proven".
+- Proven nonlinear optimum: convex sheets with finite limits on every unknown and no equations now read proven; other convex sheets still read "verified".
 - Scale: 500 unknowns and 2000 rules take about 12 s, against a target of 200 ms.

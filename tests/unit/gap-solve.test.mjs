@@ -68,9 +68,8 @@ test('goals with exp are enclosed with the assumption note, and a search that ca
   const plain = solve(build('minimize 0 + x^2 + 1/(1 + x^2)\nx between -2 and 2'));
   eq([plain.trust, plain.notes.some(n => n.code === 'N_ENCLOSED_ASSUMPTION')], ['enclosed', false]);
   const ring = solve(build('minimize x + y\nx^2 + y^2 <= 1\nx between -2 and 2\ny between -2 and 2'));
-  eq(ring.trust === 'enclosed', false);
-  ok(ring.gap.lower <= -Math.SQRT2 && -Math.SQRT2 <= ring.gap.upper && ring.gap.upper - ring.gap.lower > 1e-6);
-  eq(ring.notes.some(n => n.code === 'N_GAP_OPEN'), true);
+  eq(ring.trust, 'enclosed');
+  ok(ring.gap.lower <= -Math.SQRT2 && -Math.SQRT2 <= ring.gap.upper && ring.gap.upper - ring.gap.lower < 1e-5);
   ok(ring.x[0] + ring.x[1] < -1.41);
   eq(solve(build('minimize x^4 + x^2 - 3*x\nx >= -2')).gap, null);
 });
