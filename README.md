@@ -42,4 +42,4 @@ Open `index.html?selftest` from a web server to run the test sheets in the page.
 ## Not built yet
 The in-app Spec dialog marks two items "next":
 - Proven nonlinear optimum: convex sheets with finite limits on every unknown and no equations now read proven; other convex sheets still read "verified".
-- Scale: 500 unknowns and 2000 rules take about 12 s, against a target of 200 ms.
+- Scale: 500 unknowns and 2000 rules take about 3 to 11 s, against a target of 200 ms. Sheets of that size read "verified", not "exact", and show no sensitivity.

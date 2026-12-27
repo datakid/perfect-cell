@@ -14,6 +14,7 @@ import { settleStrict } from './solvers/strict.js';
 import { verifyBasis, verifyRay, verifyFarkas, solveHinted } from './solvers/lp/basis.js';
 import { simplex as floatSimplex } from './solvers/lp/tableau.js';
 import { Q } from './num/rational.js';
+import { solveSparse, LARGE_ROWS, LARGE_UNKNOWNS } from './solvers/lp/sparse.js';
 import { analyse } from './analysis/report.js';
 import { settleRoots, searchBox } from './solvers/settle-roots.js';
 import { boundsOf } from './solvers/box-sheet.js';
@@ -121,6 +122,10 @@ function floatStep(M, L) {
 function exactProof(M, out, nodes, hint) {
   const problem = exactProblem(M);
   if (!problem || problem.inexact) return null;
+  if (!M.ints.length && problem.n >= LARGE_UNKNOWNS && problem.rows.length >= LARGE_ROWS) {
+    out.notes.push(note('N_EXACT_LIMIT', 'This sheet is too large for the exact check, so this answer is verified, not proven exact.'));
+    return null;
+  }
   const big = problem.n * problem.rows.length > 2500;
   const limit = () => out.notes.push(note('N_EXACT_LIMIT', 'The exact check stopped at its work limit, so this answer is verified, not proven exact.'));
   const bits = () => out.notes.push(note('N_EXACT_BITS', 'Numbers grew too large for the exact check, so this answer is verified, not proven exact.'));
@@ -208,10 +213,11 @@ export function solve(M, options = {}) {
   if (!M.obj && !M.cons.length) return fin('free', M.g0);
   const L = linear(M);
   if (L) {
-    const r = M.ints.length ? milp(L, M.ints, R, T, floatStep(M, L), true) : simplex(L.A, L.ops, L.b, L.c, T.feas, R);
+    const large = !M.ints.length && L.c.length >= LARGE_UNKNOWNS && L.A.length >= LARGE_ROWS ? solveSparse(L.A, L.ops, L.b, L.c, T.feas) : null;
+    const r = large || (M.ints.length ? milp(L, M.ints, R, T, floatStep(M, L), true) : simplex(L.A, L.ops, L.b, L.c, T.feas, R));
     if (r && r.status !== 'infeasible' && (r.status === 'unbounded' || audit(r.x) <= T.audit)) {
       R.hint = M.ints.length ? { form: L, seen: R.seen } : r.basis ?? null;
-      R.method = 'exact simplex' + (M.ints.length ? ' + branch & bound' : ''); R.legacy = r.cut || (M.ints.length && r.status === 'unbounded') ? 'local' : 'proven'; R.cut = !!r.cut; R.runs = 1;
+      R.method = large ? 'sparse revised simplex' : 'exact simplex' + (M.ints.length ? ' + branch & bound' : ''); R.legacy = r.cut || (M.ints.length && r.status === 'unbounded') ? 'local' : 'proven'; R.cut = !!r.cut; R.runs = 1;
       if (M.ints.length && r.status === 'optimal') R.notes.push(r.cut ? note('N_WHOLE_CUT', 'Search stopped early after ' + R.nodes + (R.nodes === 1 ? ' sub-problem' : ' sub-problems') + '. A better whole-number answer may exist.') : note('N_WHOLE_PROVEN', 'Whole numbers proven by branch and bound across ' + R.nodes + (R.nodes === 1 ? ' sub-problem.' : ' sub-problems.')));
       if (r.status === 'optimal' && !M.obj && !M.ints.length && n <= 8) {
         R.limit = Infinity;
