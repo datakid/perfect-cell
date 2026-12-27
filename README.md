@@ -27,6 +27,13 @@ An offline, single-file solver that reads plain lines: equations, goals and limi
 - Copy: every message shortened and made impersonal.
 - Copy button no longer copies placeholder values for unconstrained names.
 
+## Identity pass
+- The brand mark is the answer panel: a cell with a notched corner and a fill handle. Soft keeps the handle inside a rounded panel.
+- The panel shows trust: filled for proven, tinted for verified, dashed for unproven.
+- Graph paper behind Sharp and under every plot, dot paper behind Soft. Colour gradients and glass blur removed.
+- Larger wordmark, verdict heading and values. One selected state for the theme and skin switches in both skins.
+- Styles only: no markup, script or engine change. `src/ui/styles.css` and `dist/perfect-cell.html` carry the same rules.
+
 ## Spec items built in this pass
 - Tolerances: defaults are feasibility 1e-7 (scaled), whole 1e-6, audit 1e-6. A line `tolerance 1e-9` sets feasibility; whole and audit follow at ten times it. Accepted range 1e-12 to 1e-3, one such line per sheet, anything else is a line error. The exact path never tests feasibility tighter than 1e-9; the audit still applies the requested value.
 - Determinism: every clock cut-off in the engine is replaced by a work counter (`BUDGET` at the top of the script: `start`, `whole`, `tree`, `exact`). The clock is read only to report `ms`. The result carries `work`.
