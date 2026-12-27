@@ -15,7 +15,7 @@ const smooth = n => !n || typeof n !== 'object' || (!(n.t === 'call' && ROUGH.ha
 export function numericPath(M, R, fin) {
   const n = M.unk.length, T = M.tol, sz = M.names.length + M.cons.length + 1;
   const nh = M.cons.filter(c => c.op === '=').length, cap = M.ints.length ? BUDGET.whole : BUDGET.start;
-  const steep = !M.cons.length && M.unk.length >= BUDGET.exactFrom && [M.obj?.ast, ...M.defs.map(d => d.ast)].every(smooth);
+  const steep = !M.ints.length && [M.obj?.ast, ...M.cons.flatMap(k => [k.la, k.ra]), ...M.defs.map(d => d.ast)].every(smooth);
   const mkC = (lo, hi) => {
     const C = x => {
       R.work += sz;
@@ -28,7 +28,7 @@ export function numericPath(M, R, fin) {
     };
     const E = x => C(x);
     E.d = x => {
-      R.work += 2 * n * sz;
+      R.work += Math.max(1, n - 1) * sz;
       if (R.work >= R.next) R.beat();
       const c = C(x), J = M.cons.length ? jacobian(M, x) : null, dh = [], dg = [], unit = (i, k) => { const e = new Array(n).fill(0); e[i] = k; return e; };
       for (const k of M.cons) { const r = J.row(k.la, k.ra, k.s); if (k.op === '=') dh.push(Array.from(r.g)); else dg.push(Array.from(r.g, v => (k.op === '<' ? v : -v))); }
@@ -79,13 +79,18 @@ export function numericPath(M, R, fin) {
       if (q.v <= T.feas) sols.push(q);
     }
     if (!sols.length) return { ...(near || { x: seed, f: 0, v: Infinity, drift: false }), ok: false, alts: [] };
-    if (M.obj) sols.sort((a, b) => a.f - b.f);
+    if (M.obj) {
+      sols.sort((a, b) => a.f - b.f);
+      const level = sols[0].f + 1e-9 * (1 + Math.abs(sols[0].f)), before = (a, b) => { const i = a.findIndex((v, k) => Math.abs(v - b[k]) > 1e-5 * (1 + Math.abs(v))); return i >= 0 && a[i] < b[i]; };
+      const first = sols.filter(q => q.f <= level).reduce((a, b) => (before(b.x, a.x) ? b : a));
+      sols.sort((a, b) => (a === first ? -1 : b === first ? 1 : 0));
+    }
     const alts = [];
     if (!M.obj && nh >= n) for (const q of sols.slice(1)) if (alts.length < 5 && far(q.x, sols[0].x) && alts.every(a => far(a.x, q.x))) alts.push(q);
     return { ...sols[0], ok: true, alts, tried: R.runs - r0, agree: sols.filter(q => Math.abs(q.f - sols[0].f) <= 1e-6 * (1 + Math.abs(sols[0].f))).length };
   };
   const inf = v => Array(n).fill(v);
-  const root = relax(inf(-Infinity), inf(Infinity), M.obj ? (n <= 2 ? 8 : 5) : (n <= 3 ? 20 : 10), M.g0, R.proof ? 0 : 3);
+  const root = relax(inf(-Infinity), inf(Infinity), M.obj ? (n <= 2 ? 8 : 5) : (n === 1 ? 40 : n <= 3 ? 20 : 10), M.g0, R.proof ? 0 : 3);
   if (R.proof && !M.ints.length && root.ok) { R.proof = null; R.legacy = null; }
   let res = root;
   if (M.ints.length && root.ok && !root.drift && !R.proof) {

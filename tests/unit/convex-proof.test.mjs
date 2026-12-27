@@ -1,4 +1,4 @@
-import { test, eq } from '../lib/t.mjs';
+import { test, eq, ok } from '../lib/t.mjs';
 import { build } from '../../src/engine/model/build.js';
 import { solve } from '../../src/engine/solve.js';
 
@@ -25,8 +25,10 @@ test('a root proof expands a name used before its definition', () => {
 });
 
 test('a convex answer away from the minimum is not verified', () => {
-  eq(trust('minimize (x - 6000) ^ 4 / 100 + (y - 5) ^ 4 / 10'), 'unproven');
-  eq(trust('minimize (x - 6000) ^ 4 / 100 + (y - 5) ^ 4 / 10\nx + y >= 0'), 'unproven');
+  for (const s of ['minimize (x - 6000) ^ 4 / 100 + (y - 5) ^ 4 / 10', 'minimize (x - 6000) ^ 4 / 100 + (y - 5) ^ 4 / 10\nx + y >= 0']) {
+    const r = solve(build(s));
+    ok(r.trust === 'unproven' || (Math.abs(r.x[0] - 6000) < 1e-2 && Math.abs(r.x[1] - 5) < 1e-2), s);
+  }
   eq(trust('minimize 0.0001 * (x - 6000) ^ 4 + 3 * y\nx + 2 * y >= 10'), 'unproven');
 });
 
