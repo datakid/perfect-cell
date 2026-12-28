@@ -15,7 +15,8 @@ import { verifyBasis, verifyRay, verifyFarkas, solveHinted } from './solvers/lp/
 import { simplex as floatSimplex } from './solvers/lp/tableau.js';
 import { Q } from './num/rational.js';
 import { solveSparse, LARGE_ROWS, LARGE_UNKNOWNS } from './solvers/lp/sparse.js';
-import { sparseForm, solveBoxed, BOXED_FROM, BOXED_SIZE } from './solvers/lp/boxed.js';
+import { sparseForm, boxOf, solveBoxed, BOXED_FROM, BOXED_SIZE } from './solvers/lp/boxed.js';
+import { solveKernel } from './solvers/lp/kernel.js';
 import { analyse } from './analysis/report.js';
 import { settleRoots, searchBox } from './solvers/settle-roots.js';
 import { boundsOf } from './solvers/box-sheet.js';
@@ -124,8 +125,11 @@ function boxedAnswer(M, R) {
   const size = M.unk.length * M.cons.length;
   if (!M.obj || M.ints.length || M.classes.sheet !== 'affine' || size < BOXED_FROM || Number.isFinite(R.limit)) return null;
   const form = sparseForm(M);
-  const r = form && solveBoxed(form);
-  return r && r.status === 'optimal' && (size >= BOXED_SIZE || r.unique) ? r : null;
+  if (!form) return null;
+  const box = boxOf(form);
+  const first = size >= BOXED_SIZE ? solveKernel(form, box) : null;
+  const r = first && first.status !== 'limit' ? first : solveBoxed(form, box);
+  return r.status === 'optimal' && (size >= BOXED_SIZE || r.unique) ? r : null;
 }
 
 function exactProof(M, out, nodes, hint) {

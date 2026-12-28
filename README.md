@@ -57,7 +57,7 @@ Open `index.html?selftest` from a web server to run the test sheets in the page.
 ## Not built yet
 The in-app Spec dialog marks one item "next":
 
-- Scale: the target is 200 ms for 500 unknowns and 2000 rules. With the bounded dual simplex in `src/engine/solvers/lp/boxed.js`, `bench.html` measured 521 ms (cover) and 1452 ms (randomSparse). The other 8 benchmark sheets meet their limits. Best-bound search and cuts are not built. Sheets of that size read "verified", not "exact", and show no sensitivity.
+- Scale: the target is 200 ms for 500 unknowns and 2000 rules, and it is not met. Sheets of 100,000 cells or more now use a sparse LU dual simplex (`src/engine/solvers/lp/kernel.js`, `lu.js`); if it gives up, the dense solver in `boxed.js` takes over. Alternating old and new code in one page (median of 5, seed 1): cover 472 to 253 ms, randomSparse 1192 to 911 ms. The benchmark on the final code gave 341 ms for cover and 1069 ms for randomSparse; timings vary between runs. The other 8 benchmark sheets meet their limits. Best-bound search and cuts are not built. Sheets of that size read "verified", not "exact", and show no sensitivity.
 - `tests/bench/last.json` is the older Node run from the repository. Refresh it with `node tools/bench.mjs`.
 
 Limits of the built optimum proof: the interval search stops at 8 unknowns and takes no equations; convex proofs skip whole numbers and non-smooth sheets.

@@ -61,6 +61,7 @@ export function part(src, a, b) {
 }
 
 export function sub(src, re, make) {
+  if (src.text.search(re) < 0) return src;
   const g = new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g');
   const out = { text: '', from: [], to: [], group: [] };
   const push = p => {

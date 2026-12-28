@@ -37,7 +37,7 @@ export function statement(line) {
   base.currency = src.currency;
   t = src.text;
   let vary = [];
-  m = /^(.*?\S)\s+(?:by varying|by changing|by adjusting|by|changing|varying|adjusting)\s+([a-z_][\w\s,]*)$/id.exec(t);
+  m = /by|changing|varying|adjusting/i.test(t) ? /^(.*?\S)\s+(?:by varying|by changing|by adjusting|by|changing|varying|adjusting)\s+([a-z_][\w\s,]*)$/id.exec(t) : null;
   if (m) {
     vary = names(src, m.indices[2][0], m.indices[2][1]);
     src = keep(src, 0, m[1].length);
@@ -54,7 +54,7 @@ export function statement(line) {
     const list = names(src, m.indices[1][0], m.indices[1][1]);
     return { k: 'int', names: lower(list), spans: spans(list), ...out };
   }
-  src = sub(src, /^(.+?)\s+(?:is\s+|are\s+)?between\s+(.+?)\s+and\s+(.+)$/id, g => {
+  if (/between/i.test(src.text)) src = sub(src, /^(.+?)\s+(?:is\s+|are\s+)?between\s+(.+?)\s+and\s+(.+)$/id, g => {
     const x = g.indices, word = (a, b) => [a + g.input.slice(a, b).search(/\S/), b - (g.input.slice(a, b).length - g.input.slice(a, b).trimEnd().length)];
     const [a1, b1] = word(x[1][1], x[2][0]), [a2, b2] = word(x[2][1], x[3][0]);
     return [part(src, x[2][0], x[2][1]), lit(src, ' <= ', a1, b1, true), part(src, x[1][0], x[1][1]), lit(src, ' <= ', a2, b2, true), part(src, x[3][0], x[3][1])];
@@ -63,7 +63,7 @@ export function statement(line) {
   t = src.text;
   m = /^(maximi[sz]e|minimi[sz]e)\s+(.+)$/id.exec(t) || /^(max|min)\s+(?!\()(.+)$/id.exec(t);
   if (m) return objective(src, /^ma/i.test(m[1]) ? -1 : 1, m.indices[2][0], t.length, out);
-  m = /^(?:make\s+)?(.+?)\s+as\s+(large|big|high|great|small|low|little)\s+as\s+possible$/id.exec(t);
+  m = /possible$/i.test(t) ? /^(?:make\s+)?(.+?)\s+as\s+(large|big|high|great|small|low|little)\s+as\s+possible$/id.exec(t) : null;
   if (m) return objective(src, /^(l[ao]|b|h|g)/i.test(m[2]) && !/^(low|little)/i.test(m[2]) ? -1 : 1, m.indices[1][0], m.indices[1][1], out);
   m = /^([a-z_]\w*)\s*(?:=\s*)?\?\s*(.*)$/id.exec(t) || /^([a-z_]\w*)\s*=\s*(.+?)\s*\?$/id.exec(t);
   if (m) {
