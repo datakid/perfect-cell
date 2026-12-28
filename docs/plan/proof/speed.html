@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>end</title><script type="module">
+import { world, FAST, LOCAL } from './world.js';
+const say = s => console.log(s), med = a => a.slice().sort((x, y) => x - y)[a.length >> 1], rest = () => new Promise(d => setTimeout(d, 5));
+try {
+  const A = world(), B = world(FAST, LOCAL);
+  const { FAMILIES } = await A('tests/gen/lp.mjs'), { sheetOf } = await A('tests/bench/sheets.mjs');
+  const old = { build: (await A('src/engine/model/build.js')).build, solve: (await A('src/engine/solve.js')).solve };
+  const neu = { build: (await B('src/engine/model/build.js')).build, solve: (await B('src/engine/solve.js')).solve };
+  const go = (E, text, n) => { const b = [], s = []; let R; for (let i = 0; i < n; i++) { let t = performance.now(); const M = E.build(text); b.push(performance.now() - t); t = performance.now(); R = E.solve(M); s.push(performance.now() - t); } const all = b.map((v, i) => v + s[i]); return { b: med(b), s: med(s), all: med(all), max: Math.max(...all.slice(1)), first: all[0], R }; };
+  for (const [fam, k] of [['cover', 4], ['randomSparse', 6]]) for (const seed of [1, 2, 3, 4, 5]) {
+    const text = sheetOf(FAMILIES[fam](seed, 500, 2000, k));
+    const n = go(neu, text, 5), inner = globalThis.INNER; await rest();
+    const o = go(old, text, 3); await rest();
+    say(fam + ' ' + seed + ' OLD ' + o.all.toFixed(0) + ' NEW ' + n.all.toFixed(0) + ' (build ' + n.b.toFixed(0) + ' solve ' + n.s.toFixed(0) + ', max warm ' + n.max.toFixed(0) + ', first ' + n.first.toFixed(0) + ') ' + inner + ' ' + n.R.status + ' ' + n.R.trust + ' resid ' + n.R.resid.toExponential(1) + ' df ' + (Math.abs(n.R.f - o.R.f) / Math.abs(o.R.f)).toExponential(1));
+  }
+} catch (e) { say('ERR ' + e.stack); }
+say('END');
+</script>
