@@ -80,9 +80,6 @@ h1{font:600 15px/1 var(--sans);letter-spacing:-.01em;margin:0}h1 i{font-style:no
 .res [data-c]{cursor:copy;border-radius:2px;padding:2px 5px;margin:0 -5px;transition:background .15s}.res [data-c]:hover{background:var(--acc2)}
 .v{color:var(--mute)}.s{color:var(--acc);font-weight:700}.o{color:var(--key);font-weight:700}.ok{color:var(--acc)}.bad{color:var(--bad);font-weight:600}.e{color:var(--bad)}.m{color:var(--mute);font-size:12px;margin-left:8px}
 .t{font:500 10.5px/1 var(--mono);color:var(--warn);background:var(--warn2);padding:3px 5px;border-radius:2px;margin-left:8px;vertical-align:1px}
-.chips{display:flex;flex-wrap:wrap;border-top:1px solid var(--line);margin-bottom:-1px}
-.chips button{font:500 12px var(--mono);border:solid var(--line);border-width:0 1px 1px 0;padding:10px 14px;color:var(--mute);transition:.15s}
-.chips button:hover{background:var(--acc2);color:var(--acc)}
 .verdict{padding:6px 0 0;position:sticky;top:20px}
 .notice{background:var(--bad2);color:var(--bad);border-radius:2px;padding:9px 12px;font-size:13px;margin-bottom:14px}
 .notice[hidden]{display:none}
@@ -145,7 +142,6 @@ dialog[open]{animation:din .2s cubic-bezier(.2,.8,.2,1)}dialog[open]::backdrop{a
 .sp li b{display:block;color:var(--ink)}
 .sp em{font-style:normal;align-self:start;text-align:center;margin-top:4px}
 footer{max-width:1320px;width:100%;margin:0 auto;padding:26px 28px 28px;font:11px/16px var(--mono);color:var(--mute);display:flex;gap:22px;flex-wrap:wrap}
-.chips button:focus-visible{outline-offset:-2px}
 .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:2px;font:500 12px var(--mono);opacity:0;pointer-events:none;transition:.2s;z-index:40;max-width:90vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .5 -.22'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
@@ -188,10 +184,6 @@ footer span:before{content:"";display:inline-block;width:5px;height:5px;margin-r
 [data-skin=soft] .hint{font:12px/16px var(--sans)}
 [data-skin=soft] .cur{box-shadow:inset 3px 0 0 var(--acc)}
 [data-skin=soft] .t{font:600 10px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;padding:3px 6px;border-radius:5px}
-[data-skin=soft] .chips{gap:6px;padding:9px 14px;margin-bottom:0}
-[data-skin=soft] .chips button{border:1px dashed var(--line);border-radius:999px;padding:3px 10px}
-[data-skin=soft] .chips button:hover{background:none;border-color:var(--acc);border-style:solid}
-[data-skin=soft] .chips button:focus-visible{outline-offset:2px}
 [data-skin=soft] .notice{border-radius:10px}
 [data-skin=soft] .badge{font:700 10px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;padding:6px 9px;border-radius:7px;margin-right:0;justify-content:center}
 [data-skin=soft] .badge.g{background:var(--acc2)}[data-skin=soft] .badge.w{background:var(--warn2)}[data-skin=soft] .badge.b{background:var(--bad2)}
@@ -208,7 +200,7 @@ footer span:before{content:"";display:inline-block;width:5px;height:5px;margin-r
 [data-skin=soft] .sp li{grid-template-columns:66px 1fr}
 [data-skin=soft] footer{font:12px/16px var(--sans)}
 [data-skin=soft] .toast{border-radius:999px;font:500 13px var(--sans);padding:9px 15px}
-@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);gap:26px;padding:0 14px}.top{padding:16px 14px 14px;gap:8px 2px}.verdict{position:static;padding:0 2px}.btn{padding:7px}.seg{margin-left:4px;padding-left:8px}.seg button{padding:7px 6px}.seg button.on:after{left:6px;right:6px}.rows{font-size:16px;grid-template-columns:34px minmax(0,1fr) minmax(118px,40%)}.sheet{max-height:52vh}.hint{display:none}footer{padding:22px 16px 24px}.menu{right:auto;left:0}[data-skin=soft] .wrap{grid-template-columns:minmax(0,1fr);gap:16px}[data-skin=soft] .top{column-gap:5px}[data-skin=soft] .tools{gap:5px}[data-skin=soft] .btn{padding:6px 8px}[data-skin=soft] .seg button{padding:4px 6px}}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);gap:26px;padding:0 14px}.top{padding:16px 14px 14px;gap:8px 2px}.verdict{position:static;padding:0 2px}.btn{padding:7px}.seg{margin-left:4px;padding-left:8px}.seg button{padding:7px 6px}.seg button.on:after{left:6px;right:6px}.rows{font-size:16px;grid-template-columns:34px minmax(0,1fr) minmax(118px,40%)}.hint{display:none}footer{padding:22px 16px 24px}.menu{right:auto;left:0}[data-skin=soft] .wrap{grid-template-columns:minmax(0,1fr);gap:16px}[data-skin=soft] .top{column-gap:5px}[data-skin=soft] .tools{gap:5px}[data-skin=soft] .btn{padding:6px 8px}[data-skin=soft] .seg button{padding:4px 6px}}
 @media (max-width:700px){.dd{position:static}.tools{position:relative}.menu{max-width:100%}.brand{padding-right:0}.tools{order:1;width:100%}.tools .seg{margin-left:auto}.dd svg{display:none}[data-skin=sharp] .seg{padding-left:0;border-left:0}[data-skin=sharp] .tools{width:calc(100% + 13px);margin:0 -6px 0 -7px}[data-skin=sharp] .top>.seg{margin-right:-6px}}
 @media (max-width:900px){.plot svg{max-width:480px}}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
@@ -261,8 +253,23 @@ h1 i{font-weight:300}
 .bar{background:var(--band);border-radius:2px 2px 0 0}
 [data-skin=soft] .bar{border-radius:17px 17px 0 0}
 .bar .cap{color:var(--ink);font-weight:600}
-.chips{background:var(--band)}
-.rows{min-height:330px;align-content:stretch}
+.rows{min-height:270px;align-content:stretch}
+.sheet{max-height:max(270px,calc(100vh - 410px))}
+.kbar{display:flex;align-items:center;gap:16px;height:34px;padding:0 18px;border-top:1px solid var(--line);background:var(--band)}
+.kbar .cap{color:var(--ink);font-weight:600}
+.khint{flex:1;min-width:0;font:12px/18px var(--sans);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.khint code{font:12px var(--mono);color:var(--acc);margin-right:6px}
+.keys{display:flex;flex-wrap:wrap;gap:5px 22px;padding:2px 18px 13px;background:var(--band)}
+.kg{display:flex;gap:8px;min-width:0}
+.kl{flex:none;font:12px/24px var(--sans);color:var(--mute)}
+.kk{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.kk button{min-width:24px;height:24px;padding:0 7px;font:500 12px/22px var(--mono);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:2px;white-space:nowrap;transition:color .12s,border-color .12s,background .12s}
+.kk button:hover{color:var(--acc);border-color:var(--acc)}
+.kk button:active{background:var(--acc2)}
+[data-skin=soft] .kk button{border-radius:7px}
+@media (max-width:900px){.sheet{max-height:46vh}.kbar{padding:0 12px}.keys{flex-direction:column;flex-wrap:nowrap;gap:6px;padding:2px 0 12px}.kg{gap:0}.kl{width:72px;padding-left:12px;line-height:36px}.kk{flex:1;gap:5px;padding-right:12px}.kk button{min-width:38px;height:36px;padding:0 9px;font-size:13px}}
+.ktabs{display:none}
+@media (max-width:900px){.kbar{display:none}.ktabs{display:flex;overflow-x:auto;scrollbar-width:none;padding:0 6px;border-top:1px solid var(--line);background:var(--band)}.ktabs button{flex:none;min-height:40px;padding:0 10px;font:500 13px var(--sans);color:var(--mute)}.ktabs button[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--acc)}.keys{padding:6px 0 8px}.kg:not(.on),.keys .kl{display:none}.kk{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0 12px}.kk button{flex:none;min-width:40px;height:40px}.rows{grid-template-columns:34px minmax(0,1fr) minmax(92px,28%)}.res>div{padding:0 8px}.code{-webkit-mask:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}.top .btn,.acts .btn,.top .seg button,[data-skin=soft] .top .btn,[data-skin=soft] .top .seg button{min-height:40px}}
 .res{background:var(--tint)}
 .cur:after{width:8px;height:8px}
 .menu{border-color:var(--edge)}
@@ -331,8 +338,16 @@ dialog::backdrop{background:color-mix(in srgb,#07100e 58%,transparent);-webkit-b
 <main class="wrap">
   <section class="card">
     <div class="bar"><span class="cap">Sheet</span><span class="hint">one statement per line · any name without a value is an unknown</span><span class="acts p7"><div class="dd"><button class="btn" id="shBtn" aria-haspopup="true" aria-expanded="false">Sheets <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><div class="menu" id="shMenu" role="menu"></div></div><div class="dd"><button class="btn" id="exportBtn" aria-haspopup="true" aria-expanded="false">Export <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><div class="menu" id="exportMenu" role="menu"></div></div><button class="btn" id="shareBtn">Share</button></span></div>
-    <div class="sheet"><div class="rows"><div class="cur" id="cur"></div><div class="nums" id="nums"></div><div class="code"><div class="inner"><div id="hl" aria-hidden="true"></div><textarea id="ed" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" wrap="off" placeholder="profit = (price - cost) * units" aria-label="Sheet"></textarea></div></div><div class="res" id="res"></div></div></div>
-    <div class="chips" id="chips"></div>
+    <div class="sheet"><div class="rows"><div class="cur" id="cur"></div><div class="nums" id="nums"></div><div class="code"><div class="inner"><div id="hl" aria-hidden="true"></div><textarea id="ed" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" wrap="off" placeholder="profit = (price - cost) * units" aria-label="Sheet"># What price makes the most money?
+price = 12
+cost = 4.50
+units = 1000 - 60 * price
+profit = (price - cost) * units
+
+maximize profit by changing price</textarea></div></div><div class="res" id="res"></div></div></div>
+    <div class="kbar"><span class="cap">Keywords</span><span class="khint" id="keyHint"></span></div>
+    <div class="ktabs" id="keyTabs" role="group" aria-label="Keyword groups"></div>
+    <div class="keys" id="keys"></div>
   </section>
   <aside class="verdict" id="verdict" aria-live="polite"><div class="notice" id="notice" hidden></div><div id="vbody"></div></aside>
 </main>
@@ -341,6 +356,7 @@ dialog::backdrop{background:color-mix(in srgb,#07100e 58%,transparent);-webkit-b
 <div class="sr" id="live" role="status" aria-live="polite"></div>
 <div class="sr" id="vlive" role="status" aria-live="polite"></div>
 <div class="toast" id="toast" role="status"></div>
+<script>(function(){var g=function(i){return document.getElementById(i)},ed=g('ed'),t=null;try{var h=new URLSearchParams(location.hash.slice(1)),raw=localStorage.getItem('pc.sheets'),one=localStorage.getItem('pc.sheet');if(h.get('pc')==='1')t=JSON.parse(h.get('sheet'));else if(raw){var d=JSON.parse(raw);t=d.sheets.filter(function(s){return s.id===d.active})[0].text}else if(one!==null)t=one.trim()?one:localStorage.getItem('pc.prev')||''}catch(e){}if(typeof t==='string')ed.defaultValue=t;var a=document.createDocumentFragment(),b=document.createDocumentFragment();ed.defaultValue.split('\n').slice(0,200).forEach(function(l,i){var x=document.createElement('div'),y=document.createElement('div');x.className='l';x.textContent=l;y.textContent=i+1;a.append(x);b.append(y)});g('hl').append(a);g('nums').append(b)})()</script>
 <script>
 const PERFECT_CELL_SOURCE = typeof document === 'undefined' ? '' : document.currentScript.textContent;
 /*ENGINE-BEGIN*/
@@ -397,7 +413,7 @@ const CATALOGUE = {
   W_NAME_USED_ONCE: ['warning', a => a.name + ' appears only once'],
   W_REDEFINED_AS_RULE: ['warning', a => a.name + ' already has a value on line ' + a.n + '; this line is a rule'],
   W_GOAL_SUPERSEDED: ['warning', a => 'Replaced by the goal on line ' + a.n],
-  W_CURRENCY_IGNORED: ['warning', () => 'Currency symbol ignored until units are on'],
+  W_CURRENCY_IGNORED: ['warning', () => 'Currency symbol ignored: it needs a number beside it and no plain amounts mixed in'],
   I_STRICT_INTEGER: ['info', a => 'Strict < and > on whole numbers are tightened: “' + a.rule + '” is read as “' + a.reading + '”.'],
   I_STRICT_AS_NONSTRICT: ['info', () => 'Strict < and > are treated as ≤ and ≥.'],
   E_MONEY_METRE: ['error', a => 'For ' + a.num + ' million write ' + a.full + '. For a name write ' + a.num + ' * m'],
@@ -564,6 +580,7 @@ const UNICODE = [
 ];
 
 const CURRENCY = /[$€£]/g;
+const CURRENCY_NAME = { $: 'USD', '€': 'EUR', '£': 'GBP' };
 
 const PHRASES = [
   [/\b(?:is |are )?(?:greater than or equal to|at least|no less than|not less than)\b/gi, '>='],
@@ -579,6 +596,8 @@ const PHRASES = [
   [/\s*percent\b/gi, '%'],
   [/%\s*of\b/gi, '% *']
 ];
+
+const REWRITTEN = /[^\x00-\x7f]|[$%]|than|least|most|up to|above|below|under|plus|minus|times|by|squared|cubed|percent/i;
 
 const RESERVED = new Set(['is', 'are', 'greater', 'than', 'or', 'equal', 'to', 'at', 'least', 'no', 'less', 'not', 'more', 'most', 'up', 'above', 'below', 'under', 'plus', 'minus', 'times', 'multiplied', 'by', 'divided', 'squared', 'cubed', 'percent', 'of', 'equals', 'between', 'and', 'maximize', 'maximise', 'minimize', 'minimise', 'max', 'min', 'make', 'as', 'large', 'big', 'high', 'great', 'small', 'low', 'little', 'possible', 'changing', 'varying', 'adjusting', 'vary', 'change', 'adjust', 'find', 'solve', 'for', 'what', 'unknown', 'unknowns', 'integer', 'integers', 'whole', 'an', 'number', 'numbers', 'tolerance', 'budget', 'if']);
 
@@ -618,6 +637,7 @@ function part(src, a, b) {
 }
 
 function sub(src, re, make) {
+  if (src.text.search(re) < 0) return src;
   const g = new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g');
   const out = { text: '', from: [], to: [], group: [] };
   const push = p => {
@@ -640,10 +660,12 @@ function sub(src, re, make) {
 }
 
 function normalize(src) {
+  if (!REWRITTEN.test(src.text)) return { ...src, currency: [] };
   let s = src;
   for (const [re, to] of UNICODE) s = sub(s, re, m => [lit(s, to, m.index, m.index + m[0].length, false)]);
   const currency = [];
   s = sub(s, CURRENCY, m => {
+    if (/\S\s+to\s*$/i.test(s.text.slice(0, m.index)) && /^\s*(?:$|[*/^])/.test(s.text.slice(m.index + 1))) return [lit(s, CURRENCY_NAME[m[0]], m.index, m.index + 1, false)];
     currency.push({ from: s.from[m.index], to: s.to[m.index] });
     return [];
   });
@@ -693,7 +715,7 @@ function lex(src, a = 0, b = src.text.length) {
       continue;
     }
     DATE.lastIndex = i;
-    const when = DATE.exec(text);
+    const when = text[i] >= '0' && text[i] <= '9' ? DATE.exec(text) : null;
     if (when && !/[\w.]/.test(text[i - 1] ?? '') && !/^(\d|\.\d)/.test(text.slice(i + 10, i + 12))) {
       const days = dayNumber(when[1], when[2], when[3]);
       if (days !== null) {
@@ -784,7 +806,7 @@ function statement(line) {
   base.currency = src.currency;
   t = src.text;
   let vary = [];
-  m = /^(.*?\S)\s+(?:by varying|by changing|by adjusting|by|changing|varying|adjusting)\s+([a-z_][\w\s,]*)$/id.exec(t);
+  m = /by|changing|varying|adjusting/i.test(t) ? /^(.*?\S)\s+(?:by varying|by changing|by adjusting|by|changing|varying|adjusting)\s+([a-z_][\w\s,]*)$/id.exec(t) : null;
   if (m) {
     vary = names(src, m.indices[2][0], m.indices[2][1]);
     src = keep(src, 0, m[1].length);
@@ -801,7 +823,7 @@ function statement(line) {
     const list = names(src, m.indices[1][0], m.indices[1][1]);
     return { k: 'int', names: lower(list), spans: spans(list), ...out };
   }
-  src = sub(src, /^(.+?)\s+(?:is\s+|are\s+)?between\s+(.+?)\s+and\s+(.+)$/id, g => {
+  if (/between/i.test(src.text)) src = sub(src, /^(.+?)\s+(?:is\s+|are\s+)?between\s+(.+?)\s+and\s+(.+)$/id, g => {
     const x = g.indices, word = (a, b) => [a + g.input.slice(a, b).search(/\S/), b - (g.input.slice(a, b).length - g.input.slice(a, b).trimEnd().length)];
     const [a1, b1] = word(x[1][1], x[2][0]), [a2, b2] = word(x[2][1], x[3][0]);
     return [part(src, x[2][0], x[2][1]), lit(src, ' <= ', a1, b1, true), part(src, x[1][0], x[1][1]), lit(src, ' <= ', a2, b2, true), part(src, x[3][0], x[3][1])];
@@ -810,7 +832,7 @@ function statement(line) {
   t = src.text;
   m = /^(maximi[sz]e|minimi[sz]e)\s+(.+)$/id.exec(t) || /^(max|min)\s+(?!\()(.+)$/id.exec(t);
   if (m) return objective(src, /^ma/i.test(m[1]) ? -1 : 1, m.indices[2][0], t.length, out);
-  m = /^(?:make\s+)?(.+?)\s+as\s+(large|big|high|great|small|low|little)\s+as\s+possible$/id.exec(t);
+  m = /possible$/i.test(t) ? /^(?:make\s+)?(.+?)\s+as\s+(large|big|high|great|small|low|little)\s+as\s+possible$/id.exec(t) : null;
   if (m) return objective(src, /^(l[ao]|b|h|g)/i.test(m[2]) && !/^(low|little)/i.test(m[2]) ? -1 : 1, m.indices[1][0], m.indices[1][1], out);
   m = /^([a-z_]\w*)\s*(?:=\s*)?\?\s*(.*)$/id.exec(t) || /^([a-z_]\w*)\s*=\s*(.+?)\s*\?$/id.exec(t);
   if (m) {
@@ -2102,13 +2124,13 @@ const info = symbol => {
 
 const factorOf = symbol => info(symbol).factor;
 
-function checkUnits({ defs, cons, obj, unk }) {
+function checkUnits({ defs, cons, obj, unk, money = true }) {
   let seen = false;
   const fresh = [];
   const adapt = (n, inExp) => {
     switch (n.t) {
       case 'num':
-        if (n.unit) {
+        if (n.unit && (money || !n.money)) {
           seen = true;
           return { t: 'unit', line: n.line, a: { t: 'num', v: 1, line: n.line }, unit: n.unit };
         }
@@ -2248,6 +2270,37 @@ function applyUnits(n, accepted) {
   return out;
 }
 return { baseName, unitPositions, unitKey, unitConstant, applyUnits };
+})();
+const __m_engine_model_currency = (() => {
+'use strict';
+const { unitConstant } = __m_engine_model_unit_scan;
+const AMOUNT = /^[\d.eE+\-$€£\s]*$/;
+
+function markBeside([from, to], marks, text, paid) {
+  if (!AMOUNT.test(text.slice(from, to))) return null;
+  const free = marks.filter(c => !paid.has(c) || paid.get(c).at === from);
+  const blank = (a, b) => a <= b && !text.slice(a, b).trim();
+  return free.find(c => c.from >= from && c.to <= to) || free.find(c => blank(c.to, from)) || free.find(c => blank(to, c.from)) || null;
+}
+
+function applyCurrency(n, marks, text, paid) {
+  if (n.t === 'num') {
+    if (n.unit || n.date) return n;
+    const mark = markBeside(n.s, marks, text, paid);
+    if (!mark) return n;
+    const raw = text.slice(mark.from, mark.to);
+    paid.set(mark, { raw, at: n.s[0] });
+    const { display, ...amount } = n;
+    const unit = { ...unitConstant({ raw, s: [mark.from, mark.to], line: n.line }), money: true };
+    return { t: 'mul', s: n.s, line: n.line, ...(display ? { display } : {}), implicit: true, after: 'num', a: amount, b: unit };
+  }
+  if (n.t === 'call') return { ...n, args: n.args.map(a => applyCurrency(a, marks, text, paid)) };
+  const out = { ...n };
+  if (n.a) out.a = applyCurrency(n.a, marks, text, paid);
+  if (n.b) out.b = applyCurrency(n.b, marks, text, paid);
+  return out;
+}
+return { applyCurrency };
 })();
 const __m_engine_eval_float = (() => {
 'use strict';
@@ -2670,6 +2723,7 @@ const { Q } = __m_engine_num_rational;
 const { children, resolveNames, walk } = __m_engine_parse_ast;
 const { unitPositions, unitKey, applyUnits } = __m_engine_model_unit_scan;
 const { checkUnits, literalUnit } = __m_engine_model_unit_check;
+const { applyCurrency } = __m_engine_model_currency;
 const { unitEntry, unitSymbols, dimEqual, formatDim, parseUnit, UNITS } = __m_engine_model_units;
 const { compileFloat } = __m_engine_eval_float;
 const { affine, affineExact } = __m_engine_eval_affine;
@@ -2723,10 +2777,20 @@ const nearestUnit = w => {
   return nearest(w, unitSymbols());
 };
 
+const trees = new WeakMap();
+
+function treeOf(tokens, line) {
+  const hit = trees.get(tokens[0]);
+  if (hit && hit.count === tokens.length && hit.line === line) return hit.ast;
+  const ast = parse(tokens, line);
+  trees.set(tokens[0], { count: tokens.length, line, ast });
+  return ast;
+}
+
 function compile(tokens, S, line, known) {
   let ast;
   try {
-    ast = parse(tokens, line);
+    ast = treeOf(tokens, line);
   } catch (e) {
     if (e instanceof ParseError) touch(tokens, e.consumed, S);
     throw e;
@@ -2736,6 +2800,7 @@ function compile(tokens, S, line, known) {
     if (!got.ok) throw new ParseError('E_UNIT_UNKNOWN', ast.display.s, { u: got.unit || ast.display.unit, list: unitList() });
   }
   if (known.units && known.units.size) ast = applyUnits(ast, known.units);
+  ast = known.money(ast, line);
   const bad = firstCall(ast, key => !known(key));
   if (bad) throw new ParseError('E_UNKNOWN_FUNCTION', bad.a.s, { name: bad.a.raw });
   const ids = new Set();
@@ -2773,7 +2838,7 @@ function survey(P, X, S, lines) {
     for (const part of lists) {
       if (!part.length) continue;
       try {
-        parsed.push({ ast: parse(part, i), line: i });
+        parsed.push({ ast: treeOf(part, i), line: i });
       } catch (e) {
         if (!(e instanceof ParseError)) throw e;
       }
@@ -2797,7 +2862,8 @@ function survey(P, X, S, lines) {
     for (const { ast, line } of parsed) visit(ast, line);
     return { plain, occ };
   };
-  const other = tally(new Set([...cand.keys(), ...rates.map(u => unitKey(u.name))])).plain;
+  const outside = tally(new Set([...cand.keys(), ...rates.map(u => unitKey(u.name))]));
+  const other = outside.plain;
   const accepted = new Map(), shadow = [];
   for (const [k, u] of cand) {
     if (other.has(u.name.key) || S.claimed.has(u.name.key)) shadow.push(u);
@@ -2808,7 +2874,7 @@ function survey(P, X, S, lines) {
     const dim = unitEntry(u.name.raw).dim;
     if (!other.has(u.name.key) && !S.claimed.has(u.name.key) && measured.some(d => dimEqual(d, dim))) accepted.set(unitKey(u.name), u);
   }
-  const { plain, occ } = tally(new Set(accepted.keys()));
+  const { plain, occ } = cand.size || rates.length ? tally(new Set(accepted.keys())) : outside;
   const order = (a, b) => a.name.line - b.name.line || a.name.s[0] - b.name.s[0];
   return { plain, occ, units: new Set(accepted.keys()), unitNodes: [...accepted.values()].sort(order), shadow: shadow.sort(order) };
 }
@@ -2843,6 +2909,8 @@ function core(text, hints) {
   const facts = survey(P, X, S, lines);
   const known = key => facts.plain.has(key) || S.claimed.has(key);
   known.units = facts.units;
+  const paid = new Map();
+  known.money = (ast, line) => (P[line].currency && P[line].currency.length && !P[line].set ? applyCurrency(ast, P[line].currency, lines[line], paid) : ast);
   const note = d => { diagnostics.push(d); return d; };
   const side = (q, j, line) => {
     if (q.parts[j].length) return compile(q.parts[j], S, line, known);
@@ -2983,7 +3051,6 @@ function core(text, hints) {
   };
   P.forEach((p, i) => {
     let R = { k: p.k };
-    (p.currency || []).forEach(c => note(diag('W_CURRENCY_IGNORED', i, c.from, c.to, {}, fix('Delete ' + lines[i].slice(c.from, c.to), i, c.from, c.to, ''))));
     try {
       if (p.fail) throw p.fail;
       (p.vary || []).forEach(n => S.slot(n, n));
@@ -3075,7 +3142,17 @@ function core(text, hints) {
   const valSlots = new Map();
   out.forEach((r, k) => { if (r && r.k === 'val' && r.ast) valSlots.set(k, -1000 - k); });
   const withVals = new Map([...defs, ...[...valSlots].map(([k, slot]) => [slot, { ast: out[k].ast, line: k }])]);
-  const found = checkUnits({ defs: withVals, cons, obj, unk });
+  let found = checkUnits({ defs: withVals, cons, obj, unk }), dropped = false;
+  if (found && found.error && new Set([...paid.values()].map(v => v.raw)).size === 1) {
+    const bare = checkUnits({ defs: withVals, cons, obj, unk, money: false });
+    if (!bare || !bare.error) {
+      found = bare;
+      dropped = true;
+    }
+  }
+  P.forEach((p, i) => (p.currency || []).forEach(c => {
+    if (dropped || !paid.has(c)) note(diag('W_CURRENCY_IGNORED', i, c.from, c.to, {}, fix('Delete ' + lines[i].slice(c.from, c.to), i, c.from, c.to, '')));
+  }));
   let units = null;
   if (found && found.error && !money.has(found.error.line)) {
     const f = found.error;
@@ -5786,9 +5863,119 @@ function certify(M, R, certificate, ctx) {
 }
 return { certify };
 })();
+const __m_engine_solvers_lp_warm = (() => {
+'use strict';
+const EPS = 1e-9;
+const AGE = 40;
+const CLEAR = 1e-6;
+const CLOSE = 1e-7;
+
+function compact(T, B, z, cols, n) {
+  const w = z.length - 1;
+  const cut = r => {
+    const out = new Float64Array(cols + 1);
+    out.set(r.subarray(0, cols));
+    out[cols] = r[w];
+    return out;
+  };
+  return { T: T.map(cut), B: B.map(k => (k < cols ? k : -1)), z: cut(z), cols, n, age: 0 };
+}
+
+const weightOf = state => (state.T.length + 1) * (state.cols + 1);
+
+function widen(r, cols) {
+  const out = new Float64Array(cols + 2);
+  out.set(r.subarray(0, cols));
+  out[cols + 1] = r[cols];
+  return out;
+}
+
+function branchFrom(state, j, op, v, form, W) {
+  if (state.age >= AGE) return null;
+  const { n, cols } = state;
+  const w = cols + 1;
+  const T = state.T.map(r => widen(r, cols));
+  const z = widen(state.z, cols);
+  const B = state.B.slice();
+  const sign = op === '<' ? 1 : -1;
+  const row = new Float64Array(w + 1);
+  row[j] = sign;
+  row[n + j] = -sign;
+  row[cols] = 1;
+  row[w] = sign * v;
+  T.forEach((r, i) => {
+    const f = B[i] < 0 ? 0 : row[B[i]];
+    if (f) for (let k = 0; k <= w; k++) row[k] -= f * r[k];
+  });
+  T.push(row);
+  B.push(cols);
+  const m = T.length;
+  W.work += m * w;
+  for (let turn = 0; turn < AGE; turn++) {
+    if (W.work > (W.limit ?? Infinity)) {
+      W.stopped ??= 'simplex';
+      return null;
+    }
+    let l = -1;
+    let least = -EPS;
+    for (let i = 0; i < m; i++) if (T[i][w] < least) {
+      least = T[i][w];
+      l = i;
+    }
+    if (l < 0) return answer({ T, B, z, cols: w, n, age: state.age + turn + 1 }, form, j, op, v);
+    if (B[l] < 0) return null;
+    const r = T[l];
+    let e = -1;
+    let best = Infinity;
+    for (let k = 0; k < w; k++) {
+      if (r[k] >= -EPS) continue;
+      const q = Math.max(z[k], 0) / -r[k];
+      if (q < best - 1e-12) {
+        best = q;
+        e = k;
+      }
+    }
+    if (e < 0) return least < -CLEAR ? { status: 'infeasible' } : null;
+    const p = r[e];
+    for (let k = 0; k <= w; k++) r[k] /= p;
+    const clear = other => {
+      const f = other[e];
+      if (f) for (let k = 0; k <= w; k++) other[k] -= f * r[k];
+    };
+    for (let i = 0; i < m; i++) if (i !== l) clear(T[i]);
+    clear(z);
+    B[l] = e;
+    W.work += m * w;
+  }
+  return null;
+}
+
+function answer(state, form, j, op, v) {
+  const { T, B, z, cols, n } = state;
+  const x = Array(n).fill(0);
+  B.forEach((k, i) => {
+    if (k >= 0 && k < n) x[k] += T[i][cols];
+    else if (k >= n && k < 2 * n) x[k - n] -= T[i][cols];
+  });
+  const past = (o, d) => (o === '=' ? Math.abs(d) : o === '<' ? d : -d);
+  if (past(op, x[j] - v) > CLOSE * (1 + Math.abs(v))) return null;
+  for (let i = 0; i < form.A.length; i++) {
+    let s = -form.b[i];
+    for (let k = 0; k < n; k++) s += form.A[i][k] * x[k];
+    if (!(past(form.ops[i], s) <= CLOSE * (1 + Math.abs(form.b[i])))) return null;
+  }
+  let f = 0;
+  for (let k = 0; k < n; k++) f += form.c[k] * x[k];
+  if (!(Math.abs(f + z[cols]) <= CLOSE * (1 + Math.abs(f)))) return null;
+  for (let k = 0; k < cols; k++) if (z[k] < -CLOSE) return null;
+  return { status: 'optimal', x, f, basis: null, state };
+}
+return { compact, weightOf, branchFrom };
+})();
 const __m_engine_solvers_lp_tableau = (() => {
 'use strict';
 const { rank } = __m_engine_classify_classify;
+const { compact } = __m_engine_solvers_lp_warm;
 function probe(M, forms) {
   const n = M.unk.length, H = 1024, pts = [3, 5, 8].map(k => M.unk.map((_, i) => ((i + 1) * k * 7919 % 997) / 9.97 - 50));
   const fs = M.cons.map(k => E => k.l(E) - k.r(E));
@@ -5875,7 +6062,7 @@ function agrees(M, forms, A, b, c) {
   return true;
 }
 
-function simplex(A, ops, b, c, feas = 1e-7, W = { work: 0 }) {
+function simplex(A, ops, b, c, feas = 1e-7, W = { work: 0 }, keep = false) {
   const m = A.length, n = c.length, EPS = 1e-9;
   let w = 2 * n;
   const sc = ops.map(o => o === '=' ? -1 : w++), a0 = w, T = [], B = [];
@@ -5901,10 +6088,11 @@ function simplex(A, ops, b, c, feas = 1e-7, W = { work: 0 }) {
     const f = z[e]; if (f) eliminate(z, f, r, count);
     B[l] = e; W.work += m * w;
   };
-  let entering = -1;
+  let entering = -1, costs = null;
   const run = cost => {
     const z = new Float64Array(w + 1);
     for (let j = 0; j <= w; j++) { let s = j < w ? cost[j] : 0; for (let i = 0; i < m; i++) s -= cost[B[i]] * T[i][j]; z[j] = s; }
+    costs = z;
     for (let it = 0; it < 20000; it++) {
       if (W.work > (W.limit ?? Infinity)) { W.stopped ??= 'simplex'; return NaN; }
       let e = -1, l = -1, best = Infinity;
@@ -5928,7 +6116,7 @@ function simplex(A, ops, b, c, feas = 1e-7, W = { work: 0 }) {
   for (let i = 0; i < m; i++) { const k = B[i]; if (k < n) x[k] += T[i][w]; else if (k < 2 * n) x[k - n] -= T[i][w]; }
   const base = basisHint(B, sc, a0, n);
   const ray = f === -Infinity && base ? rayHint(entering, sc, n) : null;
-  return { status: f === -Infinity ? 'unbounded' : 'optimal', x, f, basis: f === -Infinity ? (ray ? { ...base, ray } : null) : base };
+  return { status: f === -Infinity ? 'unbounded' : 'optimal', x, f, basis: f === -Infinity ? (ray ? { ...base, ray } : null) : base, ...(keep && f !== -Infinity ? { state: compact(T, B, costs, a0, n) } : {}) };
 }
 
 function rayHint(e, sc, n) {
@@ -6693,108 +6881,6 @@ function simplex(A, ops, b, c, feas = 1e-7, W = { work: 0 }) {
 }
 return { FAST_SIZE, TIE_SIZE, solveFast, simplex };
 })();
-const __m_engine_solvers_milp = (() => {
-'use strict';
-const { BUDGET } = __m_engine_constants;
-const { simplex } = __m_engine_solvers_lp_tableau;
-const DIVE = 16;
-const RETRY = 4e8;
-
-function nodeKey(lo, hi) {
-  return lo.join() + '|' + hi.join();
-}
-
-function keyOf(n, ex) {
-  const lo = Array(n).fill(null);
-  const hi = Array(n).fill(null);
-  for (const [u, op, v] of ex) {
-    const j = u.indexOf(1);
-    if (op === '>') lo[j] = lo[j] === null ? v : Math.max(lo[j], v);
-    else hi[j] = hi[j] === null ? v : Math.min(hi[j], v);
-  }
-  return nodeKey(lo, hi);
-}
-
-function milp(L, ints, R, tol = { feas: 1e-7, whole: 1e-6 }, step = 0, near = false) {
-  const first = branch(L, ints, R, tol, step, near, false, BUDGET.exact);
-  if (!step || R.stopped || !(first === null || first.cut)) return first;
-  R.nodes = 0;
-  return branch(L, ints, R, tol, step, near, true, R.work + RETRY) ?? first;
-}
-
-function branch(L, ints, R, tol, step, near, pruned, cap) {
-  const n = L.c.length; let best = null, cut = false, frac = false, unb = null, deep = false;
-  R.work = R.work || 0;
-  R.seen = new Map();
-  const go = ex => {
-    if (R.nodes++ > 3000 || R.work > cap || R.stopped) { cut = true; return; }
-    const r = simplex(L.A.concat(ex.map(e => e[0])), L.ops.concat(ex.map(e => e[1])), L.b.concat(ex.map(e => e[2])), L.c, tol.feas, R);
-    if (!r) { cut = true; return; }
-    R.seen.set(keyOf(n, ex), { ex, status: r.status, basis: r.basis });
-    if (r.status === 'unbounded') { unb = r; return; }
-    if (r.status !== 'optimal') return;
-    frac = true;
-    if (best && r.f >= best.f - ((deep || pruned) && step ? step * 0.999 : 1e-9)) return;
-    const i = ints.find(j => Math.abs(r.x[j] - Math.round(r.x[j])) > tol.whole);
-    if (i === undefined) { ints.forEach(j => r.x[j] = Math.round(r.x[j])); best = r; return; }
-    const fl = Math.floor(r.x[i]), u = Array(n).fill(0); u[i] = 1;
-    const dn = ex.concat([[u, '<', fl]]), up = ex.concat([[u, '>', fl + 1]]);
-    const order = r.x[i] - fl < .5 ? [dn, up] : [up, dn];
-    if (!best && ex.length >= DIVE) deep = true;
-    if (!best && ex.length >= DIVE) order.sort((p, q) => (r.x[i] > 0 ? p === dn : p === up) ? -1 : 1);
-    for (const e of order) go(e);
-  };
-  go([]);
-  if (unb) return unb;
-  if (best && near && (deep || pruned) && !cut && loose(L, ints, R, tol)) {
-    const closer = nearest(L, ints, R, tol, best, step);
-    if (closer) best = { ...best, x: closer };
-  }
-  if (best) return { ...best, cut };
-  return cut ? null : { status: 'infeasible', frac };
-}
-
-function loose(L, ints, R, tol) {
-  const n = L.c.length;
-  for (const j of ints.slice(0, 12)) {
-    for (const sign of [1, -1]) {
-      const c = Array(n).fill(0);
-      c[j] = sign;
-      const q = simplex(L.A, L.ops, L.b, c, tol.feas, R);
-      if (q && q.status === 'unbounded') return true;
-    }
-  }
-  return false;
-}
-
-function nearest(L, ints, R, tol, best, step) {
-  const n = L.c.length, k = ints.length;
-  const pad = row => row.concat(Array(k).fill(0));
-  const A = L.A.map(pad), ops = L.ops.slice(), b = L.b.slice();
-  ints.forEach((j, m) => {
-    for (const sign of [-1, 1]) {
-      const row = Array(n + k).fill(0);
-      row[n + m] = 1;
-      row[j] = sign;
-      A.push(row);
-      ops.push('>');
-      b.push(0);
-    }
-  });
-  A.push(pad(L.c));
-  ops.push('<');
-  b.push(best.f + (step ? step * 0.001 : 1e-7));
-  const M2 = { A, ops, b, c: Array(n).fill(0).concat(Array(k).fill(1)) };
-  const R2 = { work: 0, nodes: 0, limit: R.limit, notes: [], stopped: null };
-  const found = milp(M2, ints, R2, tol);
-  R.work += R2.work;
-  if (!found || found.status !== 'optimal' || found.cut) return null;
-  const x = Array.from(found.x).slice(0, n);
-  ints.forEach(j => { x[j] = Math.round(x[j]); });
-  return x;
-}
-return { nodeKey, milp };
-})();
 const __m_engine_solvers_lp_exact = (() => {
 'use strict';
 const { Q } = __m_engine_num_rational;
@@ -7254,6 +7340,548 @@ function objectiveStep(problem, ints) {
   return top;
 }
 return { BIT_CAP, slackBounds, fromFloats, verifyFeasible, verifyOptimal, verifyInfeasible, verifyUnbounded, solveExact, certificateOf, proveWhole, exactQuadratic, exactProblem, objectiveStep };
+})();
+const __m_engine_solvers_lp_basis = (() => {
+'use strict';
+const { Q } = __m_engine_num_rational;
+const { verifyOptimal, verifyUnbounded, verifyInfeasible, solveExact, slackBounds, BIT_CAP } = __m_engine_solvers_lp_exact;
+const ZERO = Q.from(0);
+const LIMIT = 1n << BigInt(BIT_CAP);
+
+const small = q => q.n < LIMIT && q.n > -LIMIT && q.d < LIMIT;
+
+const fit = q => { if (!small(q)) throw new RangeError('bits'); return q; };
+
+function sparse(rows) {
+  return rows.map(r => {
+    const m = new Map();
+    r.forEach((v, j) => { if (!Q.isZero(v)) m.set(j, fit(v)); });
+    return m;
+  });
+}
+
+function solveSquare(matrix, rhs, step = () => {}) {
+  const k = rhs.length;
+  const rows = sparse(matrix);
+  const b = rhs.map(fit);
+  const colRows = Array.from({ length: k }, () => new Set());
+  rows.forEach((r, i) => { for (const j of r.keys()) colRows[j].add(i); });
+  const live = new Set(rows.keys());
+  const pivots = [];
+  while (live.size) {
+    let pick = null;
+    let cost = Infinity;
+    for (const i of live) {
+      const r = rows[i];
+      for (const j of r.keys()) {
+        const c = (r.size - 1) * (colRows[j].size - 1);
+        if (c < cost) { cost = c; pick = [i, j]; if (c === 0) break; }
+      }
+      if (cost === 0) break;
+    }
+    if (!pick) return null;
+    const [p, c] = pick;
+    const prow = rows[p];
+    const pv = prow.get(c);
+    for (const i of [...colRows[c]]) {
+      if (i === p) continue;
+      const r = rows[i];
+      const f = Q.div(r.get(c), pv);
+      for (const [j, v] of prow) {
+        const next = fit(Q.sub(r.get(j) ?? ZERO, Q.mul(f, v)));
+        if (Q.isZero(next)) { if (r.delete(j)) colRows[j].delete(i); }
+        else { if (!r.has(j)) colRows[j].add(i); r.set(j, next); }
+      }
+      b[i] = fit(Q.sub(b[i], Q.mul(f, b[p])));
+      step();
+    }
+    pivots.push([p, c]);
+    live.delete(p);
+    for (const j of prow.keys()) colRows[j].delete(p);
+  }
+  const z = Array(k).fill(ZERO);
+  for (let t = pivots.length - 1; t >= 0; t--) {
+    const [p, c] = pivots[t];
+    let v = b[p];
+    for (const [j, a] of rows[p]) if (j !== c) v = Q.sub(v, Q.mul(a, z[j]));
+    z[c] = Q.div(v, rows[p].get(c));
+  }
+  return z;
+}
+
+function rowScale(a) {
+  let top = ZERO;
+  for (const v of a) { const m = Q.sign(v) < 0 ? Q.neg(v) : v; if (Q.cmp(m, top) > 0) top = m; }
+  return Q.isZero(top) ? Q.from(1) : Q.div(Q.from(1), top);
+}
+
+const transpose = matrix => matrix[0].map((_, j) => matrix.map(r => r[j]));
+
+function verifyBasis(problem, hint, step) {
+  const n = problem.n;
+  const m = problem.rows.length;
+  if (!hint || hint.tight.length !== hint.cols.length) return null;
+  const { tight, cols } = hint;
+  const A = tight.map(i => cols.map(j => problem.rows[i].a[j]));
+  const z = tight.length ? solveSquare(A, tight.map(i => problem.rows[i].b), step) : [];
+  if (!z) return null;
+  const x = Array(n).fill(ZERO);
+  cols.forEach((j, t) => { x[j] = z[t]; });
+  const w = tight.length ? solveSquare(transpose(A), cols.map(j => problem.c[j]), step) : [];
+  if (!w) return null;
+  const y = Array(m).fill(ZERO);
+  tight.forEach((i, t) => { y[i] = w[t]; });
+  if (!verifyOptimal(problem, x, y)) return null;
+  return { x, y };
+}
+
+function verifyRay(problem, hint, step) {
+  const n = problem.n;
+  const { tight, cols, ray: way } = hint;
+  if (!way || tight.length !== cols.length) return null;
+  const A = tight.map(i => cols.map(j => problem.rows[i].a[j]));
+  const z = tight.length ? solveSquare(A, tight.map(i => problem.rows[i].b), step) : [];
+  if (!z) return null;
+  let rhs;
+  if (way.col !== undefined) {
+    if (cols.includes(way.col)) return null;
+    rhs = tight.map(i => Q.neg(way.sign > 0 ? problem.rows[i].a[way.col] : Q.neg(problem.rows[i].a[way.col])));
+  } else {
+    const at = tight.indexOf(way.row);
+    if (at < 0) return null;
+    rhs = tight.map((_, k) => (k === at ? Q.from(problem.rows[way.row].op === '<=' ? -1 : 1) : ZERO));
+  }
+  const r = tight.length ? solveSquare(A, rhs, step) : [];
+  if (!r) return null;
+  const x = Array(n).fill(ZERO);
+  const ray = Array(n).fill(ZERO);
+  cols.forEach((j, t) => { x[j] = z[t]; ray[j] = r[t]; });
+  if (way.col !== undefined) ray[way.col] = Q.from(way.sign);
+  return verifyUnbounded(problem, x, ray) ? { x, ray } : null;
+}
+
+function verifyFarkas(problem, hint, step) {
+  const m = problem.rows.length;
+  const { tight, cols, art } = hint;
+  if (!art || !art.length || tight.length !== cols.length) return null;
+  const known = Array(m).fill(ZERO);
+  for (const { row, sign } of art) known[row] = Q.mul(Q.from(sign), rowScale(problem.rows[row].a));
+  let w = [];
+  if (tight.length) {
+    const A = tight.map(i => cols.map(j => problem.rows[i].a[j]));
+    const rhs = cols.map(j => Q.neg(art.reduce((sum, { row }) => (Q.isZero(problem.rows[row].a[j]) ? sum : Q.add(sum, Q.mul(known[row], problem.rows[row].a[j]))), ZERO)));
+    w = solveSquare(transpose(A), rhs, step);
+    if (!w) return null;
+  }
+  const y = known.slice();
+  tight.forEach((i, t) => { y[i] = w[t]; });
+  return verifyInfeasible(problem, y) ? y : null;
+}
+
+function isUnique(problem, tight, x, y) {
+  if (tight.length !== problem.n) return false;
+  const live = new Set(tight);
+  return problem.rows.every((row, i) => {
+    if (row.op === '=') return live.has(i);
+    if (live.has(i)) return !Q.isZero(y[i]);
+    let s = ZERO;
+    row.a.forEach((v, j) => { if (!Q.isZero(v) && !Q.isZero(x[j])) s = Q.add(s, Q.mul(v, x[j])); });
+    const gap = Q.sub(row.b, s);
+    return row.op === '<=' ? Q.sign(gap) > 0 : Q.sign(gap) < 0;
+  });
+}
+
+function reducedCosts(problem, tight, y) {
+  return Array.from({ length: problem.n }, (_, j) => {
+    let d = problem.c[j];
+    for (const i of tight) if (!Q.isZero(y[i]) && !Q.isZero(problem.rows[i].a[j])) d = Q.sub(d, Q.mul(y[i], problem.rows[i].a[j]));
+    return d;
+  });
+}
+
+function basisOf(problem, cols, tight) {
+  const n = problem.n;
+  const live = new Set(tight);
+  const head = problem.rows.map((_, i) => n + i);
+  tight.forEach((row, t) => { head[row] = cols[t]; });
+  const atUpper = Array.from({ length: n + problem.rows.length }, (_, k) => {
+    if (k < n) return false;
+    const { lo, hi } = slackBounds(problem.rows[k - n].op);
+    return live.has(k - n) && lo === null && hi !== null;
+  });
+  return { head, atUpper };
+}
+
+const bounded = problem => problem.lo.some(v => v !== null) || problem.hi.some(v => v !== null);
+
+function solveHinted(problem, budget, hint) {
+  if (!hint || !Array.isArray(hint.tight) || !Array.isArray(hint.cols) || bounded(problem)) return solveExact(problem, budget);
+  const step = () => { if (budget.charge(1) === false) throw new RangeError('exact work'); };
+  let found;
+  try {
+    found = verifyBasis(problem, hint, step);
+  } catch (e) {
+    if (!(e instanceof RangeError)) throw e;
+    return { status: 'limit', reason: e.message === 'bits' ? 'bits' : 'budget' };
+  }
+  if (!found || !isUnique(problem, hint.tight, found.x, found.y)) return solveExact(problem, budget);
+  const f = problem.c.reduce((sum, v, j) => (Q.isZero(v) ? sum : Q.add(sum, Q.mul(v, found.x[j]))), ZERO);
+  return {
+    status: 'optimal', reason: null, x: found.x, f, y: found.y, d: reducedCosts(problem, hint.tight, found.y),
+    basis: basisOf(problem, hint.cols, hint.tight), ray: null, farkas: null
+  };
+}
+return { solveSquare, verifyBasis, verifyRay, verifyFarkas, solveHinted };
+})();
+const __m_engine_solvers_lp_cuts = (() => {
+'use strict';
+const { Q } = __m_engine_num_rational;
+const { Budget } = __m_engine_budget;
+const { solveSquare } = __m_engine_solvers_lp_basis;
+const ZERO = Q.from(0);
+const ONE = Q.from(1);
+const MOST_UNKNOWNS = 40;
+const CUT_WORK = 200000;
+const BIGGEST = 1000000n;
+const DEEP = 1e-4;
+const PER_ROUND = 8;
+
+const gcd = (a, b) => {
+  let x = a < 0n ? -a : a;
+  let y = b < 0n ? -b : b;
+  while (y) [x, y] = [y, x % y];
+  return x;
+};
+const floorOf = q => (q.n >= 0n ? q.n / q.d : -((-q.n + q.d - 1n) / q.d));
+const whole = n => ({ n, d: 1n });
+const part = q => Q.sub(q, whole(floorOf(q)));
+
+function wholeRows(problem, ints) {
+  if (!problem || problem.inexact || ints.length !== problem.n || problem.n > MOST_UNKNOWNS) return null;
+  return problem.rows.map(row => {
+    let scale = 1n;
+    for (const v of row.a) scale = scale / gcd(scale, v.d) * v.d;
+    const a = row.a.map(v => v.n * (scale / v.d));
+    const common = a.reduce(gcd, 0n) || 1n;
+    const sign = row.op === '>=' ? -1n : 1n;
+    const b = Q.mul(row.b, Q.div(whole(sign * scale), whole(common)));
+    return { a: a.map(v => sign * v / common), b: row.op === '=' ? b : whole(floorOf(b)) };
+  });
+}
+
+function rounded(tight, weights) {
+  const n = tight[0].a.length;
+  const u = weights.map(part);
+  const a = [];
+  for (let j = 0; j < n; j++) {
+    let s = ZERO;
+    for (let t = 0; t < u.length; t++) if (!Q.isZero(u[t]) && tight[t].a[j]) s = Q.add(s, Q.mul(u[t], whole(tight[t].a[j])));
+    if (s.d !== 1n || s.n > BIGGEST || s.n < -BIGGEST) return null;
+    a.push(s.n);
+  }
+  if (a.every(v => v === 0n)) return null;
+  let b = ZERO;
+  for (let t = 0; t < u.length; t++) if (!Q.isZero(u[t])) b = Q.add(b, Q.mul(u[t], tight[t].b));
+  const common = a.reduce(gcd, 0n);
+  return { a: a.map(v => v / common), b: whole(floorOf(Q.div(b, whole(common)))) };
+}
+
+function findCuts(rows, basis, x, tol) {
+  const n = x.length;
+  if (!basis || basis.tight.length !== n || basis.cols.length !== n) return [];
+  const tight = basis.tight.map(i => rows[i]);
+  const matrix = Array.from({ length: n }, (_, j) => tight.map(r => whole(r.a[j])));
+  const budget = new Budget(CUT_WORK);
+  const step = () => { if (!budget.charge(1)) throw new RangeError('cut work'); };
+  const away = j => Math.abs(x[j] - Math.round(x[j]));
+  const order = x.map((_, j) => j).filter(j => away(j) > tol).sort((i, j) => away(j) - away(i) || i - j).slice(0, PER_ROUND);
+  const found = new Map();
+  for (const j of order) {
+    let u;
+    try {
+      u = solveSquare(matrix, x.map((_, k) => (k === j ? ONE : ZERO)), step);
+    } catch (e) {
+      if (!(e instanceof RangeError)) throw e;
+      break;
+    }
+    if (!u) break;
+    for (const weights of [u, u.map(Q.neg)]) {
+      const cut = rounded(tight, weights);
+      if (!cut) continue;
+      const a = cut.a.map(Number);
+      const depth = (a.reduce((s, v, k) => s + v * x[k], 0) - Q.toNumber(cut.b)) / Math.hypot(...a);
+      if (depth > DEEP) found.set(cut.a.join() + '|' + cut.b.n, { ...cut, depth });
+    }
+  }
+  return [...found.values()].sort((p, q) => q.depth - p.depth).slice(0, PER_ROUND);
+}
+
+function floatCut(cut) {
+  const a = cut.a.map(Number);
+  const top = Math.max(...a.map(Math.abs));
+  return { a: a.map(v => v / top), b: Q.toNumber(cut.b) / top };
+}
+return { wholeRows, findCuts, floatCut };
+})();
+const __m_engine_solvers_best_bound = (() => {
+'use strict';
+const { simplex } = __m_engine_solvers_lp_tableau;
+const { findCuts, floatCut } = __m_engine_solvers_lp_cuts;
+const { branchFrom, weightOf } = __m_engine_solvers_lp_warm;
+const NODES = 5000;
+const WORK = 4e8;
+const ROUNDS = 10;
+const STALL = 1e-7;
+const HELD = 4e6;
+
+const before = (p, q) => p.bound < q.bound || (p.bound === q.bound && (p.ex.length > q.ex.length || (p.ex.length === q.ex.length && p.id < q.id)));
+
+function queue() {
+  const list = [];
+  return {
+    get least() { return list.length ? list[0].bound : Infinity; },
+    push(item) {
+      let i = list.push(item) - 1;
+      while (i > 0) {
+        const up = (i - 1) >> 1;
+        if (!before(item, list[up])) break;
+        list[i] = list[up];
+        i = up;
+      }
+      list[i] = item;
+    },
+    pop() {
+      const top = list[0];
+      const last = list.pop();
+      if (!list.length || last === undefined) return top;
+      let i = 0;
+      for (;;) {
+        let k = 2 * i + 1;
+        if (k >= list.length) break;
+        if (k + 1 < list.length && before(list[k + 1], list[k])) k++;
+        if (!before(list[k], last)) break;
+        list[i] = list[k];
+        i = k;
+      }
+      list[i] = last;
+      return top;
+    }
+  };
+}
+
+function withCuts(L, rows, R, tol, cap = Infinity) {
+  const form = { A: L.A.slice(), ops: L.ops.slice(), b: L.b.slice(), c: L.c };
+  const cuts = [];
+  if (!rows) return { form, cuts };
+  const all = rows.slice();
+  let last = -Infinity;
+  let still = 0;
+  for (let round = 0; round < ROUNDS && R.work < cap && !R.stopped; round++) {
+    const r = simplex(form.A, form.ops, form.b, form.c, tol.feas, R);
+    if (!r || r.status !== 'optimal') break;
+    still = r.f - last > STALL * (1 + Math.abs(r.f)) ? 0 : still + 1;
+    if (still > 2) break;
+    last = r.f;
+    const fresh = findCuts(all, r.basis, r.x, tol.whole);
+    if (!fresh.length) break;
+    for (const cut of fresh) {
+      const f = floatCut(cut);
+      form.A.push(f.a);
+      form.ops.push('<');
+      form.b.push(f.b);
+      all.push(cut);
+      cuts.push(cut);
+    }
+  }
+  return { form, cuts };
+}
+
+function bestBound(L, ints, R, tol, step = 0, start = null, rows = null) {
+  const n = L.c.length;
+  const cap = R.work + WORK;
+  const { form, cuts } = withCuts(L, rows, R, tol, cap);
+  const margin = step ? step * 0.999 : 1e-9;
+  const open = queue();
+  let best = start && start.status === 'optimal' ? start : null;
+  let next = { ex: [], bound: -Infinity, id: 0 };
+  let id = 1;
+  let count = 0;
+  let frac = false;
+  let floor = null;
+  let held = 0;
+  const relax = node => {
+    const last = node.ex[node.ex.length - 1];
+    const near = node.from && branchFrom(node.from, last[0].indexOf(1), last[1], last[2], form, R);
+    if (near || R.stopped) return near;
+    return simplex(form.A.concat(node.ex.map(e => e[0])), form.ops.concat(node.ex.map(e => e[1])), form.b.concat(node.ex.map(e => e[2])), form.c, tol.feas, R, true);
+  };
+  const useful = f => !best || f < best.f - margin;
+  for (;;) {
+    const node = next || open.pop();
+    next = null;
+    if (!node) break;
+    held -= node.held || 0;
+    if (!useful(node.bound)) continue;
+    const spent = count >= NODES || R.work > cap || R.stopped;
+    const r = spent ? null : relax(node);
+    if (!r) {
+      floor = Math.min(node.bound, open.least);
+      break;
+    }
+    count++;
+    if (r.status === 'unbounded') return start;
+    if (r.status !== 'optimal') continue;
+    frac = true;
+    if (!useful(r.f)) continue;
+    let at = -1;
+    let far = tol.whole;
+    for (const j of ints) {
+      const d = Math.abs(r.x[j] - Math.round(r.x[j]));
+      if (d > far) {
+        far = d;
+        at = j;
+      }
+    }
+    if (at < 0) {
+      const x = r.x.slice();
+      for (const j of ints) x[j] = Math.round(x[j]);
+      const { state, ...rest } = r;
+      best = { ...rest, x };
+      continue;
+    }
+    const low = Math.floor(r.x[at]);
+    const unit = Array(n).fill(0);
+    unit[at] = 1;
+    const down = { ex: node.ex.concat([[unit, '<', low]]), bound: r.f, id: id++ };
+    const up = { ex: node.ex.concat([[unit, '>', low + 1]]), bound: r.f, id: id++ };
+    const nearDown = r.x[at] - low < 0.5;
+    next = nearDown ? down : up;
+    const later = nearDown ? up : down;
+    next.from = r.state;
+    const size = weightOf(r.state);
+    if (held + size <= HELD) {
+      later.from = r.state;
+      later.held = size;
+      held += size;
+    }
+    open.push(later);
+  }
+  R.nodes += count;
+  R.cuts = cuts.length;
+  if (best) return { ...best, cut: floor !== null, bound: floor };
+  return floor !== null ? null : { status: 'infeasible', frac };
+}
+return { withCuts, bestBound };
+})();
+const __m_engine_solvers_milp = (() => {
+'use strict';
+const { BUDGET } = __m_engine_constants;
+const { simplex } = __m_engine_solvers_lp_tableau;
+const { bestBound } = __m_engine_solvers_best_bound;
+const DIVE = 16;
+const RETRY = 4e8;
+
+function nodeKey(lo, hi) {
+  return lo.join() + '|' + hi.join();
+}
+
+function keyOf(n, ex) {
+  const lo = Array(n).fill(null);
+  const hi = Array(n).fill(null);
+  for (const [u, op, v] of ex) {
+    const j = u.indexOf(1);
+    if (op === '>') lo[j] = lo[j] === null ? v : Math.max(lo[j], v);
+    else hi[j] = hi[j] === null ? v : Math.min(hi[j], v);
+  }
+  return nodeKey(lo, hi);
+}
+
+function milp(L, ints, R, tol = { feas: 1e-7, whole: 1e-6 }, step = 0, near = false, rows = null) {
+  const open = r => !R.stopped && (r === null || r.cut);
+  let found = branch(L, ints, R, tol, step, near, false, BUDGET.exact);
+  if (step && open(found)) {
+    R.nodes = 0;
+    found = branch(L, ints, R, tol, step, near, true, R.work + RETRY) ?? found;
+  }
+  if (!near || !open(found)) return found;
+  const last = bestBound(L, ints, R, tol, step, found, rows ? rows() : null);
+  if (!last || last.status !== 'optimal' || last.cut || !step || !loose(L, ints, R, tol)) return last;
+  const closer = nearest(L, ints, R, tol, last, step);
+  return closer ? { ...last, x: closer } : last;
+}
+
+function branch(L, ints, R, tol, step, near, pruned, cap) {
+  const n = L.c.length; let best = null, cut = false, frac = false, unb = null, deep = false;
+  R.work = R.work || 0;
+  R.seen = new Map();
+  const go = ex => {
+    if (R.nodes++ > 3000 || R.work > cap || R.stopped) { cut = true; return; }
+    const r = simplex(L.A.concat(ex.map(e => e[0])), L.ops.concat(ex.map(e => e[1])), L.b.concat(ex.map(e => e[2])), L.c, tol.feas, R);
+    if (!r) { cut = true; return; }
+    R.seen.set(keyOf(n, ex), { ex, status: r.status, basis: r.basis });
+    if (r.status === 'unbounded') { unb = r; return; }
+    if (r.status !== 'optimal') return;
+    frac = true;
+    if (best && r.f >= best.f - ((deep || pruned) && step ? step * 0.999 : 1e-9)) return;
+    const i = ints.find(j => Math.abs(r.x[j] - Math.round(r.x[j])) > tol.whole);
+    if (i === undefined) { ints.forEach(j => r.x[j] = Math.round(r.x[j])); best = r; return; }
+    const fl = Math.floor(r.x[i]), u = Array(n).fill(0); u[i] = 1;
+    const dn = ex.concat([[u, '<', fl]]), up = ex.concat([[u, '>', fl + 1]]);
+    const order = r.x[i] - fl < .5 ? [dn, up] : [up, dn];
+    if (!best && ex.length >= DIVE) deep = true;
+    if (!best && ex.length >= DIVE) order.sort((p, q) => (r.x[i] > 0 ? p === dn : p === up) ? -1 : 1);
+    for (const e of order) go(e);
+  };
+  go([]);
+  if (unb) return unb;
+  if (best && near && (deep || pruned) && !cut && loose(L, ints, R, tol)) {
+    const closer = nearest(L, ints, R, tol, best, step);
+    if (closer) best = { ...best, x: closer };
+  }
+  if (best) return { ...best, cut };
+  return cut ? null : { status: 'infeasible', frac };
+}
+
+function loose(L, ints, R, tol) {
+  const n = L.c.length;
+  for (const j of ints.slice(0, 12)) {
+    for (const sign of [1, -1]) {
+      const c = Array(n).fill(0);
+      c[j] = sign;
+      const q = simplex(L.A, L.ops, L.b, c, tol.feas, R);
+      if (q && q.status === 'unbounded') return true;
+    }
+  }
+  return false;
+}
+
+function nearest(L, ints, R, tol, best, step) {
+  const n = L.c.length, k = ints.length;
+  const pad = row => row.concat(Array(k).fill(0));
+  const A = L.A.map(pad), ops = L.ops.slice(), b = L.b.slice();
+  ints.forEach((j, m) => {
+    for (const sign of [-1, 1]) {
+      const row = Array(n + k).fill(0);
+      row[n + m] = 1;
+      row[j] = sign;
+      A.push(row);
+      ops.push('>');
+      b.push(0);
+    }
+  });
+  A.push(pad(L.c));
+  ops.push('<');
+  b.push(best.f + (step ? step * 0.001 : 1e-7));
+  const M2 = { A, ops, b, c: Array(n).fill(0).concat(Array(k).fill(1)) };
+  const R2 = { work: 0, nodes: 0, limit: R.limit, notes: [], stopped: null };
+  const found = milp(M2, ints, R2, tol);
+  R.work += R2.work;
+  if (!found || found.status !== 'optimal' || found.cut) return null;
+  const x = Array.from(found.x).slice(0, n);
+  ints.forEach(j => { x[j] = Math.round(x[j]); });
+  return x;
+}
+return { nodeKey, milp };
 })();
 const __m_engine_solvers_qp = (() => {
 'use strict';
@@ -8722,198 +9350,6 @@ function settleStrict(M, status, x) {
 }
 return { strictRoom, nearInterior, settleStrict };
 })();
-const __m_engine_solvers_lp_basis = (() => {
-'use strict';
-const { Q } = __m_engine_num_rational;
-const { verifyOptimal, verifyUnbounded, verifyInfeasible, solveExact, slackBounds, BIT_CAP } = __m_engine_solvers_lp_exact;
-const ZERO = Q.from(0);
-const LIMIT = 1n << BigInt(BIT_CAP);
-
-const small = q => q.n < LIMIT && q.n > -LIMIT && q.d < LIMIT;
-
-const fit = q => { if (!small(q)) throw new RangeError('bits'); return q; };
-
-function sparse(rows) {
-  return rows.map(r => {
-    const m = new Map();
-    r.forEach((v, j) => { if (!Q.isZero(v)) m.set(j, fit(v)); });
-    return m;
-  });
-}
-
-function solveSquare(matrix, rhs, step = () => {}) {
-  const k = rhs.length;
-  const rows = sparse(matrix);
-  const b = rhs.map(fit);
-  const colRows = Array.from({ length: k }, () => new Set());
-  rows.forEach((r, i) => { for (const j of r.keys()) colRows[j].add(i); });
-  const live = new Set(rows.keys());
-  const pivots = [];
-  while (live.size) {
-    let pick = null;
-    let cost = Infinity;
-    for (const i of live) {
-      const r = rows[i];
-      for (const j of r.keys()) {
-        const c = (r.size - 1) * (colRows[j].size - 1);
-        if (c < cost) { cost = c; pick = [i, j]; if (c === 0) break; }
-      }
-      if (cost === 0) break;
-    }
-    if (!pick) return null;
-    const [p, c] = pick;
-    const prow = rows[p];
-    const pv = prow.get(c);
-    for (const i of [...colRows[c]]) {
-      if (i === p) continue;
-      const r = rows[i];
-      const f = Q.div(r.get(c), pv);
-      for (const [j, v] of prow) {
-        const next = fit(Q.sub(r.get(j) ?? ZERO, Q.mul(f, v)));
-        if (Q.isZero(next)) { if (r.delete(j)) colRows[j].delete(i); }
-        else { if (!r.has(j)) colRows[j].add(i); r.set(j, next); }
-      }
-      b[i] = fit(Q.sub(b[i], Q.mul(f, b[p])));
-      step();
-    }
-    pivots.push([p, c]);
-    live.delete(p);
-    for (const j of prow.keys()) colRows[j].delete(p);
-  }
-  const z = Array(k).fill(ZERO);
-  for (let t = pivots.length - 1; t >= 0; t--) {
-    const [p, c] = pivots[t];
-    let v = b[p];
-    for (const [j, a] of rows[p]) if (j !== c) v = Q.sub(v, Q.mul(a, z[j]));
-    z[c] = Q.div(v, rows[p].get(c));
-  }
-  return z;
-}
-
-function rowScale(a) {
-  let top = ZERO;
-  for (const v of a) { const m = Q.sign(v) < 0 ? Q.neg(v) : v; if (Q.cmp(m, top) > 0) top = m; }
-  return Q.isZero(top) ? Q.from(1) : Q.div(Q.from(1), top);
-}
-
-const transpose = matrix => matrix[0].map((_, j) => matrix.map(r => r[j]));
-
-function verifyBasis(problem, hint, step) {
-  const n = problem.n;
-  const m = problem.rows.length;
-  if (!hint || hint.tight.length !== hint.cols.length) return null;
-  const { tight, cols } = hint;
-  const A = tight.map(i => cols.map(j => problem.rows[i].a[j]));
-  const z = tight.length ? solveSquare(A, tight.map(i => problem.rows[i].b), step) : [];
-  if (!z) return null;
-  const x = Array(n).fill(ZERO);
-  cols.forEach((j, t) => { x[j] = z[t]; });
-  const w = tight.length ? solveSquare(transpose(A), cols.map(j => problem.c[j]), step) : [];
-  if (!w) return null;
-  const y = Array(m).fill(ZERO);
-  tight.forEach((i, t) => { y[i] = w[t]; });
-  if (!verifyOptimal(problem, x, y)) return null;
-  return { x, y };
-}
-
-function verifyRay(problem, hint, step) {
-  const n = problem.n;
-  const { tight, cols, ray: way } = hint;
-  if (!way || tight.length !== cols.length) return null;
-  const A = tight.map(i => cols.map(j => problem.rows[i].a[j]));
-  const z = tight.length ? solveSquare(A, tight.map(i => problem.rows[i].b), step) : [];
-  if (!z) return null;
-  let rhs;
-  if (way.col !== undefined) {
-    if (cols.includes(way.col)) return null;
-    rhs = tight.map(i => Q.neg(way.sign > 0 ? problem.rows[i].a[way.col] : Q.neg(problem.rows[i].a[way.col])));
-  } else {
-    const at = tight.indexOf(way.row);
-    if (at < 0) return null;
-    rhs = tight.map((_, k) => (k === at ? Q.from(problem.rows[way.row].op === '<=' ? -1 : 1) : ZERO));
-  }
-  const r = tight.length ? solveSquare(A, rhs, step) : [];
-  if (!r) return null;
-  const x = Array(n).fill(ZERO);
-  const ray = Array(n).fill(ZERO);
-  cols.forEach((j, t) => { x[j] = z[t]; ray[j] = r[t]; });
-  if (way.col !== undefined) ray[way.col] = Q.from(way.sign);
-  return verifyUnbounded(problem, x, ray) ? { x, ray } : null;
-}
-
-function verifyFarkas(problem, hint, step) {
-  const m = problem.rows.length;
-  const { tight, cols, art } = hint;
-  if (!art || !art.length || tight.length !== cols.length) return null;
-  const known = Array(m).fill(ZERO);
-  for (const { row, sign } of art) known[row] = Q.mul(Q.from(sign), rowScale(problem.rows[row].a));
-  let w = [];
-  if (tight.length) {
-    const A = tight.map(i => cols.map(j => problem.rows[i].a[j]));
-    const rhs = cols.map(j => Q.neg(art.reduce((sum, { row }) => (Q.isZero(problem.rows[row].a[j]) ? sum : Q.add(sum, Q.mul(known[row], problem.rows[row].a[j]))), ZERO)));
-    w = solveSquare(transpose(A), rhs, step);
-    if (!w) return null;
-  }
-  const y = known.slice();
-  tight.forEach((i, t) => { y[i] = w[t]; });
-  return verifyInfeasible(problem, y) ? y : null;
-}
-
-function isUnique(problem, tight, x, y) {
-  if (tight.length !== problem.n) return false;
-  const live = new Set(tight);
-  return problem.rows.every((row, i) => {
-    if (row.op === '=') return live.has(i);
-    if (live.has(i)) return !Q.isZero(y[i]);
-    let s = ZERO;
-    row.a.forEach((v, j) => { if (!Q.isZero(v) && !Q.isZero(x[j])) s = Q.add(s, Q.mul(v, x[j])); });
-    const gap = Q.sub(row.b, s);
-    return row.op === '<=' ? Q.sign(gap) > 0 : Q.sign(gap) < 0;
-  });
-}
-
-function reducedCosts(problem, tight, y) {
-  return Array.from({ length: problem.n }, (_, j) => {
-    let d = problem.c[j];
-    for (const i of tight) if (!Q.isZero(y[i]) && !Q.isZero(problem.rows[i].a[j])) d = Q.sub(d, Q.mul(y[i], problem.rows[i].a[j]));
-    return d;
-  });
-}
-
-function basisOf(problem, cols, tight) {
-  const n = problem.n;
-  const live = new Set(tight);
-  const head = problem.rows.map((_, i) => n + i);
-  tight.forEach((row, t) => { head[row] = cols[t]; });
-  const atUpper = Array.from({ length: n + problem.rows.length }, (_, k) => {
-    if (k < n) return false;
-    const { lo, hi } = slackBounds(problem.rows[k - n].op);
-    return live.has(k - n) && lo === null && hi !== null;
-  });
-  return { head, atUpper };
-}
-
-const bounded = problem => problem.lo.some(v => v !== null) || problem.hi.some(v => v !== null);
-
-function solveHinted(problem, budget, hint) {
-  if (!hint || !Array.isArray(hint.tight) || !Array.isArray(hint.cols) || bounded(problem)) return solveExact(problem, budget);
-  const step = () => { if (budget.charge(1) === false) throw new RangeError('exact work'); };
-  let found;
-  try {
-    found = verifyBasis(problem, hint, step);
-  } catch (e) {
-    if (!(e instanceof RangeError)) throw e;
-    return { status: 'limit', reason: e.message === 'bits' ? 'bits' : 'budget' };
-  }
-  if (!found || !isUnique(problem, hint.tight, found.x, found.y)) return solveExact(problem, budget);
-  const f = problem.c.reduce((sum, v, j) => (Q.isZero(v) ? sum : Q.add(sum, Q.mul(v, found.x[j]))), ZERO);
-  return {
-    status: 'optimal', reason: null, x: found.x, f, y: found.y, d: reducedCosts(problem, hint.tight, found.y),
-    basis: basisOf(problem, hint.cols, hint.tight), ray: null, farkas: null
-  };
-}
-return { solveSquare, verifyBasis, verifyRay, verifyFarkas, solveHinted };
-})();
 const __m_engine_solvers_lp_sparse = (() => {
 'use strict';
 const TINY = 1e-12;
@@ -9082,6 +9518,1086 @@ function solveSparse(A, ops, b, c, feas = 1e-7) {
   return { status: 'optimal', x, f: x.reduce((s, v, j) => s + c[j] * v, 0), basis: null };
 }
 return { LARGE_ROWS, LARGE_UNKNOWNS, solveSparse };
+})();
+const __m_engine_solvers_lp_boxed = (() => {
+'use strict';
+const DROP = 1e-9;
+const WEAK = 1e-7;
+const FEAS = 1e-9;
+const REFRESH = 150;
+const LOWER = 1;
+const UPPER = -1;
+const FIXED = 0;
+const LOOSE = 2;
+
+const BOXED_SIZE = 100000;
+const BOXED_FROM = 10000;
+
+function sparseForm(M) {
+  const n = M.unk.length;
+  const index = new Map(M.unk.map((slot, j) => [slot, j]));
+  const acc = new Float64Array(n);
+  const seen = new Uint8Array(n);
+  let used = [];
+  let constant = 0;
+  const put = (j, v) => {
+    if (!seen[j]) {
+      seen[j] = 1;
+      used.push(j);
+    }
+    acc[j] += v;
+  };
+  const add = (node, k) => {
+    let at = node;
+    for (;;) {
+      if (at.t === 'add' || at.t === 'sub') {
+        add(at.b, at.t === 'add' ? k : -k);
+        at = at.a;
+      } else if (at.t === 'num') {
+        constant += k * at.v;
+        return;
+      } else if (at.t === 'var' && index.has(at.slot)) {
+        put(index.get(at.slot), k);
+        return;
+      } else if (at.t === 'mul' && at.a.t === 'num') {
+        k *= at.a.v;
+        at = at.b;
+      } else {
+        const f = M.affine(at);
+        constant += k * f.c0;
+        for (const [j, v] of f.coef) put(j, k * v);
+        return;
+      }
+    }
+  };
+  const take = () => {
+    const idx = used.filter(j => acc[j] !== 0).sort((a, b) => a - b);
+    const val = idx.map(j => acc[j]);
+    const c0 = constant;
+    for (const j of used) {
+      acc[j] = 0;
+      seen[j] = 0;
+    }
+    used = [];
+    constant = 0;
+    return { idx, val, c0 };
+  };
+  const rows = M.cons.map(k => {
+    add(k.la, 1);
+    add(k.ra, -1);
+    const f = take();
+    let big = 0;
+    for (const v of f.val) big = Math.max(big, Math.abs(v));
+    const s = big || 1;
+    return { idx: f.idx, val: f.val.map(v => v / s), op: k.op, b: -f.c0 / s };
+  });
+  const c = new Float64Array(n);
+  if (M.obj) {
+    add(M.obj.ast, 1);
+    const f = take();
+    let big = 0;
+    for (const v of f.val) big = Math.max(big, Math.abs(v));
+    f.idx.forEach((j, t) => { c[j] = M.obj.sign * f.val[t] / (big || 1); });
+  }
+  const finite = rows.every(r => Number.isFinite(r.b) && r.val.every(Number.isFinite)) && c.every(Number.isFinite);
+  return finite ? { n, rows, c } : null;
+}
+
+function boxOf({ n, rows }) {
+  const lo = new Float64Array(n).fill(-Infinity);
+  const hi = new Float64Array(n).fill(Infinity);
+  const loRow = new Int32Array(n).fill(-1);
+  const hiRow = new Int32Array(n).fill(-1);
+  const wide = [];
+  let broken = false;
+  rows.forEach((r, i) => {
+    if (!r.idx.length) {
+      const tol = FEAS * (1 + Math.abs(r.b));
+      if ((r.op !== '>' && r.b < -tol) || (r.op !== '<' && r.b > tol)) broken = true;
+      return;
+    }
+    if (r.idx.length > 1) {
+      wide.push(i);
+      return;
+    }
+    const j = r.idx[0];
+    const v = r.b / r.val[0];
+    const up = r.op === '=' || (r.op === '<') === (r.val[0] > 0);
+    const down = r.op === '=' || !up;
+    if (up && v < hi[j]) {
+      hi[j] = v;
+      hiRow[j] = i;
+    }
+    if (down && v > lo[j]) {
+      lo[j] = v;
+      loRow[j] = i;
+    }
+  });
+  return { lo, hi, loRow, hiRow, wide, broken };
+}
+
+const nothing = (status, iterations = 0) => ({ status, x: null, f: null, basis: null, iterations });
+
+function solveBoxed(form, box = boxOf(form)) {
+  const { n, rows, c } = form;
+  const { wide } = box;
+  const m = wide.length;
+  const total = n + m;
+  if (box.broken) return nothing('infeasible');
+  const low = new Float64Array(total).fill(-Infinity);
+  const high = new Float64Array(total).fill(Infinity);
+  for (let j = 0; j < n; j++) {
+    low[j] = box.lo[j];
+    high[j] = box.hi[j];
+    if (low[j] > high[j] + FEAS * (1 + Math.abs(high[j]))) return nothing('infeasible');
+  }
+  let size = 0;
+  for (const i of wide) size += rows[i].idx.length;
+  const start = new Int32Array(m + 1);
+  const index = new Int32Array(size);
+  const value = new Float64Array(size);
+  let fill = 0;
+  wide.forEach((i, k) => {
+    const r = rows[i];
+    for (let t = 0; t < r.idx.length; t++) {
+      index[fill] = r.idx[t];
+      value[fill++] = r.val[t];
+    }
+    start[k + 1] = fill;
+    if (r.op !== '<') low[n + k] = r.b;
+    if (r.op !== '>') high[n + k] = r.b;
+  });
+  const act = new Int32Array(n);
+  const side = new Int8Array(n);
+  const where = new Int32Array(total).fill(-1);
+  const y = Float64Array.from(c);
+  const W = new Float64Array(n * n);
+  const x = new Float64Array(n);
+  const ax = new Float64Array(m);
+  const weight = new Float64Array(total).fill(1);
+  const bound = p => (side[p] === LOOSE ? 0 : side[p] === UPPER ? high[act[p]] : low[act[p]]);
+  for (let j = 0; j < n; j++) {
+    const below = low[j] > -Infinity;
+    const above = high[j] < Infinity;
+    if ((c[j] > 0 && !below) || (c[j] < 0 && !above)) return nothing('open');
+    act[j] = j;
+    where[j] = j;
+    W[j * n + j] = 1;
+    side[j] = below && above && low[j] >= high[j] ? FIXED : c[j] > 0 ? LOWER : c[j] < 0 ? UPPER : below ? LOWER : above ? UPPER : LOOSE;
+    x[j] = bound(j);
+  }
+  for (let k = 0; k < m; k++) {
+    let w = 0;
+    for (let t = start[k]; t < start[k + 1]; t++) w += value[t] * value[t];
+    weight[n + k] = w;
+  }
+  const activity = () => {
+    for (let k = 0; k < m; k++) {
+      let s = 0;
+      for (let t = start[k]; t < start[k + 1]; t++) s += value[t] * x[index[t]];
+      ax[k] = s;
+    }
+  };
+  const gap = new Float64Array(n);
+  const refine = () => {
+    let worst = 0;
+    for (let p = 0; p < n; p++) {
+      const a = act[p];
+      if (a < n) {
+        x[a] = bound(p);
+        gap[p] = 0;
+      }
+    }
+    activity();
+    for (let p = 0; p < n; p++) {
+      const a = act[p];
+      if (a < n) continue;
+      const h = bound(p);
+      gap[p] = h - ax[a - n];
+      worst = Math.max(worst, Math.abs(gap[p]) / (1 + Math.abs(h)));
+    }
+    if (worst > 0) {
+      for (let j = 0; j < n; j++) {
+        if (where[j] >= 0) continue;
+        let s = 0;
+        for (let p = 0, o = j * n; p < n; p++) s += W[o + p] * gap[p];
+        x[j] += s;
+      }
+      activity();
+    }
+    const miss = Float64Array.from(c);
+    for (let p = 0; p < n; p++) {
+      const a = act[p];
+      if (a < n) miss[a] -= y[p];
+      else for (let t = start[a - n]; t < start[a - n + 1]; t++) miss[index[t]] -= value[t] * y[p];
+    }
+    for (let j = 0; j < n; j++) {
+      const v = miss[j];
+      if (v === 0) continue;
+      for (let p = 0, o = j * n; p < n; p++) y[p] += v * W[o + p];
+    }
+    return worst;
+  };
+  activity();
+  const beta = new Float64Array(n);
+  const dir = new Float64Array(n);
+  const tau = new Float64Array(n);
+  const dx = new Float64Array(n);
+  const nz = new Int32Array(n);
+  const cand = new Int32Array(n);
+  const pace = new Float64Array(n);
+  const limit = 20 * total + 1000;
+  let since = 0;
+  let settled = 0;
+  for (let it = 0; it < limit; it++) {
+    if (++since > REFRESH) {
+      since = 0;
+      if (refine() > 1e-5) return nothing('limit', it);
+    }
+    let q = -1;
+    let best = 0;
+    let up = 1;
+    for (let a = 0; a < total; a++) {
+      if (where[a] >= 0) continue;
+      const v = a < n ? x[a] : ax[a - n];
+      const under = low[a] - v;
+      const over = v - high[a];
+      const miss = under > over ? under : over;
+      if (miss <= FEAS * (1 + Math.abs(v))) continue;
+      const score = miss * miss / weight[a];
+      if (score > best) {
+        best = score;
+        q = a;
+        up = under > over ? 1 : -1;
+      }
+    }
+    if (q < 0) {
+      if (settled < 3) {
+        settled++;
+        since = 0;
+        refine();
+        continue;
+      }
+      let f = 0;
+      for (let p = 0; p < n; p++) if ((side[p] === LOWER || side[p] === UPPER) && side[p] * y[p] < -1e-8) return nothing('limit', it);
+      for (let j = 0; j < n; j++) f += c[j] * x[j];
+      let unique = true;
+      for (let p = 0; p < n; p++) if (side[p] === LOOSE || (side[p] !== FIXED && Math.abs(y[p]) <= 1e-7)) unique = false;
+      const tight = [];
+      const cols = [];
+      const free = new Set();
+      for (let p = 0; p < n; p++) {
+        const a = act[p];
+        if (side[p] === LOOSE) free.add(a);
+        else tight.push(a >= n ? wide[a - n] : side[p] === UPPER ? box.hiRow[a] : box.loRow[a]);
+      }
+      for (let j = 0; j < n; j++) if (!free.has(j)) cols.push(j);
+      return { status: 'optimal', x: Array.from(x, v => (v === 0 ? 0 : v)), f, basis: tight.includes(-1) ? null : { tight, cols }, unique, iterations: it };
+    }
+    settled = 0;
+    if (q < n) beta.set(W.subarray(q * n, q * n + n));
+    else {
+      beta.fill(0);
+      for (let t = start[q - n]; t < start[q - n + 1]; t++) {
+        const j = index[t];
+        const v = value[t];
+        const at = where[j];
+        if (at >= 0) beta[at] += v;
+        else for (let p = 0, o = j * n; p < n; p++) beta[p] += v * W[o + p];
+      }
+    }
+    let need = up > 0 ? low[q] - (q < n ? x[q] : ax[q - n]) : (q < n ? x[q] : ax[q - n]) - high[q];
+    let count = 0;
+    let choices = 0;
+    let norm = 0;
+    let leave = -1;
+    for (let p = 0; p < n; p++) {
+      const v = beta[p];
+      if (v === 0) continue;
+      if (Math.abs(v) < 1e-13) {
+        beta[p] = 0;
+        continue;
+      }
+      nz[count++] = p;
+      norm += v * v;
+      if (side[p] === LOOSE) {
+        if (Math.abs(v) > DROP && (leave < 0 || Math.abs(v) > Math.abs(beta[leave]))) leave = p;
+      } else {
+        const k = up * side[p] * v;
+        if (k > DROP) {
+          pace[p] = k;
+          cand[choices++] = p;
+        }
+      }
+    }
+    dx.fill(0);
+    let step = 0;
+    while (leave < 0) {
+      let top = Infinity;
+      for (let t = 0; t < choices; t++) {
+        const p = cand[t];
+        top = Math.min(top, (Math.max(side[p] * y[p], 0) + 1e-10) / pace[p]);
+      }
+      if (top === Infinity) return nothing('infeasible', it);
+      let pick = -1;
+      for (let t = 0; t < choices; t++) {
+        const p = cand[t];
+        if (Math.max(side[p] * y[p], 0) / pace[p] <= top && (pick < 0 || pace[p] > pace[cand[pick]])) pick = t;
+      }
+      const p = cand[pick];
+      const width = high[act[p]] - low[act[p]];
+      if (need - pace[p] * width > FEAS) {
+        need -= pace[p] * width;
+        const move = side[p] * width;
+        for (let j = 0, o = p; j < n; j++, o += n) dx[j] += W[o] * move;
+        side[p] = -side[p];
+        cand[pick] = cand[--choices];
+        continue;
+      }
+      leave = p;
+      step = Math.max(side[p] * y[p], 0) / pace[p];
+    }
+    const pivot = beta[leave];
+    if (Math.abs(pivot) < WEAK) return nothing('limit', it);
+    const move = up * need / pivot;
+    for (let j = 0, o = leave; j < n; j++, o += n) {
+      const v = W[o];
+      dir[j] = v;
+      if (v !== 0) dx[j] += v * move;
+    }
+    const slide = up * step;
+    if (slide !== 0) for (let t = 0; t < count; t++) y[nz[t]] -= slide * beta[nz[t]];
+    y[leave] = slide;
+    const full = count > n * 0.4;
+    for (let j = 0; j < n; j++) {
+      const at = where[j];
+      if (at >= 0 && at !== leave) {
+        tau[j] = beta[at];
+        continue;
+      }
+      const o = j * n;
+      const k = dir[j] / pivot;
+      let s = 0;
+      if (full) {
+        for (let p = 0; p < n; p++) {
+          const w = W[o + p];
+          s += w * beta[p];
+          W[o + p] = w - k * beta[p];
+        }
+      } else {
+        for (let t = 0; t < count; t++) {
+          const p = nz[t];
+          const w = W[o + p];
+          s += w * beta[p];
+          W[o + p] = w - k * beta[p];
+        }
+      }
+      W[o + leave] = k;
+      tau[j] = s;
+    }
+    const grown = norm + 1;
+    for (let j = 0; j < n; j++) {
+      x[j] += dx[j];
+      if (where[j] >= 0 || dir[j] === 0) continue;
+      const k = dir[j] / pivot;
+      weight[j] = Math.max(weight[j] - 2 * k * tau[j] + k * k * grown, k * k, 1e-8);
+    }
+    for (let i = 0; i < m; i++) {
+      let g = 0;
+      let h = 0;
+      let s = 0;
+      for (let t = start[i]; t < start[i + 1]; t++) {
+        const j = index[t];
+        const v = value[t];
+        g += v * dir[j];
+        h += v * tau[j];
+        s += v * dx[j];
+      }
+      ax[i] += s;
+      if (g === 0) continue;
+      const k = g / pivot;
+      weight[n + i] = Math.max(weight[n + i] - 2 * k * h + k * k * grown, k * k, 1e-8);
+    }
+    const gone = act[leave];
+    weight[gone] = Math.max(grown / (pivot * pivot) - 1, 1e-8);
+    where[gone] = -1;
+    where[q] = leave;
+    act[leave] = q;
+    side[leave] = low[q] === high[q] ? FIXED : up > 0 ? LOWER : UPPER;
+    if (q < n) x[q] = bound(leave);
+  }
+  return nothing('limit', limit);
+}
+return { BOXED_SIZE, BOXED_FROM, sparseForm, boxOf, solveBoxed };
+})();
+const __m_engine_solvers_lp_lu = (() => {
+'use strict';
+const THRESHOLD = 0.1;
+const TINY = 1e-11;
+const GHOST = 1e-300;
+const DENSE = 0.3;
+const TIES = 4;
+
+const grown = (a, need) => {
+  if (need <= a.length) return a;
+  const b = new a.constructor(Math.max(need, a.length * 2));
+  b.set(a);
+  return b;
+};
+
+function createLU(n, start, index, value, head, rowOf, entry) {
+  const pr = new Int32Array(n);
+  const pc = new Int32Array(n);
+  const pv = new Float64Array(n);
+  const lp = new Int32Array(n + 1);
+  const up = new Int32Array(n + 1);
+  let li = new Int32Array(8 * n + 16);
+  let lx = new Float64Array(8 * n + 16);
+  let ui = new Int32Array(8 * n + 16);
+  let ux = new Float64Array(8 * n + 16);
+  let ln = 0;
+  let un = 0;
+  let etas = 0;
+  let en = 0;
+  const ep = [0];
+  const er = [];
+  const ev = [];
+  let ei = new Int32Array(16 * n + 16);
+  let ex = new Float64Array(16 * n + 16);
+  const local = new Int32Array(n);
+  let room = 0;
+  let A, ri, ci, rc, cc, slotOf, colOf, liveR, liveC;
+
+  const reserve = k => {
+    if (k <= room) return;
+    room = Math.min(n, Math.max(k, room * 2, 32));
+    A = new Float64Array(room * room);
+    ri = new Int32Array(room * room);
+    ci = new Int32Array(room * room);
+    rc = new Int32Array(room);
+    cc = new Int32Array(room);
+    slotOf = new Int32Array(room);
+    colOf = new Int32Array(room);
+    liveR = new Int32Array(room);
+    liveC = new Int32Array(room);
+  };
+  const drop = (list, count, line, item) => {
+    const o = line * room;
+    const last = o + --count[line];
+    let t = o;
+    while (list[t] !== item) t++;
+    list[t] = list[last];
+  };
+
+  function factor(act, where) {
+    let s = 0;
+    let k = 0;
+    ln = 0;
+    un = 0;
+    etas = 0;
+    en = 0;
+    for (let p = 0; p < n; p++) if (act[p] >= n) k++;
+    reserve(k);
+    let free = 0;
+    for (let j = 0; j < n; j++) {
+      const p = where[j];
+      if (p < 0) {
+        if (free === k) return false;
+        local[j] = free;
+        cc[free] = 0;
+        colOf[free++] = j;
+        continue;
+      }
+      local[j] = -1;
+      const need = ln + head[j + 1] - head[j];
+      li = grown(li, need);
+      lx = grown(lx, need);
+      pr[s] = p;
+      pc[s] = j;
+      pv[s] = 1;
+      for (let t = head[j]; t < head[j + 1]; t++) {
+        const at = where[n + rowOf[t]];
+        if (at < 0) continue;
+        li[ln] = at;
+        lx[ln++] = entry[t];
+      }
+      s++;
+      lp[s] = ln;
+      up[s] = 0;
+    }
+    if (free !== k) return false;
+    let count = 0;
+    let r = 0;
+    for (let p = 0; p < n; p++) {
+      if (act[p] < n) continue;
+      const i = act[p] - n;
+      slotOf[r] = p;
+      let c = 0;
+      for (let t = start[i]; t < start[i + 1]; t++) {
+        const j = local[index[t]];
+        if (j < 0) continue;
+        A[r * room + j] = value[t];
+        ri[r * room + c++] = j;
+        ci[j * room + cc[j]++] = r;
+      }
+      rc[r] = c;
+      count += c;
+      r++;
+    }
+    const wipe = () => {
+      for (let i = 0; i < k; i++) A.fill(0, i * room, i * room + k);
+      return false;
+    };
+    for (let i = 0; i < k; i++) {
+      liveR[i] = i;
+      liveC[i] = i;
+    }
+    let rows = k;
+    let cols = k;
+    while (rows > 0) {
+      if (rows > 8 && count > DENSE * rows * rows) break;
+      let low = Infinity;
+      for (let t = 0; t < cols; t++) if (cc[liveC[t]] < low) low = cc[liveC[t]];
+      if (low === 0) return wipe();
+      let pi = -1;
+      let pj = -1;
+      let cost = Infinity;
+      let size = 0;
+      let tried = 0;
+      for (let t = 0; t < cols && tried < TIES; t++) {
+        const j = liveC[t];
+        if (cc[j] !== low) continue;
+        tried++;
+        let big = 0;
+        for (let u = j * room, e = u + low; u < e; u++) big = Math.max(big, Math.abs(A[ci[u] * room + j]));
+        if (big < TINY) continue;
+        for (let u = j * room, e = u + low; u < e; u++) {
+          const i = ci[u];
+          const v = Math.abs(A[i * room + j]);
+          if (v < THRESHOLD * big) continue;
+          const w = (rc[i] - 1) * (low - 1);
+          if (w < cost || (w === cost && v > size)) {
+            cost = w;
+            size = v;
+            pi = i;
+            pj = j;
+          }
+        }
+      }
+      if (pi < 0) break;
+      const base = pi * room;
+      const pivot = A[base + pj];
+      drop(ri, rc, pi, pj);
+      drop(ci, cc, pj, pi);
+      A[base + pj] = 0;
+      const wide = rc[pi];
+      count -= wide + 1;
+      for (let t = 0; t < wide; t++) drop(ci, cc, ri[base + t], pi);
+      li = grown(li, ln + cc[pj]);
+      lx = grown(lx, ln + cc[pj]);
+      for (let u = pj * room, e = u + cc[pj]; u < e; u++) {
+        const i = ci[u];
+        const o = i * room;
+        const f = A[o + pj] / pivot;
+        A[o + pj] = 0;
+        drop(ri, rc, i, pj);
+        count--;
+        li[ln] = slotOf[i];
+        lx[ln++] = f;
+        for (let t = 0; t < wide; t++) {
+          const j = ri[base + t];
+          const old = A[o + j];
+          if (old === 0) {
+            ri[o + rc[i]++] = j;
+            ci[j * room + cc[j]++] = i;
+            count++;
+          }
+          A[o + j] = old - f * A[base + j] || GHOST;
+        }
+      }
+      ui = grown(ui, un + wide);
+      ux = grown(ux, un + wide);
+      for (let t = 0; t < wide; t++) {
+        const j = ri[base + t];
+        ui[un] = colOf[j];
+        ux[un++] = A[base + j];
+        A[base + j] = 0;
+      }
+      pr[s] = slotOf[pi];
+      pc[s] = colOf[pj];
+      pv[s] = pivot;
+      s++;
+      lp[s] = ln;
+      up[s] = un;
+      for (let t = 0; t < rows; t++) if (liveR[t] === pi) { liveR[t] = liveR[--rows]; break; }
+      for (let t = 0; t < cols; t++) if (liveC[t] === pj) { liveC[t] = liveC[--cols]; break; }
+    }
+    if (rows > 0 && !tail(s, rows)) return wipe();
+    return true;
+  }
+
+  function tail(s, r) {
+    const D = new Float64Array(r * r);
+    const order = new Int32Array(r);
+    for (let i = 0; i < r; i++) {
+      order[i] = i;
+      const o = liveR[i] * room;
+      for (let j = 0; j < r; j++) {
+        D[i * r + j] = A[o + liveC[j]];
+        A[o + liveC[j]] = 0;
+      }
+    }
+    li = grown(li, ln + r * r);
+    lx = grown(lx, ln + r * r);
+    ui = grown(ui, un + r * r);
+    ux = grown(ux, un + r * r);
+    for (let d = 0; d < r; d++) {
+      let at = d;
+      let big = 0;
+      for (let i = d; i < r; i++) {
+        const v = Math.abs(D[order[i] * r + d]);
+        if (v > big) {
+          big = v;
+          at = i;
+        }
+      }
+      if (big < TINY) return false;
+      const row = order[at];
+      order[at] = order[d];
+      order[d] = row;
+      const o = row * r;
+      const pivot = D[o + d];
+      for (let i = d + 1; i < r; i++) {
+        const q = order[i] * r;
+        const v = D[q + d];
+        if (v === 0) continue;
+        const f = v / pivot;
+        li[ln] = slotOf[liveR[order[i]]];
+        lx[ln++] = f;
+        for (let j = d + 1; j < r; j++) D[q + j] -= f * D[o + j];
+      }
+      for (let j = d + 1; j < r; j++) {
+        if (D[o + j] === 0) continue;
+        ui[un] = colOf[liveC[j]];
+        ux[un++] = D[o + j];
+      }
+      pr[s] = slotOf[liveR[row]];
+      pc[s] = colOf[liveC[d]];
+      pv[s] = pivot;
+      s++;
+      lp[s] = ln;
+      up[s] = un;
+    }
+    return true;
+  }
+
+  function solve(b, out) {
+    for (let e = etas - 1; e >= 0; e--) {
+      let v = b[er[e]];
+      for (let t = ep[e], z = ep[e + 1]; t < z; t++) v -= ex[t] * b[ei[t]];
+      b[er[e]] = v / ev[e];
+    }
+    for (let s = 0; s < n; s++) {
+      const v = b[pr[s]];
+      if (v !== 0) for (let t = lp[s], z = lp[s + 1]; t < z; t++) b[li[t]] -= lx[t] * v;
+    }
+    for (let s = n - 1; s >= 0; s--) {
+      let v = b[pr[s]];
+      for (let t = up[s], z = up[s + 1]; t < z; t++) v -= ux[t] * out[ui[t]];
+      out[pc[s]] = v === 0 ? 0 : v / pv[s];
+    }
+  }
+
+  function solveLeft(c, out) {
+    for (let s = 0; s < n; s++) {
+      const v = c[pc[s]] / pv[s];
+      out[pr[s]] = v;
+      if (v !== 0) for (let t = up[s], z = up[s + 1]; t < z; t++) c[ui[t]] -= ux[t] * v;
+    }
+    for (let s = n - 1; s >= 0; s--) {
+      let v = out[pr[s]];
+      for (let t = lp[s], z = lp[s + 1]; t < z; t++) v -= lx[t] * out[li[t]];
+      out[pr[s]] = v;
+    }
+    for (let e = 0; e < etas; e++) {
+      const v = out[er[e]] / ev[e];
+      out[er[e]] = v;
+      if (v !== 0) for (let t = ep[e], z = ep[e + 1]; t < z; t++) out[ei[t]] -= ex[t] * v;
+    }
+  }
+
+  function replace(p, beta, nz, count) {
+    ei = grown(ei, en + count);
+    ex = grown(ex, en + count);
+    for (let t = 0; t < count; t++) {
+      const i = nz[t];
+      if (i === p) continue;
+      ei[en] = i;
+      ex[en++] = beta[i];
+    }
+    er[etas] = p;
+    ev[etas] = beta[p];
+    ep[++etas] = en;
+  }
+
+  return { factor, solve, solveLeft, replace, get etas() { return etas; }, get heavy() { return etas >= 100 || en > 1.5 * (ln + un) + 4 * n; } };
+}
+return { createLU };
+})();
+const __m_engine_solvers_lp_kernel = (() => {
+'use strict';
+const { boxOf } = __m_engine_solvers_lp_boxed;
+const { createLU } = __m_engine_solvers_lp_lu;
+const DROP = 1e-9;
+const WEAK = 1e-7;
+const FEAS = 1e-9;
+const DRIFT = 1e-7;
+const LOWER = 1;
+const UPPER = -1;
+const FIXED = 0;
+const LOOSE = 2;
+const BATCH = 100;
+const BROKEN = 0.9;
+
+const nothing = (status, iterations = 0) => ({ status, x: null, f: null, basis: null, iterations });
+
+function solveKernel(form, box = boxOf(form)) {
+  const { n, rows, c } = form;
+  const { wide } = box;
+  const m = wide.length;
+  const total = n + m;
+  if (box.broken) return nothing('infeasible');
+  const low = new Float64Array(total).fill(-Infinity);
+  const high = new Float64Array(total).fill(Infinity);
+  for (let j = 0; j < n; j++) {
+    low[j] = box.lo[j];
+    high[j] = box.hi[j];
+    if (low[j] > high[j] + FEAS * (1 + Math.abs(high[j]))) return nothing('infeasible');
+  }
+  let size = 0;
+  for (const i of wide) size += rows[i].idx.length;
+  const start = new Int32Array(m + 1);
+  const index = new Int32Array(size);
+  const value = new Float64Array(size);
+  const head = new Int32Array(n + 1);
+  const weight = new Float64Array(total).fill(1);
+  let fill = 0;
+  for (let k = 0; k < m; k++) {
+    const r = rows[wide[k]];
+    let w = 0;
+    for (let t = 0; t < r.idx.length; t++) {
+      const v = r.val[t];
+      index[fill] = r.idx[t];
+      value[fill++] = v;
+      head[r.idx[t] + 1]++;
+      w += v * v;
+    }
+    weight[n + k] = w;
+    start[k + 1] = fill;
+    if (r.op !== '<') low[n + k] = r.b;
+    if (r.op !== '>') high[n + k] = r.b;
+  }
+  for (let j = 0; j < n; j++) head[j + 1] += head[j];
+  const next = head.slice();
+  const rowOf = new Int32Array(size);
+  const entry = new Float64Array(size);
+  for (let k = 0; k < m; k++) {
+    for (let t = start[k]; t < start[k + 1]; t++) {
+      const at = next[index[t]]++;
+      rowOf[at] = k;
+      entry[at] = value[t];
+    }
+  }
+  const act = new Int32Array(n);
+  const side = new Int8Array(n);
+  const where = new Int32Array(total).fill(-1);
+  const y = Float64Array.from(c);
+  const x = new Float64Array(n);
+  const ax = new Float64Array(m);
+  const bound = p => (side[p] === LOOSE ? 0 : side[p] === UPPER ? high[act[p]] : low[act[p]]);
+  for (let j = 0; j < n; j++) {
+    const below = low[j] > -Infinity;
+    const above = high[j] < Infinity;
+    if ((c[j] > 0 && !below) || (c[j] < 0 && !above)) return nothing('open');
+    act[j] = j;
+    where[j] = j;
+    side[j] = below && above && low[j] >= high[j] ? FIXED : c[j] > 0 ? LOWER : c[j] < 0 ? UPPER : below ? LOWER : above ? UPPER : LOOSE;
+    x[j] = bound(j);
+  }
+  const lu = createLU(n, start, index, value, head, rowOf, entry);
+  const temp = new Float64Array(n);
+  const fix = new Float64Array(n);
+  const activity = () => {
+    for (let k = 0; k < m; k++) {
+      let s = 0;
+      for (let t = start[k]; t < start[k + 1]; t++) s += value[t] * x[index[t]];
+      ax[k] = s;
+    }
+  };
+  const refine = () => {
+    if (!lu.factor(act, where)) return Infinity;
+    let worst = 0;
+    for (let p = 0; p < n; p++) if (act[p] < n) x[act[p]] = bound(p);
+    activity();
+    for (let p = 0; p < n; p++) {
+      temp[p] = 0;
+      if (act[p] < n) continue;
+      const h = bound(p);
+      temp[p] = h - ax[act[p] - n];
+      worst = Math.max(worst, Math.abs(temp[p]) / (1 + Math.abs(h)));
+    }
+    if (worst > 0) {
+      lu.solve(temp, fix);
+      for (let j = 0; j < n; j++) if (where[j] < 0) x[j] += fix[j];
+      activity();
+    }
+    temp.set(c);
+    for (let p = 0; p < n; p++) {
+      const a = act[p];
+      if (a < n) temp[a] -= y[p];
+      else for (let t = start[a - n]; t < start[a - n + 1]; t++) temp[index[t]] -= value[t] * y[p];
+    }
+    lu.solveLeft(temp, fix);
+    for (let p = 0; p < n; p++) y[p] += fix[p];
+    return worst;
+  };
+  if (!lu.factor(act, where)) return nothing('limit');
+  activity();
+  const beta = new Float64Array(n);
+  const dir = new Float64Array(n);
+  const tau = new Float64Array(n);
+  const dx = new Float64Array(n);
+  const flip = new Float64Array(n);
+  const nz = new Int32Array(n);
+  const cand = new Int32Array(n);
+  const pace = new Float64Array(n);
+  const turned = new Int32Array(n);
+  const live = new Int32Array(m);
+  const on = new Uint8Array(m);
+  let kept = 0;
+  const broken = () => {
+    const list = [];
+    for (let i = 0; i < m; i++) {
+      if (on[i]) continue;
+      const v = ax[i];
+      const miss = Math.max(low[n + i] - v, v - high[n + i]);
+      if (miss > FEAS * (1 + Math.abs(v))) list.push({ i, score: miss * miss / weight[n + i] });
+    }
+    return list;
+  };
+  const admit = list => {
+    list.sort((p, q) => q.score - p.score || p.i - q.i);
+    const size = Math.min(list.length, BATCH);
+    for (let k = 0; k < size; k++) {
+      const { i } = list[k];
+      on[i] = 1;
+      live[kept++] = i;
+      temp.fill(0);
+      for (let t = start[i]; t < start[i + 1]; t++) temp[index[t]] = value[t];
+      lu.solveLeft(temp, beta);
+      let w = 0;
+      for (let p = 0; p < n; p++) w += beta[p] * beta[p];
+      weight[n + i] = Math.max(w, 1e-8);
+    }
+    return size > 0;
+  };
+  const opening = broken();
+  if (opening.length > BROKEN * m) admit(opening);
+  else for (let i = 0; i < m; i++) {
+    on[i] = 1;
+    live[kept++] = i;
+  }
+  const limit = 20 * total + 1000;
+  let settled = 0;
+  for (let it = 0; it < limit; it++) {
+    if (lu.heavy && refine() > 1e-5) return nothing('limit', it);
+    let q = -1;
+    let best = 0;
+    for (let a = 0; a < n; a++) {
+      if (where[a] >= 0) continue;
+      const v = x[a];
+      const under = low[a] - v;
+      const over = v - high[a];
+      const miss = under > over ? under : over;
+      if (miss > FEAS && miss > FEAS * (1 + Math.abs(v)) && miss * miss > best * weight[a]) {
+        best = miss * miss / weight[a];
+        q = a;
+      }
+    }
+    for (let e = 0; e < kept; e++) {
+      const i = live[e];
+      const a = n + i;
+      const v = ax[i];
+      const under = low[a] - v;
+      const over = v - high[a];
+      const miss = under > over ? under : over;
+      if (miss > FEAS && where[a] < 0 && miss > FEAS * (1 + Math.abs(v)) && miss * miss > best * weight[a]) {
+        best = miss * miss / weight[a];
+        q = a;
+      }
+    }
+    if (q < 0) {
+      if (kept < m) {
+        activity();
+        if (admit(broken())) continue;
+      }
+      if (settled < 3) {
+        settled++;
+        if (refine() === Infinity) return nothing('limit', it);
+        continue;
+      }
+      return finish(it);
+    }
+    const here = q < n ? x[q] : ax[q - n];
+    const up = low[q] - here > here - high[q] ? 1 : -1;
+    let need = up > 0 ? low[q] - here : here - high[q];
+    temp.fill(0);
+    if (q < n) temp[q] = 1;
+    else for (let t = start[q - n]; t < start[q - n + 1]; t++) temp[index[t]] = value[t];
+    lu.solveLeft(temp, beta);
+    let count = 0;
+    let choices = 0;
+    let norm = 0;
+    let leave = -1;
+    for (let p = 0; p < n; p++) {
+      const v = beta[p];
+      if (v === 0) continue;
+      if (v < 1e-13 && v > -1e-13) {
+        beta[p] = 0;
+        continue;
+      }
+      nz[count++] = p;
+      norm += v * v;
+      if (side[p] === LOOSE) {
+        if (Math.abs(v) > DROP && (leave < 0 || Math.abs(v) > Math.abs(beta[leave]))) leave = p;
+      } else {
+        const g = up * side[p] * v;
+        if (g > DROP) {
+          pace[p] = g;
+          cand[choices++] = p;
+        }
+      }
+    }
+    let step = 0;
+    let flips = 0;
+    while (leave < 0) {
+      let top = Infinity;
+      for (let t = 0; t < choices; t++) {
+        const p = cand[t];
+        top = Math.min(top, (Math.max(side[p] * y[p], 0) + 1e-10) / pace[p]);
+      }
+      if (top === Infinity) {
+        if (lu.etas === 0) return nothing('infeasible', it);
+        break;
+      }
+      let pick = -1;
+      for (let t = 0; t < choices; t++) {
+        const p = cand[t];
+        if (Math.max(side[p] * y[p], 0) / pace[p] <= top && (pick < 0 || pace[p] > pace[cand[pick]])) pick = t;
+      }
+      const p = cand[pick];
+      const width = high[act[p]] - low[act[p]];
+      if (need - pace[p] * width > FEAS) {
+        need -= pace[p] * width;
+        if (!flips) flip.fill(0);
+        flip[p] = side[p] * width;
+        side[p] = -side[p];
+        turned[flips++] = p;
+        cand[pick] = cand[--choices];
+        continue;
+      }
+      leave = p;
+      step = Math.max(side[p] * y[p], 0) / pace[p];
+    }
+    const pivot = leave < 0 ? 0 : beta[leave];
+    let sound = Math.abs(pivot) >= WEAK;
+    if (sound) {
+      temp.fill(0);
+      temp[leave] = 1;
+      lu.solve(temp, dir);
+      let check = 0;
+      if (q < n) check = dir[q];
+      else for (let t = start[q - n]; t < start[q - n + 1]; t++) check += value[t] * dir[index[t]];
+      sound = Math.abs(check - pivot) <= DRIFT * (1 + Math.abs(pivot));
+    }
+    if (!sound) {
+      for (let t = 0; t < flips; t++) side[turned[t]] = -side[turned[t]];
+      if (lu.etas === 0 || refine() > 1e-5) return nothing('limit', it);
+      continue;
+    }
+    settled = 0;
+    const move = up * need / pivot;
+    if (flips) {
+      lu.solve(flip, dx);
+      for (let j = 0; j < n; j++) dx[j] += dir[j] * move;
+    }
+    temp.set(beta);
+    lu.solve(temp, tau);
+    const slide = up * step;
+    if (slide !== 0) for (let t = 0; t < count; t++) y[nz[t]] -= slide * beta[nz[t]];
+    y[leave] = slide;
+    lu.replace(leave, beta, nz, count);
+    const invert = 1 / pivot;
+    const span = norm + 1;
+    for (let j = 0; j < n; j++) {
+      const d = dir[j];
+      x[j] += flips ? dx[j] : d * move;
+      if (d === 0 || where[j] >= 0) continue;
+      const k = d * invert;
+      weight[j] = Math.max(weight[j] - 2 * k * tau[j] + k * k * span, k * k, 1e-8);
+    }
+    for (let e = 0; e < kept; e++) {
+      const i = live[e];
+      const end = start[i + 1];
+      let g = 0;
+      let h = 0;
+      for (let t = start[i]; t < end; t++) {
+        const j = index[t];
+        g += value[t] * dir[j];
+        h += value[t] * tau[j];
+      }
+      if (flips) {
+        let s = 0;
+        for (let t = start[i]; t < end; t++) s += value[t] * dx[index[t]];
+        ax[i] += s;
+      } else ax[i] += g * move;
+      if (g === 0) continue;
+      const k = g * invert;
+      const w = weight[n + i] - 2 * k * h + k * k * span;
+      const least = k * k > 1e-8 ? k * k : 1e-8;
+      weight[n + i] = w > least ? w : least;
+    }
+    const gone = act[leave];
+    weight[gone] = Math.max(span * invert * invert - 1, 1e-8);
+    where[gone] = -1;
+    where[q] = leave;
+    act[leave] = q;
+    side[leave] = low[q] === high[q] ? FIXED : up > 0 ? LOWER : UPPER;
+    if (q < n) x[q] = bound(leave);
+  }
+  return nothing('limit', limit);
+
+  function finish(it) {
+    let f = 0;
+    let unique = true;
+    const tight = [];
+    const free = new Set();
+    for (let p = 0; p < n; p++) {
+      const a = act[p];
+      if ((side[p] === LOWER || side[p] === UPPER) && side[p] * y[p] < -1e-8) return nothing('limit', it);
+      if (side[p] === LOOSE || (side[p] !== FIXED && Math.abs(y[p]) <= 1e-7)) unique = false;
+      if (side[p] === LOOSE) free.add(a);
+      else tight.push(a >= n ? wide[a - n] : side[p] === UPPER ? box.hiRow[a] : box.loRow[a]);
+    }
+    const cols = [];
+    for (let j = 0; j < n; j++) {
+      f += c[j] * x[j];
+      if (!free.has(j)) cols.push(j);
+    }
+    return { status: 'optimal', x: Array.from(x, v => (v === 0 ? 0 : v)), f, basis: tight.includes(-1) ? null : { tight, cols }, unique, iterations: it };
+  }
+}
+return { solveKernel };
 })();
 const __m_engine_analysis_infeasible = (() => {
 'use strict';
@@ -9942,6 +11458,9 @@ const { verifyBasis, verifyRay, verifyFarkas, solveHinted } = __m_engine_solvers
 const { simplex: floatSimplex } = __m_engine_solvers_lp_tableau;
 const { Q } = __m_engine_num_rational;
 const { solveSparse, LARGE_ROWS, LARGE_UNKNOWNS } = __m_engine_solvers_lp_sparse;
+const { sparseForm, boxOf, solveBoxed, BOXED_FROM, BOXED_SIZE } = __m_engine_solvers_lp_boxed;
+const { solveKernel } = __m_engine_solvers_lp_kernel;
+const { wholeRows } = __m_engine_solvers_lp_cuts;
 const { analyse } = __m_engine_analysis_report;
 const { settleRoots, searchBox } = __m_engine_solvers_settle_roots;
 const { boundsOf } = __m_engine_solvers_box_sheet;
@@ -10045,13 +11564,33 @@ function floatStep(M, L) {
   return Math.abs(Q.toNumber(step) * L.c[at] / Q.toNumber(problem.c[at]));
 }
 
+function boundText(M, L, r) {
+  if (!M.obj || !Number.isFinite(r.bound)) return '';
+  const at = L.c.findIndex(v => v !== 0);
+  if (at < 0) return '';
+  const unit = Math.abs(M.affine(M.obj.ast).coef.get(at) / L.c[at]);
+  const room = Math.max(0, r.f - r.bound) * unit;
+  return Number.isFinite(room) ? ' It can be better by at most ' + +room.toPrecision(4) + '.' : '';
+}
+
+function boxedAnswer(M, R) {
+  const size = M.unk.length * M.cons.length;
+  if (!M.obj || M.ints.length || M.classes.sheet !== 'affine' || size < BOXED_FROM || Number.isFinite(R.limit)) return null;
+  const form = sparseForm(M);
+  if (!form) return null;
+  const box = boxOf(form);
+  const first = size >= BOXED_SIZE ? solveKernel(form, box) : null;
+  const r = first && first.status !== 'limit' ? first : solveBoxed(form, box);
+  return r.status === 'optimal' && (size >= BOXED_SIZE || r.unique) ? r : null;
+}
+
 function exactProof(M, out, nodes, hint) {
-  const problem = exactProblem(M);
-  if (!problem || problem.inexact) return null;
-  if (!M.ints.length && problem.n >= LARGE_UNKNOWNS && problem.rows.length >= LARGE_ROWS) {
+  if (!M.ints.length && M.unk.length >= LARGE_UNKNOWNS && M.cons.length >= LARGE_ROWS) {
     out.notes.push(note('N_EXACT_LIMIT', 'This sheet is too large for the exact check, so this answer is verified, not proven exact.'));
     return null;
   }
+  const problem = exactProblem(M);
+  if (!problem || problem.inexact) return null;
   const big = problem.n * problem.rows.length > 2500;
   const limit = () => out.notes.push(note('N_EXACT_LIMIT', 'The exact check stopped at its work limit, so this answer is verified, not proven exact.'));
   const bits = () => out.notes.push(note('N_EXACT_BITS', 'Numbers grew too large for the exact check, so this answer is verified, not proven exact.'));
@@ -10137,14 +11676,22 @@ function solve(M, options = {}) {
   if (!M.lines.some(l => l.trim())) return fin('empty', []);
   if (!n) { const E = M.run([]), bad = M.cons.some(c => !M.holds(c, E, true)); return fin(M.obj || (bad && M.ask) ? 'ask' : bad ? 'false' : 'calc', []); }
   if (!M.obj && !M.cons.length) return fin('free', M.g0);
+  const quick = boxedAnswer(M, R);
+  if (quick && audit(quick.x) <= T.audit) {
+    R.hint = quick.basis;
+    R.method = 'bounded dual simplex';
+    R.legacy = 'proven';
+    R.runs = 1;
+    return fin('optimal', quick.x);
+  }
   const L = linear(M);
   if (L) {
     const large = !M.ints.length && L.c.length >= LARGE_UNKNOWNS && L.A.length >= LARGE_ROWS ? solveSparse(L.A, L.ops, L.b, L.c, T.feas) : null;
-    const r = large || (M.ints.length ? milp(L, M.ints, R, T, floatStep(M, L), true) : simplex(L.A, L.ops, L.b, L.c, T.feas, R));
+    const r = large || (M.ints.length ? milp(L, M.ints, R, T, floatStep(M, L), true, () => wholeRows(exactProblem(M), M.ints)) : simplex(L.A, L.ops, L.b, L.c, T.feas, R));
     if (r && r.status !== 'infeasible' && (r.status === 'unbounded' || audit(r.x) <= T.audit)) {
       R.hint = M.ints.length ? { form: L, seen: R.seen } : r.basis ?? null;
       R.method = large ? 'sparse revised simplex' : 'exact simplex' + (M.ints.length ? ' + branch & bound' : ''); R.legacy = r.cut || (M.ints.length && r.status === 'unbounded') ? 'local' : 'proven'; R.cut = !!r.cut; R.runs = 1;
-      if (M.ints.length && r.status === 'optimal') R.notes.push(r.cut ? note('N_WHOLE_CUT', 'Search stopped early after ' + R.nodes + (R.nodes === 1 ? ' sub-problem' : ' sub-problems') + '. A better whole-number answer may exist.') : note('N_WHOLE_PROVEN', 'Whole numbers proven by branch and bound across ' + R.nodes + (R.nodes === 1 ? ' sub-problem.' : ' sub-problems.')));
+      if (M.ints.length && r.status === 'optimal') R.notes.push(r.cut ? note('N_WHOLE_CUT', 'Search stopped early after ' + R.nodes + (R.nodes === 1 ? ' sub-problem' : ' sub-problems') + '. A better whole-number answer may exist.' + boundText(M, L, r)) : note('N_WHOLE_PROVEN', 'Whole numbers proven by branch and bound across ' + R.nodes + (R.nodes === 1 ? ' sub-problem.' : ' sub-problems.')));
       if (r.status === 'optimal' && !M.obj && !M.ints.length && n <= 8) {
         R.limit = Infinity;
         R.ranges = M.unk.map((_, j) => [1, -1].map(d => { const c = Array(n).fill(0); c[j] = d; const q = simplex(L.A, L.ops, L.b, c, T.feas, R); return q && q.status === 'optimal' ? q.x[j] : -d * Infinity; }));
@@ -10172,8 +11719,7 @@ const EX = [
   { n: 'Pack the van', d: 'Whole numbers only', t: '# Most value under 40 kg, whole items only\ncrates, barrels, sacks are whole\ncrates between 0 and 4\nbarrels between 0 and 2\nsacks between 0 and 6\n\n9 crates + 13 barrels + 4 sacks <= 40\nmaximize 70 crates + 110 barrels + 28 sacks' },
   { n: 'Plain words', d: 'No symbols at all', t: '# Symbols are optional\nx plus y is 30\nx is at least 2 times y\ny is at least 4\nminimize 3x + 5y' }
 ];
-const CHIPS = [['maximize …', 'maximize '], ['minimize …', 'minimize '], ['x = ?', ' = ?'], ['between', ' between 0 and 10'], ['at least', ' at least '], ['at most', ' at most '], ['is whole', ' is whole'], ['by changing', ' by changing ']];
-return { EX, CHIPS };
+return { EX };
 })();
 const __m_data_spec = (() => {
 'use strict';
@@ -10499,17 +12045,17 @@ return { fmt, dayText, markHtml };
 const __m_ui_editor = (() => {
 'use strict';
 const { FN } = __m_engine_constants;
-const { CHIPS } = __m_data_examples;
 const { $, esc } = __m_ui_dom;
 const { markHtml } = __m_ui_format;
-const KW = /^(maximi[sz]e|minimi[sz]e|max|min|by|changing|varying|adjusting|between|and|is|are|at|least|most|integers?|whole|find|vary|change|adjust|solve|for|make|as|possible|large|small|no|more|less|than|not|up|to|what|unknowns?|equals?|plus|minus|times|divided|multiplied|squared|cubed|percent|of|above|below|under|greater|numbers?|big|high|low|little|tolerance)$/i;
+const KW = /^(maximi[sz]e|minimi[sz]e|max|min|by|changing|varying|adjusting|between|and|is|are|at|least|most|integers?|whole|find|vary|change|adjust|solve|for|make|as|possible|large|small|no|more|less|than|not|up|to|what|unknowns?|equals?|plus|minus|times|divided|multiplied|squared|cubed|percent|of|above|below|under|greater|numbers?|big|high|low|little|great|equal|or|an|in|if|then|else|tolerance|budget)$/i;
+const LISTS = new Set(['sum', 'avg', 'count']);
 const ed = $('ed');
 const LH = 30;
 
 function paint(line, M) {
   const ci = line.search(/#|\/\//), code = ci < 0 ? line : line.slice(0, ci), com = ci < 0 ? '' : line.slice(ci);
   return code.replace(/([A-Za-z_]\w*)|((?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)|([<>=≤≥?]+)|&/gi, (m, id, num, op, off, str) => {
-    if (id) { const low = id.toLowerCase(), s = M.idx.get(low); if (FN[low] && /^\s*\(/.test(str.slice(off + m.length))) return '<span class="f">' + m + '</span>'; if (s !== undefined) return M.uset.has(s) ? '<span class="u">' + m + '</span>' : m; return KW.test(low) ? '<span class="k">' + m + '</span>' : m; }
+    if (id) { const low = id.toLowerCase(), s = M.idx.get(low); if ((FN[low] || LISTS.has(low)) && /^\s*\(/.test(str.slice(off + m.length))) return '<span class="f">' + m + '</span>'; if (s !== undefined) return M.uset.has(s) ? '<span class="u">' + m + '</span>' : m; return KW.test(low) ? '<span class="k">' + m + '</span>' : m; }
     if (op) return '<span class="op">' + esc(m) + '</span>';
     return esc(m);
   }) + (com ? '<span class="c">' + esc(com) + '</span>' : '');
@@ -10532,11 +12078,240 @@ function numbersHtml(M) {
   const warned = new Set(M.diagnostics.filter(d => d.severity === 'warning').map(d => d.line));
   return M.lines.map((_, i) => '<div' + (M.out[i].k === 'err' ? ' class="er"' : warned.has(i) ? ' class="wn"' : '') + '>' + (i + 1) + '</div>').join('');
 }
+return { ed, LH, caret, highlightHtml, numbersHtml };
+})();
+const __m_data_keywords = (() => {
+'use strict';
+const KEYWORDS = [
+  ['Goal', [
+    ['maximize', 'line', 'maximize ', 'maximize 3 x', 'Largest value'],
+    ['minimize', 'line', 'minimize ', 'minimize 3 x', 'Smallest value'],
+    ['by changing', 'op', 'by changing', 'maximize 9 - x^2 by changing x', 'Input the solver may move']
+  ]],
+  ['Unknown', [
+    ['= ?', 'rule', '= ?', 'x = ?', 'Value to work out'],
+    ['find', 'line', 'find ', 'find x, y', 'Several values to work out'],
+    ['is whole', 'rule', 'is whole', 'x is whole', 'No fractions'],
+    ['in {…}', 'rule', 'in {‹1, 2, 5›}', 'x in {1, 2, 5}', 'One of the listed values']
+  ]],
+  ['Limit', [
+    ['at least', 'rule', 'at least ‹10›', 'x at least 10', 'Same as >='],
+    ['at most', 'rule', 'at most ‹10›', 'x at most 10', 'Same as <='],
+    ['more than', 'rule', 'more than ‹10›', 'x more than 10', 'Same as >'],
+    ['less than', 'rule', 'less than ‹10›', 'x less than 10', 'Same as <'],
+    ['between', 'rule', 'between ‹0› and 10', 'size between 0 and 10', 'Both ends included'],
+    ['equals', 'rule', 'equals ‹10›', 'x equals 10', 'Same as =']
+  ]],
+  ['Math', [
+    ['plus', 'op', 'plus', 'a = 2 plus 3', 'Same as +'],
+    ['minus', 'op', 'minus', 'a = 5 minus 3', 'Same as -'],
+    ['times', 'op', 'times', 'a = 2 times 3', 'Same as *'],
+    ['divided by', 'op', 'divided by', 'a = 6 divided by 3', 'Same as /'],
+    ['squared', 'word', 'squared', 'a = 3 squared', 'Same as ^2'],
+    ['cubed', 'word', 'cubed', 'a = 3 cubed', 'Same as ^3'],
+    ['%', 'tight', '%', 'rate = 6.5%', 'Percent'],
+    ['% of', 'tight', '% of ', 'tax = 20% of 50', 'Share of a value'],
+    ['pi', 'word', 'pi', 'a = 2 * pi', '3.14159…'],
+    ['e', 'word', 'e', 'a = 2 * e', '2.71828…']
+  ]],
+  ['Logic', [
+    ['if then else', 'word', 'if ‹x > 5› then 1 else 0', 'fee = if 8 > 5 then 1 else 0', 'One of two values']
+  ]],
+  ['List', [
+    ['[1, 2, 3]', 'word', '[‹1, 2, 3›]', 'costs = [1, 2, 3]', 'List of numbers'],
+    ['1..12', 'word', '‹1..12›', 'months = 1..12', 'Every whole number in a range'],
+    ['sum', 'fn', 'sum', 'a = sum([1, 2, 3])', 'Total of a list'],
+    ['avg', 'fn', 'avg', 'a = avg([1, 2, 3])', 'Average of a list'],
+    ['count', 'fn', 'count', 'a = count([1, 2, 3])', 'Length of a list'],
+    ['min', 'fn', 'min', 'a = min(4, 7)', 'Smallest of a list or of several values'],
+    ['max', 'fn', 'max', 'a = max(4, 7)', 'Largest of a list or of several values']
+  ]],
+  ['Function', [
+    ['sqrt', 'fn', 'sqrt', 'a = sqrt(9)', 'Square root'],
+    ['abs', 'fn', 'abs', 'a = abs(-4)', 'Size without sign'],
+    ['round', 'fn', 'round', 'a = round(2.6)', 'Nearest whole number'],
+    ['floor', 'fn', 'floor', 'a = floor(2.6)', 'Round down'],
+    ['ceil', 'fn', 'ceil', 'a = ceil(2.2)', 'Round up'],
+    ['sign', 'fn', 'sign', 'a = sign(-4)', '-1, 0 or 1'],
+    ['ln', 'fn', 'ln', 'a = ln(5)', 'Natural logarithm'],
+    ['log', 'fn', 'log', 'a = log(100)', 'Logarithm to base 10'],
+    ['exp', 'fn', 'exp', 'a = exp(2)', 'e to a power'],
+    ['sin', 'fn', 'sin', 'a = sin(1)', 'Sine, in radians'],
+    ['cos', 'fn', 'cos', 'a = cos(1)', 'Cosine, in radians'],
+    ['tan', 'fn', 'tan', 'a = tan(1)', 'Tangent, in radians'],
+    ['asin', 'fn', 'asin', 'a = asin(1)', 'Inverse sine'],
+    ['acos', 'fn', 'acos', 'a = acos(1)', 'Inverse cosine'],
+    ['atan', 'fn', 'atan', 'a = atan(1)', 'Inverse tangent']
+  ]],
+  ['Unit', [
+    ['mm', 'word', 'mm', 'a = 5 mm', 'Millimetre'], ['cm', 'word', 'cm', 'a = 5 cm', 'Centimetre'], ['m', 'word', 'm', 'a = 5 m', 'Metre'], ['km', 'word', 'km', 'a = 5 km', 'Kilometre'],
+    ['inch', 'word', 'inch', 'a = 5 inch', 'Inch'], ['ft', 'word', 'ft', 'a = 5 ft', 'Foot'], ['yd', 'word', 'yd', 'a = 5 yd', 'Yard'], ['mi', 'word', 'mi', 'a = 5 mi', 'Mile'],
+    ['mg', 'word', 'mg', 'a = 5 mg', 'Milligram'], ['g', 'word', 'g', 'a = 5 g', 'Gram'], ['kg', 'word', 'kg', 'a = 5 kg', 'Kilogram'], ['t', 'word', 't', 'a = 5 t', 'Tonne'],
+    ['oz', 'word', 'oz', 'a = 5 oz', 'Ounce'], ['lb', 'word', 'lb', 'a = 5 lb', 'Pound'],
+    ['ms', 'word', 'ms', 'a = 5 ms', 'Millisecond'], ['s', 'word', 's', 'a = 5 s', 'Second'], ['min', 'word', 'min', 'a = 5 min', 'Minute'], ['h', 'word', 'h', 'a = 5 h', 'Hour'], ['day', 'word', 'day', 'a = 5 day', 'Day'], ['week', 'word', 'week', 'a = 5 week', 'Week'],
+    ['mL', 'word', 'mL', 'a = 5 mL', 'Millilitre'], ['L', 'word', 'L', 'a = 5 L', 'Litre'],
+    ['USD', 'word', 'USD', 'a = 5 USD', 'US dollar'], ['EUR', 'word', 'EUR', 'a = 5 EUR', 'Euro'], ['GBP', 'word', 'GBP', 'a = 5 GBP', 'Pound sterling'],
+    ['to', 'word', 'to ‹km›', 'a = 5000 m to km', 'Show in another unit']
+  ]],
+  ['Sheet', [
+    ['date', 'word', '‹@today›', 'start = 2026-01-31', 'Year-month-day'],
+    ['# note', 'note', '# ', 'a = 5 # a note', 'Text the solver skips'],
+    ['tolerance', 'line', 'tolerance ‹1e-9›', 'tolerance 1e-9', 'How closely rules must hold'],
+    ['budget', 'line', 'budget ‹1e6›', 'budget 1e6', 'Limit on solver work']
+  ]]
+];
+return { KEYWORDS };
+})();
+const __m_ui_keywords = (() => {
+'use strict';
+const { KEYWORDS } = __m_data_keywords;
+const { $, esc } = __m_ui_dom;
+const IDLE = 'Click to insert at the cursor';
+const LINE = 30;
 
-function chipsHtml() {
-  return CHIPS.map(c => '<button data-s="' + c[1] + '">' + c[0] + '</button>').join('');
+function today() {
+  const d = new Date();
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
 }
-return { ed, LH, caret, highlightHtml, numbersHtml, chipsHtml };
+
+function keywordsHtml() {
+  return KEYWORDS.map(([group, keys], g) => '<div class="kg" role="group" aria-label="' + group + '"><span class="kl" aria-hidden="true">' + group + '</span><div class="kk">' + keys.map((k, i) => '<button type="button" tabindex="-1" data-g="' + g + '" data-i="' + i + '" aria-description="' + esc(k[4] + ', for example ' + k[3]) + '">' + esc(k[0]) + '</button>').join('') + '</div></div>').join('');
+}
+
+function tabsHtml() {
+  return KEYWORDS.map(([group], g) => '<button type="button" data-t="' + g + '">' + esc(group) + '</button>').join('');
+}
+
+function hintHtml(key) {
+  return key ? '<code>' + esc(key[3]) + '</code> ' + esc(key[4]) : IDLE;
+}
+
+function place(value, start, end, kind, template) {
+  const text = template.replace('@today', today());
+  const first = value.lastIndexOf('\n', start - 1) + 1;
+  const stop = value.indexOf('\n', end);
+  const last = stop < 0 ? value.length : stop;
+  const line = value.slice(first, last);
+  let from = start;
+  let to = start;
+  let body;
+  if (kind === 'line') {
+    from = line.trim() ? last : first;
+    to = last;
+    body = (line.trim() ? '\n' : '') + text;
+  } else {
+    const cut = line.search(/#|\/\//);
+    const code = cut < 0 ? line : line.slice(0, cut);
+    let lead = '';
+    let picked = value.slice(start, end);
+    let before = value.slice(first, start);
+    if (kind === 'note') {
+      from = to = last;
+      body = (line.trim() ? ' ' : '') + text;
+    } else {
+      if (cut >= 0 && !code.trim()) {
+        from = to = last;
+        lead = '\n';
+        before = picked = '';
+      } else if (cut >= 0 && end > first + cut) {
+        from = to = first + code.trimEnd().length;
+        before = code.trimEnd();
+        picked = '';
+      } else if (kind === 'fn') to = end;
+      else {
+        from = to = end;
+        before = value.slice(first, end);
+      }
+      const rest = lead ? '' : value.slice(to, last);
+      if (kind === 'tight') body = text;
+      else {
+        const gap = kind === 'fn' ? /[\w)\]]$/.test(before) : /[^\s([,]$/.test(before);
+        const subject = kind === 'rule' && !before.trim() ? '‹x› ' : '';
+        const core = kind === 'fn' ? text + '(' + (picked || '‹›') + ')' : subject ? subject + text.replace(/[‹›]/g, '') : text;
+        const tail = kind === 'op' ? !/^\s/.test(rest) : /^[^\s),\]]/.test(rest);
+        body = (gap ? ' ' : '') + core + (tail ? ' ' : '');
+      }
+      body = lead + body;
+    }
+  }
+  const a = body.indexOf('‹');
+  const b = body.indexOf('›');
+  const plain = body.replace(/[‹›]/g, '');
+  return { from, to, text: plain, start: from + (a < 0 ? plain.length : a), end: from + (a < 0 ? plain.length : b - 1) };
+}
+
+function initKeywords({ ed, changed }) {
+  const box = $('keys');
+  const hint = $('keyHint');
+  box.innerHTML = keywordsHtml();
+  const tabs = $('keyTabs');
+  tabs.innerHTML = tabsHtml();
+  const pick = g => {
+    [...box.children].forEach((el, i) => el.classList.toggle('on', i === g));
+    [...tabs.children].forEach((el, i) => el.setAttribute('aria-pressed', String(i === g)));
+  };
+  pick(0);
+  tabs.addEventListener('mousedown', e => e.preventDefault());
+  tabs.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    pick(+b.dataset.t);
+    rest(box.children[b.dataset.t].querySelector('button'));
+  });
+  const buttons = [...box.querySelectorAll('button')];
+  const keyOf = b => KEYWORDS[b.dataset.g][1][b.dataset.i];
+  let current = buttons[0];
+  if (current) current.tabIndex = 0;
+  const show = key => { hint.innerHTML = hintHtml(key); };
+  const rest = b => {
+    current.tabIndex = -1;
+    current = b;
+    b.tabIndex = 0;
+  };
+  show(null);
+  box.addEventListener('pointerdown', e => e.pointerType === 'mouse' && e.target.closest('button') && e.preventDefault());
+  box.addEventListener('mousedown', e => e.target.closest('button') && e.preventDefault());
+  box.addEventListener('pointerover', e => {
+    const b = e.target.closest('button');
+    show(b ? keyOf(b) : null);
+  });
+  box.addEventListener('pointerleave', () => show(null));
+  box.addEventListener('focusin', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    rest(b);
+    show(keyOf(b));
+  });
+  box.addEventListener('focusout', () => show(null));
+  box.addEventListener('keydown', e => {
+    const at = buttons.indexOf(e.target);
+    if (at < 0) return;
+    const group = e.target.closest('.kg');
+    const side = { ArrowDown: 'nextElementSibling', ArrowUp: 'previousElementSibling' }[e.key];
+    const to = side ? group[side]?.querySelector('button') : buttons[{ ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: buttons.length - 1 }[e.key]];
+    if (e.key === 'Escape') ed.focus();
+    if (!to) return;
+    e.preventDefault();
+    pick(+to.dataset.g);
+    to.focus();
+  });
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const key = keyOf(b);
+    const p = place(ed.value, ed.selectionStart, ed.selectionEnd, key[1], key[2]);
+    ed.focus({ preventScroll: true });
+    ed.setRangeText(p.text, p.from, p.to, 'end');
+    ed.setSelectionRange(p.start, p.end);
+    changed();
+    show(key);
+    const pane = ed.closest('.sheet');
+    const top = (ed.value.slice(0, p.start).split('\n').length - 1) * LINE;
+    if (top < pane.scrollTop) pane.scrollTop = top;
+    else if (top + LINE > pane.scrollTop + pane.clientHeight) pane.scrollTop = top + LINE - pane.clientHeight;
+  });
+}
+return { keywordsHtml, place, initKeywords };
 })();
 const __m_ui_rows = (() => {
 'use strict';
@@ -11957,7 +13732,8 @@ const { build, solve, toJSON, fromJSON, version, examples: EX, spec: SPEC } = __
 const { handle } = __m_engine_protocol;
 const { $, store, esc, toast, copy } = __m_ui_dom;
 const { tint, play, rest } = __m_ui_icon;
-const { ed, highlightHtml, numbersHtml, chipsHtml, caret } = __m_ui_editor;
+const { ed, highlightHtml, numbersHtml, caret } = __m_ui_editor;
+const { initKeywords } = __m_ui_keywords;
 const { row, rowsHtml } = __m_ui_rows;
 const { verdict, fixHtml } = __m_ui_verdict;
 const { menu } = __m_ui_menus;
@@ -12031,8 +13807,7 @@ function update(now) {
 function load(text) { ed.value = text; ed.setSelectionRange(text.length, text.length); pv = 0; update(true); }
 function setLook(k, v) { const r = document.documentElement; r.classList.add('sw'); r.dataset[k] = v; tint(); [...$(k).children].forEach(b => { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); }); void r.offsetWidth; r.classList.remove('sw'); store.set('pc.' + k, v); }
 
-$('chips').innerHTML = chipsHtml();
-$('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ed.focus(); ed.setRangeText(b.dataset.s, ed.selectionStart, ed.selectionEnd, 'end'); update(); });
+initKeywords({ ed, changed: () => update() });
 ed.addEventListener('input', () => update());
 ['keyup', 'click', 'focus', 'select'].forEach(v => ed.addEventListener(v, caret));
 document.addEventListener('selectionchange', () => document.activeElement === ed && caret());
@@ -12053,7 +13828,10 @@ $('copyBtn').addEventListener('click', () => {
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', tint);
 p7 = initPhase7({ ed, seed: EX[0].t, get: () => (M.err >= 0 || !RM ? { M, SOL: null, text: ed.value } : { M: RM, SOL, text: RT }), setText: load, toast, copy });
 client.start();
-load(p7.start());
+const early = ed.value;
+const shown = ed.defaultValue;
+const opened = p7.start();
+load(early !== shown && shown === opened ? early : opened);
 initSpec(SPEC);
 window.PerfectCell = { build, solve, toJSON, fromJSON, version, examples: EX, spec: SPEC };
 if (globalThis.location && new URLSearchParams(location.search).has('selftest')) import('./ui/selftest.js').then(m => m.selftest({ build, solve })).catch(() => toast('The self-test runs from index.html'));

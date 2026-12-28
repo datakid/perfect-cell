@@ -89,7 +89,7 @@ test('the golden allowed facts hold for the diagnostics of this phase', () => {
       checked++;
     }
   }
-  eq(checked, 5);
+  eq(checked, 4);
 });
 
 test('unknown functions are decided from the whole sheet, not the line', () => {
@@ -144,9 +144,12 @@ test('redefinition, replaced goals, currency, strict operators and cycles are re
   eq([r.line, r.from, r.to, r.message], [1, 0, 1, 'x already has a value on line 1; this line is a rule']);
   const g = find('maximize x\nminimize x\nx between 0 and 3', 'W_GOAL_SUPERSEDED');
   eq([g.line, g.from, g.to, g.message], [0, 9, 10, 'Replaced by the goal on line 2']);
-  const c = find('cost = $5 * 3', 'W_CURRENCY_IGNORED');
-  eq([c.line, c.from, c.to, c.message], [0, 7, 8, 'Currency symbol ignored until units are on']);
-  eq(build('a = $1 + €2').diagnostics.filter(d => d.code === 'W_CURRENCY_IGNORED').map(d => [d.from, d.to]), [[4, 5], [9, 10]]);
+  const c = find('cost = $5 + 3', 'W_CURRENCY_IGNORED');
+  eq([c.line, c.from, c.to, c.message], [0, 7, 8, 'Currency symbol ignored: it needs a number beside it and no plain amounts mixed in']);
+  const e = find('b = €2 + 4', 'W_CURRENCY_IGNORED');
+  eq([e.line, e.from, e.to], [0, 4, 5]);
+  const m = find('a = $1 + €2', 'E_UNIT_MISMATCH');
+  eq([m.line, m.from, m.to, m.message], [0, 0, 11, 'Cannot combine $ and €']);
   const s = find('x is more than 1\ny >= 2', 'I_STRICT_AS_NONSTRICT');
   eq([s.line, s.from, s.to, s.message], [0, 2, 14, 'Strict < and > are treated as ≤ and ≥.']);
   eq(build('x < 3\ny > 1\nz <= 4').diagnostics.filter(d => d.code === 'I_STRICT_AS_NONSTRICT').map(d => d.line), [0, 1]);

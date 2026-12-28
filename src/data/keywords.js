@@ -15,7 +15,7 @@ export const KEYWORDS = [
     ['at most', 'rule', 'at most ‹10›', 'x at most 10', 'Same as <='],
     ['more than', 'rule', 'more than ‹10›', 'x more than 10', 'Same as >'],
     ['less than', 'rule', 'less than ‹10›', 'x less than 10', 'Same as <'],
-    ['between', 'rule', 'between ‹0› and 10', 'x between 0 and 10', 'Both ends included'],
+    ['between', 'rule', 'between ‹0› and 10', 'size between 0 and 10', 'Both ends included'],
     ['equals', 'rule', 'equals ‹10›', 'x equals 10', 'Same as =']
   ]],
   ['Math', [
