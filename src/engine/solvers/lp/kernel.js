@@ -9,6 +9,8 @@ const LOWER = 1;
 const UPPER = -1;
 const FIXED = 0;
 const LOOSE = 2;
+const BATCH = 100;
+const BROKEN = 0.9;
 
 const nothing = (status, iterations = 0) => ({ status, x: null, f: null, basis: null, iterations });
 
@@ -123,6 +125,41 @@ export function solveKernel(form, box = boxOf(form)) {
   const cand = new Int32Array(n);
   const pace = new Float64Array(n);
   const turned = new Int32Array(n);
+  const live = new Int32Array(m);
+  const on = new Uint8Array(m);
+  let kept = 0;
+  const broken = () => {
+    const list = [];
+    for (let i = 0; i < m; i++) {
+      if (on[i]) continue;
+      const v = ax[i];
+      const miss = Math.max(low[n + i] - v, v - high[n + i]);
+      if (miss > FEAS * (1 + Math.abs(v))) list.push({ i, score: miss * miss / weight[n + i] });
+    }
+    return list;
+  };
+  const admit = list => {
+    list.sort((p, q) => q.score - p.score || p.i - q.i);
+    const size = Math.min(list.length, BATCH);
+    for (let k = 0; k < size; k++) {
+      const { i } = list[k];
+      on[i] = 1;
+      live[kept++] = i;
+      temp.fill(0);
+      for (let t = start[i]; t < start[i + 1]; t++) temp[index[t]] = value[t];
+      lu.solveLeft(temp, beta);
+      let w = 0;
+      for (let p = 0; p < n; p++) w += beta[p] * beta[p];
+      weight[n + i] = Math.max(w, 1e-8);
+    }
+    return size > 0;
+  };
+  const opening = broken();
+  if (opening.length > BROKEN * m) admit(opening);
+  else for (let i = 0; i < m; i++) {
+    on[i] = 1;
+    live[kept++] = i;
+  }
   const limit = 20 * total + 1000;
   let settled = 0;
   for (let it = 0; it < limit; it++) {
@@ -140,7 +177,9 @@ export function solveKernel(form, box = boxOf(form)) {
         q = a;
       }
     }
-    for (let i = 0, a = n; i < m; i++, a++) {
+    for (let e = 0; e < kept; e++) {
+      const i = live[e];
+      const a = n + i;
       const v = ax[i];
       const under = low[a] - v;
       const over = v - high[a];
@@ -151,6 +190,10 @@ export function solveKernel(form, box = boxOf(form)) {
       }
     }
     if (q < 0) {
+      if (kept < m) {
+        activity();
+        if (admit(broken())) continue;
+      }
       if (settled < 3) {
         settled++;
         if (refine() === Infinity) return nothing('limit', it);
@@ -256,7 +299,8 @@ export function solveKernel(form, box = boxOf(form)) {
       const k = d * invert;
       weight[j] = Math.max(weight[j] - 2 * k * tau[j] + k * k * span, k * k, 1e-8);
     }
-    for (let i = 0; i < m; i++) {
+    for (let e = 0; e < kept; e++) {
+      const i = live[e];
       const end = start[i + 1];
       let g = 0;
       let h = 0;

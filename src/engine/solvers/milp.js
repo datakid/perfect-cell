@@ -1,5 +1,6 @@
 import { BUDGET } from '../constants.js';
 import { simplex } from './lp/tableau.js';
+import { bestBound } from './best-bound.js';
 
 const DIVE = 16;
 const RETRY = 4e8;
@@ -19,11 +20,18 @@ function keyOf(n, ex) {
   return nodeKey(lo, hi);
 }
 
-export function milp(L, ints, R, tol = { feas: 1e-7, whole: 1e-6 }, step = 0, near = false) {
-  const first = branch(L, ints, R, tol, step, near, false, BUDGET.exact);
-  if (!step || R.stopped || !(first === null || first.cut)) return first;
-  R.nodes = 0;
-  return branch(L, ints, R, tol, step, near, true, R.work + RETRY) ?? first;
+export function milp(L, ints, R, tol = { feas: 1e-7, whole: 1e-6 }, step = 0, near = false, rows = null) {
+  const open = r => !R.stopped && (r === null || r.cut);
+  let found = branch(L, ints, R, tol, step, near, false, BUDGET.exact);
+  if (step && open(found)) {
+    R.nodes = 0;
+    found = branch(L, ints, R, tol, step, near, true, R.work + RETRY) ?? found;
+  }
+  if (!near || !open(found)) return found;
+  const last = bestBound(L, ints, R, tol, step, found, rows ? rows() : null);
+  if (!last || last.status !== 'optimal' || last.cut || !step || !loose(L, ints, R, tol)) return last;
+  const closer = nearest(L, ints, R, tol, last, step);
+  return closer ? { ...last, x: closer } : last;
 }
 
 function branch(L, ints, R, tol, step, near, pruned, cap) {

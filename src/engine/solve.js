@@ -17,6 +17,7 @@ import { Q } from './num/rational.js';
 import { solveSparse, LARGE_ROWS, LARGE_UNKNOWNS } from './solvers/lp/sparse.js';
 import { sparseForm, boxOf, solveBoxed, BOXED_FROM, BOXED_SIZE } from './solvers/lp/boxed.js';
 import { solveKernel } from './solvers/lp/kernel.js';
+import { wholeRows } from './solvers/lp/cuts.js';
 import { analyse } from './analysis/report.js';
 import { settleRoots, searchBox } from './solvers/settle-roots.js';
 import { boundsOf } from './solvers/box-sheet.js';
@@ -119,6 +120,15 @@ function floatStep(M, L) {
   const at = problem.c.findIndex(v => !Q.isZero(v));
   if (!step || at < 0 || !L.c[at]) return 0;
   return Math.abs(Q.toNumber(step) * L.c[at] / Q.toNumber(problem.c[at]));
+}
+
+function boundText(M, L, r) {
+  if (!M.obj || !Number.isFinite(r.bound)) return '';
+  const at = L.c.findIndex(v => v !== 0);
+  if (at < 0) return '';
+  const unit = Math.abs(M.affine(M.obj.ast).coef.get(at) / L.c[at]);
+  const room = Math.max(0, r.f - r.bound) * unit;
+  return Number.isFinite(room) ? ' It can be better by at most ' + +room.toPrecision(4) + '.' : '';
 }
 
 function boxedAnswer(M, R) {
@@ -235,11 +245,11 @@ export function solve(M, options = {}) {
   const L = linear(M);
   if (L) {
     const large = !M.ints.length && L.c.length >= LARGE_UNKNOWNS && L.A.length >= LARGE_ROWS ? solveSparse(L.A, L.ops, L.b, L.c, T.feas) : null;
-    const r = large || (M.ints.length ? milp(L, M.ints, R, T, floatStep(M, L), true) : simplex(L.A, L.ops, L.b, L.c, T.feas, R));
+    const r = large || (M.ints.length ? milp(L, M.ints, R, T, floatStep(M, L), true, () => wholeRows(exactProblem(M), M.ints)) : simplex(L.A, L.ops, L.b, L.c, T.feas, R));
     if (r && r.status !== 'infeasible' && (r.status === 'unbounded' || audit(r.x) <= T.audit)) {
       R.hint = M.ints.length ? { form: L, seen: R.seen } : r.basis ?? null;
       R.method = large ? 'sparse revised simplex' : 'exact simplex' + (M.ints.length ? ' + branch & bound' : ''); R.legacy = r.cut || (M.ints.length && r.status === 'unbounded') ? 'local' : 'proven'; R.cut = !!r.cut; R.runs = 1;
-      if (M.ints.length && r.status === 'optimal') R.notes.push(r.cut ? note('N_WHOLE_CUT', 'Search stopped early after ' + R.nodes + (R.nodes === 1 ? ' sub-problem' : ' sub-problems') + '. A better whole-number answer may exist.') : note('N_WHOLE_PROVEN', 'Whole numbers proven by branch and bound across ' + R.nodes + (R.nodes === 1 ? ' sub-problem.' : ' sub-problems.')));
+      if (M.ints.length && r.status === 'optimal') R.notes.push(r.cut ? note('N_WHOLE_CUT', 'Search stopped early after ' + R.nodes + (R.nodes === 1 ? ' sub-problem' : ' sub-problems') + '. A better whole-number answer may exist.' + boundText(M, L, r)) : note('N_WHOLE_PROVEN', 'Whole numbers proven by branch and bound across ' + R.nodes + (R.nodes === 1 ? ' sub-problem.' : ' sub-problems.')));
       if (r.status === 'optimal' && !M.obj && !M.ints.length && n <= 8) {
         R.limit = Infinity;
         R.ranges = M.unk.map((_, j) => [1, -1].map(d => { const c = Array(n).fill(0); c[j] = d; const q = simplex(L.A, L.ops, L.b, c, T.feas, R); return q && q.status === 'optimal' ? q.x[j] : -d * Infinity; }));
