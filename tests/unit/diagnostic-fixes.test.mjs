@@ -51,7 +51,7 @@ const FIXED = [
   ['E_BUDGET_TWICE', 'budget 1e5\nbudget 2e5\nx = ?', 'budget 1e5\n\nx = ?', 'Delete line'],
   ['W_NAME_USED_ONCE', 'price = 10\nprofit = pirce * 3\nmaximize profit', 'price = 10\nprofit = price * 3\nmaximize profit', 'Use price'],
   ['W_GOAL_SUPERSEDED', 'maximize x\nminimize x\nx <= 5\nx >= 1', '\nminimize x\nx <= 5\nx >= 1', 'Delete line'],
-  ['W_CURRENCY_IGNORED', 'x = $5', 'x = 5', 'Delete $'],
+  ['W_CURRENCY_IGNORED', 'x = $5 + 1', 'x = 5 + 1', 'Delete $'],
   ['W_CURRENCY_IGNORED', 'x = 5€ + 2', 'x = 5 + 2', 'Delete €']
 ];
 

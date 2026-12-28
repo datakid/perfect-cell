@@ -1,4 +1,5 @@
 import { rank } from '../../classify/classify.js';
+import { compact } from './warm.js';
 
 function probe(M, forms) {
   const n = M.unk.length, H = 1024, pts = [3, 5, 8].map(k => M.unk.map((_, i) => ((i + 1) * k * 7919 % 997) / 9.97 - 50));
@@ -86,7 +87,7 @@ function agrees(M, forms, A, b, c) {
   return true;
 }
 
-export function simplex(A, ops, b, c, feas = 1e-7, W = { work: 0 }) {
+export function simplex(A, ops, b, c, feas = 1e-7, W = { work: 0 }, keep = false) {
   const m = A.length, n = c.length, EPS = 1e-9;
   let w = 2 * n;
   const sc = ops.map(o => o === '=' ? -1 : w++), a0 = w, T = [], B = [];
@@ -112,10 +113,11 @@ export function simplex(A, ops, b, c, feas = 1e-7, W = { work: 0 }) {
     const f = z[e]; if (f) eliminate(z, f, r, count);
     B[l] = e; W.work += m * w;
   };
-  let entering = -1;
+  let entering = -1, costs = null;
   const run = cost => {
     const z = new Float64Array(w + 1);
     for (let j = 0; j <= w; j++) { let s = j < w ? cost[j] : 0; for (let i = 0; i < m; i++) s -= cost[B[i]] * T[i][j]; z[j] = s; }
+    costs = z;
     for (let it = 0; it < 20000; it++) {
       if (W.work > (W.limit ?? Infinity)) { W.stopped ??= 'simplex'; return NaN; }
       let e = -1, l = -1, best = Infinity;
@@ -139,7 +141,7 @@ export function simplex(A, ops, b, c, feas = 1e-7, W = { work: 0 }) {
   for (let i = 0; i < m; i++) { const k = B[i]; if (k < n) x[k] += T[i][w]; else if (k < 2 * n) x[k - n] -= T[i][w]; }
   const base = basisHint(B, sc, a0, n);
   const ray = f === -Infinity && base ? rayHint(entering, sc, n) : null;
-  return { status: f === -Infinity ? 'unbounded' : 'optimal', x, f, basis: f === -Infinity ? (ray ? { ...base, ray } : null) : base };
+  return { status: f === -Infinity ? 'unbounded' : 'optimal', x, f, basis: f === -Infinity ? (ray ? { ...base, ray } : null) : base, ...(keep && f !== -Infinity ? { state: compact(T, B, costs, a0, n) } : {}) };
 }
 
 function rayHint(e, sc, n) {

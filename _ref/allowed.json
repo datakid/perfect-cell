@@ -1,0 +1,9 @@
+{
+ "g1-kink":       {"status":"optimal","trustNot":["exact","enclosed"],"values":{"y":5000},"reason":"G1"},
+ "g7-sqr":        {"error":"E_UNKNOWN_FUNCTION","line":1},
+ "g7-cur":        {"warning":"W_CURRENCY_IGNORED","line":1},
+ "g7-above":      {"error":"E_RESERVED_WORD","line":1},
+ "g7-typo":       {"warning":"W_NAME_USED_ONCE","line":2,"fixInsert":"price"},
+ "g7-arity":      {"error":"E_FUNCTION_ARITY","line":1},
+ "g3-whole":      {"residMax":"tol.audit","ifTrust":"verified"}
+}

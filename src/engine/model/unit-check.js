@@ -14,13 +14,13 @@ const info = symbol => {
 
 export const factorOf = symbol => info(symbol).factor;
 
-export function checkUnits({ defs, cons, obj, unk }) {
+export function checkUnits({ defs, cons, obj, unk, money = true }) {
   let seen = false;
   const fresh = [];
   const adapt = (n, inExp) => {
     switch (n.t) {
       case 'num':
-        if (n.unit) {
+        if (n.unit && (money || !n.money)) {
           seen = true;
           return { t: 'unit', line: n.line, a: { t: 'num', v: 1, line: n.line }, unit: n.unit };
         }

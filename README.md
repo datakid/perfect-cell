@@ -53,6 +53,11 @@ An offline, single-file solver that reads plain lines: equations, goals and limi
 - `PerfectCell.milp(L, ints, R, tol)` and `PerfectCell.simplex(A, ops, b, c, feas, W)` changed their trailing arguments.
 - Under automation the page logs `[toltest]` and `[determinism]` lines next to the existing `[coretest]` and `[selftest]` ones.
 
+## Currency
+- `$`, `€` and `£` beside a number are units: `cost = $5`, `total = cost * 3` gives 15 $. Different currencies are never added, and there are no exchange rates.
+- One currency mixed with plain amounts (`$5 + 3`) keeps its old value, 8, and shows a warning.
+- `12 $/h` prints per second unless the line ends in `to $/h`.
+
 ## Storage
 - `localStorage` only: `pc.sheet`, `pc.prev`, `pc.theme`, `pc.skin`.
 
@@ -60,11 +65,9 @@ An offline, single-file solver that reads plain lines: equations, goals and limi
 Open `index.html?selftest` from a web server to run the test sheets in the page. The single-file build does not carry them. The gate also runs on every push to main.
 
 ## Not built yet
-The in-app Spec dialog marks two items "next":
+The in-app Spec dialog marks one item "next":
 
-- Units: weights, lengths and times convert, but currency symbols are ignored with a warning, so `$5 + €4` gives 9.
-
-- Scale: the target is 200 ms for 500 unknowns and 2000 rules, and it is not met. Sheets of 100,000 cells or more now use a sparse LU dual simplex (`src/engine/solvers/lp/kernel.js`, `lu.js`); if it gives up, the dense solver in `boxed.js` takes over. Alternating old and new code in one page (median of 5, seed 1): cover 472 to 253 ms, randomSparse 1192 to 911 ms. The benchmark on the final code gave 341 ms for cover and 1069 ms for randomSparse; timings vary between runs. The other 8 benchmark sheets meet their limits. Best-bound search and cuts are not built. Sheets of that size read "verified", not "exact", and show no sensitivity.
+- Scale: the target is 200 ms for 500 unknowns and 2000 rules, and it is not met. Sheets of 100,000 cells or more now use a sparse LU dual simplex (`src/engine/solvers/lp/kernel.js`, `lu.js`); if it gives up, the dense solver in `boxed.js` takes over. Alternating old and new code in one page (median of 5, seed 1): cover 472 to 253 ms, randomSparse 1192 to 911 ms. The benchmark on the final code gave 341 ms for cover and 1069 ms for randomSparse; timings vary between runs. The other 8 benchmark sheets meet their limits. Whole-number sheets have best-bound search, root cuts and a reported gap; best-bound branches restart from their parent (`src/engine/solvers/lp/warm.js`), while the first depth-first pass still solves each branch from scratch. Sheets of that size read "verified", not "exact", and show no sensitivity.
 - `tests/bench/last.json` is the older Node run from the repository. Refresh it with `node tools/bench.mjs`.
 
 Limits of the built optimum proof: the interval search stops at 8 unknowns and takes no equations; convex proofs skip whole numbers and non-smooth sheets.

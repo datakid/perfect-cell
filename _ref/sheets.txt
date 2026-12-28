@@ -1,0 +1,287 @@
+=== ex1
+# What price makes the most money?
+price = 12
+cost = 4.50
+units = 1000 - 60 * price
+profit = (price - cost) * units
+
+maximize profit by changing price
+=== ex2
+# How big a loan does 1500 a month cover?
+loan = 250000
+rate = 6.5% / 12
+months = 30 * 12
+payment = loan * rate / (1 - (1 + rate)^-months)
+
+payment = 1500 by changing loan
+=== ex3
+# Chairs and tables from limited wood and hours
+chairs = ?
+tables = ?
+profit = 45 chairs + 80 tables
+
+5 chairs + 20 tables <= 400     # wood
+10 chairs + 15 tables <= 450    # hours
+chairs >= 0
+tables >= 0
+maximize profit
+=== ex4
+# 120 m of fence, one side is a wall. Biggest pen?
+width = ?
+depth = ?
+fence = width + 2 depth
+area = width * depth
+
+fence = 120
+width >= 0
+depth >= 0
+maximize area
+=== ex5
+# Two numbers add to 10 and multiply to 21
+a + b = 10
+a * b = 21
+=== ex6
+# Most value under 40 kg, whole items only
+crates, barrels, sacks are whole
+crates between 0 and 4
+barrels between 0 and 2
+sacks between 0 and 6
+
+9 crates + 13 barrels + 4 sacks <= 40
+maximize 70 crates + 110 barrels + 28 sacks
+=== ex7
+# Symbols are optional
+x plus y is 30
+x is at least 2 times y
+y is at least 4
+minimize 3x + 5y
+=== core1
+x + y = 10
+x - y = 2
+=== core2
+x + y = 10
+x >= 0
+y >= 0
+=== core3
+x + y = 10
+x >= 7
+y >= 7
+=== core4
+x >= 3
+maximize x
+=== core5
+x is whole
+2x = 7
+=== tol1
+x^2 = 2
+x >= 0
+tolerance 1e-11
+=== tol2
+x + y = 10
+x - y = 2
+tolerance 1e-9
+=== tol3
+x = ?
+x + 0 = 1
+x + 0 = 1.0005
+=== tol4
+x = ?
+x + 0 = 1
+x + 0 = 1.0005
+tolerance 1e-3
+=== tol5
+x = 2
+tolerance 5
+=== tol6
+tolerance 1e-8
+tolerance 1e-9
+=== tol7
+tolerance = 5
+y = tolerance * 2
+=== det-chain
+minimize 100 (b - a^2)^2 + 100 (c - b^2)^2 + 100 (d - c^2)^2 + 100 (f - d^2)^2 + 100 (g - f^2)^2 + (a - 1)^2
+a^2 + b^2 + c^2 + d^2 + f^2 + g^2 <= 4
+=== det-knapsack
+qa, qb, qc, qd, qe, qf, qg, qh, qi, qj, qk, ql, qm, qn are whole
+qa between 0 and 3
+qb between 0 and 3
+qc between 0 and 3
+qd between 0 and 3
+qe between 0 and 3
+qf between 0 and 3
+qg between 0 and 3
+qh between 0 and 3
+qi between 0 and 3
+qj between 0 and 3
+qk between 0 and 3
+ql between 0 and 3
+qm between 0 and 3
+qn between 0 and 3
+31 qa + 48 qb + 42 qc + 36 qd + 53 qe + 47 qf + 41 qg + 35 qh + 52 qi + 46 qj + 40 qk + 34 ql + 51 qm + 45 qn <= 397
+maximize 53 qa + 82 qb + 74 qc + 66 qd + 58 qe + 87 qf + 79 qg + 71 qh + 63 qi + 55 qj + 84 qk + 76 ql + 68 qm + 60 qn
+=== det-wholecurve
+x, y, z are whole
+x^2 + y^2 + z^2 <= 50
+x * y * z >= 20
+minimize x + 2 y + 3 z + (x - y)^2
+=== g1-kink
+y <= min(x, 5000)
+maximize y
+=== g7-sqr
+sqr(x) = 4
+=== g7-cur
+cost = $5
+total = cost * 3
+=== g7-above
+above = 3
+y = above + 1
+=== g7-typo
+price = 10
+profit = pirce * 3
+maximize profit
+profit <= 100
+=== g7-arity
+y = sqrt(4, 9)
+=== g3-whole
+x, y are whole
+x^2 + y^2 <= 10.5
+maximize x*y + 0.3 x
+=== ph-row-ge
+x is at least 3
+minimize x
+=== ph-row-le
+x is at most 7
+maximize x
+=== ph-row-gt
+x is more than 3
+minimize x
+=== ph-row-lt
+x is less than 7
+maximize x
+=== ph-row-plus
+x plus y = 10
+x - y = 2
+=== ph-row-minus
+x minus y = 2
+x + y = 10
+=== ph-row-times
+x times y = 21
+x + y = 10
+=== ph-row-divided
+x divided by 2 = 3
+=== ph-row-squared
+x squared + y cubed = 36
+y = 2
+=== ph-row-percent
+x = 20 percent
+=== ph-row-pctof
+price = 200
+tax = 5% of price
+=== ph-row-equals
+x equals 4
+y is x plus 1
+=== ph-row-between
+x is between 2 and 6
+maximize x
+=== ph-make-large
+x between 0 and 5
+make x as large as possible
+=== ph-make-small
+x between 1 and 5
+make x as small as possible
+=== ph-by-varying
+price = 12
+profit = price * (20 - price)
+maximize profit by varying price
+=== ph-changing
+price = 12
+profit = price * (20 - price)
+maximize profit changing price
+=== ph-by-adjusting
+price = 12
+profit = price * (20 - price)
+maximize profit by adjusting price
+=== ph-solve-for
+x + 1 = 5
+solve for x
+=== ph-what-is
+x + 1 = 5
+what is x?
+=== ph-ask-guess
+x = ? 5
+x * x = 49
+=== ph-ask-trailing
+x = 5 ?
+x * x = 49
+=== ph-int-prefix
+integer x
+maximize x
+3x <= 10
+x >= 0
+=== ph-int-is-an
+x is an integer
+maximize x
+3x <= 10
+x >= 0
+=== ph-int-are-whole
+x, y are whole numbers
+maximize x + y
+2x + 2y <= 7
+x >= 0
+y >= 0
+=== ph-chain
+0 <= x <= 10
+maximize x
+=== ph-op-lteq
+x =< 5
+maximize x
+=== ph-op-gteq
+x => 5
+minimize x
+=== ph-op-eqeq
+x == 4
+=== ph-unicode
+x ≤ 5
+x ≥ 2
+maximize 2 × x ÷ 1 − 1
+=== ph-implicit-paren
+2(x+1) = 10
+=== ph-implicit-adjacent
+a = 3
+(a)(b) = 12
+=== ph-implicit-coef
+2x = 10
+=== ph-pct-suffix
+x = 3 %
+=== ph-comment-hash
+x = 2 # note
+y = x + 1
+=== ph-comment-slash
+x = 2 // note
+y = x + 1
+=== ph-cycle
+a = b + 1
+b = a / 2
+=== ph-redefine
+x = 1
+x = 2
+=== ph-two-goals
+maximize x
+minimize x
+x between 0 and 3
+=== ph-auto-free
+price = 12
+profit = price*(20-price)
+maximize profit
+=== ph-empty
+
+=== ph-whitespace
+   	
+=== ph-tolerance-name
+tolerance = 5
+z = tolerance + 1
+=== ph-pi-claimed
+pi = 3
+y = pi * 2
+=== ph-e-const
+e * 2

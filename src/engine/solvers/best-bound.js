@@ -1,10 +1,12 @@
 import { simplex } from './lp/tableau.js';
 import { findCuts, floatCut } from './lp/cuts.js';
+import { branchFrom, weightOf } from './lp/warm.js';
 
 const NODES = 5000;
 const WORK = 4e8;
 const ROUNDS = 10;
 const STALL = 1e-7;
+const HELD = 4e6;
 
 const before = (p, q) => p.bound < q.bound || (p.bound === q.bound && (p.ex.length > q.ex.length || (p.ex.length === q.ex.length && p.id < q.id)));
 
@@ -80,14 +82,22 @@ export function bestBound(L, ints, R, tol, step = 0, start = null, rows = null) 
   let count = 0;
   let frac = false;
   let floor = null;
+  let held = 0;
+  const relax = node => {
+    const last = node.ex[node.ex.length - 1];
+    const near = node.from && branchFrom(node.from, last[0].indexOf(1), last[1], last[2], form, R);
+    if (near || R.stopped) return near;
+    return simplex(form.A.concat(node.ex.map(e => e[0])), form.ops.concat(node.ex.map(e => e[1])), form.b.concat(node.ex.map(e => e[2])), form.c, tol.feas, R, true);
+  };
   const useful = f => !best || f < best.f - margin;
   for (;;) {
     const node = next || open.pop();
     next = null;
     if (!node) break;
+    held -= node.held || 0;
     if (!useful(node.bound)) continue;
     const spent = count >= NODES || R.work > cap || R.stopped;
-    const r = spent ? null : simplex(form.A.concat(node.ex.map(e => e[0])), form.ops.concat(node.ex.map(e => e[1])), form.b.concat(node.ex.map(e => e[2])), form.c, tol.feas, R);
+    const r = spent ? null : relax(node);
     if (!r) {
       floor = Math.min(node.bound, open.least);
       break;
@@ -109,7 +119,8 @@ export function bestBound(L, ints, R, tol, step = 0, start = null, rows = null) 
     if (at < 0) {
       const x = r.x.slice();
       for (const j of ints) x[j] = Math.round(x[j]);
-      best = { ...r, x };
+      const { state, ...rest } = r;
+      best = { ...rest, x };
       continue;
     }
     const low = Math.floor(r.x[at]);
@@ -119,7 +130,15 @@ export function bestBound(L, ints, R, tol, step = 0, start = null, rows = null) 
     const up = { ex: node.ex.concat([[unit, '>', low + 1]]), bound: r.f, id: id++ };
     const nearDown = r.x[at] - low < 0.5;
     next = nearDown ? down : up;
-    open.push(nearDown ? up : down);
+    const later = nearDown ? up : down;
+    next.from = r.state;
+    const size = weightOf(r.state);
+    if (held + size <= HELD) {
+      later.from = r.state;
+      later.held = size;
+      held += size;
+    }
+    open.push(later);
   }
   R.nodes += count;
   R.cuts = cuts.length;

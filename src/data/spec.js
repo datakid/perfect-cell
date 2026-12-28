@@ -15,7 +15,7 @@ export const SPEC = [
   [1, 'Quadratic goals', 'Dedicated QP solver for quadratic goal with linear rules. Proven when convex.'],
   [1, 'Explain infeasible', 'Linear sheets: smallest set of conflicting lines, highlighted, with the cheapest single change that fixes it.'],
   [1, 'Sensitivity', 'Linear sheets: shadow price for each tight rule and how far each input can move before the answer changes.'],
-  [0, 'Units', '5 kg, 3 m/s, 20%, currency. Convert automatically, refuse to add metres to seconds.'],
+  [1, 'Units', '5 kg, 3 m/s, 20%, currency. Convert automatically, refuse to add metres to seconds.'],
   [1, 'Language', 'if/then/else, lists with sum and avg, ranges 1..12, pasted spreadsheet tables, dates, x in {1,2,5}, strict inequalities with real meaning.'],
   [1, 'Errors', 'Every unreadable line gets a caret position and one suggested fix. Never reinterpret silently. Warn on a name used once.'],
   [0, 'Scale', '500 unknowns and 2000 rules under 200 ms: bounded revised simplex with LU, best-bound search, cuts.'],

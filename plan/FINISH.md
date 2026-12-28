@@ -189,7 +189,19 @@ Add one line per finished step: date, step, commit, last line of the command out
 | 2026-12-28 | A6 agent files | uncommitted | AGENTS.md and the top of CLAUDE.md replaced |
 | 2026-12-28 | B1 stage timer, `stages.html` | uncommitted | Headless Chrome 157, 2 cores: cover 211 ms (cold 433), randomSparse 866 ms (cold 910). No CPU profile |
 | 2026-12-28 | C1 to C3 phone layout | uncommitted | Answer value starts at 742 to 806 px at 390 and 320 px, no button under 40 px, no sideways scroll. Images not approved |
-| 2026-12-28 | A1 to A4, B2, B3, C4 to C7, D | | not run |
+| 2026-12-28 | A5 currency built, Units set to 1 | uncommitted, from `dd182f8` | `model/currency.js`. Browser run of tests/unit and tests/props: 1158 pass, 0 regressions; 22 files that need Node, `bench.test.mjs` and `lib.test.mjs` not run. Corpus 347/347 same as `dd182f8`. Two currency samples in `fixes` and `diagnostic-fixes` tests changed, because `x = $5` no longer warns |
+| 2026-12-28 | B2 rows 1 and 2, smaller version | uncommitted | Lines without phrase words skip the phrase passes and each line is parsed once. Headless Chrome 157, 2 cores, median of 5, old to new: cover 216 to 187 ms (cold 343), randomSparse 907 to 930 ms (no gain) |
+| 2026-12-28 | B2 row 6 | reverted | Row updates through the column index: kernel 127 to 128 ms and 779 to 775 ms |
+| 2026-12-28 | B1 kernel split, one run | uncommitted | randomSparse 769 ms: factor 117, solves 393, pricing and row updates 254. Build adds about 95, so free LU work would still miss 200 ms. It needs far fewer iterations (2338 now) |
+| 2026-12-28 | B4 item 2, best-bound only | uncommitted | `lp/warm.js`. 300 of 300 random sheets match brute force. Items 1, 3 and 4 were already in `best-bound.js`. `branch` in `milp.js` still solves from scratch |
+| 2026-12-28 | A1 to A4, B2 rows 3, 4, 5, 7, 8, B3 on the final build, C4 to C7, D | | not run |
+
+### Next, in this order
+
+1. Run `node tools/build.mjs`, then section 4. `dist` and `precache.json` do not yet hold `model/currency.js` or `lp/warm.js`.
+2. Run `node tools/check.mjs --mutate`. `tests/mutants.json` is locked and may name lines that changed in `build.js`, `tableau.js`, `best-bound.js`, `phrases.js` or `lexer.js`.
+3. Update the `W_CURRENCY_IGNORED` row in `plan/CONTRACTS.md` to the new message in `diagnostics.js`.
+4. C4 to C7, then D. Scale stays at 0 until the owner chooses in B5.
 
 ## 9. Final report to the owner
 

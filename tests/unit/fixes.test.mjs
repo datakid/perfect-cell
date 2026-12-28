@@ -12,7 +12,7 @@ const SAMPLES = {
   E_DATE_INVALID: 'y = 2026-02-30',
   E_UNKNOWN_FUNCTION: 'y = sqr(3)',
   W_NAME_USED_ONCE: 'price = 10\ntotal = pirce * 2',
-  W_CURRENCY_IGNORED: 'cost = $5 * 3',
+  W_CURRENCY_IGNORED: 'cost = $5 + 3',
   W_GOAL_SUPERSEDED: 'minimize x\nmaximize y\nx + y <= 4'
 };
 

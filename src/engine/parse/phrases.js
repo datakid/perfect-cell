@@ -7,6 +7,7 @@ const UNICODE = [
 ];
 
 const CURRENCY = /[$€£]/g;
+const CURRENCY_NAME = { $: 'USD', '€': 'EUR', '£': 'GBP' };
 
 const PHRASES = [
   [/\b(?:is |are )?(?:greater than or equal to|at least|no less than|not less than)\b/gi, '>='],
@@ -22,6 +23,8 @@ const PHRASES = [
   [/\s*percent\b/gi, '%'],
   [/%\s*of\b/gi, '% *']
 ];
+
+const REWRITTEN = /[^\x00-\x7f]|[$%]|than|least|most|up to|above|below|under|plus|minus|times|by|squared|cubed|percent/i;
 
 export const RESERVED = new Set(['is', 'are', 'greater', 'than', 'or', 'equal', 'to', 'at', 'least', 'no', 'less', 'not', 'more', 'most', 'up', 'above', 'below', 'under', 'plus', 'minus', 'times', 'multiplied', 'by', 'divided', 'squared', 'cubed', 'percent', 'of', 'equals', 'between', 'and', 'maximize', 'maximise', 'minimize', 'minimise', 'max', 'min', 'make', 'as', 'large', 'big', 'high', 'great', 'small', 'low', 'little', 'possible', 'changing', 'varying', 'adjusting', 'vary', 'change', 'adjust', 'find', 'solve', 'for', 'what', 'unknown', 'unknowns', 'integer', 'integers', 'whole', 'an', 'number', 'numbers', 'tolerance', 'budget', 'if']);
 
@@ -84,10 +87,12 @@ export function sub(src, re, make) {
 }
 
 export function normalize(src) {
+  if (!REWRITTEN.test(src.text)) return { ...src, currency: [] };
   let s = src;
   for (const [re, to] of UNICODE) s = sub(s, re, m => [lit(s, to, m.index, m.index + m[0].length, false)]);
   const currency = [];
   s = sub(s, CURRENCY, m => {
+    if (/\S\s+to\s*$/i.test(s.text.slice(0, m.index)) && /^\s*(?:$|[*/^])/.test(s.text.slice(m.index + 1))) return [lit(s, CURRENCY_NAME[m[0]], m.index, m.index + 1, false)];
     currency.push({ from: s.from[m.index], to: s.to[m.index] });
     return [];
   });

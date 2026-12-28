@@ -37,7 +37,7 @@ export function lex(src, a = 0, b = src.text.length) {
       continue;
     }
     DATE.lastIndex = i;
-    const when = DATE.exec(text);
+    const when = text[i] >= '0' && text[i] <= '9' ? DATE.exec(text) : null;
     if (when && !/[\w.]/.test(text[i - 1] ?? '') && !/^(\d|\.\d)/.test(text.slice(i + 10, i + 12))) {
       const days = dayNumber(when[1], when[2], when[3]);
       if (days !== null) {
