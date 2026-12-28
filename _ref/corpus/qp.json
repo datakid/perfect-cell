@@ -1,0 +1,196 @@
+[
+  {
+    "id": "qp-001",
+    "phase": 1,
+    "family": "qp",
+    "sheet": "minimize x^2 + y^2\nx + y = 2",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 1,
+      "y": 1
+    },
+    "f": 2,
+    "source": "hand: Lagrange, 2x = 2y = lambda"
+  },
+  {
+    "id": "qp-002",
+    "phase": 1,
+    "family": "qp",
+    "sheet": "minimize 1 * (x - 3)^2 + (y + 1)^2",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 3,
+      "y": -1
+    },
+    "f": 0,
+    "source": "hand: sum of squares is zero at the centre"
+  },
+  {
+    "id": "qp-003",
+    "phase": 1,
+    "family": "qp",
+    "sheet": "minimize x^2 + 2 * y^2 - 4 * x\ny >= 1",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 2,
+      "y": 1
+    },
+    "f": -2,
+    "source": "hand: x = 2 from 2x = 4, y rests on its floor 1, f = 4 + 2 - 8"
+  },
+  {
+    "id": "qp-004",
+    "phase": 1,
+    "family": "qp",
+    "sheet": "minimize x^2 - 4 * x + y^2 - 6 * y\nx + y <= 4",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 1.5,
+      "y": 2.5
+    },
+    "f": -12.5,
+    "source": "hand: free centre (2,3) breaks the rule, project onto x + y = 4"
+  },
+  {
+    "id": "qp-005",
+    "phase": 1,
+    "family": "qp",
+    "sheet": "minimize x^2 + y^2 + z^2\nx + y + z = 3",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "f": 3,
+    "source": "hand: symmetry and the sum rule"
+  },
+  {
+    "id": "qp-006",
+    "phase": 1,
+    "family": "qp",
+    "sheet": "minimize 1 * (x - 1)^2 + (y - 1)^2\nx + y <= 1\nx >= 0\ny >= 0",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "f": 0.5,
+    "source": "hand: projection of (1,1) onto x + y = 1"
+  },
+  {
+    "id": "qp-007",
+    "phase": 1,
+    "family": "qp",
+    "sheet": "minimize x^2 + x * y + y^2 - 3 * x",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 2,
+      "y": -1
+    },
+    "f": -3,
+    "source": "hand: 2x + y = 3 and x + 2y = 0, f = 4 - 2 + 1 - 6"
+  },
+  {
+    "id": "qp-008",
+    "phase": 1,
+    "family": "qp",
+    "sheet": "minimize 4 * x^2 + y^2\nx + y = 1\nx >= 0\ny >= 0",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 0.2,
+      "y": 0.8
+    },
+    "f": 0.8,
+    "source": "hand: 8x = 2y so y = 4x, x = 1/5, f = 4/25 + 16/25"
+  },
+  {
+    "id": "qp-009",
+    "phase": 1,
+    "family": "qp",
+    "sheet": "maximize 10 - (x - 2)^2 - (y - 2)^2\nx + y <= 2",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 1,
+      "y": 1
+    },
+    "f": 8,
+    "source": "hand: projection of (2,2) onto x + y = 2, f = 10 - 1 - 1"
+  },
+  {
+    "id": "qp-010",
+    "phase": 1,
+    "family": "qp",
+    "sheet": "minimize x^2\nx >= 3",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 3
+    },
+    "f": 9,
+    "source": "hand: the floor binds"
+  },
+  {
+    "id": "qp-011",
+    "phase": 1,
+    "family": "qp",
+    "sheet": "minimize x^2 + y^2\n3 * x + 4 * y = 25",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 3,
+      "y": 4
+    },
+    "f": 25,
+    "source": "hand: the closest point is along (3,4), 25/25 = 1 times (3,4)"
+  },
+  {
+    "id": "qp-012",
+    "phase": 1,
+    "family": "qp",
+    "sheet": "maximize 8 * x - x^2",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 4
+    },
+    "f": 16,
+    "source": "hand: x = 4 from 8 = 2x, f = 32 - 16"
+  },
+  {
+    "id": "qp-013",
+    "phase": 1,
+    "family": "qp",
+    "sheet": "minimize 1 * (x + y)^2 + (x - y)^2\nx >= 1\ny >= 2",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 1,
+      "y": 2
+    },
+    "f": 10,
+    "source": "hand: 2x^2 + 2y^2 grows in both, floors bind, f = 2 + 8"
+  },
+  {
+    "id": "qp-014",
+    "phase": 1,
+    "family": "qp",
+    "sheet": "minimize 1 * (x - 1)^2 + (x - 2)^2 + (x - 4)^2",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 2.3333333333333335
+    },
+    "f": 4.666666666666667,
+    "source": "hand: mean of 1, 2, 4 is 7/3, f = (16 + 1 + 25)/9"
+  }
+]
