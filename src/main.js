@@ -99,7 +99,10 @@ $('copyBtn').addEventListener('click', () => {
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', tint);
 p7 = initPhase7({ ed, seed: EX[0].t, get: () => (M.err >= 0 || !RM ? { M, SOL: null, text: ed.value } : { M: RM, SOL, text: RT }), setText: load, toast, copy });
 client.start();
-load(p7.start());
+const early = ed.value;
+const shown = ed.defaultValue;
+const opened = p7.start();
+load(early !== shown && shown === opened ? early : opened);
 initSpec(SPEC);
 window.PerfectCell = { build, solve, toJSON, fromJSON, version, examples: EX, spec: SPEC };
 if (globalThis.location && new URLSearchParams(location.search).has('selftest')) import('./ui/selftest.js').then(m => m.selftest({ build, solve })).catch(() => toast('The self-test runs from index.html'));

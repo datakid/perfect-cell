@@ -184,7 +184,12 @@ Add one line per finished step: date, step, commit, last line of the command out
 
 | Date | Step | Commit | Evidence |
 |---|---|---|---|
-| | | | |
+| 2026-12-28 | First paint: sheet in the HTML, modules preloaded | uncommitted | Headless Chrome, 3 alternating loads each, median: sheet visible 3411 to 828 ms, answer 5418 to 3597 ms, first contentful paint 984 to 860 ms. Unit tests not run |
+| 2026-12-28 | A5 currency tested | uncommitted | `$5 + €4` gives 9 with W_CURRENCY_IGNORED, so currency is ignored. Units set to 0. Not built |
+| 2026-12-28 | A6 agent files | uncommitted | AGENTS.md and the top of CLAUDE.md replaced |
+| 2026-12-28 | B1 stage timer, `stages.html` | uncommitted | Headless Chrome 157, 2 cores: cover 211 ms (cold 433), randomSparse 866 ms (cold 910). No CPU profile |
+| 2026-12-28 | C1 to C3 phone layout | uncommitted | Answer value starts at 742 to 806 px at 390 and 320 px, no button under 40 px, no sideways scroll. Images not approved |
+| 2026-12-28 | A1 to A4, B2, B3, C4 to C7, D | | not run |
 
 ## 9. Final report to the owner
 

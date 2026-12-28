@@ -9,6 +9,98 @@
 <link rel="icon" id="ico" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c1211'/%3E%3Cpath d='M48 37V22a4 4 0 0 0-4-4H22a4 4 0 0 0-4 4v20a4 4 0 0 0 4 4h15' fill='none' stroke='%237fe6c8' stroke-width='5'/%3E%3Crect x='41' y='41' width='10' height='10' rx='1.5' fill='%237fe6c8'/%3E%3C/svg%3E">
 <script>try{var d=document.documentElement.dataset;d.theme=localStorage.getItem('pc.theme')||'system';d.skin=localStorage.getItem('pc.skin')==='soft'?'soft':'sharp'}catch(e){}</script>
 <link rel="stylesheet" href="src/ui/styles.css">
+<link rel="modulepreload" href="src/main.js">
+<link rel="modulepreload" href="src/data/examples.js">
+<link rel="modulepreload" href="src/data/keywords.js">
+<link rel="modulepreload" href="src/data/spec.js">
+<link rel="modulepreload" href="src/engine/analysis/infeasible.js">
+<link rel="modulepreload" href="src/engine/analysis/report.js">
+<link rel="modulepreload" href="src/engine/analysis/sensitivity.js">
+<link rel="modulepreload" href="src/engine/audit/certify.js">
+<link rel="modulepreload" href="src/engine/audit/enclosure.js">
+<link rel="modulepreload" href="src/engine/audit/evaluate.js">
+<link rel="modulepreload" href="src/engine/audit/floatproof.js">
+<link rel="modulepreload" href="src/engine/audit/rational.js">
+<link rel="modulepreload" href="src/engine/audit/residual.js">
+<link rel="modulepreload" href="src/engine/budget.js">
+<link rel="modulepreload" href="src/engine/classify/classify.js">
+<link rel="modulepreload" href="src/engine/classify/convexity.js">
+<link rel="modulepreload" href="src/engine/constants.js">
+<link rel="modulepreload" href="src/engine/diagnostics.js">
+<link rel="modulepreload" href="src/engine/eval/affine.js">
+<link rel="modulepreload" href="src/engine/eval/float.js">
+<link rel="modulepreload" href="src/engine/eval/forward.js">
+<link rel="modulepreload" href="src/engine/eval/interval.js">
+<link rel="modulepreload" href="src/engine/eval/quad.js">
+<link rel="modulepreload" href="src/engine/eval/reverse.js">
+<link rel="modulepreload" href="src/engine/index.js">
+<link rel="modulepreload" href="src/engine/model/build.js">
+<link rel="modulepreload" href="src/engine/model/unit-check.js">
+<link rel="modulepreload" href="src/engine/model/unit-scan.js">
+<link rel="modulepreload" href="src/engine/model/units.js">
+<link rel="modulepreload" href="src/engine/notes.js">
+<link rel="modulepreload" href="src/engine/num/interval.js">
+<link rel="modulepreload" href="src/engine/num/linalg.js">
+<link rel="modulepreload" href="src/engine/num/rational.js">
+<link rel="modulepreload" href="src/engine/parse/ast.js">
+<link rel="modulepreload" href="src/engine/parse/conditions.js">
+<link rel="modulepreload" href="src/engine/parse/lexer.js">
+<link rel="modulepreload" href="src/engine/parse/lists.js">
+<link rel="modulepreload" href="src/engine/parse/parser.js">
+<link rel="modulepreload" href="src/engine/parse/phrases.js">
+<link rel="modulepreload" href="src/engine/parse/statements.js">
+<link rel="modulepreload" href="src/engine/protocol.js">
+<link rel="modulepreload" href="src/engine/result.js">
+<link rel="modulepreload" href="src/engine/solve.js">
+<link rel="modulepreload" href="src/engine/solvers/auglag.js">
+<link rel="modulepreload" href="src/engine/solvers/best-bound.js">
+<link rel="modulepreload" href="src/engine/solvers/bfgs.js">
+<link rel="modulepreload" href="src/engine/solvers/box-search.js">
+<link rel="modulepreload" href="src/engine/solvers/box-sheet.js">
+<link rel="modulepreload" href="src/engine/solvers/clean.js">
+<link rel="modulepreload" href="src/engine/solvers/gap-sheet.js">
+<link rel="modulepreload" href="src/engine/solvers/ibb.js">
+<link rel="modulepreload" href="src/engine/solvers/krawczyk.js">
+<link rel="modulepreload" href="src/engine/solvers/lm.js">
+<link rel="modulepreload" href="src/engine/solvers/lp/basis.js">
+<link rel="modulepreload" href="src/engine/solvers/lp/boxed.js">
+<link rel="modulepreload" href="src/engine/solvers/lp/core.js">
+<link rel="modulepreload" href="src/engine/solvers/lp/cuts.js">
+<link rel="modulepreload" href="src/engine/solvers/lp/exact.js">
+<link rel="modulepreload" href="src/engine/solvers/lp/interface.js">
+<link rel="modulepreload" href="src/engine/solvers/lp/kernel.js">
+<link rel="modulepreload" href="src/engine/solvers/lp/lu.js">
+<link rel="modulepreload" href="src/engine/solvers/lp/revised.js">
+<link rel="modulepreload" href="src/engine/solvers/lp/sparse.js">
+<link rel="modulepreload" href="src/engine/solvers/lp/tableau.js">
+<link rel="modulepreload" href="src/engine/solvers/milp.js">
+<link rel="modulepreload" href="src/engine/solvers/numeric-path.js">
+<link rel="modulepreload" href="src/engine/solvers/numeric-proofs.js">
+<link rel="modulepreload" href="src/engine/solvers/numeric.js">
+<link rel="modulepreload" href="src/engine/solvers/qp.js">
+<link rel="modulepreload" href="src/engine/solvers/root-list.js">
+<link rel="modulepreload" href="src/engine/solvers/roots-sheet.js">
+<link rel="modulepreload" href="src/engine/solvers/settle-roots.js">
+<link rel="modulepreload" href="src/engine/solvers/strict.js">
+<link rel="modulepreload" href="src/engine/view.js">
+<link rel="modulepreload" href="src/ui/a11y.js">
+<link rel="modulepreload" href="src/ui/ask.js">
+<link rel="modulepreload" href="src/ui/dom.js">
+<link rel="modulepreload" href="src/ui/editor.js">
+<link rel="modulepreload" href="src/ui/export.js">
+<link rel="modulepreload" href="src/ui/format.js">
+<link rel="modulepreload" href="src/ui/history.js">
+<link rel="modulepreload" href="src/ui/icon.js">
+<link rel="modulepreload" href="src/ui/keywords.js">
+<link rel="modulepreload" href="src/ui/menus.js">
+<link rel="modulepreload" href="src/ui/phase7.js">
+<link rel="modulepreload" href="src/ui/plot.js">
+<link rel="modulepreload" href="src/ui/rows.js">
+<link rel="modulepreload" href="src/ui/share.js">
+<link rel="modulepreload" href="src/ui/sheets.js">
+<link rel="modulepreload" href="src/ui/solver-client.js">
+<link rel="modulepreload" href="src/ui/spec-dialog.js">
+<link rel="modulepreload" href="src/ui/verdict.js">
 </head>
 <body>
 <header class="top">
@@ -28,8 +120,15 @@
 <main class="wrap">
   <section class="card">
     <div class="bar"><span class="cap">Sheet</span><span class="hint">one statement per line · any name without a value is an unknown</span><span class="acts p7"><div class="dd"><button class="btn" id="shBtn" aria-haspopup="true" aria-expanded="false">Sheets <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><div class="menu" id="shMenu" role="menu"></div></div><div class="dd"><button class="btn" id="exportBtn" aria-haspopup="true" aria-expanded="false">Export <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><div class="menu" id="exportMenu" role="menu"></div></div><button class="btn" id="shareBtn">Share</button></span></div>
-    <div class="sheet"><div class="rows"><div class="cur" id="cur"></div><div class="nums" id="nums"></div><div class="code"><div class="inner"><div id="hl" aria-hidden="true"></div><textarea id="ed" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" wrap="off" placeholder="profit = (price - cost) * units" aria-label="Sheet"></textarea></div></div><div class="res" id="res"></div></div></div>
+    <div class="sheet"><div class="rows"><div class="cur" id="cur"></div><div class="nums" id="nums"></div><div class="code"><div class="inner"><div id="hl" aria-hidden="true"></div><textarea id="ed" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" wrap="off" placeholder="profit = (price - cost) * units" aria-label="Sheet"># What price makes the most money?
+price = 12
+cost = 4.50
+units = 1000 - 60 * price
+profit = (price - cost) * units
+
+maximize profit by changing price</textarea></div></div><div class="res" id="res"></div></div></div>
     <div class="kbar"><span class="cap">Keywords</span><span class="khint" id="keyHint"></span></div>
+    <div class="ktabs" id="keyTabs" role="group" aria-label="Keyword groups"></div>
     <div class="keys" id="keys"></div>
   </section>
   <aside class="verdict" id="verdict" aria-live="polite"><div class="notice" id="notice" hidden></div><div id="vbody"></div></aside>
@@ -39,6 +138,7 @@
 <div class="sr" id="live" role="status" aria-live="polite"></div>
 <div class="sr" id="vlive" role="status" aria-live="polite"></div>
 <div class="toast" id="toast" role="status"></div>
+<script>(function(){var g=function(i){return document.getElementById(i)},ed=g('ed'),t=null;try{var h=new URLSearchParams(location.hash.slice(1)),raw=localStorage.getItem('pc.sheets'),one=localStorage.getItem('pc.sheet');if(h.get('pc')==='1')t=JSON.parse(h.get('sheet'));else if(raw){var d=JSON.parse(raw);t=d.sheets.filter(function(s){return s.id===d.active})[0].text}else if(one!==null)t=one.trim()?one:localStorage.getItem('pc.prev')||''}catch(e){}if(typeof t==='string')ed.defaultValue=t;var a=document.createDocumentFragment(),b=document.createDocumentFragment();ed.defaultValue.split('\n').slice(0,200).forEach(function(l,i){var x=document.createElement('div'),y=document.createElement('div');x.className='l';x.textContent=l;y.textContent=i+1;a.append(x);b.append(y)});g('hl').append(a);g('nums').append(b)})()</script>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>

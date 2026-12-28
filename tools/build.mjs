@@ -12,6 +12,17 @@ const END = '/*ENGINE-END*/';
 const WORKER_ENTRY = 'src/worker.js';
 const SOURCE_CONST = "const PERFECT_CELL_SOURCE = typeof document === 'undefined' ? '' : document.currentScript.textContent;";
 
+const PRELOAD = /<link rel="modulepreload" href="[^"]*">\n/g;
+
+export function preloadLinks(root = ROOT) {
+  const paths = collect(root, ['src/main.js']).order.filter(p => p !== 'src/main.js').sort();
+  return ['src/main.js', ...paths].map(p => '<link rel="modulepreload" href="' + p + '">\n').join('');
+}
+
+export function withPreloads(html, links) {
+  return html.replace(PRELOAD, '').replace('</head>', () => links + '</head>');
+}
+
 const idOf = path => '__m_' + path.replace(/^src\//, '').replace(/\.js$/, '').replace(/[^A-Za-z0-9]/g, '_');
 
 export function parseModule(path, text) {
@@ -92,7 +103,7 @@ export function bundle(root = ROOT) {
   const link = '<link rel="stylesheet" href="src/ui/styles.css">';
   const tag = '<script type="module" src="src/main.js"></script>';
   if (!html.includes(link) || !html.includes(tag)) throw new Error('index.html lacks the stylesheet link or the module script tag');
-  html = html.replace(link, () => '<style>\n' + css + '\n</style>').replace(tag, () => '<script>\n' + script + '\n</script>');
+  html = html.replace(PRELOAD, '').replace(link, () => '<style>\n' + css + '\n</style>').replace(tag, () => '<script>\n' + script + '\n</script>');
   return { html, engine: engineText, engineEntry: idOf('src/engine/index.js'), script };
 }
 
@@ -135,11 +146,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes(
 } else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { html } = bundle(ROOT);
   const target = join(ROOT, 'dist', 'perfect-cell.html');
+  const entry = join(ROOT, 'index.html');
+  const page = readFileSync(entry, 'utf8');
+  const linked = withPreloads(page, preloadLinks(ROOT));
   if (process.argv.includes('--check')) {
-    const same = existsSync(target) && readFileSync(target, 'utf8') === html;
+    const same = linked === page && existsSync(target) && readFileSync(target, 'utf8') === html;
     process.stdout.write(same ? 'dist is current\n' : 'DIST IS STALE: run node tools/build.mjs\n');
     process.exit(same ? 0 : 1);
   }
+  if (linked !== page) writeFileSync(entry, linked);
   mkdirSync(dirname(target), { recursive: true });
   writeFileSync(target, html);
   process.stdout.write('wrote dist/perfect-cell.html (' + html.length + ' bytes)\n');

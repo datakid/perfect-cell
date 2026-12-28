@@ -13,6 +13,10 @@ export function keywordsHtml() {
   return KEYWORDS.map(([group, keys], g) => '<div class="kg" role="group" aria-label="' + group + '"><span class="kl" aria-hidden="true">' + group + '</span><div class="kk">' + keys.map((k, i) => '<button type="button" tabindex="-1" data-g="' + g + '" data-i="' + i + '" aria-description="' + esc(k[4] + ', for example ' + k[3]) + '">' + esc(k[0]) + '</button>').join('') + '</div></div>').join('');
 }
 
+function tabsHtml() {
+  return KEYWORDS.map(([group], g) => '<button type="button" data-t="' + g + '">' + esc(group) + '</button>').join('');
+}
+
 function hintHtml(key) {
   return key ? '<code>' + esc(key[3]) + '</code> ' + esc(key[4]) : IDLE;
 }
@@ -75,6 +79,20 @@ export function initKeywords({ ed, changed }) {
   const box = $('keys');
   const hint = $('keyHint');
   box.innerHTML = keywordsHtml();
+  const tabs = $('keyTabs');
+  tabs.innerHTML = tabsHtml();
+  const pick = g => {
+    [...box.children].forEach((el, i) => el.classList.toggle('on', i === g));
+    [...tabs.children].forEach((el, i) => el.setAttribute('aria-pressed', String(i === g)));
+  };
+  pick(0);
+  tabs.addEventListener('mousedown', e => e.preventDefault());
+  tabs.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    pick(+b.dataset.t);
+    rest(box.children[b.dataset.t].querySelector('button'));
+  });
   const buttons = [...box.querySelectorAll('button')];
   const keyOf = b => KEYWORDS[b.dataset.g][1][b.dataset.i];
   let current = buttons[0];
@@ -109,6 +127,7 @@ export function initKeywords({ ed, changed }) {
     if (e.key === 'Escape') ed.focus();
     if (!to) return;
     e.preventDefault();
+    pick(+to.dataset.g);
     to.focus();
   });
   box.addEventListener('click', e => {

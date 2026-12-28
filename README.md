@@ -11,6 +11,11 @@ An offline, single-file solver that reads plain lines: equations, goals and limi
 - `legacy/index.html` is the locked copy of the original single-file app.
 - Not in this copy: `dist/perfect-cell.html` (build it with `node tools/build.mjs`), `tools/check.mjs`, and most of `tests/unit`, `tests/props` and `tests/browser`. They remain in the GitHub repository.
 
+## First paint
+- `index.html` carries the first example as text, and a small inline script shows the saved or shared sheet before the modules arrive.
+- Every module is preloaded. `node tools/build.mjs` rewrites that list, and `--check` fails when it is out of date.
+- `stages.html` prints build and solver timings for the two 500 x 2000 sheets to the console.
+
 ## Features
 - Plain-line sheet editor with live per-line results, examples menu, spec dialog and answer copy.
 - Engine: exact simplex with branch and bound for linear sheets, Levenberg-Marquardt and augmented Lagrangian with BFGS for the rest, independent audit and a trust label on every answer.
@@ -55,7 +60,9 @@ An offline, single-file solver that reads plain lines: equations, goals and limi
 Open `index.html?selftest` from a web server to run the test sheets in the page. The single-file build does not carry them. The gate also runs on every push to main.
 
 ## Not built yet
-The in-app Spec dialog marks one item "next":
+The in-app Spec dialog marks two items "next":
+
+- Units: weights, lengths and times convert, but currency symbols are ignored with a warning, so `$5 + €4` gives 9.
 
 - Scale: the target is 200 ms for 500 unknowns and 2000 rules, and it is not met. Sheets of 100,000 cells or more now use a sparse LU dual simplex (`src/engine/solvers/lp/kernel.js`, `lu.js`); if it gives up, the dense solver in `boxed.js` takes over. Alternating old and new code in one page (median of 5, seed 1): cover 472 to 253 ms, randomSparse 1192 to 911 ms. The benchmark on the final code gave 341 ms for cover and 1069 ms for randomSparse; timings vary between runs. The other 8 benchmark sheets meet their limits. Best-bound search and cuts are not built. Sheets of that size read "verified", not "exact", and show no sensitivity.
 - `tests/bench/last.json` is the older Node run from the repository. Refresh it with `node tools/bench.mjs`.

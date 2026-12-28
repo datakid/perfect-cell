@@ -257,6 +257,8 @@ h1 i{font-weight:300}
 .kk button:active{background:var(--acc2)}
 [data-skin=soft] .kk button{border-radius:7px}
 @media (max-width:900px){.sheet{max-height:46vh}.kbar{padding:0 12px}.keys{flex-direction:column;flex-wrap:nowrap;gap:6px;padding:2px 0 12px}.kg{gap:0}.kl{width:72px;padding-left:12px;line-height:36px}.kk{flex:1;gap:5px;padding-right:12px}.kk button{min-width:38px;height:36px;padding:0 9px;font-size:13px}}
+.ktabs{display:none}
+@media (max-width:900px){.kbar{display:none}.ktabs{display:flex;overflow-x:auto;scrollbar-width:none;padding:0 6px;border-top:1px solid var(--line);background:var(--band)}.ktabs button{flex:none;min-height:40px;padding:0 10px;font:500 13px var(--sans);color:var(--mute)}.ktabs button[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--acc)}.keys{padding:6px 0 8px}.kg:not(.on),.keys .kl{display:none}.kk{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0 12px}.kk button{flex:none;min-width:40px;height:40px}.rows{grid-template-columns:34px minmax(0,1fr) minmax(92px,28%)}.res>div{padding:0 8px}.code{-webkit-mask:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}.top .btn,.acts .btn,.top .seg button,[data-skin=soft] .top .btn,[data-skin=soft] .top .seg button{min-height:40px}}
 .res{background:var(--tint)}
 .cur:after{width:8px;height:8px}
 .menu{border-color:var(--edge)}
