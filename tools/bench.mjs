@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { FAMILIES } from '../tests/gen/lp.mjs';
 import { sheetOf } from '../tests/bench/sheets.mjs';
+import { TARGETS, ASPIRATIONS } from '../tests/bench/targets.mjs';
 import { build } from '../src/engine/model/build.js';
 import { solve } from '../src/engine/solve.js';
 import * as legacy from '../tests/oracle/legacy.js';
@@ -15,21 +16,7 @@ const RATIO = 1.25;
 const SLACK_MS = 100;
 const LONG_RUN_MS = 3000;
 
-export const TARGETS = [
-  { family: 'cover', args: [1, 20, 45, 4], limit: 400 },
-  { family: 'transport', args: [1, 6, 8], limit: 150 },
-  { family: 'degenerate', args: [1, 30, 60], limit: 200 },
-  { family: 'blend', args: [1, 60, 80], limit: 400 },
-  { family: 'cover', args: [1, 100, 300, 4], limit: 2500 },
-  { family: 'randomSparse', args: [1, 100, 400, 6], limit: 6000 },
-  { family: 'transport', args: [1, 25, 40], limit: 6000 },
-  { family: 'planning', args: [1, 125, 4], limit: 6000 }
-];
-
-export const ASPIRATIONS = [
-  { family: 'cover', args: [1, 500, 2000, 4], limit: 200 },
-  { family: 'randomSparse', args: [1, 500, 2000, 6], limit: 200 }
-];
+export { TARGETS, ASPIRATIONS };
 
 export function median(values) {
   const sorted = values.slice().sort((a, b) => a - b);

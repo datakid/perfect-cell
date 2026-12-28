@@ -15,6 +15,7 @@ import { verifyBasis, verifyRay, verifyFarkas, solveHinted } from './solvers/lp/
 import { simplex as floatSimplex } from './solvers/lp/tableau.js';
 import { Q } from './num/rational.js';
 import { solveSparse, LARGE_ROWS, LARGE_UNKNOWNS } from './solvers/lp/sparse.js';
+import { sparseForm, solveBoxed, BOXED_FROM, BOXED_SIZE } from './solvers/lp/boxed.js';
 import { analyse } from './analysis/report.js';
 import { settleRoots, searchBox } from './solvers/settle-roots.js';
 import { boundsOf } from './solvers/box-sheet.js';
@@ -119,13 +120,21 @@ function floatStep(M, L) {
   return Math.abs(Q.toNumber(step) * L.c[at] / Q.toNumber(problem.c[at]));
 }
 
+function boxedAnswer(M, R) {
+  const size = M.unk.length * M.cons.length;
+  if (!M.obj || M.ints.length || M.classes.sheet !== 'affine' || size < BOXED_FROM || Number.isFinite(R.limit)) return null;
+  const form = sparseForm(M);
+  const r = form && solveBoxed(form);
+  return r && r.status === 'optimal' && (size >= BOXED_SIZE || r.unique) ? r : null;
+}
+
 function exactProof(M, out, nodes, hint) {
-  const problem = exactProblem(M);
-  if (!problem || problem.inexact) return null;
-  if (!M.ints.length && problem.n >= LARGE_UNKNOWNS && problem.rows.length >= LARGE_ROWS) {
+  if (!M.ints.length && M.unk.length >= LARGE_UNKNOWNS && M.cons.length >= LARGE_ROWS) {
     out.notes.push(note('N_EXACT_LIMIT', 'This sheet is too large for the exact check, so this answer is verified, not proven exact.'));
     return null;
   }
+  const problem = exactProblem(M);
+  if (!problem || problem.inexact) return null;
   const big = problem.n * problem.rows.length > 2500;
   const limit = () => out.notes.push(note('N_EXACT_LIMIT', 'The exact check stopped at its work limit, so this answer is verified, not proven exact.'));
   const bits = () => out.notes.push(note('N_EXACT_BITS', 'Numbers grew too large for the exact check, so this answer is verified, not proven exact.'));
@@ -211,6 +220,14 @@ export function solve(M, options = {}) {
   if (!M.lines.some(l => l.trim())) return fin('empty', []);
   if (!n) { const E = M.run([]), bad = M.cons.some(c => !M.holds(c, E, true)); return fin(M.obj || (bad && M.ask) ? 'ask' : bad ? 'false' : 'calc', []); }
   if (!M.obj && !M.cons.length) return fin('free', M.g0);
+  const quick = boxedAnswer(M, R);
+  if (quick && audit(quick.x) <= T.audit) {
+    R.hint = quick.basis;
+    R.method = 'bounded dual simplex';
+    R.legacy = 'proven';
+    R.runs = 1;
+    return fin('optimal', quick.x);
+  }
   const L = linear(M);
   if (L) {
     const large = !M.ints.length && L.c.length >= LARGE_UNKNOWNS && L.A.length >= LARGE_ROWS ? solveSparse(L.A, L.ops, L.b, L.c, T.feas) : null;

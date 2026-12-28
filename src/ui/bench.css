@@ -1,0 +1,10 @@
+body{margin:0;background:#f3f5f3;color:#101615;font:15px/1.5 system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:40px 24px}
+h1{font-size:30px;letter-spacing:-.03em;margin:0 0 4px}
+p{margin:0 0 20px;color:#566360}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid #d3dbd7}
+th{font-size:12px;color:#566360}
+.no{color:#b4371f;font-weight:600}
+.yes{color:#0a6b58;font-weight:600}
+main{overflow-x:auto}

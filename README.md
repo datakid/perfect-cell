@@ -5,9 +5,11 @@ An offline, single-file solver that reads plain lines: equations, goals and limi
 ![Perfect Cell solving a sheet](docs/screenshot.png)
 
 ## Entry
-- `dist/perfect-cell.html` is the whole app as one file (HTML, CSS and JS inline, no dependencies). It opens from disk. Rebuild it with `node tools/build.mjs`.
-- `index.html` is the development entry. It loads `src/` as modules, so it needs a server: `node tools/serve.mjs`.
-- `node tools/check.mjs` runs the checks. `legacy/index.html` is the locked copy of the original single-file app.
+- `index.html` is the app. It loads `src/` as modules, so it needs a server: `node tools/serve.mjs`.
+- `bench.html` runs the plan benchmark in the browser.
+- `tests/keywords.html` checks every keyword and runs the 347 corpus sheets. `tests/click-check.html` clicks every keyword in the app.
+- `legacy/index.html` is the locked copy of the original single-file app.
+- Not in this copy: `dist/perfect-cell.html` (build it with `node tools/build.mjs`), `tools/check.mjs`, and most of `tests/unit`, `tests/props` and `tests/browser`. They remain in the GitHub repository.
 
 ## Features
 - Plain-line sheet editor with live per-line results, examples menu, spec dialog and answer copy.
@@ -16,6 +18,12 @@ An offline, single-file solver that reads plain lines: equations, goals and limi
 - One brand mark (the sharp cell icon) for both skins, in the header and as the favicon.
 - The mark traces itself on load and on every solve. The favicon plays the same animation and takes its colours from the active skin and theme.
 - Reduced-motion preference is respected.
+
+## Keywords
+- `src/data/keywords.js` holds the 76 keywords, in nine groups, all visible under the sheet. One click inserts at the cursor and selects the part to replace.
+- Hover or focus shows an example. Arrow keys move between keywords, Escape returns to the sheet.
+- Goal keywords start their own line. Functions wrap the selected text. Nothing is inserted inside a note.
+- Spelling variants the parser also accepts (such as `maximise`, `no less than`, `hr`) have no separate button.
 
 ## Polish pass
 - Surfaces: layered shadows, top-edge highlight, background grain, accent glow under the answer cell.
@@ -49,6 +57,7 @@ Open `index.html?selftest` from a web server to run the test sheets in the page.
 ## Not built yet
 The in-app Spec dialog marks one item "next":
 
-- Scale: 500 unknowns and 2000 rules take about 3 to 11 s, against a target of 200 ms. Sheets of that size read "verified", not "exact", and show no sensitivity.
+- Scale: the target is 200 ms for 500 unknowns and 2000 rules. With the bounded dual simplex in `src/engine/solvers/lp/boxed.js`, `bench.html` measured 521 ms (cover) and 1452 ms (randomSparse). The other 8 benchmark sheets meet their limits. Best-bound search and cuts are not built. Sheets of that size read "verified", not "exact", and show no sensitivity.
+- `tests/bench/last.json` is the older Node run from the repository. Refresh it with `node tools/bench.mjs`.
 
 Limits of the built optimum proof: the interval search stops at 8 unknowns and takes no equations; convex proofs skip whole numbers and non-smooth sheets.

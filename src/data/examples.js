@@ -7,4 +7,3 @@ export const EX = [
   { n: 'Pack the van', d: 'Whole numbers only', t: '# Most value under 40 kg, whole items only\ncrates, barrels, sacks are whole\ncrates between 0 and 4\nbarrels between 0 and 2\nsacks between 0 and 6\n\n9 crates + 13 barrels + 4 sacks <= 40\nmaximize 70 crates + 110 barrels + 28 sacks' },
   { n: 'Plain words', d: 'No symbols at all', t: '# Symbols are optional\nx plus y is 30\nx is at least 2 times y\ny is at least 4\nminimize 3x + 5y' }
 ];
-export const CHIPS = [['maximize …', 'maximize '], ['minimize …', 'minimize '], ['x = ?', ' = ?'], ['between', ' between 0 and 10'], ['at least', ' at least '], ['at most', ' at most '], ['is whole', ' is whole'], ['by changing', ' by changing ']];

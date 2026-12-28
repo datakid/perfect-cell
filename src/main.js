@@ -2,7 +2,8 @@ import { build, solve, toJSON, fromJSON, version, examples as EX, spec as SPEC }
 import { handle } from './engine/protocol.js';
 import { $, store, esc, toast, copy } from './ui/dom.js';
 import { tint, play, rest } from './ui/icon.js';
-import { ed, highlightHtml, numbersHtml, chipsHtml, caret } from './ui/editor.js';
+import { ed, highlightHtml, numbersHtml, caret } from './ui/editor.js';
+import { initKeywords } from './ui/keywords.js';
 import { row, rowsHtml } from './ui/rows.js';
 import { verdict, fixHtml } from './ui/verdict.js';
 import { menu } from './ui/menus.js';
@@ -77,8 +78,7 @@ function update(now) {
 function load(text) { ed.value = text; ed.setSelectionRange(text.length, text.length); pv = 0; update(true); }
 function setLook(k, v) { const r = document.documentElement; r.classList.add('sw'); r.dataset[k] = v; tint(); [...$(k).children].forEach(b => { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); }); void r.offsetWidth; r.classList.remove('sw'); store.set('pc.' + k, v); }
 
-$('chips').innerHTML = chipsHtml();
-$('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ed.focus(); ed.setRangeText(b.dataset.s, ed.selectionStart, ed.selectionEnd, 'end'); update(); });
+initKeywords({ ed, changed: () => update() });
 ed.addEventListener('input', () => update());
 ['keyup', 'click', 'focus', 'select'].forEach(v => ed.addEventListener(v, caret));
 document.addEventListener('selectionchange', () => document.activeElement === ed && caret());

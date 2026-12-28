@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Click check</title></head>
+<body>
+<iframe id="app" src="../index.html" style="width:1280px;height:800px"></iframe>
+<script type="module">
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const frame = document.getElementById('app');
+for (let i = 0; i < 100 && !frame.contentDocument?.querySelector('#keys button'); i++) await wait(200);
+const doc = frame.contentDocument;
+const ed = doc.getElementById('ed');
+const buttons = [...doc.querySelectorAll('#keys button')];
+const set = text => { ed.value = text; ed.setSelectionRange(text.length, text.length); ed.dispatchEvent(new frame.contentWindow.Event('input')); };
+let changed = 0;
+for (const b of buttons) {
+  set('a = 5');
+  b.click();
+  if (ed.value !== 'a = 5' && doc.activeElement === ed) changed++;
+  else console.log('NO INSERT ' + b.textContent);
+}
+console.log('clicked ' + buttons.length + ', inserted with focus kept ' + changed);
+const press = label => buttons.find(b => b.textContent === label).click();
+set('x = ?\n');
+press('at most');
+press('maximize');
+ed.setRangeText('x', ed.selectionStart, ed.selectionEnd, 'end');
+ed.dispatchEvent(new frame.contentWindow.Event('input'));
+for (let i = 0; i < 60 && !/10/.test(doc.querySelector('#vbody .big b')?.textContent || ''); i++) await wait(250);
+console.log('notice ' + doc.getElementById('notice').textContent + ' panel ' + doc.getElementById('vbody').textContent.slice(0, 160));
+console.log('built by clicks ' + JSON.stringify(ed.value) + ' verdict ' + doc.querySelector('#vbody h2')?.textContent + ' ' + doc.querySelector('#vbody .big b')?.textContent);
+</script>
+</body>
+</html>

@@ -19,6 +19,6 @@ test('the sparse simplex agrees with the tableau on small generated sheets', () 
 
 test('a large linear sheet is solved by the sparse path and claims no exact proof', () => {
   const R = solve(build(sheetOf(FAMILIES.cover(1, 400, 1200, 4))));
-  eq([R.status, R.trust, R.method], ['optimal', 'verified', 'sparse revised simplex']);
+  eq([R.status, R.trust, R.method], ['optimal', 'verified', 'bounded dual simplex']);
   ok(R.resid <= 1e-6);
 });
