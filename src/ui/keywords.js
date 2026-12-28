@@ -96,7 +96,7 @@ export function initKeywords({ ed, changed }) {
   const buttons = [...box.querySelectorAll('button')];
   const keyOf = b => KEYWORDS[b.dataset.g][1][b.dataset.i];
   let current = buttons[0];
-  current.tabIndex = 0;
+  if (current) current.tabIndex = 0;
   const show = key => { hint.innerHTML = hintHtml(key); };
   const rest = b => {
     current.tabIndex = -1;

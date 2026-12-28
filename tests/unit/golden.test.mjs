@@ -135,7 +135,7 @@ test('engineGoldenFailures checks the listed facts of the allowed sheets', () =>
   eq(badIds(engineGoldenFailures(lose('E_UNKNOWN_FUNCTION', { code: 'E_OTHER' }))), ['g7-sqr']);
   eq(badIds(engineGoldenFailures(lose('E_FUNCTION_ARITY', { line: 3 }))), ['g7-arity']);
   eq(badIds(engineGoldenFailures(lose('W_NAME_USED_ONCE', { fix: { insert: 'prize' } }))), ['g7-typo']);
-  eq(badIds(engineGoldenFailures(lose('W_CURRENCY_IGNORED', { code: 'I_CURRENCY' }))), ['g7-cur']);
+  eq(badIds(engineGoldenFailures(tamper(R => (R.status === 'calc' && R.E.join() === '5,15' ? { ...R, E: [5, 16] } : R)))), ['g7-cur']);
   eq(badIds(engineGoldenFailures(lose('E_RESERVED_WORD', { code: 'E_X' }))), ['g7-above']);
   eq(badIds(engineGoldenFailures(tamper(R => ({ ...R, trust: R.status === 'optimal' ? 'exact' : R.trust })))).includes('g1-kink'), true);
   eq(badIds(engineGoldenFailures(tamper((R, M) => (M.ints && M.ints.length ? { ...R, resid: 0.5 } : R)))).includes('g3-whole'), true);
