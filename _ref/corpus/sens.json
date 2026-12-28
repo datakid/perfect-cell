@@ -1,0 +1,86 @@
+[
+  {
+    "id": "sens-001",
+    "phase": 1,
+    "family": "sens",
+    "sheet": "maximize 3 * x + 2 * y\nx + y <= 4\nx <= 3\nx >= 0\ny >= 0",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 3,
+      "y": 1
+    },
+    "f": 11,
+    "source": "hand: one more unit on x + y is worth 2 (13 - 11) (base)"
+  },
+  {
+    "id": "sens-002",
+    "phase": 1,
+    "family": "sens",
+    "sheet": "maximize 3 * x + 2 * y\nx + y <= 5\nx <= 3\nx >= 0\ny >= 0",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 3,
+      "y": 2
+    },
+    "f": 13,
+    "source": "hand: one more unit on x + y is worth 2 (13 - 11) (one unit looser)"
+  },
+  {
+    "id": "sens-003",
+    "phase": 1,
+    "family": "sens",
+    "sheet": "maximize 40 * x + 30 * y\nx + y <= 12\n2 * x + y <= 16\nx >= 0\ny >= 0",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 4,
+      "y": 8
+    },
+    "f": 400,
+    "source": "hand: one more unit on 2x + y is worth 10 (410 - 400) (base)"
+  },
+  {
+    "id": "sens-004",
+    "phase": 1,
+    "family": "sens",
+    "sheet": "maximize 40 * x + 30 * y\nx + y <= 12\n2 * x + y <= 17\nx >= 0\ny >= 0",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 5,
+      "y": 7
+    },
+    "f": 410,
+    "source": "hand: one more unit on 2x + y is worth 10 (410 - 400) (one unit looser)"
+  },
+  {
+    "id": "sens-005",
+    "phase": 1,
+    "family": "sens",
+    "sheet": "minimize 2 * x + 3 * y\nx + y >= 10\nx <= 6\nx >= 0\ny >= 0",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 6,
+      "y": 4
+    },
+    "f": 24,
+    "source": "hand: one more needed unit costs 3 (27 - 24) (base)"
+  },
+  {
+    "id": "sens-006",
+    "phase": 1,
+    "family": "sens",
+    "sheet": "minimize 2 * x + 3 * y\nx + y >= 11\nx <= 6\nx >= 0\ny >= 0",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 6,
+      "y": 5
+    },
+    "f": 27,
+    "source": "hand: one more needed unit costs 3 (27 - 24) (one unit looser)"
+  }
+]

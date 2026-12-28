@@ -1,0 +1,55 @@
+[
+  {
+    "id": "lpd-001",
+    "phase": 1,
+    "family": "lpd",
+    "sheet": "maximize x + y\nx <= 2\ny <= 2\nx + y <= 4\nx >= 0\ny >= 0",
+    "expect": "optimal",
+    "trust": "exact",
+    "values": {
+      "x": 2,
+      "y": 2
+    },
+    "f": 4,
+    "source": "hand: three rules meet at (2,2), a degenerate vertex"
+  },
+  {
+    "id": "lpd-002",
+    "phase": 1,
+    "family": "lpd",
+    "sheet": "maximize 2 * x + 3 * y\nx + y <= 4\nx + 2 * y <= 6\n2 * x + y <= 6\nx >= 0\ny >= 0",
+    "expect": "optimal",
+    "trust": "exact",
+    "f": 10,
+    "source": "hand: x + y = 4 and x + 2y = 6 give (2,2), 2x + y = 6 also passes through it, f = 4 + 6"
+  },
+  {
+    "id": "lpd-003",
+    "phase": 1,
+    "family": "lpd",
+    "sheet": "minimize x + y\nx + y >= 3\nx + 2 * y >= 3\n2 * x + y >= 3\nx >= 0\ny >= 0",
+    "expect": "optimal",
+    "trust": "exact",
+    "f": 3,
+    "source": "hand: x + y >= 3 sets the floor, and the other two rules hold everywhere on x + y = 3"
+  },
+  {
+    "id": "lpd-004",
+    "phase": 1,
+    "family": "lpd",
+    "sheet": "maximize 10 * x1 + 6 * x2 + 4 * x3\nx1 + x2 + x3 <= 100\n10 * x1 + 4 * x2 + 5 * x3 <= 600\n2 * x1 + 2 * x2 + 6 * x3 <= 300\nx1 >= 0\nx2 >= 0\nx3 >= 0",
+    "expect": "optimal",
+    "trust": "exact",
+    "source": "ref:vertex (classic three-rule production plan, degenerate pivots)"
+  },
+  {
+    "id": "lpd-005",
+    "phase": 1,
+    "family": "lpd",
+    "sheet": "minimize 0 * x + y\nx + y >= 2\nx <= 2\ny >= 0\nx >= 0",
+    "expect": "optimal",
+    "trust": "exact",
+    "f": 0,
+    "source": "hand: y = 0 with x = 2 is optimal, x ties between 2 and larger"
+  }
+]

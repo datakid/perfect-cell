@@ -1,0 +1,166 @@
+[
+  {
+    "id": "inf-001",
+    "phase": 1,
+    "family": "inf",
+    "sheet": "x >= 5\nx <= 3",
+    "expect": "infeasible",
+    "trust": "exact",
+    "extra": {
+      "conflict": [
+        1,
+        2
+      ]
+    },
+    "source": "hand: x cannot be at least 5 and at most 3"
+  },
+  {
+    "id": "inf-002",
+    "phase": 1,
+    "family": "inf",
+    "sheet": "x + y <= 4\nx >= 3\ny >= 3\nx >= 0",
+    "expect": "infeasible",
+    "trust": "exact",
+    "extra": {
+      "conflict": [
+        1,
+        2,
+        3
+      ]
+    },
+    "source": "hand: 3 + 3 = 6 is over 4, the last line is idle"
+  },
+  {
+    "id": "inf-003",
+    "phase": 1,
+    "family": "inf",
+    "sheet": "# two equations fix x and y\nx + y = 10\nx - y = 2\nx = 7",
+    "expect": "infeasible",
+    "trust": "exact",
+    "extra": {
+      "conflict": [
+        2,
+        3
+      ]
+    },
+    "source": "hand: x = 7 is a definition (CONTRACTS 9.7 puts it under involved); it makes y = 3 and y = 5 at once, so the two rules clash"
+  },
+  {
+    "id": "inf-004",
+    "phase": 1,
+    "family": "inf",
+    "sheet": "x + y = 10\nx - y = 2\nx >= 7",
+    "expect": "infeasible",
+    "trust": "exact",
+    "extra": {
+      "conflict": [
+        1,
+        2,
+        3
+      ]
+    },
+    "source": "hand: the first two give x = 6, the third needs 7 or more"
+  },
+  {
+    "id": "inf-005",
+    "phase": 1,
+    "family": "inf",
+    "sheet": "x <= 1\ny <= 1\nx + y >= 3",
+    "expect": "infeasible",
+    "trust": "exact",
+    "extra": {
+      "conflict": [
+        1,
+        2,
+        3
+      ]
+    },
+    "source": "hand: the largest sum is 2"
+  },
+  {
+    "id": "inf-006",
+    "phase": 1,
+    "family": "inf",
+    "sheet": "x between 0 and 5\ny between 0 and 5\nx + y >= 11",
+    "expect": "infeasible",
+    "trust": "exact",
+    "extra": {
+      "conflict": [
+        1,
+        2,
+        3
+      ]
+    },
+    "source": "hand: the largest sum is 10"
+  },
+  {
+    "id": "inf-007",
+    "phase": 1,
+    "family": "inf",
+    "sheet": "x >= 4\n3 * x <= 9",
+    "expect": "infeasible",
+    "trust": "exact",
+    "extra": {
+      "conflict": [
+        1,
+        2
+      ]
+    },
+    "source": "hand: 3x <= 9 means x <= 3"
+  },
+  {
+    "id": "inf-008",
+    "phase": 1,
+    "family": "inf",
+    "sheet": "x <= y\ny <= z\nz <= x - 1",
+    "expect": "infeasible",
+    "trust": "exact",
+    "extra": {
+      "conflict": [
+        1,
+        2,
+        3
+      ]
+    },
+    "source": "hand: x <= y <= z <= x - 1 gives 0 <= -1"
+  },
+  {
+    "id": "inf-009",
+    "phase": 1,
+    "family": "inf",
+    "sheet": "x + y = 4\nx + y = 5",
+    "expect": "infeasible",
+    "trust": "exact",
+    "extra": {
+      "conflict": [
+        1,
+        2
+      ]
+    },
+    "source": "hand: one sum cannot be both"
+  },
+  {
+    "id": "inf-010",
+    "phase": 1,
+    "family": "inf",
+    "sheet": "a >= 0\nb >= 0\nc >= 0\na + b <= 2\na + b >= 3\nc <= 100",
+    "expect": "infeasible",
+    "trust": "exact",
+    "extra": {
+      "conflict": [
+        4,
+        5
+      ]
+    },
+    "source": "hand: only the two rules on a + b clash"
+  },
+  {
+    "id": "inf-011",
+    "phase": 1,
+    "family": "inf",
+    "sheet": "x is whole\nx >= 0.2\nx <= 0.8",
+    "expect": "infeasible",
+    "trust": "exact",
+    "source": "hand: no whole number sits between 0.2 and 0.8, the rules alone are fine so no line is blamed"
+  }
+]

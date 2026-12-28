@@ -1,0 +1,48 @@
+[
+  {
+    "id": "draft-001",
+    "phase": 1,
+    "family": "draft",
+    "sheet": "x = 3\ny = 2\nz = x(y+1)",
+    "expect": "calc",
+    "values": {
+      "z": 9
+    },
+    "source": "hand: a name followed by a bracket is a product, 3 * (2 + 1). The draft read it as a call to an unknown function"
+  },
+  {
+    "id": "draft-002",
+    "phase": 1,
+    "family": "draft",
+    "sheet": "a = 2\nb",
+    "expect": "free",
+    "values": {
+      "a": 2
+    },
+    "source": "hand: b appears only on a display line, so the sheet does not determine it; it must not be reported as solved or as 0"
+  },
+  {
+    "id": "draft-003",
+    "phase": 1,
+    "family": "draft",
+    "sheet": "x between 0.1 and 2\nx ^ 2 = 1.5",
+    "expect": "solved",
+    "trust": "verified",
+    "valuesExpr": {
+      "x": "sqrt(1.5)"
+    },
+    "source": "hand: the only root in 0.1 to 2 is sqrt(1.5). The draft's root boxes needed dyadic ends and refused 0.1"
+  },
+  {
+    "id": "draft-004",
+    "phase": 5,
+    "family": "draft",
+    "sheet": "x between 0.1 and 2\nx ^ 2 = 1.5",
+    "expect": "solved",
+    "trust": "enclosed",
+    "valuesExpr": {
+      "x": "sqrt(1.5)"
+    },
+    "source": "hand: the same root, proven by interval enclosure (plan item 3); a float solve alone is verified, not enclosed"
+  }
+]
