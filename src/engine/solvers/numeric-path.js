@@ -52,11 +52,11 @@ export function numericPath(M, R, fin) {
     const feasRows = z => { const c = C(z); return c.ok ? [...c.h, ...c.g.map(v => Math.max(0, v))] : [NaN]; };
     const feasJac = z => { const d = Cd.d(z); if (!d.ok) return null; const rows = [...d.dh, ...d.dg.map((r, i) => d.g[i] > 0 ? r : r.map(() => 0))]; return z.map((_, j) => rows.map(r => r[j])); };
     const attempt = (Cx, s0) => {
-      let x, drift = false;
-      if (M.obj) { const r = auglag(Cx, s0, nh, ng, tolA); if (!r) return null; x = polish(Cx, r.x); drift = r.drift; }
+      let x, drift = false, unsettled = false;
+      if (M.obj) { const r = auglag(Cx, s0, nh, ng, tolA); if (!r) return null; x = polish(Cx, r.x); drift = r.drift; unsettled = !!r.unsettled; }
       else x = lm(feasRows, s0, 90, Cx.d ? feasJac : null);
       const c = x && C(x);
-      return c && c.ok ? { x, f: c.f, v: viol(c), drift } : null;
+      return c && c.ok ? { x, f: c.f, v: viol(c), drift, unsettled } : null;
     };
     const failed = [];
     for (const s0 of starts(k, lo, hi, seed)) {
@@ -140,15 +140,16 @@ export function numericPath(M, R, fin) {
   R.alts = res.alts || [];
   R.method = (M.obj ? 'augmented Lagrangian + BFGS' : 'Levenberg–Marquardt') + (M.ints.length ? ' + branch & bound' : '');
   if (res.ok && M.obj && !M.ints.length) R.notes.push(note('N_STARTS_AGREE', res.agree + ' of ' + res.tried + ' starting points reached this value.'));
+  if (res.ok && res.unsettled && !res.drift) R.notes.push(note('N_UNSETTLED', 'The search ran out of steps while still moving. A better value may exist.'));
   if (R.proof) R.notes.push(note(R.proof.startsWith('Feasible') ? 'N_PROOF_FRACTIONS' : 'N_PROOF_CONTRADICT', R.proof));
   if (res.ok && !M.obj && nh < n && !M.ints.length && !R.proof) R.notes.push(note('N_UNDERDETERMINED', n + ' unknowns, ' + nh + ' equation' + (nh === 1 ? '' : 's') + ': many answers fit. Showing the one nearest the start.'));
   const status = R.proof || !res.ok ? 'infeasible' : res.drift ? 'unbounded' : M.obj ? 'optimal' : 'solved';
-  const boxed = M.obj && status !== 'optimal' && !R.proof && !M.ints.length && nh === 0 ? boxedAnswer(M, R) : null;
+  const boxed = M.obj && (status !== 'optimal' || res.unsettled) && !R.proof && !M.ints.length && nh === 0 ? boxedAnswer(M, R) : null;
   if (boxed) {
     R.alts = [];
     R.runs += boxed.tried;
     R.method = 'projected gradient inside the box';
-    R.notes = R.notes.filter(n => n.code !== 'N_STARTS_AGREE');
+    R.notes = R.notes.filter(n => n.code !== 'N_STARTS_AGREE' && n.code !== 'N_UNSETTLED');
     R.notes.push(note('N_STARTS_AGREE', boxed.agree + ' of ' + boxed.tried + ' starting points reached this value.'));
     R.found = () => numericProofs(M, 'optimal', boxed.x, BOXED_WORK);
     return fin('optimal', boxed.x);

@@ -23,7 +23,7 @@ import { settleRoots, searchBox } from './solvers/settle-roots.js';
 import { boundsOf } from './solvers/box-sheet.js';
 
 const EXACT_WORK = 3e7;
-const ANSWER_NOTES = new Set(['N_UNIQUE', 'N_MANY', 'N_UNDERDETERMINED', 'N_STARTS_AGREE', 'N_WHOLE_PROVEN', 'N_WHOLE_FOUND', 'N_WHOLE_CUT']);
+const ANSWER_NOTES = new Set(['N_UNIQUE', 'N_MANY', 'N_UNDERDETERMINED', 'N_STARTS_AGREE', 'N_UNSETTLED', 'N_WHOLE_PROVEN', 'N_WHOLE_FOUND', 'N_WHOLE_CUT']);
 
 const WHOLE_WORK = 2.5e7;
 

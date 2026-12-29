@@ -76,7 +76,7 @@ function adrift(M, x) {
 
 function finishGap(gap, M, out) {
   const { found } = gap;
-  if (gap.adopted) out.notes = out.notes.filter(n => n.code !== 'N_STARTS_AGREE');
+  if (gap.adopted) out.notes = out.notes.filter(n => n.code !== 'N_STARTS_AGREE' && n.code !== 'N_UNSETTLED');
   const flip = M.obj.sign < 0;
   const lower = flip ? -found.upper : found.lower;
   const upper = flip ? -found.lower : found.upper;

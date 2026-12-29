@@ -26,6 +26,7 @@ export function auglag(C, x0, nh, ng, tol = 1e-9) {
     if (v > .25 * pv) mu = Math.min(mu * 5, 1e10);
     pv = v;
   }
-  return { x, drift: dx > 1e-4 };
+  const moving = dx > 1e-4, away = x.some(v => Math.abs(v) > 10 * (1 + Math.max(...x0.map(Math.abs))));
+  return { x, drift: moving && away, unsettled: moving && !away };
 }
 
