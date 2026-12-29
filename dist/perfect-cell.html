@@ -8411,7 +8411,7 @@ const __m_engine_solvers_auglag = (() => {
 const { bfgs } = __m_engine_solvers_bfgs;
 const viol = c => { let m = 0; for (const h of c.h) m = Math.max(m, Math.abs(h)); for (const g of c.g) m = Math.max(m, g); return m; };
 
-function auglag(C, x0, nh, ng, tol = 1e-9) {
+function auglag(C, x0, nh, ng, tol = 1e-9, least = bfgs) {
   let x = x0.slice(), mu = 10, pv = Infinity, dx = 0;
   const lh = Array(nh).fill(0), lg = Array(ng).fill(0), lim = 1e7 * (1 + Math.max(...x0.map(Math.abs)));
   if (!C(x).ok) return null;
@@ -8425,7 +8425,7 @@ function auglag(C, x0, nh, ng, tol = 1e-9) {
       for (let i = 0; i < ng; i++) { const q = Math.max(0, lg[i] + mu * d.g[i]); for (let j = 0; j < out.length; j++) out[j] += q * d.dg[i][j]; }
       return out;
     } : null;
-    const xn = bfgs(F, x, 120, lim, G), c = C(xn);
+    const xn = least(F, x, 120, lim, G), c = C(xn);
     if (!c.ok || xn.some(v => Math.abs(v) > lim)) { if (mu >= 1e10) return { x: xn, drift: true }; mu *= 10; continue; }
     dx = Math.max(...xn.map((v, i) => Math.abs(v - x[i]) / (1 + Math.abs(v)))); x = xn;
     const v = viol(c);
@@ -8465,6 +8465,138 @@ function lm(R, x0, maxIt = 90, Jf = null) {
   return x;
 }
 return { lm };
+})();
+const __m_engine_solvers_lbfgs = (() => {
+'use strict';
+const { dot } = __m_engine_num_linalg;
+const MEMORY = 20;
+const STALLED = 20;
+
+function direction(g, pairs) {
+  const d = g.map(v => -v), k = [];
+  for (let i = pairs.length - 1; i >= 0; i--) {
+    const { s, y, r } = pairs[i];
+    k[i] = r * dot(s, d);
+    for (let j = 0; j < d.length; j++) d[j] -= k[i] * y[j];
+  }
+  if (pairs.length) {
+    const { y, r } = pairs[pairs.length - 1], scale = 1 / (r * dot(y, y));
+    for (let j = 0; j < d.length; j++) d[j] *= scale;
+  }
+  for (let i = 0; i < pairs.length; i++) {
+    const { s, y, r } = pairs[i], b = r * dot(y, d);
+    for (let j = 0; j < d.length; j++) d[j] += s[j] * (k[i] - b);
+  }
+  return d;
+}
+
+function search(F, G, x, fx, d, slope, first) {
+  let lo = 0, hi = Infinity, a = first, best = null;
+  for (let t = 0; t < 60; t++) {
+    const xn = x.map((v, i) => v + a * d[i]), fn = F(xn);
+    const gn = fn <= fx + 1e-4 * a * slope ? G(xn) : null;
+    if (gn && gn.every(isFinite)) {
+      best = { x: xn, f: fn, g: gn };
+      if (dot(gn, d) >= .9 * slope) return best;
+      lo = a;
+    } else hi = a;
+    a = hi < Infinity ? (lo + hi) / 2 : 2 * a;
+  }
+  return best;
+}
+
+function lbfgs(F, x0, maxIt, lim, G, halt = () => false) {
+  let x = x0, fx = F(x), g = G(x), pairs = [], still = 0;
+  if (!Number.isFinite(fx) || !g || !g.every(isFinite)) return x;
+  for (let it = 0; it < maxIt && still < STALLED && !halt(); it++) {
+    let d = direction(g, pairs), slope = dot(d, g);
+    if (!(slope < 0)) { pairs = []; d = g.map(v => -v); slope = -dot(g, g); }
+    if (!(slope < 0)) break;
+    const next = search(F, G, x, fx, d, slope, pairs.length ? 1 : Math.min(1, 1 / Math.sqrt(dot(g, g))));
+    if (!next) {
+      if (!pairs.length) break;
+      pairs = [];
+      continue;
+    }
+    const s = next.x.map((v, i) => v - x[i]), y = next.g.map((v, i) => v - g[i]), sy = dot(s, y);
+    still = fx - next.f <= 1e-15 * Math.abs(fx) ? still + 1 : 0;
+    ({ x, f: fx, g } = next);
+    if (x.some(v => Math.abs(v) > lim)) break;
+    if (sy > 0 && Number.isFinite(1 / sy)) {
+      pairs.push({ s, y, r: 1 / sy });
+      if (pairs.length > MEMORY) pairs.shift();
+    }
+  }
+  return x;
+}
+return { lbfgs };
+})();
+const __m_engine_solvers_finish = (() => {
+'use strict';
+const { auglag, viol } = __m_engine_solvers_auglag;
+const { lbfgs } = __m_engine_solvers_lbfgs;
+const { lm } = __m_engine_solvers_lm;
+const STEPS = 10000;
+const SPANS = [1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8];
+const BEYOND = [1e10, 1e12, 1e15];
+const FAR = 1e3;
+const DECAY = .55;
+
+const size = x => Math.max(...x.map(Math.abs));
+
+function descend(C, res, { nh, ng, sf, feas, tol, halt }) {
+  const at = C(res.x);
+  if (!at.ok) return res;
+  const inside = !nh && at.g.every(g => g < -1e-6);
+  if (!inside && !res.unsettled && !res.drift) return res;
+  let x, settled;
+  if (inside) {
+    const F = z => { const c = C(z); return c.ok && viol(c) <= 0 ? c.f : NaN; };
+    const G = z => { const d = C.exact.d(z); return d.ok ? d.df : null; };
+    x = lbfgs(F, res.x, STEPS, 1e7 * (1 + size(res.x)), G, halt);
+    const g = G(x), f = F(x);
+    settled = !!g && g.every((v, i) => Math.abs(v) * (1 + Math.abs(x[i])) <= 1e-6 * (sf + Math.abs(f)));
+  } else {
+    const r = auglag(C.exact, res.x, nh, ng, tol, (F, z, its, lim, G) => lbfgs(F, z, STEPS / 10, lim, G, halt));
+    if (!r || r.drift) return res;
+    x = r.x;
+    settled = !r.unsettled;
+  }
+  const c = C(x);
+  if (!c.ok || viol(c) > feas || c.f > at.f + 1e-9 * (sf + Math.abs(at.f)) || (res.drift && !settled)) return res;
+  const better = at.f - c.f > 1e-10 * (sf + Math.abs(at.f));
+  return { ...res, ...(better ? { x, f: c.f, agree: 1 } : {}), drift: false, unsettled: !settled && !!res.unsettled };
+}
+
+function levelsOff(C, x, start, { sf, feas }) {
+  const far = x.map((v, j) => Math.abs(v) > FAR * (1 + Math.abs(start[j]))), here = C(x);
+  if (!far.some(Boolean) || !here.ok) return null;
+  const rows = z => { const c = C(z); return c.ok ? [...c.h, ...c.g.map(v => Math.max(0, v))] : [NaN]; };
+  const slopes = z => {
+    const d = C.exact.d(z);
+    if (!d.ok) return null;
+    const all = [...d.dh, ...d.dg.map((r, i) => (d.g[i] > 0 ? r : r.map(() => 0)))];
+    return z.map((_, j) => all.map(r => r[j]));
+  };
+  const point = (way, span) => {
+    const room = Math.max(feas, 1e-14 * span), fits = z => { const c = z && C(z); return c && c.ok && viol(c) <= room && z.some((v, j) => far[j] && Math.abs(v) >= span / 2) ? { x: z, f: c.f } : null; };
+    const z = x.map((v, j) => (far[j] ? way[j] * span : v));
+    return fits(z) || (C(z).ok ? fits(lm(rows, z, 30, slopes)) : null);
+  };
+  const follow = way => {
+    const points = SPANS.map(s => point(way, s)), from = points.findLastIndex(p => !p) + 1, p = points.slice(from);
+    if (p.length < 4) return null;
+    const noise = 1e-15 * Math.max(...p.map(q => Math.abs(q.f))), gains = p.slice(1).map((q, i) => p[i].f - q.f), last = p[p.length - 1];
+    if (!(gains[0] > noise) || gains.some((g, i) => g < -noise || (i > 0 && g > DECAY * gains[i - 1] + 2 * noise))) return null;
+    const [a, b] = gains.slice(-2), ratio = b > 100 * noise ? b / a : 0, raw = last.f - b * ratio / (1 - ratio);
+    const f = Math.abs(raw) <= 1e-12 * (p[0].f - last.f) ? 0 : raw, slack = 1e-9 * (sf + Math.abs(f));
+    if (f > here.f + slack) return null;
+    return BEYOND.every(s => { const q = point(way, s); return q && q.f >= f - slack && q.f <= last.f + slack; }) ? { x: last.x, f } : null;
+  };
+  const top = size(x), found = [x.map(Math.sign), x.map(v => v / top)].map(follow).filter(Boolean);
+  return found.length ? found.reduce((a, b) => (b.f < a.f ? b : a)) : null;
+}
+return { descend, levelsOff };
 })();
 const __m_engine_solvers_numeric = (() => {
 'use strict';
@@ -9085,6 +9217,7 @@ const { note } = __m_engine_notes;
 const { BUDGET } = __m_engine_constants;
 const { auglag, viol } = __m_engine_solvers_auglag;
 const { lm } = __m_engine_solvers_lm;
+const { descend, levelsOff } = __m_engine_solvers_finish;
 const { polish } = __m_engine_solvers_numeric;
 const { numericProofs, BOXED_WORK } = __m_engine_solvers_numeric_proofs;
 const { boxedAnswer } = __m_engine_solvers_box_search;
@@ -9188,6 +9321,16 @@ function numericPath(M, R, fin) {
     res = best || { ...root, ok: false, drift: false };
     R.notes.push(best ? note('N_WHOLE_FOUND', 'Whole numbers found by branch and bound across ' + R.nodes + ' sub-problems.') : note('N_WHOLE_NONE', 'Feasible with fractions. No whole-number answer found.'));
   }
+  let level = null;
+  if (M.obj && res.ok && !M.ints.length && !R.proof && R.work <= R.limit) {
+    const C = mkC(inf(-Infinity), inf(Infinity)), halt = () => R.work > R.limit;
+    level = levelsOff(C, res.x, M.g0, { sf: M.sf, feas: T.feas });
+    if (level) res = { ...res, x: level.x, drift: false, unsettled: false };
+    else if (steep) {
+      res = descend(C, res, { nh, ng: C(res.x).g.length, sf: M.sf, feas: T.feas, tol: Math.min(1e-9, T.feas / 10), halt });
+      if (halt()) R.stopped ??= 'final descent';
+    }
+  }
   const C0 = M.obj && res.ok && !res.drift ? mkC(inf(-Infinity), inf(Infinity)) : null, f0 = C0 && C0(res.x).ok ? C0(res.x).f : NaN;
   if (C0 && Number.isFinite(f0)) {
     const C = C0;
@@ -9214,7 +9357,7 @@ function numericPath(M, R, fin) {
       if (!hit) { witness = null; break; }
       witness = hit;
     }
-    if (witness) res = { ...res, x: witness, drift: true };
+    if (witness) { res = { ...res, x: witness, drift: true }; level = null; }
   }
   R.alts = res.alts || [];
   R.method = (M.obj ? 'augmented Lagrangian + BFGS' : 'Levenberg–Marquardt') + (M.ints.length ? ' + branch & bound' : '');
@@ -9232,6 +9375,11 @@ function numericPath(M, R, fin) {
     R.notes.push(note('N_STARTS_AGREE', boxed.agree + ' of ' + boxed.tried + ' starting points reached this value.'));
     R.found = () => numericProofs(M, 'optimal', boxed.x, BOXED_WORK);
     return fin('optimal', boxed.x);
+  }
+  if (level && status === 'optimal') {
+    R.level = M.obj.sign * level.f / M.sf + 0;
+    R.notes = R.notes.filter(k => k.code !== 'N_STARTS_AGREE');
+    return fin(status, res.x);
   }
   R.found = () => numericProofs(M, status, res.x);
   return fin(status, res.x);
@@ -11663,6 +11811,11 @@ function solve(M, options = {}) {
     if (out.status === 'optimal' && M.cons.some(c => c.strict && !c.tightened && Math.abs(c.l(out.E) - c.r(out.E)) * c.s < 1e-6)) {
       out.attained = false;
       out.notes.push(note('N_STRICT_APPROACHED', 'A strict rule is tight at this answer: approached, not reached.'));
+    }
+    if (out.status === 'optimal' && R.level !== undefined) {
+      out.f = R.level;
+      out.attained = false;
+      out.notes.push(note('N_LEVELS_OFF', 'The goal levels off toward this value without reaching it. Checked by sampling far points, not proven.'));
     }
     if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
     certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: Boolean(quad || (found && found.convex)), sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides, looseRoot: loose });

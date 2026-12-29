@@ -2,7 +2,7 @@ import { bfgs } from './bfgs.js';
 
 export const viol = c => { let m = 0; for (const h of c.h) m = Math.max(m, Math.abs(h)); for (const g of c.g) m = Math.max(m, g); return m; };
 
-export function auglag(C, x0, nh, ng, tol = 1e-9) {
+export function auglag(C, x0, nh, ng, tol = 1e-9, least = bfgs) {
   let x = x0.slice(), mu = 10, pv = Infinity, dx = 0;
   const lh = Array(nh).fill(0), lg = Array(ng).fill(0), lim = 1e7 * (1 + Math.max(...x0.map(Math.abs)));
   if (!C(x).ok) return null;
@@ -16,7 +16,7 @@ export function auglag(C, x0, nh, ng, tol = 1e-9) {
       for (let i = 0; i < ng; i++) { const q = Math.max(0, lg[i] + mu * d.g[i]); for (let j = 0; j < out.length; j++) out[j] += q * d.dg[i][j]; }
       return out;
     } : null;
-    const xn = bfgs(F, x, 120, lim, G), c = C(xn);
+    const xn = least(F, x, 120, lim, G), c = C(xn);
     if (!c.ok || xn.some(v => Math.abs(v) > lim)) { if (mu >= 1e10) return { x: xn, drift: true }; mu *= 10; continue; }
     dx = Math.max(...xn.map((v, i) => Math.abs(v - x[i]) / (1 + Math.abs(v)))); x = xn;
     const v = viol(c);

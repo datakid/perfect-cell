@@ -70,4 +70,12 @@ The in-app Spec dialog marks one item "next":
 - Scale: the target is 200 ms for 500 unknowns and 2000 rules, and it is not met. Sheets of 100,000 cells or more now use a sparse LU dual simplex (`src/engine/solvers/lp/kernel.js`, `lu.js`); if it gives up, the dense solver in `boxed.js` takes over. Alternating old and new code in one page (median of 5, seed 1): cover 472 to 253 ms, randomSparse 1192 to 911 ms. The benchmark on the final code gave 341 ms for cover and 1069 ms for randomSparse; timings vary between runs. The other 8 benchmark sheets meet their limits. Whole-number sheets have best-bound search, root cuts and a reported gap; best-bound branches restart from their parent (`src/engine/solvers/lp/warm.js`), while the first depth-first pass still solves each branch from scratch. Sheets of that size read "verified", not "exact", and show no sensitivity.
 - `tests/bench/last.json` is the older Node run from the repository. Refresh it with `node tools/bench.mjs`.
 
+## Long chains and goals that level off
+- After the multi-start search, smooth sheets without whole numbers get a longer descent (`src/engine/solvers/lbfgs.js`, called from `finish.js`). Chains of 60 to 200 squared terms now reach 0.
+- A goal that levels off far from the start, such as `minimize atan(x)`, reports its limit as an infimum or supremum instead of "unbounded". The check samples far points, so the trust label stays "unproven".
+
+Known limits:
+- `maximize exp(x)` says "optimal" near 7e304. It should say "unbounded".
+- `minimize 1/x` with `x >= 5000` reports a minimum of about 7e-16 at a huge x, not a limit of 0.
+
 Limits of the built optimum proof: the interval search stops at 8 unknowns and takes no equations; convex proofs skip whole numbers and non-smooth sheets.

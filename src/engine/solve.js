@@ -220,6 +220,11 @@ export function solve(M, options = {}) {
       out.attained = false;
       out.notes.push(note('N_STRICT_APPROACHED', 'A strict rule is tight at this answer: approached, not reached.'));
     }
+    if (out.status === 'optimal' && R.level !== undefined) {
+      out.f = R.level;
+      out.attained = false;
+      out.notes.push(note('N_LEVELS_OFF', 'The goal levels off toward this value without reaching it. Checked by sampling far points, not proven.'));
+    }
     if (overrides) out.notes.push(note('N_TOL_OVERRIDES_EXACT', 'Exactly infeasible; within tolerance ' + EXP(T.feas) + ' at these values'));
     certify(M, out, certificate, { completeSearch: R.legacy === 'proven', crossChecked: R.legacy === 'proven', budgetHit: R.cut === true, convex: Boolean(quad || (found && found.convex)), sheetClass: M.classes.sheet, inexactInput: false, userTolOverride: overrides, looseRoot: loose });
     if (found) found.after(out);

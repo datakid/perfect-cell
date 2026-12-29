@@ -5,6 +5,7 @@ import { note } from '../notes.js';
 import { BUDGET } from '../constants.js';
 import { auglag, viol } from './auglag.js';
 import { lm } from './lm.js';
+import { descend, levelsOff } from './finish.js';
 import { polish } from './numeric.js';
 import { numericProofs, BOXED_WORK } from './numeric-proofs.js';
 import { boxedAnswer } from './box-search.js';
@@ -109,6 +110,16 @@ export function numericPath(M, R, fin) {
     res = best || { ...root, ok: false, drift: false };
     R.notes.push(best ? note('N_WHOLE_FOUND', 'Whole numbers found by branch and bound across ' + R.nodes + ' sub-problems.') : note('N_WHOLE_NONE', 'Feasible with fractions. No whole-number answer found.'));
   }
+  let level = null;
+  if (M.obj && res.ok && !M.ints.length && !R.proof && R.work <= R.limit) {
+    const C = mkC(inf(-Infinity), inf(Infinity)), halt = () => R.work > R.limit;
+    level = levelsOff(C, res.x, M.g0, { sf: M.sf, feas: T.feas });
+    if (level) res = { ...res, x: level.x, drift: false, unsettled: false };
+    else if (steep) {
+      res = descend(C, res, { nh, ng: C(res.x).g.length, sf: M.sf, feas: T.feas, tol: Math.min(1e-9, T.feas / 10), halt });
+      if (halt()) R.stopped ??= 'final descent';
+    }
+  }
   const C0 = M.obj && res.ok && !res.drift ? mkC(inf(-Infinity), inf(Infinity)) : null, f0 = C0 && C0(res.x).ok ? C0(res.x).f : NaN;
   if (C0 && Number.isFinite(f0)) {
     const C = C0;
@@ -135,7 +146,7 @@ export function numericPath(M, R, fin) {
       if (!hit) { witness = null; break; }
       witness = hit;
     }
-    if (witness) res = { ...res, x: witness, drift: true };
+    if (witness) { res = { ...res, x: witness, drift: true }; level = null; }
   }
   R.alts = res.alts || [];
   R.method = (M.obj ? 'augmented Lagrangian + BFGS' : 'Levenberg–Marquardt') + (M.ints.length ? ' + branch & bound' : '');
@@ -153,6 +164,11 @@ export function numericPath(M, R, fin) {
     R.notes.push(note('N_STARTS_AGREE', boxed.agree + ' of ' + boxed.tried + ' starting points reached this value.'));
     R.found = () => numericProofs(M, 'optimal', boxed.x, BOXED_WORK);
     return fin('optimal', boxed.x);
+  }
+  if (level && status === 'optimal') {
+    R.level = M.obj.sign * level.f / M.sf + 0;
+    R.notes = R.notes.filter(k => k.code !== 'N_STARTS_AGREE');
+    return fin(status, res.x);
   }
   R.found = () => numericProofs(M, status, res.x);
   return fin(status, res.x);
