@@ -46,7 +46,7 @@ const onlySets = M => !!(M.setInts && M.setInts.length && M.ints.every(i => M.se
 
 function honest(M, S, notes) {
   let out = notes;
-  if (PROVEN.has(S.trust)) out = out.filter(t => t.code !== 'N_STARTS_AGREE');
+  if (PROVEN.has(S.trust)) out = out.filter(t => t.code !== 'N_STARTS_AGREE' && t.code !== 'N_UNSETTLED');
   if (out.some(t => t.code === 'N_TOL_OVERRIDES_EXACT')) out = out.filter(t => t.code !== 'N_UNIQUE' && t.code !== 'N_MANY');
   const fromSets = onlySets(M);
   if (fromSets) out = out.map(t => (t.code === 'N_WHOLE_PROVEN' ? { ...t, text: t.text.replace('Whole numbers proven', 'Best value in the list proven') } : t.code === 'N_WHOLE_CUT' ? { ...t, text: t.text.replace('A better whole-number answer', 'A better value in the list') } : t));
