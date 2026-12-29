@@ -63,9 +63,9 @@ test('warnings and infos show in the gutter, the editor and the result column on
       ok(/ · 1 rule ·/.test(listed.state.stat), listed.state.stat);
       eq(strict.state.nums.map(n => n[0]), ['', '']);
 
-      const both = await drive(browser, url, 'cost = $5\ntotal = cost * 3');
+      const both = await drive(browser, url, 'cost = $5 + 3\ntotal = cost * 3');
       ok(both.state.hl[0].includes('<span class="wy">$</span>'), both.state.hl[0]);
-      ok(both.state.res[0].includes('Currency symbol ignored until units are on'));
+      ok(both.state.res[0].includes('Currency symbol ignored: it needs a number beside it and no plain amounts mixed in'));
       eq(both.state.nums[0], ['wn', '1']);
 
       const bad = await drive(browser, url, 'x = (1 + 2\ny = q');

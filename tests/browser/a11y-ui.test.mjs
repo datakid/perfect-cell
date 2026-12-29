@@ -54,6 +54,8 @@ const faint = () => {
       const style = getComputedStyle(e);
       alpha *= Number(style.opacity);
       paint(style.backgroundColor, alpha);
+      const layer = getComputedStyle(e, '::before');
+      if (layer.content !== 'none' && layer.position === 'absolute' && layer.zIndex === '-1') paint(layer.backgroundColor, alpha);
     }
     const back = light();
     const style = getComputedStyle(el);

@@ -56,7 +56,6 @@ const sameState = (a, b) => {
   return Object.keys(a).every(k => typeof a[k] === 'string' ? typeof b[k] === 'string' && sameText(a[k], b[k]) : JSON.stringify(a[k]) === JSON.stringify(b[k]));
 };
 
-const LEGACY_CONTRAST_DELTA = ':root{--faint:1}:root[data-theme=dark]{--faint:.88}:root[data-skin=soft]{--mute:#666e66}.nums div{opacity:var(--faint)}#ed::placeholder{opacity:var(--faint)}';
 
 const diffPixels = (page, x, y) => page.evaluate(async ([x, y]) => {
   const load = s => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = 'data:image/png;base64,' + s; });
@@ -89,7 +88,7 @@ const SNAPSHOT = () => {
     verdictClass: q('verdict').className,
     notice: [q('notice').hidden, q('notice').textContent],
     root: [document.documentElement.className, document.documentElement.dataset.theme, document.documentElement.dataset.skin],
-    chips: q('chips').innerHTML,
+    keys: q('keys').innerHTML,
     editor: q('ed').value,
     cursor: q('cur').style.transform,
     store: [localStorage.getItem('pc.sheet'), localStorage.getItem('pc.prev'), localStorage.getItem('pc.theme'), localStorage.getItem('pc.skin')]
@@ -104,7 +103,6 @@ async function open(browser, url) {
   page.on('console', m => { if (m.type() === 'error') errors.push('console ' + m.text()); });
   await page.goto(url);
   await page.addStyleTag({ content: '.ms{display:none!important}.p7{display:none!important}.worth{display:none!important}li.why{display:none!important}button.fix,.t.cx,.t.iv{display:none!important}.nums .cx,.nums .iv{opacity:var(--faint)!important;color:var(--mute)!important;font-weight:400!important}.nums .on.cx,.nums .on.iv{opacity:1!important;color:var(--ink)!important}.nums .cx:before{content:none!important}*{caret-color:transparent!important}' });
-  if (url.includes('/legacy/')) await page.addStyleTag({ content: LEGACY_CONTRAST_DELTA });
   await page.waitForTimeout(250);
   return { ctx, page, errors };
 }
@@ -143,21 +141,20 @@ async function script(page) {
   await step('pick example 3', async () => { await page.click('#exMenu button[data-i="2"]'); });
   await step('previous sheet entry', async () => { await page.click('#exBtn'); });
   await step('escape closes menu', async () => { await page.keyboard.press('Escape'); });
-  await step('chip insert', async () => { await page.click('#ed'); await page.click('#chips button >> nth=3'); });
+  await step('chip insert', async () => { await page.click('#ed'); await page.click('#keys button >> nth=3'); });
   await step('spec dialog', async () => { await page.click('#specBtn'); });
   await step('spec dialog closed', async () => { await page.keyboard.press('Escape'); });
   await step('light theme again', async () => { await page.click('#theme button[data-v=light]'); await page.click('#skin button[data-v=sharp]'); });
   return out;
 }
 
-test('legacy page, dist file and modular page behave and look identically', async () => {
+test('dist file and modular page behave and look identically', async () => {
   const { chromium } = require('playwright');
   const server = await serve(0);
   const port = server.address().port;
   const browser = await chromium.launch();
   try {
     const targets = [
-      ['legacy', pathToFileURL(join(ROOT, 'legacy', 'index.html')).href],
       ['dist', pathToFileURL(join(ROOT, 'dist', 'perfect-cell.html')).href],
       ['modules', 'http://127.0.0.1:' + port + '/index.html']
     ];
@@ -187,13 +184,13 @@ test('legacy page, dist file and modular page behave and look identically', asyn
   }
 });
 
-test('sheets with an error differ between legacy and the new engine only in the wording of the message', async () => {
+test('sheets with an error look the same on the dist file and the modular page', async () => {
   const { chromium } = require('playwright');
   const server = await serve(0);
   const port = server.address().port;
   const browser = await chromium.launch();
   try {
-    const targets = [pathToFileURL(join(ROOT, 'legacy', 'index.html')).href, pathToFileURL(join(ROOT, 'dist', 'perfect-cell.html')).href, 'http://127.0.0.1:' + port + '/index.html'];
+    const targets = [pathToFileURL(join(ROOT, 'dist', 'perfect-cell.html')).href, 'http://127.0.0.1:' + port + '/index.html'];
     const sheets = ['x = 2\ntolerance 5', 'x = (1 + 2', 'tolerance 1e-8\ntolerance 1e-9\nx = 3', 'y = 4\nx = 1 +\nz = y'];
     const states = [];
     for (const url of targets) {
